@@ -1,0 +1,39 @@
+<table id="nsv" class="tablaprecio table table-striped table-striped dt-responsive nowrap listatabla"
+       style='width: 100%;'>
+    <thead>
+    <tr>
+        <th >ID</th>
+        <th >CÓDIGO ORDEN VENTA</th>
+        <th >EMPRESA CLIENTE</th>
+        <th >FECHA ORDEN</th>
+        <th >MATERIAL O SERVICIO</th>
+        <th >TIPO ORDEN</th>
+        <th >MONEDA</th>
+        <th >ESTADO ORDEN</th>
+        <th >SUB TOTAL</th>
+        <th >IMPUESTO VENTA</th>
+        <th >TOTAL</th>
+        <th >TIPO CAMBIO</th>
+        <th >COMPROBANTES</th>
+    </tr>
+    </thead>
+    <tbody>
+    @foreach($listaovpagocmpnos as $index => $item)
+        <tr>
+            <td>{{$index + 1}}</td>
+            <td>{{$item["COD_ORDEN"]}}</td>
+            <td>{{$item["TXT_EMPR_CLIENTE"]}}</td>
+            <td>{{$item["FEC_ORDEN"]}}</td>
+            <td>{{$item["IND_MATERIAL_SERVICIO"]}}</td>
+            <td>{{$item["TXT_CATEGORIA_TIPO_ORDEN"]}}</td>
+            <td>{{$item["TXT_CATEGORIA_MONEDA"]}}</td>
+            <td>{{$item["TXT_CATEGORIA_ESTADO_ORDEN"]}}</td>
+            <td>{{$item["CAN_SUB_TOTAL"]}}</td>
+            <td>{{$item["CAN_IMPUESTO_VTA"]}}</td>
+            <td>{{$item["CAN_TOTAL"]}}</td>
+            <td>{{$item["CAN_TIPO_CAMBIO"]}}</td>
+            <td>{{str_replace("<row><COMPROBANTE>", "COMPROBANTE: (", str_replace("</COMPROBANTE></row>", ") ",$item["REFERENCIAS"]))}}</td>
+        </tr>
+    @endforeach
+    </tbody>
+</table>

@@ -1,0 +1,90 @@
+<table id="item1" class="table table-striped table-borderless table-hover td-color-borde td-padding-7 listatabla">
+    <thead>
+    <tr>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO EMPRESA</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO CATEGORÍA</th>
+        <th class='center background-th-celeste'>NOMBRE CATEGORÍA</th>
+        <th class='center background-th-celeste'>EJERCICIO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO</th>
+        <th class='center background-th-verde'>CC. VENTA TERCERO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO</th>
+        <th class='center background-th-verde'>CC. VENTA RELACIONADO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. GASTO</th>
+        <th class='center background-th-verde'>CC. GASTO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO</th>
+        <th class='center background-th-verde'>CC. COSTO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA</th>
+        <th class='center background-th-verde'>CC. EXISTENCIA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA</th>
+        <th class='center background-th-verde'>CC. COSTO VENTA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COMPRA</th>
+        <th class='center background-th-verde'>CC. COMPRA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. CONSUMO</th>
+        <th class='center background-th-verde'>CC. CONSUMO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO NO EMITIDA</th>
+        <th class='center background-th-verde'>CC. VENTA TERCERO NO EMITIDA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO NO EMITIDA</th>
+        <th class='center background-th-verde'>CC. VENTA RELACIONADO NO EMITIDA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA NO EMITIDA</th>
+        <th class='center background-th-verde'>CC. EXISTENCIA NO EMITIDA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA NO EMITIDA</th>
+        <th class='center background-th-verde'>CC. COSTO VENTA NO EMITIDA</th>
+        <th class='center background-th-celeste'>CÓDIGO USUARIO CREACIÓN</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">FECHA CREACIÓN</th>
+        <th class='center background-th-celeste'>CÓDIGO USUARIO MODIFICACIÓN</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">FECHA MODIFICACIÓN</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO ESTADO</th>
+    </thead>
+    <tbody>
+    @foreach($listacuentacategoria as $index=>$item)
+        <tr data_configuracion_id="{{$item->COD_CTA_CTBLE_CAT}}" data_txt_categoria ="{{$item->TXT_CATEGORIA}}"
+            class="dobleclickpc seleccionar"
+            style="cursor: pointer;"
+        >
+            <td style="visibility:collapse; display:none;">{{$item->COD_CTA_CTBLE_CAT}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_EMPR}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CATEGORIA}}</td>
+            <td>{{$item->TXT_CATEGORIA}}</td>
+            <td>{{$item->EJERCICIO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_TERCERO}}</td>
+            <td>{{$item->NRO_CUENTA_VENTA_TERCERO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_RELACIONADO}}</td>
+            <td>{{$item->NRO_CUENTA_VENTA_RELACIONADO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_GASTO}}</td>
+            <td>{{$item->NRO_CUENTA_GASTO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO}}</td>
+            <td>{{$item->NRO_CUENTA_COSTO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_EXISTENCIA}}</td>
+            <td>{{$item->NRO_CUENTA_EXISTENCIA}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO_VENTA}}</td>
+            <td>{{$item->NRO_CUENTA_COSTO_VENTA}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COMPRA}}</td>
+            <td>{{$item->NRO_CUENTA_COMPRA}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_CONSUMO}}</td>
+            <td>{{$item->NRO_CUENTA_CONSUMO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_TERCERO_NO_EMITIDA}}</td>
+            <td>{{$item->NRO_CUENTA_VENTA_TERCERO_NO_EMITIDA}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_RELACIONADO_NO_EMITIDA}}</td>
+            <td>{{$item->NRO_CUENTA_VENTA_RELACIONADO_NO_EMITIDA}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_EXISTENCIA_NO_EMITIDA}}</td>
+            <td>{{$item->NRO_CUENTA_EXISTENCIA_NO_EMITIDA}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO_VENTA_NO_EMITIDA}}</td>
+            <td>{{$item->NRO_CUENTA_COSTO_VENTA_NO_EMITIDA}}</td>
+            <td>{{$item->COD_USUARIO_CREA_AUD}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->FEC_USUARIO_CREA_AUD}}</td>
+            <td>{{$item->COD_USUARIO_MODIF_AUD}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->FEC_USUARIO_MODIF_AUD}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_ESTADO}}</td>
+        </tr>
+    @endforeach
+    </tbody>
+</table>
+
+@if(isset($ajax))
+    <script type="text/javascript">
+        $(document).ready(function () {
+            App.dataTables();
+        });
+    </script>
+@endif
