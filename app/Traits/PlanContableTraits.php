@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Crypt;
 use App\Modelos\WEBCuentaContable;
 use App\Modelos\WEBAsiento;
 use View;
+use PDO;
 use Session;
 use Hashids;
 use Nexmo;
@@ -270,6 +271,7 @@ trait PlanContableTraits
         $listacuentacontable = WEBCuentaContable::where('empresa_id', '=', $empresa_id)
             ->where('anio', '=', $anio)
             ->whereIn('nro_cuenta', $array_cuenta)
+            // ->whereIn('id', $array_cuenta)
             ->where('activo', '=', 1)
             ->orderBy('orden', 'asc')
             ->get();
@@ -428,6 +430,32 @@ trait PlanContableTraits
             $background = '';
         }
         return $background;
+    }
+
+    private function generar_balance_general($cod_anio, $cod_empresa, $cod_periodo_ini, $cod_periodo_fin, $envio)
+    {
+
+        $lista_balance = array();
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_BALANCE_GENERAL 
+											@COD_ANIO = ?,
+											@COD_EMPRESA = ?,
+											@COD_PERIODO_INI = ?,
+											@COD_PERIODO_FIN = ?,
+											@ENVIO = ?');
+
+        $stmt->bindParam(1, $cod_anio, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_periodo_ini, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_periodo_fin, PDO::PARAM_STR);
+        $stmt->bindParam(5, $envio, PDO::PARAM_STR);
+        $stmt->execute();
+
+        while ($row = $stmt->fetch()){
+            array_push($lista_balance, $row);
+        }
+
+        return $lista_balance;
     }
 
 

@@ -1,0 +1,517 @@
+$(document).ready(function () {
+
+    var carpeta = $("#carpeta").val();
+
+    $(".categoriaserviciocontabilidad").on('click', '.buscarcategoriaservicio', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+
+        data = {
+            _token: _token,
+            idopcion: idopcion
+        };
+        ajax_normal(data, "/ajax-listar-categoria-servicio-contabilidad");
+
+    });
+
+    $(".categoriaserviciocontabilidad").on('click', '.agregarcategoriaservicio', function (e) {
+
+        let _token = $('#token').val();
+        let data_categoria_id = '';
+        let idopcion = $('#idopcion').val();
+        let indicador = 1;
+
+        data = {
+            _token: _token,
+            data_categoria_id: data_categoria_id,
+            idopcion: idopcion,
+            indicador: indicador
+        };
+        ajax_modal(data, "/ajax-listar-detalle-categoria-servicio-contabilidad",
+            "modal-categoria-servicio-contabilidad", "modal-categoria-servicio-contabilidad-container");
+
+    });
+
+    $(".categoriaserviciocontabilidad").on('dblclick', '.dobleclickpc', function (e) {
+
+        let _token = $('#token').val();
+        let data_categoria_id = $(this).attr('data_categoria_id');
+        let data_estado_id = $(this).attr('data_estado_id');
+        let idopcion = $('#idopcion').val();
+        let indicador = 2;
+
+        data = {
+            _token: _token,
+            data_categoria_id: data_categoria_id,
+            idopcion: idopcion,
+            indicador: indicador
+        };
+
+        if (data_estado_id == 0) {
+            alerterrorajax("LOS REGISTROS ELIMINADOS YA NO PUEDEN SER MODIFICADOS");
+            return false;
+        }
+
+        ajax_modal(data, "/ajax-listar-detalle-categoria-servicio-contabilidad",
+            "modal-categoria-servicio-contabilidad", "modal-categoria-servicio-contabilidad-container");
+
+    });
+
+    $(".categoriaserviciocontabilidad").on('click', '.btn-guardar-categoria-servicio', function () {
+
+        let elementoActivo = document.querySelector('input[name="activo"]:checked');
+        let nombre_categoria = $('#nombre').val();
+        let estado_categoria = elementoActivo.getAttribute("value");
+        let idopcion = $('#idopcion').val();
+        let indicador = $('#ind_registro').val();
+        let data_categoria_id = $('#categoria_servicio_id').val();
+        let _token = $('#token').val();
+
+        if (nombre_categoria === '' || nombre_categoria === null || nombre_categoria === undefined) {
+            alerterrorajax("Ingrese el nombre de la categoria");
+            return false;
+        }
+
+        //cerrar modal
+        $('#modal-configuracion-cuenta-contable').niftyModal('hide');
+
+        data = {
+            _token: _token,
+            data_categoria_id: data_categoria_id,
+            idopcion: idopcion,
+            indicador: indicador,
+            nombre_categoria: nombre_categoria,
+            estado_categoria: estado_categoria
+        };
+
+        ajax_normal_guardar_lista(data, "/ajax-guardar-categoria-servicio-contabilidad", "buscarcategoriaservicio");
+
+    });
+
+    $(".categoriaserviciocontabilidad").on('click', '.btn-eliminar-categoria-servicio', function () {
+
+        let elementoActivo = document.querySelector('input[name="activo"]:checked');
+        let nombre_categoria = $('#nombre').val();
+        let estado_categoria = elementoActivo.getAttribute("value");
+        let idopcion = $('#idopcion').val();
+        let indicador = 3;
+        let data_categoria_id = $('#categoria_servicio_id').val();
+        let _token = $('#token').val();
+
+        //cerrar modal
+        $('#modal-configuracion-cuenta-contable').niftyModal('hide');
+
+        data = {
+            _token: _token,
+            data_categoria_id: data_categoria_id,
+            idopcion: idopcion,
+            indicador: indicador,
+            nombre_categoria: nombre_categoria,
+            estado_categoria: estado_categoria
+        };
+
+        ajax_normal_guardar_lista(data, "/ajax-guardar-categoria-servicio-contabilidad", "buscarcategoriaservicio");
+
+    });
+
+    $(".serviciocontabilidad").on('click', '.buscarservicio', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let categoria = $('#categoria').val();
+
+        data = {
+            _token: _token,
+            idopcion: idopcion,
+            categoria: categoria
+        };
+        ajax_normal(data, "/ajax-listar-servicio-contabilidad");
+
+    });
+
+    $(".serviciocontabilidad").on('click', '.agregarservicio', function (e) {
+
+        let _token = $('#token').val();
+        let data_categoria_id = '';
+        let idopcion = $('#idopcion').val();
+        let indicador = 1;
+
+        data = {
+            _token: _token,
+            data_categoria_id: data_categoria_id,
+            idopcion: idopcion,
+            indicador: indicador
+        };
+        ajax_modal(data, "/ajax-listar-detalle-servicio-contabilidad",
+            "modal-servicio-contabilidad", "modal-servicio-contabilidad-container");
+
+    });
+
+    $(".serviciocontabilidad").on('dblclick', '.dobleclickpc', function (e) {
+
+        let _token = $('#token').val();
+        let data_servicio_id = $(this).attr('data_servicio_id');
+        let data_estado_id = $(this).attr('data_estado_id');
+        let idopcion = $('#idopcion').val();
+        let indicador = 2;
+
+        data = {
+            _token: _token,
+            data_servicio_id: data_servicio_id,
+            idopcion: idopcion,
+            indicador: indicador
+        };
+
+        if (data_estado_id == 0) {
+            alerterrorajax("LOS REGISTROS ELIMINADOS YA NO PUEDEN SER MODIFICADOS");
+            return false;
+        }
+
+        ajax_modal(data, "/ajax-listar-detalle-servicio-contabilidad",
+            "modal-servicio-contabilidad", "modal-servicio-contabilidad-container");
+
+    });
+
+    $(".serviciocontabilidad").on('click', '.btn-eliminar-servicio', function () {
+
+        let elementoActivo = document.querySelector('input[name="activo"]:checked');
+        let nombre_servicio = $('#nombre').val();
+        let estado_servicio = elementoActivo.getAttribute("value");
+        let idopcion = $('#idopcion').val();
+        let indicador = 3;
+        let data_servicio_id = $('#servicio_id').val();
+        let categoria_id = $('#categoria_enviar_id').val();
+        let _token = $('#token').val();
+
+        //cerrar modal
+        $('#modal-configuracion-cuenta-contable').niftyModal('hide');
+
+        data = {
+            _token: _token,
+            data_servicio_id: data_servicio_id,
+            idopcion: idopcion,
+            indicador: indicador,
+            nombre_servicio: nombre_servicio,
+            estado_servicio: estado_servicio,
+            categoria_id: categoria_id
+        };
+
+        ajax_normal_guardar_lista(data, "/ajax-guardar-servicio-contabilidad", "buscarservicio");
+
+    });
+
+    $(".serviciocontabilidad").on('click', '.btn-guardar-servicio', function () {
+
+        let elementoActivo = document.querySelector('input[name="activo"]:checked');
+        let nombre_servicio = $('#nombre').val();
+        let estado_servicio = elementoActivo.getAttribute("value");
+        let idopcion = $('#idopcion').val();
+        let indicador = $('#ind_registro').val();
+        let data_servicio_id = $('#servicio_id').val();
+        let categoria_id = $('#categoria_enviar_id').val();
+        let _token = $('#token').val();
+
+        if (nombre_servicio === '' || nombre_servicio === null || nombre_servicio === undefined) {
+            alerterrorajax("Ingrese el nombre del servicio.");
+            return false;
+        }
+
+        if (categoria_id === '' || categoria_id === null || categoria_id === undefined) {
+            alerterrorajax("Seleccione una categoria");
+            return false;
+        }
+
+        //cerrar modal
+        $('#modal-configuracion-cuenta-contable').niftyModal('hide');
+
+        data = {
+            _token: _token,
+            data_servicio_id: data_servicio_id,
+            idopcion: idopcion,
+            indicador: indicador,
+            nombre_servicio: nombre_servicio,
+            estado_servicio: estado_servicio,
+            categoria_id: categoria_id
+        };
+
+        ajax_normal_guardar_lista(data, "/ajax-guardar-servicio-contabilidad", "buscarservicio");
+
+    });
+
+    $(".serviciometaosiris").on('click', '.buscarserviciometaosiris', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let categoria = $('#categoria').val();
+        let servicio = $('#servicio_id').val();
+
+        data = {
+            _token: _token,
+            idopcion: idopcion,
+            categoria: categoria,
+            servicio: servicio,
+        };
+        ajax_normal(data, "/ajax-listar-servicio-contabilidad-osiris");
+
+    });
+
+    $(".serviciometaosiris").on('change', '#categoria', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        var categoria = $('#categoria').val();
+        var _token = $('#token').val();
+
+        data = {
+            _token: _token,
+            idopcion: idopcion,
+            categoria: categoria
+        };
+
+        ajax_normal_combo(data, "/ajax-listar-servicio-categoria", "ajax_servicio")
+
+    });
+
+    $(".serviciometaosiris").on('click', '.agregarserviciometaosiris', function (e) {
+
+        let _token = $('#token').val();
+        let data_servicio_meta_osiris_id = '';
+        let idopcion = $('#idopcion').val();
+        let indicador = 1;
+        let array_productos = [];
+
+        data = {
+            _token: _token,
+            data_servicio_meta_osiris_id: data_servicio_meta_osiris_id,
+            idopcion: idopcion,
+            indicador: indicador,
+            array_productos: array_productos
+        };
+
+        ajax_modal(data, "/ajax-listar-detalle-servicio-contabilidad-osiris",
+            "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+
+    });
+
+    $(".serviciometaosiris").on('dblclick', '.dobleclickpc', function (e) {
+
+        let _token = $('#token').val();
+        let data_servicio_meta_osiris_id = $(this).attr('data_servicio_meta_osiris_id');
+        let data_estado_id = $(this).attr('data_estado_id');
+        let idopcion = $('#idopcion').val();
+        let indicador = 2;
+        let array_productos = [];
+
+        data = {
+            _token: _token,
+            data_servicio_meta_osiris_id: data_servicio_meta_osiris_id,
+            idopcion: idopcion,
+            indicador: indicador,
+            array_productos: array_productos
+        };
+
+        if (data_estado_id == 0) {
+            alerterrorajax("LOS REGISTROS ELIMINADOS YA NO PUEDEN SER MODIFICADOS");
+            return false;
+        }
+
+        ajax_modal(data, "/ajax-listar-detalle-servicio-contabilidad-osiris",
+            "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+
+    });
+
+    $(".serviciometaosiris").on('change', '#categoria_enviar_id', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        var categoria_enviar_id = $('#categoria_enviar_id').val();
+        var _token = $('#token').val();
+
+        data = {
+            _token: _token,
+            idopcion: idopcion,
+            categoria_enviar_id: categoria_enviar_id
+        };
+
+        ajax_normal_combo(data, "/ajax-listar-servicio-categoria-modal", "ajaxservicio")
+
+    });
+
+    $(".serviciometaosiris").on('click', '.agregarcuentacontable', function () {
+
+        let _token = $('#token').val();
+        let array_productos = dataenviar();
+        let idopcion = $('#idopcion').val();
+        let data_servicio_meta_osiris_id = '';
+        let indicador = 2;
+
+        if (array_productos.length <= 0) {
+            alerterrorajax('Seleccione por lo menos una fila');
+            return false;
+        }
+
+        data = {
+            _token: _token,
+            array_productos: array_productos,
+            idopcion: idopcion,
+            indicador: indicador,
+            data_servicio_meta_osiris_id: data_servicio_meta_osiris_id,
+        };
+
+        ajax_modal(data, "/ajax-listar-detalle-servicio-contabilidad-osiris",
+            "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+
+    });
+
+    $(".serviciometaosiris").on('click', '.btn-eliminar-servicio-contabilidad-osiris', function () {
+        let indicador = 3;
+        let data_servicio_contabilidad_osiris_id = $('#servicio_contabilidad_osiris_id').val();
+        let categoria_enviar_id = $('#categoria_enviar_id').val();
+        let servicio_enviar_id = $('#servicio_enviar_id').val();
+        let servicio_osiris_enviar_id = $('#servicio_osiris_enviar_id').val();
+        let elementoActivo = document.querySelector('input[name="activo"]:checked');
+        let estado_servicio = elementoActivo.getAttribute("value");
+        let cuenta_contable_rel_id = $('#cuenta_contable_rel_id').val();
+        let cuenta_contable_ter_id = $('#cuenta_contable_ter_id').val();
+        let cuenta_contable_compra_id = $('#cuenta_contable_compra_id').val();
+        let cuenta_contable_existencia_ne_id = $('#cuenta_contable_existencia_ne_id').val();
+        let cuenta_contable_existencia_id = $('#cuenta_contable_existencia_id').val();
+        let cuenta_contable_gasto_id = $('#cuenta_contable_gasto_id').val();
+        let cuenta_contable_costo_id = $('#cuenta_contable_costo_id').val();
+        let cuenta_contable_consumo_id = $('#cuenta_contable_consumo_id').val();
+        let cuenta_contable_costo_venta_ne_id = $('#cuenta_contable_costo_venta_ne_id').val();
+        let cuenta_contable_ter_ne_id = $('#cuenta_contable_ter_ne_id').val();
+        let cuenta_contable_rel_ne_id = $('#cuenta_contable_rel_ne_id').val();
+        let cuenta_contable_costo_venta_id = $('#cuenta_contable_costo_venta_id').val();
+        let array_productos = $('#array_productos').val();
+        let _token = $('#token').val();
+
+        //cerrar modal
+        $('#modal-configuracion-cuenta-contable').niftyModal('hide');
+
+        data = {
+            _token: _token,
+            data_servicio_contabilidad_osiris_id: data_servicio_contabilidad_osiris_id,
+            indicador: indicador,
+            servicio_enviar_id: servicio_enviar_id,
+            servicio_osiris_enviar_id: servicio_osiris_enviar_id,
+            estado_servicio: estado_servicio,
+            categoria_enviar_id: categoria_enviar_id,
+            cuenta_contable_rel_id: cuenta_contable_rel_id,
+            cuenta_contable_ter_id: cuenta_contable_ter_id,
+            cuenta_contable_compra_id: cuenta_contable_compra_id,
+            cuenta_contable_existencia_ne_id: cuenta_contable_existencia_ne_id,
+            cuenta_contable_existencia_id: cuenta_contable_existencia_id,
+            cuenta_contable_gasto_id: cuenta_contable_gasto_id,
+            cuenta_contable_costo_id: cuenta_contable_costo_id,
+            cuenta_contable_consumo_id: cuenta_contable_consumo_id,
+            cuenta_contable_costo_venta_ne_id: cuenta_contable_costo_venta_ne_id,
+            cuenta_contable_ter_ne_id: cuenta_contable_ter_ne_id,
+            cuenta_contable_rel_ne_id: cuenta_contable_rel_ne_id,
+            cuenta_contable_costo_venta_id: cuenta_contable_costo_venta_id,
+            array_productos: array_productos
+        };
+
+        // ajax_modal(data, "/ajax-guardar-servicio-contabilidad-osiris",
+        //     "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+        ajax_normal_guardar_lista(data, "/ajax-guardar-servicio-contabilidad-osiris", "buscarserviciometaosiris");
+
+    });
+
+    $(".serviciometaosiris").on('click', '.btn-guardar-servicio-contabilidad-osiris', function () {
+
+        let indicador = $('#ind_registro').val();
+        let data_servicio_contabilidad_osiris_id = $('#servicio_contabilidad_osiris_id').val();
+        let categoria_enviar_id = $('#categoria_enviar_id').val();
+        let servicio_enviar_id = $('#servicio_enviar_id').val();
+        let servicio_osiris_enviar_id = $('#servicio_osiris_enviar_id').val();
+        let elementoActivo = document.querySelector('input[name="activo"]:checked');
+        let estado_servicio = elementoActivo.getAttribute("value");
+        let cuenta_contable_rel_id = $('#cuenta_contable_rel_id').val();
+        let cuenta_contable_ter_id = $('#cuenta_contable_ter_id').val();
+        let cuenta_contable_compra_id = $('#cuenta_contable_compra_id').val();
+        let cuenta_contable_existencia_ne_id = $('#cuenta_contable_existencia_ne_id').val();
+        let cuenta_contable_existencia_id = $('#cuenta_contable_existencia_id').val();
+        let cuenta_contable_gasto_id = $('#cuenta_contable_gasto_id').val();
+        let cuenta_contable_costo_id = $('#cuenta_contable_costo_id').val();
+        let cuenta_contable_consumo_id = $('#cuenta_contable_consumo_id').val();
+        let cuenta_contable_costo_venta_ne_id = $('#cuenta_contable_costo_venta_ne_id').val();
+        let cuenta_contable_ter_ne_id = $('#cuenta_contable_ter_ne_id').val();
+        let cuenta_contable_rel_ne_id = $('#cuenta_contable_rel_ne_id').val();
+        let cuenta_contable_costo_venta_id = $('#cuenta_contable_costo_venta_id').val();
+        let array_productos = $('#array_productos').val();
+        let _token = $('#token').val();
+
+        if (servicio_osiris_enviar_id === '' || servicio_osiris_enviar_id === null || servicio_osiris_enviar_id === undefined) {
+            alerterrorajax("Seleccione el servicio de Osiris.");
+            return false;
+        }
+
+        if ((categoria_enviar_id === '' || categoria_enviar_id === null || categoria_enviar_id === undefined) && array_productos === '') {
+            alerterrorajax("Seleccione la categoría de contabilidad.");
+            return false;
+        }
+
+        //cerrar modal
+        $('#modal-configuracion-cuenta-contable').niftyModal('hide');
+
+        data = {
+            _token: _token,
+            data_servicio_contabilidad_osiris_id: data_servicio_contabilidad_osiris_id,
+            indicador: indicador,
+            servicio_enviar_id: servicio_enviar_id,
+            servicio_osiris_enviar_id: servicio_osiris_enviar_id,
+            estado_servicio: estado_servicio,
+            categoria_enviar_id: categoria_enviar_id,
+            cuenta_contable_rel_id: cuenta_contable_rel_id,
+            cuenta_contable_ter_id: cuenta_contable_ter_id,
+            cuenta_contable_compra_id: cuenta_contable_compra_id,
+            cuenta_contable_existencia_ne_id: cuenta_contable_existencia_ne_id,
+            cuenta_contable_existencia_id: cuenta_contable_existencia_id,
+            cuenta_contable_gasto_id: cuenta_contable_gasto_id,
+            cuenta_contable_costo_id: cuenta_contable_costo_id,
+            cuenta_contable_consumo_id: cuenta_contable_consumo_id,
+            cuenta_contable_costo_venta_ne_id: cuenta_contable_costo_venta_ne_id,
+            cuenta_contable_ter_ne_id: cuenta_contable_ter_ne_id,
+            cuenta_contable_rel_ne_id: cuenta_contable_rel_ne_id,
+            cuenta_contable_costo_venta_id: cuenta_contable_costo_venta_id,
+            array_productos: array_productos
+        };
+
+        //console.log(data);
+
+        //ajax_modal(data, "/ajax-guardar-servicio-contabilidad-osiris",
+        //   "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+
+        ajax_normal_guardar_lista(data, "/ajax-guardar-servicio-contabilidad-osiris", "buscarserviciometaosiris");
+
+    });
+
+});
+
+function dataenviar() {
+    let data = [];
+    $(".listatabla tr").each(function () {
+
+        let nombre = $(this).find('.input_asignar').attr('id');
+
+        let check;
+        let data_servicio_meta_osiris_id;
+
+        if (nombre != 'todo_asignar') {
+
+            check = $(this).find('.input_asignar');
+            data_servicio_meta_osiris_id = $(this).attr('data_servicio_meta_osiris_id');
+            if ($(check).is(':checked')) {
+                data.push({
+                    data_servicio_meta_osiris_id: data_servicio_meta_osiris_id
+                });
+            }
+        }
+    });
+    return data;
+}

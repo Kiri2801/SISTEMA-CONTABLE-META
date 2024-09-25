@@ -274,6 +274,30 @@ class Funcion{
 
 	}
 
+    public function getCreateIdMaestraId($tabla, $codigo) {
+
+        $id="";
+
+        // maximo valor de la tabla referente
+        $id = DB::table($tabla)
+            ->select(DB::raw('max(SUBSTRING('.$codigo.',5,8)) as id'))
+            ->get();
+
+        //conversion a string y suma uno para el siguiente id
+        $idsuma = (int)$id[0]->id + 1;
+
+        //concatenar con ceros
+        $idopcioncompleta = str_pad($idsuma, 8, "0", STR_PAD_LEFT);
+
+        //concatenar prefijo
+        $prefijo = $this->prefijomaestra();
+
+        $idopcioncompleta = $prefijo.$idopcioncompleta;
+
+        return $idopcioncompleta;
+
+    }
+
 	public function decodificarmaestra($id) {
 
 	  	//decodificar variable

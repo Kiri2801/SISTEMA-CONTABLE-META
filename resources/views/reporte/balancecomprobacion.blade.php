@@ -24,7 +24,7 @@
                       </a>
                       <ul class="dropdown-menu" aria-labelledby="menudespacho" style="margin: 7px -169px 0px;">
                         <li>
-                          <a href="#" class='descargararchivo' data_archivo = 'registrocompra'><b>Balnace Comprobacion excel</b> <span class="mdi mdi-check-circle"></span></a>
+                          <a href="#" class='descargararchivo' data_archivo = 'registrocompra'><b>Balance Comprobación Excel</b> <span class="mdi mdi-check-circle"></span></a>
                         </li>
                       </ul>
                     </div>

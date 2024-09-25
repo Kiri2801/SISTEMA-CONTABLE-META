@@ -715,7 +715,6 @@ class ReporteController extends Controller
 	public function actionDescargarBalanceComprobacionExcel(Request $request)
 	{
 
-
 		set_time_limit(0);
 
 		$anio 					=   $request['anio'];
@@ -726,7 +725,7 @@ class ReporteController extends Controller
 		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
 		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
 
-
+/*
 		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
 									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
 	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
@@ -754,20 +753,24 @@ class ReporteController extends Controller
 	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
 	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
 	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)->get();					
-
+*/
 	    $funcion 				= 	$this;
 
+        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D');
+        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F');
 
-		$titulo 				=   'BALANCE-COMPROBACION-'.Session::get('empresas_meta')->NOM_EMPR;
+        $titulo 				=   'BALANCE-COMPROBACION-'.Session::get('empresas_meta')->NOM_EMPR;
 
-	    Excel::create($titulo, function($excel) use ($sumat,$listacuentacontable) {
-	        $excel->sheet('Balance', function($sheet) use ($sumat,$listacuentacontable) {
-	            $sheet->loadView('reporte/excel/listabalancecomprobacion')->with('listacuentacontable',$listacuentacontable)
-	            														->with('sumat',$sumat);         
+	    Excel::create($titulo, function($excel) use ($listabalancecomprobaciondetail,$listabalancecomprobacionfooter) {
+	        $excel->sheet('Balance', function($sheet) use ($listabalancecomprobaciondetail,$listabalancecomprobacionfooter) {
+                $sheet->setAutoFilter('A1:Z1');
+                $sheet->setColumnFormat(array(
+                    'C:Z' => '0.0000'
+                ));
+                $sheet->loadView('reporte/excel/listabalancecomprobacion')->with('listabalancecomprobacion',$listabalancecomprobaciondetail)
+	            														->with('listabalancecomprobacionfooter',$listabalancecomprobacionfooter);
 	        });
-	    })->export('xls');
-
-
+	    })->export('xlsx');
 
 	}
 
@@ -814,17 +817,12 @@ class ReporteController extends Controller
 
 		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
 		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
-
-
-
-
+        /*
 		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
 									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
 	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
 	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
 									->pluck('COD_PERIODO')->toArray();
-
-
 
 	    $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
 	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
@@ -834,22 +832,38 @@ class ReporteController extends Controller
 	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
 	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
-
 		$array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
 
 	    $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
+*/
+        /*
+        $array_cuenta 	=   $suma->select('COD_CUENTA_CONTABLE')->distinct()->pluck('COD_CUENTA_CONTABLE')->toArray();
 
-
-	    $sumat 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+        $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
+*/
+/*        $sumat 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
 	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
 	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
 	    							->where('WEB.asientos.COD_ESTADO','=','1')
 	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
 	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)->get();					
-
+	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)->get();
+*/
 	    $funcion 				= 	$this;
+        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D');
+        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F');
 
+        //dd($listabalancecomprobaciondetail);
+        /*
+        $variable = 0;
+        foreach ($listabalancecomprobaciondetail as $detalle) {
+            if($variable === 1){
+                dd($detalle);
+            }
+            $variable = $variable + 1;
+        }
+        */
+        /*
 		return View::make('reporte/ajax/alistabalancecomprobacion',
 						 [
 						 	'listacuentacontable'	=> $listacuentacontable,
@@ -861,7 +875,15 @@ class ReporteController extends Controller
 						 	'funcion' 				=> $funcion,
 						 	'ajax' 					=> true,					 	
 						 ]);
-
+*/
+        return View::make('reporte/ajax/alistabalancecomprobacion',
+            [
+                'listabalancecomprobacion'	=> $listabalancecomprobaciondetail,
+                'listabalancecomprobacionfooter'	=> $listabalancecomprobacionfooter,
+                'idopcion' 				=> $idopcion,
+                'funcion' 				=> $funcion,
+                'ajax' 					=> true
+            ]);
 	}
 
 
@@ -1100,9 +1122,6 @@ class ReporteController extends Controller
 
 
 	    }
-
-
-
 
 	}
 

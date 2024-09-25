@@ -32,8 +32,8 @@ Route::get('/migrar-ventas', 'MigrarVentaController@actionMigrarVentas');
 Route::get('/migrar-ventas-comercial', 'MigrarVentaComercialController@actionMigrarVentasComercial');
 Route::get('/migrar-ventas-internacional', 'MigrarVentaInternacionalController@actionMigrarVentasInternacional');
 Route::get('/migrar-compras', 'MigrarCompraController@actionMigrarCompras');
-Route::get('/migrar-liquidacion-compras', 'MigrarCompraController@actionMigrarLiquidacionCompras');
-Route::get('/migrar-recibo-honorario', 'MigrarReciboHonorarioController@actionMigrarReciboHonorario');
+Route::get('/migrar-liquidacion-compras', 'MigrarCompraController@actionMigrarLiquidacionCompras');//LIQUIDACIONES
+Route::get('/migrar-recibo-honorario', 'MigrarReciboHonorarioController@actionMigrarReciboHonorario'); //LIQUIDACIONES
 Route::get('/migrar-total-ceros', 'MigrarVentaController@actionMigrarTotalCeros');
 Route::get('/actualizar-tipo-cambio-sbs', 'TipoCambioController@actionActualizarTipoCambio');
 Route::get('/actualizar-correlativo-asiento', 'AsientoCorrelativoController@actionActualizarCorrelativo');
@@ -127,8 +127,6 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/configurar-transferencia-producto/{idopcion}', 'KardexController@actionConfigurarTransferenciaProducto');
 	Route::any('/gestion-eliminar-item-kardex/{idopcion}/{codigo}', 'KardexController@actionConfigurarELiminarItemKardex');
 
-
-
 	Route::any('/ajax-configuracion-producto', 'ConfiguracioProductoController@actionAjaxConfiguracionProducto');
 	Route::any('/ajax-modal-configuracion-producto-cuenta-contable', 'ConfiguracioProductoController@actionAjaxModalConfiguracionProductoCuentaContable');
 	Route::any('/ajax-guardar-cuenta-contable', 'ConfiguracioProductoController@actionAjaxGuardarCuentaContable');
@@ -170,13 +168,9 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/archivo-ple-excel/{anio}/{tipo_asiento_id}/{periodo_id}/{documento}', 'ArchivoController@actionDescargarArchivoPleExcel');
 	Route::any('/ajax-buscar-lista-ple', 'ArchivoController@actionAjaxBuscarListaPle');
 
-
 	Route::any('/gestion-ple-kardex-envases/{idopcion}', 'KardexController@actionGestionKardexEnvasesPle');
 	Route::any('/ajax-buscar-lista-ple-kardex', 'KardexController@actionAjaxBuscarListaPleKardex');
 	Route::any('/descargar-archivo-ple-kardex', 'KardexController@actionDescargarArchivoPle');
-
-
-
 
 	Route::any('/gestion-reporte-registro-ventas/{idopcion}', 'ReporteVentasController@actionGestionReporteRegistroVenta');
 	Route::any('/ajax-buscar-reporte-registro-venta', 'ReporteVentasController@actionAjaxBuscarReporteRegistroVenta');
@@ -193,8 +187,6 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/ajax-modal-detalle-rh-asiento-transicion', 'ReciboHonorarioController@actionAjaxModalDetalleAsientoRHTransicion');
 	Route::any('/asiento-contables-transicion-configuracion-rh-xdocumentos/{idopcion}/{idasiento}', 'ReciboHonorarioController@actionTransicionConfiguracionAsientoContablesRHXDocumentos');
 	Route::any('/ajax-editar-asiento-contable-movimiento-rh', 'ReciboHonorarioController@actionAjaxEditarAsientoContableMovimientoRH');
-
-
 
 	Route::any('/gestion-listado-compras/{idopcion}', 'ComprasController@actionListarCompras');
 	Route::any('/ajax-combo-periodo-xanio-xempresa', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresa');
@@ -215,8 +207,6 @@ Route::group(['middleware' => ['authaw']], function () {
 
 	Route::any('/popup-detalle-asiento-diario-compra/{anio}/{asiento_compra_id}', 'ComprasController@actionPopUpDetalleAsientoDiarioCompra');
 
-
-
 	Route::any('/gestion-deposito-masivo-detraccion/{idopcion}', 'ComprasController@actionListarDepositoMasivoDetraccion');
 	Route::any('/ajax-listado-deposito-masivo-detraccion', 'ComprasController@actionAjaxListarDepositoMasivoDetraccion');
 	Route::any('/descargar-archivo-detraccion', 'ComprasController@actionDescargarArchivoDetraccion');
@@ -227,39 +217,28 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/diario-reversion-guardar-data/{idopcion}', 'ComprasController@actionGuardarDiarioReversionCuentaContable');
 	Route::any('/ajax-reversion-diario', 'ComprasController@actionAjaxReversionDiario');
 
-
 	Route::any('/ajax-modal-detalle-documento-sin-enviar-sunat', 'AlertaCotroller@actionAjaxModalDetalleDocumentoSinEnviarSunat');
 	Route::any('/ajax-modal-detalle-documento-correlativos', 'AlertaCotroller@actionAjaxModalDetalleDocumentoCorrelativos');
-
 
 	Route::any('/gestion-cancelar-documentos/{idopcion}', 'CajaBancoController@actionCancelarDocumentoClienteProveedor');
 	Route::any('/ajax-modal-lista-movimiento-caja-banco', 'CajaBancoController@actionAjaxModalListaMovimientoCajaBanco');
 	Route::any('/ajax-lista-movimiento-caja-banco', 'CajaBancoController@actionAjaxListaMovimientoCajaBanco');
 
-
 	Route::any('/gestion-guardar-asiento-caja-banco/{idopcion}', 'CajaBancoController@actionGuardarAsientoCajaBanco');
-
 
 	Route::any('/gestion-asociar-banco-caja/{idopcion}', 'CajaBancoController@actionListarBancoCaja');
 	Route::any('/ajax-modal-asociar-banco-caja', 'CajaBancoController@actionAjaxModalAsociarBancoCaja');
 	Route::any('/guardar-asociacion-banco-caja/{idopcion}', 'CajaBancoController@actionGuardarAsociacionCajaBanco');
-
-
 
 	Route::any('/gestion-kardex-cascara/{idopcion}', 'KardexCascaraController@actionListarKardexCascara');
 	Route::any('/descargar-excel-kardex-cascara', 'KardexCascaraController@actionDescargarExcelKardexCascara');
 	Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
 	Route::any('/ajax-modal-detalle-producto-total-kardex-cascara', 'KardexCascaraController@actionAjaxModalDetalleTotalKardex');
 
-
-
 	Route::any('/gestion-kardex-producto-terminado/{idopcion}', 'KardexProductoTerminadoController@actionListarKardexProductoTerminado');
 	Route::any('/descargar-excel-kardex-producto-terminado', 'KardexProductoTerminadoController@actionDescargarExcelKardexCProductoTerminado');
 	// Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
 	// Route::any('/ajax-modal-detalle-producto-total-kardex-cascara', 'KardexCascaraController@actionAjaxModalDetalleTotalKardex');
-
-
-
 
 	Route::any('/gestion-saldos-inicial/{idopcion}', 'KardexController@actionListarSaldoInicial');
 	Route::any('/ajax-saldo-inicial', 'KardexController@actionAjaxListarSaldoInicial');
@@ -275,11 +254,9 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/kardex-guardar-data/{idopcion}', 'KardexController@actionGuardarKardexCuentaContable');
 	Route::any('/ajax-calcular-ultimo-cu', 'KardexController@actionAjaxCalcularUltimoCU');
 
-
 	Route::any('/gestion-pago-cobro-efectivo/{idopcion}', 'PagoCobroEfectivoController@actionListarMovimiento');
 	Route::any('/ajax-registro-movimiento-efectivo', 'PagoCobroEfectivoController@actionAjaxRegistroMovimientoEfectivo');
 	Route::any('/ajax-modal-configuracion-movimiento-efectivo', 'PagoCobroEfectivoController@actionAjaxModalConfiguracionMovimientoEfectivo');
-	
 
 	Route::any('/gestion-planilla-movilidad/{idopcion}', 'MovilidadController@actionListarMovilidad');
 	Route::any('/ajax-registro-movilidad', 'MovilidadController@actionAjaxRegistroMovilidad');
@@ -303,8 +280,6 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/gestion-pago-cobro/{idopcion}', 'AsientoController@actionGestionarPagoCobro');
 	Route::any('/ajax-buscar-asiento-pago-cobro', 'AsientoController@actionAjaxBuscarAsientoPagoCobro');
 	Route::any('/ajax-buscar-asiento-pago-cobro-cliente-proveedor', 'AsientoController@actionAjaxBuscarAsientoPagoCobroClienteProveedor');
-
-
 
 	Route::any('/ajax-combo-cuentapagocobro-xtipoasiento', 'AsientoController@actionAjaxComboCuentaPagoCobro');
 	Route::any('/ajax-combo-tipo-documento-referencia-xtipodocumento', 'AsientoController@actionAjaxComboDocumentoReferencia');
@@ -364,13 +339,28 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/comisiones-guardar-data', 'ComisionesController@actionComisionesGuardarData');
 	Route::any('/comisiones-guardar-data/{idopcion}', 'ComisionesController@actionGuardarComisionesCuentaContable');
 
-	Route::any('/gestion-pago-intereses-prestamo/{idopcion}', 'InteresesPrestamoController@actionListarInteresesPrestamo');
+    // GESTION CATEGORIA SERVICIOS CONTABILIDAD
+    Route::any('/gestion-categoria-servicio-contabilidad/{idopcion}', 'ConfiguracionServicioContabilidadController@actionListarCategoriaServicioContabilidad');
+    Route::any('/ajax-listar-categoria-servicio-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxListarCategoriaServicioContabilidad');
+    Route::any('/ajax-listar-detalle-categoria-servicio-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxListarDetalleCategoriaServicioContabilidad');
+    Route::any('/ajax-guardar-categoria-servicio-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxGuardarCategoriaServicioContabilidad');
+    Route::any('/gestion-servicio-contabilidad/{idopcion}', 'ConfiguracionServicioContabilidadController@actionListarServicioContabilidad');
+    Route::any('/ajax-listar-servicio-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxListarServicioContabilidad');
+    Route::any('/ajax-listar-detalle-servicio-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxListarDetalleServicioContabilidad');
+    Route::any('/ajax-guardar-servicio-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxGuardarServicioContabilidad');
+    Route::any('/gestion-servicio-contabilidad-osiris/{idopcion}', 'ConfiguracionServicioContabilidadController@actionListarServicioContabilidadOsiris');
+    Route::any('/ajax-listar-servicio-contabilidad-osiris', 'ConfiguracionServicioContabilidadController@actionAjaxListarServicioContabilidadOsiris');
+    Route::any('/ajax-listar-servicio-categoria', 'ConfiguracionServicioContabilidadController@actionAjaxListarServicioCombo');
+    Route::any('/ajax-listar-servicio-categoria-modal', 'ConfiguracionServicioContabilidadController@actionAjaxListarServicioComboModal');
+    Route::any('/ajax-listar-detalle-servicio-contabilidad-osiris', 'ConfiguracionServicioContabilidadController@actionAjaxListarDetalleServicioContabilidadOsiris');
+    Route::any('/ajax-guardar-servicio-contabilidad-osiris', 'ConfiguracionServicioContabilidadController@actionAjaxGuardarServicioContabilidadOsiris');
+
+    Route::any('/gestion-pago-intereses-prestamo/{idopcion}', 'InteresesPrestamoController@actionListarInteresesPrestamo');
 	Route::any('/ajax-registro-intereses-prestamo', 'InteresesPrestamoController@actionAjaxRegistroInteresesPrestamo');
 	Route::any('/ajax-modal-configuracion-intereses-prestamo-cuenta-contable', 'InteresesPrestamoController@actionAjaxModalConfiguracionInteresesPrestamoCuentaContable');
 	Route::any('/intereses-prestamo-guardar-data', 'InteresesPrestamoController@actionInteresesPrestamoGuardarData');
 	Route::any('/intereses-prestamo-guardar-data/{idopcion}', 'InteresesPrestamoController@actionGuardarInteresesPrestamoCuentaContable');
 	Route::any('/detalle-intereses-prestamo/{idopcion}', 'InteresesPrestamoController@actionDetalleInteresesPrestamo');
-
 
 	Route::any('/gestion-pago-leasing/{idopcion}', 'LeasingController@actionListarLeasing');
 	Route::any('/ajax-registro-leasing', 'LeasingController@actionAjaxRegistroLeasing');
@@ -392,10 +382,10 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/descargar-declaracion-plame/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarDeclaracionPlame');
 
 
+
    	Route::any('/enviocorreos', 'CorreoController@enviocorreo');
    	Route::any('/pruebaquery', 'PruebaController@pruebas');
    	Route::any('/power-bi', 'PruebaController@indicadoresISL');
-
 
    	Route::get('buscarproducto', function (Illuminate\Http\Request  $request) {
         $term = $request->term ?: '';

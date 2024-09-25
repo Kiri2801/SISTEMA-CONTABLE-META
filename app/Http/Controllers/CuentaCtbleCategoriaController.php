@@ -139,42 +139,39 @@ class CuentaCtbleCategoriaController extends Controller
     {
         $configuracion_id = $request['data_configuracion_id'];
         $txt_categoria = $request['data_txt_categoria'];
-        $idopcion = $request['idopcion'];
+        $array_productos = $request['array_productos'];
+
+        if (!empty($array_productos)) {
+            $configuracion_id = $array_productos[0]['data_servicio_meta_osiris_id'];
+            $txt_categoria = $array_productos[0]['data_txt_categoria'];
+        }
+
         $configuracion = WEBCuentaCtbleCategoria::where('COD_CTA_CTBLE_CAT', '=', $configuracion_id)->first();
-        $funcion = $this;
+
         $anio = $this->anio;
         $combo_cuentas = $this->pc_array_nro_cuentas_nombre_sinnivel(Session::get('empresas_meta')->COD_EMPR, $anio);
         $lista_cuentas = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $combo_cuentas);
-        $combo_cuenta_rel = $lista_cuentas;
-        $combo_cuenta_ter = $lista_cuentas;
-        $combo_cuenta_rel_ne = $lista_cuentas;
-        $combo_cuenta_ter_ne = $lista_cuentas;
-        $combo_cuenta_costo_venta = $lista_cuentas;
-        $combo_cuenta_costo_venta_ne = $lista_cuentas;
-        $combo_cuenta_com = $lista_cuentas;
-        $combo_cuenta_costo = $lista_cuentas;
-        $combo_cuenta_gasto = $lista_cuentas;
-        $combo_cuenta_existencia = $lista_cuentas;
-        $combo_cuenta_consumo = $lista_cuentas;
-        $combo_cuenta_existencia_ne = $lista_cuentas;
+
+        $string_value = is_array($array_productos) ? json_encode($array_productos) : (string) $array_productos;
 
         return View::make('cuentacategoria/modal/ajax/mcuentacontablecategoria',
             [
                 'configuracion' => $configuracion,
                 'txt_categoria' => $txt_categoria,
-                'combo_cuenta_rel' => $combo_cuenta_rel,
-                'combo_cuenta_ter' => $combo_cuenta_ter,
-                'combo_cuenta_rel_ne' => $combo_cuenta_rel_ne,
-                'combo_cuenta_ter_ne' => $combo_cuenta_ter_ne,
-                'combo_cuenta_costo_venta' => $combo_cuenta_costo_venta,
-                'combo_cuenta_costo_venta_ne' => $combo_cuenta_costo_venta_ne,
-                'combo_cuenta_com' => $combo_cuenta_com,
-                'combo_cuenta_costo' => $combo_cuenta_costo,
-                'combo_cuenta_gasto' => $combo_cuenta_gasto,
-                'combo_cuenta_existencia' => $combo_cuenta_existencia,
-                'combo_cuenta_consumo' => $combo_cuenta_consumo,
-                'combo_cuenta_existencia_ne' => $combo_cuenta_existencia_ne,
+                'combo_cuenta_rel' => $lista_cuentas,
+                'combo_cuenta_ter' => $lista_cuentas,
+                'combo_cuenta_rel_ne' => $lista_cuentas,
+                'combo_cuenta_ter_ne' => $lista_cuentas,
+                'combo_cuenta_costo_venta' => $lista_cuentas,
+                'combo_cuenta_costo_venta_ne' => $lista_cuentas,
+                'combo_cuenta_com' => $lista_cuentas,
+                'combo_cuenta_costo' => $lista_cuentas,
+                'combo_cuenta_gasto' => $lista_cuentas,
+                'combo_cuenta_existencia' => $lista_cuentas,
+                'combo_cuenta_consumo' => $lista_cuentas,
+                'combo_cuenta_existencia_ne' => $lista_cuentas,
                 'ajax' => true,
+                'array_productos' => $string_value
             ]);
     }
 

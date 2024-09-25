@@ -188,6 +188,7 @@
                 </div>
             </div>
             <input type="hidden" name="codigo_contable" id ="codigo_contable" value="{{$configuracion->COD_CTA_CTBLE_CAT}}">
+            <input type="hidden" name="array_productos" id="array_productos" value="{{$array_productos}}">
         </div>
         <div class="col-md-6">
 
