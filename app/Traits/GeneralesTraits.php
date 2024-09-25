@@ -29,6 +29,21 @@ use PDO;
 trait GeneralesTraits
 {
 
+    private function gn_planilla_cod_empresa()
+    {
+        $empresa_id = '';
+        //COMERCIAL
+        if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086'){
+            $empresa_id = 'PRMAECEN000000000004';
+        }
+        //INTERNACIOANL
+        if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394'){
+            $empresa_id = 'PRMAECEN000000000003';
+        }
+        return $empresa_id;
+    }
+
+
     private function indicadores_asientos_contables($empresa_id, $tiponotificacion)
     {
         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.notificacion_asientos 
