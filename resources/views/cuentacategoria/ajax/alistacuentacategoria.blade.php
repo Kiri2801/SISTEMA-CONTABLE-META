@@ -1,6 +1,19 @@
 <table id="item1" class="table table-striped table-borderless table-hover td-color-borde td-padding-7 listatabla">
     <thead>
     <tr>
+        <th class='background-th-celeste'>
+            <div class="text-center be-checkbox be-checkbox-sm has-primary">
+                <input type="checkbox"
+                       class="todo_asignar input_asignar"
+                       id="todo_asignar"
+                >
+                <label for="todo_asignar"
+                       data-atr="todas_asignar"
+                       class="checkbox_asignar"
+                       name="todo_asignar"
+                ></label>
+            </div>
+        </th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO</th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO EMPRESA</th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO CATEGORÍA</th>
@@ -42,6 +55,21 @@
             class="dobleclickpc seleccionar"
             style="cursor: pointer;"
         >
+            <td>
+
+                <div class="text-center be-checkbox be-checkbox-sm has-primary">
+                    <input type="checkbox"
+                           class="{{$item->producto_id}}{{$index}} input_asignar"
+                           id="{{$item->producto_id}}{{$index}}">
+
+                    <label for="{{$item->producto_id}}{{$index}}"
+                           data-atr="ver"
+                           class="checkbox checkbox_asignar"
+                           name="{{$item->producto_id}}{{$index}}"
+                    ></label>
+                </div>
+
+            </td>
             <td style="visibility:collapse; display:none;">{{$item->COD_CTA_CTBLE_CAT}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_EMPR}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_CATEGORIA}}</td>

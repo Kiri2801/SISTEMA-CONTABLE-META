@@ -50,27 +50,12 @@
                     </div>
                   </div>
 
-                  <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
-                    <div class="form-group">
-                      <label class="col-sm-12 control-label labelleft">Categoría Producto :</label>
-                      <div class="col-sm-12 abajocaja">
-                        {!! Form::select( 'tipo_producto_id', $combo_tipo_producto, $tipo_producto,
-                                          [
-                                            'class'       => 'select2 form-control control input-xs' ,
-                                            'id'          => 'tipo_producto_id',
-                                            'required'    => '',
-                                            'data-aw'     => '1',
-                                          ]) !!}
-                      </div>
-                    </div>
-                  </div>
-
-
-                  <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 cajareporte ajax_categoria">
+                  <div class="col-xs-12 col-sm-9 col-md-9 col-lg-9 cajareporte ajax_categoria">
                     @include('general.combo.ccategoriafamilias')
                   </div>
 
                   <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                  <input type="hidden" name="categoria_producto_id" id='categoria_producto_id' value='CTP0000000000002'>
                 </div>
               </div>
               <div class='listajax'>
