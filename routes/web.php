@@ -385,6 +385,12 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/multa-sunat-guardar-data/{idopcion}', 'MultaSunatController@actionGuardarMultaSunatCuentaContable');
 
 
+	//PLANILLA ASIENTOS CONTABLES
+	Route::any('/gestion-trabajador-centro-costo/{idopcion}', 'PlanillaController@actionListarTrabajador');
+	Route::any('/gestion-asiento-planilla/{idopcion}', 'PlanillaController@actionListarAsientoPlanilla');
+	Route::any('/ajax-modal-asiento-planilla-crear', 'PlanillaController@actionAjaxModalListarCrearPlanilla');
+	Route::any('/descargar-declaracion-plame/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarDeclaracionPlame');
+
 
    	Route::any('/enviocorreos', 'CorreoController@enviocorreo');
    	Route::any('/pruebaquery', 'PruebaController@pruebas');

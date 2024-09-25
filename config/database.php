@@ -88,6 +88,7 @@ return [
             'prefix' => '',
         ],
 
+
         'sqlsrv_r' => [
             'driver' => 'sqlsrv',
             'host' => '10.1.7.200',
@@ -108,6 +109,18 @@ return [
             'charset' => 'utf8',
             'prefix' => '',
         ],
+
+
+        'sqlsrv_p' => [
+            'driver'        => 'sqlsrv',
+            'host'          => '10.1.0.12',
+            'database'      => 'BDPLAINDUMOL',
+            'username'      => 'sa',
+            'password'      => 'Bup8A=Um',
+            'charset'       => 'utf8',
+            'prefix'        => '',
+        ],  
+
 
     ],
 
