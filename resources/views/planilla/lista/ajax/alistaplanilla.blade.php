@@ -1,0 +1,45 @@
+<table id="nso" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
+  <thead>
+    <tr>
+        <th>Item</th>
+        <th>Periodo</th>                    
+        <th>Nombre</th>
+        <th>Año</th>
+        <th>Mes</th>
+        <th>Fecha Inicio</th>   
+        <th>Fecha Fin</th>
+        <th>Opcion</th>
+    </tr>
+  </thead>
+  <tbody>
+        @foreach($listaperiodo as $index =>$item)
+            <tr>
+              <td class='negrita'>{{$index + 1}}</td>
+              <td>{{$item->TXT_CODIGO}} </td>
+              <td>{{$item->TXT_NOMBRE}}</td>
+              <td>{{$item->COD_ANIO}} </td>
+              <td>{{$item->COD_MES}}</td>
+              <td>{{$item->FEC_INICIO}}</td>
+              <td>{{$item->FEC_FIN}}</td>
+              <td class="rigth">
+                <div class="btn-group btn-hspace">
+                  <button type="button" data-toggle="dropdown" class="btn btn-default dropdown-toggle">Acción <span class="icon-dropdown mdi mdi-chevron-down"></span></button>
+                  <ul role="menu" class="dropdown-menu pull-right">
+                    <li>
+                      <a  href="#" class="crearcuentacontableplanilla" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
+                        Crear Asiento Planilla
+                      </a>
+                    </li>
+                    <li>
+                      <a href="{{ url('/descargar-declaracion-plame/'.$idopcion.'/'.$item->COD_PERIODO) }}">
+                        Descargar Plame
+                      </a>  
+                    </li>
+                  </ul>
+                </div>
+              </td>
+          </tr>   
+        @endforeach
+  </tbody>
+</table>
+
