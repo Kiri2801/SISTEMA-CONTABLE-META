@@ -23,6 +23,715 @@ use Session;
 trait PlanillasTraits
 {
 
+
+    private function buscar_planilla_curl($urlxml) {
+
+        $curl = curl_init();
+
+        curl_setopt_array($curl, array(
+          CURLOPT_URL => $urlxml,
+          CURLOPT_RETURNTRANSFER => true,
+          CURLOPT_ENCODING => '',
+          CURLOPT_MAXREDIRS => 10,
+          CURLOPT_TIMEOUT => 0,
+          CURLOPT_FOLLOWLOCATION => true,
+          CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
+          CURLOPT_CUSTOMREQUEST => 'GET',
+          CURLOPT_HTTPHEADER => array(
+            'Cookie: PHPSESSID=97sgienfo0eho8u0nuurli6chp'
+          ),
+        ));
+
+        $response = curl_exec($curl);
+        curl_close($curl);
+        $response_array = json_decode($response, true);
+
+
+        return  $response_array;
+
+    }
+
+
+    private function gn_generar_planilla_vacaciones_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
+    {
+
+        $asientomodelo      =   WEBAsientoModelo::where('anio','=',$periodo->COD_ANIO)
+                                ->where('nombre','=','PROV_HABERES_PLANILLA')
+                                ->where('empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                                ->first();
+        $cuentacontable     =   WEBCuentaContable::join('WEB.asientomodelodetalles','WEB.asientomodelodetalles.cuenta_contable_id','=','WEB.cuentacontables.id')
+                                ->where('anio','=',$periodo->COD_ANIO)
+                                ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                                ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','4115%')
+                                ->where('nivel','=','6')
+                                ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
+                                ->orderBy('WEB.asientomodelodetalles.orden','asc')
+                                ->get();
+
+        $total              =   0;
+
+        foreach ($cuentacontable as $index => $item) {
+
+
+                    $total = collect($datosplanilla)
+                        ->reduce(function ($carry, $datosplanilla) {
+                            return $carry + (  
+                                                (float)$datosplanilla->S   
+                                            );
+                        }, 0);
+
+
+                    if($total>0){
+
+                        $DEBE_MN=$total;
+                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+
+                        $IND_TIPO_OPERACION='I';
+                        $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
+                        $COD_CENTRO='CEN0000000000001';
+                        $COD_CUENTA_CONTABLE=$item->id;
+                        $TXT_CUENTA_CONTABLE=$item->nro_cuenta;
+                        $TXT_GLOSA=$item->nombre;
+                        $CAN_DEBE_MN=$DEBE_MN;
+                        $CAN_HABER_MN=0;
+                        $CAN_DEBE_ME=$DEBE_ME;
+                        $CAN_HABER_ME=0;
+
+                        $NRO_LINEA=$linea;
+                        $COD_CUO='';
+                        $IND_EXTORNO=0;
+                        $TXT_TIPO_REFERENCIA='';
+                        $TXT_REFERENCIA='';
+                        $TXT_DESTINO_DEBE=trim($item->cuenta_contable_transferencia_debe);
+                        $TXT_DESTINO_HABER=trim($item->cuenta_contable_transferencia_haber);
+
+
+                        $COD_ESTADO=1;
+                        $COD_USUARIO_REGISTRO=Session::get('usuario_meta')->name;
+                        $COD_DOC_CTBLE_REF='';
+                        $COD_ORDEN_REF='';
+                        $array_nuevo        =   $this->gn_array_asiento_detalle(
+                                                    $IND_TIPO_OPERACION,
+                                                    $COD_EMPR,
+                                                    $COD_CENTRO,
+                                                    $COD_CUENTA_CONTABLE,
+                                                    $TXT_CUENTA_CONTABLE,
+                                                    $TXT_GLOSA,
+                                                    $CAN_DEBE_MN,
+                                                    $CAN_HABER_MN,
+                                                    $CAN_DEBE_ME,
+                                                    $CAN_HABER_ME,
+                                                    $NRO_LINEA,
+                                                    $COD_CUO,
+                                                    $IND_EXTORNO,
+                                                    $TXT_TIPO_REFERENCIA,
+                                                    $TXT_REFERENCIA,
+
+                                                    $TXT_DESTINO_DEBE,
+                                                    $TXT_DESTINO_HABER,
+
+                                                    $COD_ESTADO,
+                                                    $COD_USUARIO_REGISTRO,
+                                                    $COD_DOC_CTBLE_REF,
+                                                    $COD_ORDEN_REF
+                                                );
+
+                        $linea = $linea+1;
+                        array_push($array_cabecera,$array_nuevo);                     
+
+
+                    }
+
+
+
+        }
+
+        return [$linea, $array_cabecera];
+    }
+
+
+
+    private function gn_generar_planilla_senati_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
+    {
+
+        $asientomodelo      =   WEBAsientoModelo::where('anio','=',$periodo->COD_ANIO)
+                                ->where('nombre','=','PROV_HABERES_PLANILLA')
+                                ->where('empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                                ->first();
+        $cuentacontable     =   WEBCuentaContable::join('WEB.asientomodelodetalles','WEB.asientomodelodetalles.cuenta_contable_id','=','WEB.cuentacontables.id')
+                                ->where('anio','=',$periodo->COD_ANIO)
+                                ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                                ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','6277%')
+                                ->where('nivel','=','6')
+                                ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
+                                ->orderBy('WEB.asientomodelodetalles.orden','asc')
+                                ->get();
+
+        $total              =   0;
+
+        foreach ($cuentacontable as $index => $item) {
+            $cc = 'PRODUCCION';
+            //VENTAS
+            if(trim($item->nro_cuenta)=='627702'){
+                $cc = 'ADMINISTRATIVO';
+            }
+
+            if($cc != 'PRODUCCION'){
+
+                $total = collect($datosplanilla)
+                    ->filter(function ($datosplanilla) use($cc) {
+                        return $datosplanilla->CentroCosto === $cc; // Filtra empleados con salario mayor a 3000
+                    })
+                    ->reduce(function ($carry, $datosplanilla) {
+                        return $carry + (  
+                                            (float)$datosplanilla->BG     
+                                        );
+                    }, 0);
+
+                if($total>0){
+
+
+                    $DEBE_MN=$total;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+
+                    $IND_TIPO_OPERACION='I';
+                    $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
+                    $COD_CENTRO='CEN0000000000001';
+                    $COD_CUENTA_CONTABLE=$item->id;
+                    $TXT_CUENTA_CONTABLE=$item->nro_cuenta;
+                    $TXT_GLOSA=$item->nombre.' ('.$cc.')';
+                    $CAN_DEBE_MN=$DEBE_MN;
+                    $CAN_HABER_MN=0;
+                    $CAN_DEBE_ME=$DEBE_ME;
+                    $CAN_HABER_ME=0;
+                    $NRO_LINEA=$linea;
+                    $COD_CUO='';
+                    $IND_EXTORNO=0;
+                    $TXT_TIPO_REFERENCIA='';
+                    $TXT_REFERENCIA='';
+
+                    $TXT_DESTINO_DEBE=trim($item->cuenta_contable_transferencia_debe);
+                    $TXT_DESTINO_HABER=trim($item->cuenta_contable_transferencia_haber);
+
+                    $COD_ESTADO=1;
+                    $COD_USUARIO_REGISTRO=Session::get('usuario_meta')->name;
+                    $COD_DOC_CTBLE_REF='';
+                    $COD_ORDEN_REF='';
+                    $array_nuevo        =   $this->gn_array_asiento_detalle(
+                                                $IND_TIPO_OPERACION,
+                                                $COD_EMPR,
+                                                $COD_CENTRO,
+                                                $COD_CUENTA_CONTABLE,
+                                                $TXT_CUENTA_CONTABLE,
+                                                $TXT_GLOSA,
+                                                $CAN_DEBE_MN,
+                                                $CAN_HABER_MN,
+                                                $CAN_DEBE_ME,
+                                                $CAN_HABER_ME,
+                                                $NRO_LINEA,
+                                                $COD_CUO,
+                                                $IND_EXTORNO,
+                                                $TXT_TIPO_REFERENCIA,
+                                                $TXT_REFERENCIA,
+
+                                                $TXT_DESTINO_DEBE,
+                                                $TXT_DESTINO_HABER,
+
+                                                $COD_ESTADO,
+                                                $COD_USUARIO_REGISTRO,
+                                                $COD_DOC_CTBLE_REF,
+                                                $COD_ORDEN_REF
+                                            );
+
+                    $linea = $linea+1;
+                    array_push($array_cabecera,$array_nuevo);
+
+
+                }
+
+            }
+            else{
+
+                $excluirCentros     =   ['ADMINISTRATIVO'];
+
+                $total = collect($datosplanilla)
+                    ->filter(function ($datosplanilla) use($excluirCentros) {
+                        return !in_array($datosplanilla->CentroCosto, $excluirCentros);
+                    })
+                    ->reduce(function ($carry, $datosplanilla) {
+                        return $carry + (  
+                                            (float)$datosplanilla->BG     
+                                        );
+                    }, 0);
+
+                if($total>0){
+
+
+                    $DEBE_MN=$total;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+
+                    $IND_TIPO_OPERACION='I';
+                    $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
+                    $COD_CENTRO='CEN0000000000001';
+                    $COD_CUENTA_CONTABLE=$item->id;
+                    $TXT_CUENTA_CONTABLE=$item->nro_cuenta;
+                    $TXT_GLOSA=$item->nombre.' ('.$cc.')';
+                    $CAN_DEBE_MN=$DEBE_MN;
+                    $CAN_HABER_MN=0;
+                    $CAN_DEBE_ME=$DEBE_ME;
+                    $CAN_HABER_ME=0;
+                    $NRO_LINEA=$linea;
+                    $COD_CUO='';
+                    $IND_EXTORNO=0;
+                    $TXT_TIPO_REFERENCIA='';
+                    $TXT_REFERENCIA='';
+
+                    $TXT_DESTINO_DEBE=trim($item->cuenta_contable_transferencia_debe);
+                    $TXT_DESTINO_HABER=trim($item->cuenta_contable_transferencia_haber);
+
+                    $COD_ESTADO=1;
+                    $COD_USUARIO_REGISTRO=Session::get('usuario_meta')->name;
+                    $COD_DOC_CTBLE_REF='';
+                    $COD_ORDEN_REF='';
+                    $array_nuevo        =   $this->gn_array_asiento_detalle(
+                                                $IND_TIPO_OPERACION,
+                                                $COD_EMPR,
+                                                $COD_CENTRO,
+                                                $COD_CUENTA_CONTABLE,
+                                                $TXT_CUENTA_CONTABLE,
+                                                $TXT_GLOSA,
+                                                $CAN_DEBE_MN,
+                                                $CAN_HABER_MN,
+                                                $CAN_DEBE_ME,
+                                                $CAN_HABER_ME,
+                                                $NRO_LINEA,
+                                                $COD_CUO,
+                                                $IND_EXTORNO,
+                                                $TXT_TIPO_REFERENCIA,
+                                                $TXT_REFERENCIA,
+
+                                                $TXT_DESTINO_DEBE,
+                                                $TXT_DESTINO_HABER,
+
+                                                $COD_ESTADO,
+                                                $COD_USUARIO_REGISTRO,
+                                                $COD_DOC_CTBLE_REF,
+                                                $COD_ORDEN_REF
+                                            );
+
+                    $linea = $linea+1;
+                    array_push($array_cabecera,$array_nuevo);
+
+
+                }
+
+
+
+            }
+        }
+
+        return [$linea, $array_cabecera];
+    }
+
+
+
+    private function gn_generar_planilla_salud_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
+    {
+
+        $asientomodelo      =   WEBAsientoModelo::where('anio','=',$periodo->COD_ANIO)
+                                ->where('nombre','=','PROV_HABERES_PLANILLA')
+                                ->where('empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                                ->first();
+        $cuentacontable     =   WEBCuentaContable::join('WEB.asientomodelodetalles','WEB.asientomodelodetalles.cuenta_contable_id','=','WEB.cuentacontables.id')
+                                ->where('anio','=',$periodo->COD_ANIO)
+                                ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                                ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','6271%')
+                                ->where('nivel','=','6')
+                                ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
+                                ->orderBy('WEB.asientomodelodetalles.orden','asc')
+                                ->get();
+
+        $total              =   0;
+
+
+        foreach ($cuentacontable as $index => $item) {
+            $cc = 'PRODUCCION';
+            //VENTAS
+            if(trim($item->nro_cuenta)=='627102'){
+                $cc = 'ADMINISTRATIVO';
+            }else{
+                //ADMINISTRATIVO
+                if(trim($item->nro_cuenta)=='627101'){
+                    $cc = 'VENTAS';
+                }
+            }
+
+            if($cc != 'PRODUCCION'){
+
+                $total = collect($datosplanilla)
+                    ->filter(function ($datosplanilla) use($cc) {
+                        return $datosplanilla->CentroCosto === $cc; // Filtra empleados con salario mayor a 3000
+                    })
+                    ->reduce(function ($carry, $datosplanilla) {
+                        return $carry + (  
+                                            (float)$datosplanilla->BF     
+                                        );
+                    }, 0);
+
+
+                if($total>0){
+
+                    $DEBE_MN=$total;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+
+                    $IND_TIPO_OPERACION='I';
+                    $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
+                    $COD_CENTRO='CEN0000000000001';
+                    $COD_CUENTA_CONTABLE=$item->id;
+                    $TXT_CUENTA_CONTABLE=$item->nro_cuenta;
+                    $TXT_GLOSA=$item->nombre.' ('.$cc.')';
+                    $CAN_DEBE_MN=$DEBE_MN;
+                    $CAN_HABER_MN=0;
+                    $CAN_DEBE_ME=$DEBE_ME;
+                    $CAN_HABER_ME=0;
+                    $NRO_LINEA=$linea;
+                    $COD_CUO='';
+                    $IND_EXTORNO=0;
+                    $TXT_TIPO_REFERENCIA='';
+                    $TXT_REFERENCIA='';
+
+                    $TXT_DESTINO_DEBE=trim($item->cuenta_contable_transferencia_debe);
+                    $TXT_DESTINO_HABER=trim($item->cuenta_contable_transferencia_haber);
+
+                    $COD_ESTADO=1;
+                    $COD_USUARIO_REGISTRO=Session::get('usuario_meta')->name;
+                    $COD_DOC_CTBLE_REF='';
+                    $COD_ORDEN_REF='';
+                    $array_nuevo        =   $this->gn_array_asiento_detalle(
+                                                $IND_TIPO_OPERACION,
+                                                $COD_EMPR,
+                                                $COD_CENTRO,
+                                                $COD_CUENTA_CONTABLE,
+                                                $TXT_CUENTA_CONTABLE,
+                                                $TXT_GLOSA,
+                                                $CAN_DEBE_MN,
+                                                $CAN_HABER_MN,
+                                                $CAN_DEBE_ME,
+                                                $CAN_HABER_ME,
+                                                $NRO_LINEA,
+                                                $COD_CUO,
+                                                $IND_EXTORNO,
+                                                $TXT_TIPO_REFERENCIA,
+                                                $TXT_REFERENCIA,
+
+                                                $TXT_DESTINO_DEBE,
+                                                $TXT_DESTINO_HABER,
+
+                                                $COD_ESTADO,
+                                                $COD_USUARIO_REGISTRO,
+                                                $COD_DOC_CTBLE_REF,
+                                                $COD_ORDEN_REF
+                                            );
+
+                    $linea = $linea+1;
+                    array_push($array_cabecera,$array_nuevo);
+
+
+                }
+
+
+
+
+                //calcular destinos
+
+
+
+
+            }
+            else{
+
+                $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
+
+
+                $total = collect($datosplanilla)
+                    ->filter(function ($datosplanilla) use($excluirCentros) {
+                        return !in_array($datosplanilla->CentroCosto, $excluirCentros);
+                    })
+                    ->reduce(function ($carry, $datosplanilla) {
+                        return $carry + (  
+                                            (float)$datosplanilla->BF     
+                                        );
+                    }, 0);
+
+
+
+                if($total>0){
+
+                    $DEBE_MN=$total;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+
+                    $IND_TIPO_OPERACION='I';
+                    $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
+                    $COD_CENTRO='CEN0000000000001';
+                    $COD_CUENTA_CONTABLE=$item->id;
+                    $TXT_CUENTA_CONTABLE=$item->nro_cuenta;
+                    $TXT_GLOSA=$item->nombre.' ('.$cc.')';
+                    $CAN_DEBE_MN=$DEBE_MN;
+                    $CAN_HABER_MN=0;
+                    $CAN_DEBE_ME=$DEBE_ME;
+                    $CAN_HABER_ME=0;
+                    $NRO_LINEA=$linea;
+                    $COD_CUO='';
+                    $IND_EXTORNO=0;
+                    $TXT_TIPO_REFERENCIA='';
+                    $TXT_REFERENCIA='';
+
+                    $TXT_DESTINO_DEBE=trim($item->cuenta_contable_transferencia_debe);
+                    $TXT_DESTINO_HABER=trim($item->cuenta_contable_transferencia_haber);
+
+                    $COD_ESTADO=1;
+                    $COD_USUARIO_REGISTRO=Session::get('usuario_meta')->name;
+                    $COD_DOC_CTBLE_REF='';
+                    $COD_ORDEN_REF='';
+                    $array_nuevo        =   $this->gn_array_asiento_detalle(
+                                                $IND_TIPO_OPERACION,
+                                                $COD_EMPR,
+                                                $COD_CENTRO,
+                                                $COD_CUENTA_CONTABLE,
+                                                $TXT_CUENTA_CONTABLE,
+                                                $TXT_GLOSA,
+                                                $CAN_DEBE_MN,
+                                                $CAN_HABER_MN,
+                                                $CAN_DEBE_ME,
+                                                $CAN_HABER_ME,
+                                                $NRO_LINEA,
+                                                $COD_CUO,
+                                                $IND_EXTORNO,
+                                                $TXT_TIPO_REFERENCIA,
+                                                $TXT_REFERENCIA,
+
+                                                $TXT_DESTINO_DEBE,
+                                                $TXT_DESTINO_HABER,
+
+                                                $COD_ESTADO,
+                                                $COD_USUARIO_REGISTRO,
+                                                $COD_DOC_CTBLE_REF,
+                                                $COD_ORDEN_REF
+                                            );
+
+                    $linea = $linea+1;
+                    array_push($array_cabecera,$array_nuevo);
+
+
+                }
+
+
+
+
+            }
+        }
+
+        return [$linea, $array_cabecera];
+    }
+
+
+
+    private function gn_generar_planilla_sueldo_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
+    {
+
+        $asientomodelo      =   WEBAsientoModelo::where('anio','=',$periodo->COD_ANIO)
+                                ->where('nombre','=','PROV_HABERES_PLANILLA')
+                                ->where('empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                                ->first();
+        $cuentacontable     =   WEBCuentaContable::join('WEB.asientomodelodetalles','WEB.asientomodelodetalles.cuenta_contable_id','=','WEB.cuentacontables.id')
+                                ->where('anio','=',$periodo->COD_ANIO)
+                                ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                                ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','6211%')
+                                ->where('nivel','=','6')
+                                ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
+                                ->orderBy('WEB.asientomodelodetalles.orden','asc')
+                                ->get();
+
+        $total              =   0;
+
+        foreach ($cuentacontable as $index => $item) {
+            $cc = 'PRODUCCION';
+            //VENTAS
+            if(trim($item->nro_cuenta)=='621102'){
+                $cc = 'ADMINISTRATIVO';
+            }else{
+                //ADMINISTRATIVO
+                if(trim($item->nro_cuenta)=='621101'){
+                    $cc = 'VENTAS';
+                }
+            }
+
+            if($cc != 'PRODUCCION'){
+
+                $total = collect($datosplanilla)
+                    ->filter(function ($datosplanilla) use($cc) {
+                        return $datosplanilla->CentroCosto === $cc; // Filtra empleados con salario mayor a 3000
+                    })
+                    ->reduce(function ($carry, $datosplanilla) {
+                        return $carry + (  
+                                            ((float)$datosplanilla->I + (float)$datosplanilla->J + (float)$datosplanilla->K+ (float)$datosplanilla->L+ (float)$datosplanilla->M+ (float)$datosplanilla->N+ (float)$datosplanilla->O+ (float)$datosplanilla->P) 
+                                            + ((float)$datosplanilla->T + (float)$datosplanilla->U + (float)$datosplanilla->V+ (float)$datosplanilla->W+ (float)$datosplanilla->X+ (float)$datosplanilla->Y+ (float)$datosplanilla->Z) 
+                                            - ((float)$datosplanilla->BC - (float)$datosplanilla->W)     
+                                        );
+                    }, 0);
+
+
+                if($total>0){
+
+                    $DEBE_MN=$total;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+
+                    $IND_TIPO_OPERACION='I';
+                    $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
+                    $COD_CENTRO='CEN0000000000001';
+                    $COD_CUENTA_CONTABLE=$item->id;
+                    $TXT_CUENTA_CONTABLE=$item->nro_cuenta;
+                    $TXT_GLOSA=$item->nombre.' ('.$cc.')';
+                    $CAN_DEBE_MN=$DEBE_MN;
+                    $CAN_HABER_MN=0;
+                    $CAN_DEBE_ME=$DEBE_ME;
+                    $CAN_HABER_ME=0;
+                    $NRO_LINEA=$linea;
+                    $COD_CUO='';
+                    $IND_EXTORNO=0;
+                    $TXT_TIPO_REFERENCIA='';
+                    $TXT_REFERENCIA='';
+
+                    $TXT_DESTINO_DEBE=trim($item->cuenta_contable_transferencia_debe);
+                    $TXT_DESTINO_HABER=trim($item->cuenta_contable_transferencia_haber);
+
+                    $COD_ESTADO=1;
+                    $COD_USUARIO_REGISTRO=Session::get('usuario_meta')->name;
+                    $COD_DOC_CTBLE_REF='';
+                    $COD_ORDEN_REF='';
+                    $array_nuevo        =   $this->gn_array_asiento_detalle(
+                                                $IND_TIPO_OPERACION,
+                                                $COD_EMPR,
+                                                $COD_CENTRO,
+                                                $COD_CUENTA_CONTABLE,
+                                                $TXT_CUENTA_CONTABLE,
+                                                $TXT_GLOSA,
+                                                $CAN_DEBE_MN,
+                                                $CAN_HABER_MN,
+                                                $CAN_DEBE_ME,
+                                                $CAN_HABER_ME,
+                                                $NRO_LINEA,
+                                                $COD_CUO,
+                                                $IND_EXTORNO,
+                                                $TXT_TIPO_REFERENCIA,
+                                                $TXT_REFERENCIA,
+
+                                                $TXT_DESTINO_DEBE,
+                                                $TXT_DESTINO_HABER,
+
+                                                $COD_ESTADO,
+                                                $COD_USUARIO_REGISTRO,
+                                                $COD_DOC_CTBLE_REF,
+                                                $COD_ORDEN_REF
+                                            );
+
+                    $linea = $linea+1;
+                    array_push($array_cabecera,$array_nuevo);
+
+
+
+                }
+
+                
+            }else{
+
+
+                $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
+                $total = collect($datosplanilla)
+                    ->filter(function ($datosplanilla) use($excluirCentros) {
+                        return !in_array($datosplanilla->CentroCosto, $excluirCentros);
+                    })
+                    ->reduce(function ($carry, $datosplanilla) {
+                        return $carry + (  
+                                            ((float)$datosplanilla->I + (float)$datosplanilla->J + (float)$datosplanilla->K+ (float)$datosplanilla->L+ (float)$datosplanilla->M+ (float)$datosplanilla->N+ (float)$datosplanilla->O+ (float)$datosplanilla->P) 
+                                            + ((float)$datosplanilla->T + (float)$datosplanilla->U + (float)$datosplanilla->V+ (float)$datosplanilla->W+ (float)$datosplanilla->X+ (float)$datosplanilla->Y+ (float)$datosplanilla->Z) 
+                                            - ((float)$datosplanilla->BC - (float)$datosplanilla->W)     
+                                        );
+                    }, 0);
+
+                if($total>0){
+
+                    $DEBE_MN=$total;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+
+                    $IND_TIPO_OPERACION='I';
+                    $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
+                    $COD_CENTRO='CEN0000000000001';
+                    $COD_CUENTA_CONTABLE=$item->id;
+                    $TXT_CUENTA_CONTABLE=$item->nro_cuenta;
+                    $TXT_GLOSA=$item->nombre.' ('.$cc.')';
+                    $CAN_DEBE_MN=$DEBE_MN;
+                    $CAN_HABER_MN=0;
+                    $CAN_DEBE_ME=$DEBE_ME;
+                    $CAN_HABER_ME=0;
+                    $NRO_LINEA=$linea;
+                    $COD_CUO='';
+                    $IND_EXTORNO=0;
+                    $TXT_TIPO_REFERENCIA='';
+                    $TXT_REFERENCIA='';
+
+                    $TXT_DESTINO_DEBE=trim($item->cuenta_contable_transferencia_debe);
+                    $TXT_DESTINO_HABER=trim($item->cuenta_contable_transferencia_haber);
+
+                    $COD_ESTADO=1;
+                    $COD_USUARIO_REGISTRO=Session::get('usuario_meta')->name;
+                    $COD_DOC_CTBLE_REF='';
+                    $COD_ORDEN_REF='';
+                    $array_nuevo        =   $this->gn_array_asiento_detalle(
+                                                $IND_TIPO_OPERACION,
+                                                $COD_EMPR,
+                                                $COD_CENTRO,
+                                                $COD_CUENTA_CONTABLE,
+                                                $TXT_CUENTA_CONTABLE,
+                                                $TXT_GLOSA,
+                                                $CAN_DEBE_MN,
+                                                $CAN_HABER_MN,
+                                                $CAN_DEBE_ME,
+                                                $CAN_HABER_ME,
+                                                $NRO_LINEA,
+                                                $COD_CUO,
+                                                $IND_EXTORNO,
+                                                $TXT_TIPO_REFERENCIA,
+                                                $TXT_REFERENCIA,
+
+                                                $TXT_DESTINO_DEBE,
+                                                $TXT_DESTINO_HABER,
+
+                                                $COD_ESTADO,
+                                                $COD_USUARIO_REGISTRO,
+                                                $COD_DOC_CTBLE_REF,
+                                                $COD_ORDEN_REF
+                                            );
+
+                    $linea = $linea+1;
+                    array_push($array_cabecera,$array_nuevo);
+
+
+
+                }
+
+            }
+        }
+
+        return [$linea, $array_cabecera];
+    }
+
+
+
     public function gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera){
 
 
@@ -227,7 +936,7 @@ trait PlanillasTraits
                                 ->where('WEB.cuentacontables.anio','=',$periodo->COD_ANIO)
                                 ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
                                 ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
-                                ->where('WEB.asientomodelodetalles.nro_cuenta','=','403301')
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','=','169201')
                                 ->where('nivel','=','6')
                                 ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
                                 ->orderBy('WEB.asientomodelodetalles.orden','asc')
@@ -242,17 +951,17 @@ trait PlanillasTraits
             $total = collect($datosplanilla)
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
-                                            (float)$datosplanilla->BG
+                                            (float)$datosplanilla->R + (float)$datosplanilla->Q
                                         );
                     }, 0);
 
 
             if($total>0){
 
-                $DEBE_MN=0;
-                $DEBE_ME=0;
-                $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $DEBE_MN=$total;
+                $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                $HABER_MN=0;
+                $HABER_ME=0;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1144,7 +1853,7 @@ trait PlanillasTraits
                                 ->where('anio','=',$periodo->COD_ANIO)
                                 ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
                                 ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
-                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','403903%')
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','403901%')
                                 ->where('nivel','=','6')
                                 ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
                                 ->orderBy('WEB.asientomodelodetalles.orden','asc')
@@ -1451,6 +2160,9 @@ trait PlanillasTraits
                                 ->orderBy('WEB.asientomodelodetalles.orden','asc')
                                 ->get();
 
+
+        //dd($cuentacontable);
+
         $total              =   0;
 
         foreach ($cuentacontable as $index => $item) {
@@ -1545,7 +2257,7 @@ trait PlanillasTraits
                                 ->where('anio','=',$periodo->COD_ANIO)
                                 ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
                                 ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
-                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','469902%')
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','469901%')
                                 ->where('nivel','=','6')
                                 ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
                                 ->orderBy('WEB.asientomodelodetalles.orden','asc')

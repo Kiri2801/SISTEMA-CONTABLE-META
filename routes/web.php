@@ -378,9 +378,14 @@ Route::group(['middleware' => ['authaw']], function () {
 	//PLANILLA ASIENTOS CONTABLES
 	Route::any('/gestion-trabajador-centro-costo/{idopcion}', 'PlanillaController@actionListarTrabajador');
 	Route::any('/gestion-asiento-planilla/{idopcion}', 'PlanillaController@actionListarAsientoPlanilla');
-	Route::any('/ajax-modal-asiento-planilla-crear', 'PlanillaController@actionAjaxModalListarCrearPlanilla');
-	Route::any('/descargar-declaracion-plame/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarDeclaracionPlame');
 
+	Route::any('/descargar-declaracion-plame/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarDeclaracionPlame');
+	Route::any('/descargar-planilla/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarPlanilla');
+
+	Route::any('/ajax-modal-asiento-planilla-crear', 'PlanillaController@actionAjaxModalListarCrearPlanilla');
+	Route::any('/ajax-modal-asiento-liquidacion-crear', 'PlanillaController@actionAjaxModalListarCrearLiquidacion');
+	Route::any('/ajax-modal-asiento-gratificacion-crear', 'PlanillaController@actionAjaxModalListarCrearGratificacion');
+	Route::any('/ajax-modal-asiento-cts-crear', 'PlanillaController@actionAjaxModalListarCts');
 
 
    	Route::any('/enviocorreos', 'CorreoController@enviocorreo');

@@ -124,8 +124,8 @@ class UserController extends Controller
 	{
 		
 		$empresas 	= 	STDEmpresa::where('COD_EMPR','=',$idempresa)
-						->where('COD_ESTADO','=','1')
-						->where('IND_SISTEMA','=','1')
+						//->where('COD_ESTADO','=','1')
+						//->where('IND_SISTEMA','=','1')
 						->first(); 
 		$color 		=   $this->funciones->color_empresa($empresas->COD_EMPR);
 

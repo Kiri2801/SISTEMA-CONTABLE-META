@@ -20,11 +20,15 @@ use App\Modelos\WEBAsientoModeloDetalle;
 use App\Modelos\WEBAsientoModeloReferencia;
 use App\Modelos\PLAplanillaH;
 use App\Modelos\AjustePlame;
+use App\Modelos\Planillagratificaciones;
+use App\Modelos\Planillagratificacionesdetalle;
 
 
 use App\Traits\GeneralesTraits;
 use App\Traits\PlanillasTraits;
-
+use App\Traits\LiquidacionTraits;
+use App\Traits\GratificacionTraits;
+use App\Traits\CtsTraits;
 
 use View;
 use Session;
@@ -33,13 +37,153 @@ Use Nexmo;
 use Keygen;
 use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
-
+use PHPExcel_Worksheet_Drawing;
 
 class PlanillaController extends Controller
 {
 
 	use GeneralesTraits;
 	use PlanillasTraits;
+	use LiquidacionTraits;
+	use GratificacionTraits;
+	use CtsTraits;
+
+
+	public function actionAjaxModalListarCts(Request $request)
+	{
+
+		$idopcion 			=   $request['data_opcion'];
+		$idperiodo 			=   $request['data_codperiodo'];
+
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+		$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+		$periodoid 			=   $periodo_p->id;
+        $values      		=   [$periodoid,$empresa_id];
+
+        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+        						->where('importe','>', 0)
+        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+
+        $array_detalle     	=   array();
+        $array_cabecera    	=   array();
+		$glosa 				= 	'ASIENTO DE CTS';
+		$funcion 			= 	$this;
+
+        if($objplanilla != 0 ){
+
+	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+	        						->where('importe','>', 0)
+	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
+	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+
+
+
+	        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
+	        $datosplanilla   			 	=  $this->gn_array_calculo($valores_planilla);
+			$planillaGratificacion 			= 	Planillagratificaciones::where('activo', 1)
+											    ->where('fechafin', '<=', $periodo_p->fechafin)
+											    ->where('codempresa', $empresa_id)
+											    ->orderBy('fechafin', 'desc')
+											    ->first();
+
+
+	        $linea 						 =	 1;
+	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
+
+
+			//SUELDOS
+        	//dd($cuentacontable);
+			list($linea, $array_detalle) =   $this->gn_generar_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$planillaGratificacion);
+			list($linea, $array_detalle) =   $this->gn_generar_cts_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			//dd($array_detalle);
+
+	        //crear destinos de los asientos
+			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        // //crear CABECERA
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+
+        }
+
+		return View::make('planilla/modal/ajax/amgratitficacioncc',
+						 [		 	
+						 	'array_cabecera' 		=> $array_cabecera,
+						 	'array_detalle' 		=> $array_detalle,
+						 	'periodo' 				=> $periodo,
+						 	'glosa' 				=> $glosa,
+						 	'funcion' 				=> $funcion,
+						 	'idopcion' 				=> $idopcion,
+						 	'ajax' 					=> true,						 	
+						 ]);
+	}
+
+
+
+	public function actionAjaxModalListarCrearGratificacion(Request $request)
+	{
+
+		$idopcion 			=   $request['data_opcion'];
+		$idperiodo 			=   $request['data_codperiodo'];
+
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+		$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+		$periodoid 			=   $periodo_p->id;
+        $values      		=   [$periodoid,$empresa_id];
+
+        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+        						->where('importe','>', 0)
+        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+
+        $array_detalle     	=   array();
+        $array_cabecera    	=   array();
+		$glosa 				= 	'ASIENTO DE GRATIFICACION';
+		$funcion 			= 	$this;
+
+        if($objplanilla != 0 ){
+
+	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+	        						->where('importe','>', 0)
+	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
+	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+
+
+
+	        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
+	        $datosplanilla   			 	=  $this->gn_array_calculo($valores_planilla);
+
+
+	        $linea 						 =	 1;
+	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
+			//SUELDOS
+
+        	//dd($cuentacontable);
+			list($linea, $array_detalle) =   $this->gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_gratificacion_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			//dd($array_detalle);
+
+	        //crear destinos de los asientos
+			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        // //crear CABECERA
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+
+        }
+
+		return View::make('planilla/modal/ajax/amgratitficacioncc',
+						 [		 	
+						 	'array_cabecera' 		=> $array_cabecera,
+						 	'array_detalle' 		=> $array_detalle,
+						 	'periodo' 				=> $periodo,
+						 	'glosa' 				=> $glosa,
+						 	'funcion' 				=> $funcion,
+						 	'idopcion' 				=> $idopcion,
+						 	'ajax' 					=> true,						 	
+						 ]);
+	}
+
 
 	public function actionAjaxModalListarCrearPlanilla(Request $request)
 	{
@@ -68,31 +212,96 @@ class PlanillaController extends Controller
 	        $linea 				=	1;
 	        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_salud($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_senati($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_navidad($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_vacaciones($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldo_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_salud_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_senati_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_vacaciones_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_renta_quinta($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_planilla_onp($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_prima($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_profuturo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_integra($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_habitad($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_ocpd($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_renta_quinta($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_prestamo_personal($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_planilla_convenios_seguros($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_contribucion_senati($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud_vida($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_habitad($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_integra($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_profuturo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);		
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_prima($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_ocpd($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_otcpd($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	       	list($linea, $array_detalle) =   $this->gn_generar_planilla_prestamo_personal($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_convenios_seguros($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        list($linea, $array_detalle) =   $this->gn_generar_planilla_retencion_judicial($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        list($linea, $array_detalle) =   $this->gn_generar_planilla_utilidades($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        list($linea, $array_detalle) =   $this->gn_generar_prestamos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        list($linea, $array_detalle) =   $this->gn_generar_adelanto_remuneracion($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        list($linea, $array_detalle) =   $this->gn_generar_otcpd($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        list($linea, $array_detalle) =   $this->gn_generar_material_auxiliares($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        list($linea, $array_detalle) =   $this->gn_generar_material_auxiliares($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        list($linea, $array_detalle) =   $this->gn_generar_contribucion_senati($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_prestamos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_subsidio($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+	        //crear destinos de los asientos
+			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        //crear CABECERA
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+
+        }
+
+		return View::make('planilla/modal/ajax/amplanillacc',
+						 [		 	
+						 	'array_cabecera' 		=> $array_cabecera,
+						 	'array_detalle' 		=> $array_detalle,
+						 	'periodo' 				=> $periodo,
+						 	'glosa' 				=> $glosa,
+						 	'funcion' 				=> $funcion,
+						 	'idopcion' 				=> $idopcion,
+						 	'ajax' 					=> true,						 	
+						 ]);
+	}
+
+	public function actionAjaxModalListarCrearLiquidacion(Request $request)
+	{
+
+		$idopcion 			=   $request['data_opcion'];
+		$idperiodo 			=   $request['data_codperiodo'];
+
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+		$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+		$periodoid 			=   $periodo_p->id;
+        $values      		=   [$periodoid,$empresa_id];
+
+        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+        						->where('importe','>', 0)
+        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+
+        $array_detalle     	=   array();
+        $array_cabecera    	=   array();
+		$glosa 				= 	'ASIENTO DE LIQUIDACION';
+		$funcion 			= 	$this;
+
+        if($objplanilla != 0 ){
+
+        	$datosplanilla 				 =   DB::connection('sqlsrv_p')->select('exec sp_plame_liquidaciones_meta ?,?',$values);
+	        $linea 						 =	 1;
+	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
+			//SUELDOS
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_sueldo_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_salud_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_vacaciones_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_quinta_categoria($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_essalud($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_onp($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_afp_integra($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_beneficios_sociales($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_prestamos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_essalud_vida($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_afp_habitad($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_afp_profuturo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_afp_prima($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        //crear CABECERA
@@ -115,7 +324,6 @@ class PlanillaController extends Controller
 
 
 
-
 	public function actionListarTrabajador($idopcion)
 	{
 
@@ -131,9 +339,10 @@ class PlanillaController extends Controller
 								->Join('gerencias','gerencias.id','=','trabajadores.gerencia_id')
 								->Join('areas','areas.id','=','trabajadores.area_id')
 								->Join('centrocostos','centrocostos.id','=','cargos.centrocostos_id')
+								->Join('situaciones','situaciones.id','=','trabajadores.situacion_id')
 								->Join('grupocentrocostos','grupocentrocostos.id','=','centrocostos.grupocentrocostos_id')
 								->where('trabajadores.codempresa','=',$empresa_id)
-								->whereIn('situacion_id',['PRMAECEN000000000003','PRMAECEN000000000002'])
+								//->whereIn('situacion_id',['PRMAECEN000000000003','PRMAECEN000000000002'])
 								->orderBy('apellidopaterno','asc')
 								->select(
 									'trabajadores.id',
@@ -147,7 +356,8 @@ class PlanillaController extends Controller
 									'areas.descripcion as area',
 									'locales.nombre as sede',
 									'centrocostos.descripcion as centrocosto',
-									'grupocentrocostos.descripcion as grupocentrocosto'
+									'grupocentrocostos.descripcion as grupocentrocosto',
+									'situaciones.descripcionabreviada as estadotrabajador'
 								)
 								->get();
 
@@ -679,14 +889,474 @@ class PlanillaController extends Controller
                 });
         })->export('xls');
 
+	}
+
+
+	public function actionDescargarPlanilla($idopcion,$idperiodo)
+	{
+
+
+        View::share('titulo', 'Descargar PLAME');
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+		$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+		$periodoid 			=   $periodo_p->id;
+        $values      		=   [$periodoid,$empresa_id];
+        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+        						->where('importe','>', 0)
+        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+        						->where('importe','>', 0)
+        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
+
+        if($objplanilla == 0 ){
+            return Redirect::back()->with('errorurl', 'No se puede exportar reportes en este periodo, porque la Planilla no ha sido consolidada y enviada.');
+        }
+
+
+        $urlxml = 'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+
+        $valores_planilla = $this->buscar_planilla_curl($urlxml);
+		//dd($valores_planilla);
+
+        $listatrabajadores 				=  collect($valores_planilla['listatrabajadores']);
+        $datosListaTrabPla 				=  $valores_planilla['datosListaTrabPla'];
+        $l_ingresos 					=  $valores_planilla['l_ingresos'];
+
+        //dd($l_ingresos);
+
+        $l_aporte_tra 					=  $valores_planilla['l_aporte_tra'];
+        $l_tr_descuento 				=  $valores_planilla['l_tr_descuento'];
+
+        $l_aporte_emp 					=  $valores_planilla['l_aporte_emp'];
+        $periodo_codigo 				=  $valores_planilla['periodo_codigo'];
+        $datosListaResumTrab 			=  $valores_planilla['datosListaResumTrab'];
+        $datosListaHExtrasTrab 			=  $valores_planilla['datosListaHExtrasTrab'];
+        $abreviatura_empresa 			=  $valores_planilla['abreviatura_empresa'];
+
+        $planillaH 						=  $valores_planilla['planillaH'];
+        $periodo 						=  $valores_planilla['periodo'];
+        $datosListaTrabPlaSumTotal 		=  $valores_planilla['datosListaTrabPlaSumTotal'];
+        $datosSumTotalHExtrasTrab 		=  $valores_planilla['datosSumTotalHExtrasTrab'];
+        $l_ingrBaseAFP 					=  $valores_planilla['l_ingrBaseAFP'];
+        $VALOR_PORC_SENT 				=  $valores_planilla['VALOR_PORC_SENT'];
+
+		$periodo_codigo	= $planillaH['periodocodigo'];
+		$titulo 	 	=   'Reporte de planilla -'.$periodo_codigo;
+		$ruta_imagen =	'img/empresa/logo.png';
+
+
+
+
+		$parm_modulo ='PLANILLA MENSUAL RPTV02';
+				Excel::create($titulo.' ('.$planillaH['codigo'].')', function($excel) use (
+																				$listatrabajadores
+																				,$datosListaTrabPla
+																				,$l_ingresos
+																				,$l_aporte_tra
+																				,$l_tr_descuento
+																				,$l_aporte_emp
+																				,$periodo_codigo
+																				,$datosListaResumTrab
+																				,$datosListaHExtrasTrab
+																				,$abreviatura_empresa
+																				,$ruta_imagen
+																				,$planillaH
+																				,$periodo
+																				,$datosListaTrabPlaSumTotal
+																				,$datosSumTotalHExtrasTrab
+																				,$l_ingrBaseAFP
+																				,$VALOR_PORC_SENT
+																			) {
+			// Set the file properties
+			$excel->setTitle('Reporte de planilla')
+				->setCreator('Induamerica')
+				->setCompany('Induamerica Servicios Logísticos')
+				->setDescription('Excel Reporte de planilla');
+
+
+			$excel->sheet('Reporte Planilla '.$planillaH['periodocodigo'], function($sheet) use (
+																		$listatrabajadores
+																		,$datosListaTrabPla
+																		,$l_ingresos
+																		,$l_aporte_tra
+																		,$l_tr_descuento
+																		,$l_aporte_emp
+																		,$periodo_codigo
+																		,$datosListaResumTrab
+																		,$datosListaHExtrasTrab
+																		,$abreviatura_empresa
+																		,$ruta_imagen
+																		,$planillaH
+																		,$periodo
+																		,$datosListaTrabPlaSumTotal
+																		,$datosSumTotalHExtrasTrab
+																		,$l_ingrBaseAFP
+																		,$VALOR_PORC_SENT
+																		) {
+
+				$sheet->loadView('boletapago/excel/reporteplanillasplantilla02excel')
+						->with('listatrabajadores',$listatrabajadores)
+						->with('datosListaTrabPla',$datosListaTrabPla)
+						->with('l_ingresos',$l_ingresos)
+						->with('l_aporte_tra',$l_aporte_tra)
+						->with('l_tr_descuento',$l_tr_descuento)
+						->with('l_aporte_emp',$l_aporte_emp)
+						->with('periodo_codigo',$periodo_codigo)
+						->with('datosListaResumTrab',$datosListaResumTrab)
+						->with('datosListaHExtrasTrab',$datosListaHExtrasTrab)
+						->with('abreviatura_empresa',$abreviatura_empresa)
+						->with('planillaH',$planillaH)
+						->with('periodo',$periodo)
+						->with('datosListaTrabPlaSumTotal',$datosListaTrabPlaSumTotal)
+						->with('datosSumTotalHExtrasTrab',$datosSumTotalHExtrasTrab)
+						->with('l_ingrBaseAFP',$l_ingrBaseAFP)
+						->with('VALOR_PORC_SENT',$VALOR_PORC_SENT);
+
+
+					$sheet->cells('A1:CB1', function($cells) {
+					$cells->setBackground('#FFFFFF;');
+					$cells->setFontColor('#000000');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+					$cells->setFont(array(
+						'name'     =>  'Arial',
+						'size'     =>  9,
+						'bold'     =>  true
+					));
+				});
+
+				$sheet->cells('A2:CB3', function($cells) {
+					$cells->setBackground('#FFFFFF;');
+					$cells->setFontColor('#000000');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     =>  'Arial',
+							'size'     =>  9,
+							'bold'     =>  true
+						));
+					});
+
+				//CABECERA DEL EXCEL
+
+				//Llena el contenido de cada celda
+					$sheet->cells('D2:I2', function($cells) {
+					$cells->setBackground('#0C447C;');
+						$cells->setFontColor('#FFFFFF;');
+						$cells->setAlignment('center');
+						$cells->setValignment('center');
+
+					$cells->setFont(array(
+						'name'     =>  'Arial',
+						'size'     =>  10,
+						'bold'     =>  true
+					));
+				});
+
+				//AJUSTE DE TEXTO
+				$sheet->getStyle('A1:CB1', $sheet->getHighestRow())->getAlignment()->setWrapText(true);
+				$sheet->getStyle('A4:CB4', $sheet->getHighestRow())->getAlignment()->setWrapText(true);
+
+				//TITULO EXCEL
+				$sheet->cells('A4:CB4', function($cells) {
+					$cells->setBackground('#0C447C;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+					$cells->setFont(array(
+						'name'     => 'Arial',
+						'size'     => 9,
+						'bold'     =>  true
+					));
+				});
+
+				// NARANJA
+				$sheet->cells('AP4', function($cells) {
+					$cells->setBackground('#F9AA38;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'       => 8,
+							'bold'       =>  true
+						));
+					});
+
+				//VERDE
+				$sheet->cells('AQ4:AS4', function($cells) {
+					$cells->setBackground('#026C19;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+					 $cells->setFont(array(
+						 'name'     => 'Tahoma',
+						 'size'       => 10,
+						 'bold'       =>  true
+					 ));
+				 });
+
+				// MORADO
+				$sheet->cells('CA4', function($cells) {
+					$cells->setBackground('#CC99CC;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'       => 8,
+							'bold'       =>  true
+						));
+					});
+
+				// NARANJA
+				$sheet->cells('CB4', function($cells) {
+					$cells->setBackground('#FF9933;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'       => 8,
+							'bold'       =>  true
+						));
+					});
+
+				 $sheet->cells('BG4:BK4', function($cells) {
+					$cells->setBackground('#8B0000;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+					 $cells->setFont(array(
+						 'name'     => 'Tahoma',
+						 'size'       => 10,
+						 'bold'       =>  true
+					 ));
+				 });
+
+					$sheet->setWidth(array(
+					'A'     =>  '5',
+					'B'     =>  '40',
+					'C'     =>  '15',
+					'D'     =>  '20',
+					'E'     =>  '20',
+					'F'     =>  '20',
+					'G'     =>  '20',
+					'H'     =>  '20',
+					'I'     =>  '20',
+					'J'     =>  '20',
+					'K'     =>  '20',
+					'L'     =>  '20',
+					'M'     =>  '20',
+					'N'     =>  '20',
+					'O'     =>  '20',
+					'P'     =>  '22',
+					'Q'     =>  '20',
+					'R'     =>  '20',
+					'S'     =>  '20',
+					'T'     =>  '20',
+					'U'     =>  '20',
+					'V'     =>  '20',
+					'W'     =>  '20',
+					'X'     =>  '20',
+					'Y'     =>  '20',
+					'Z'     =>  '20',
+					
+					'AA'     =>  '20',
+					'AB'     =>  '20',
+					'AC'     =>  '20',
+					'AD'     =>  '20',
+					'AE'     =>  '20',
+					'AF'     =>  '20',
+					'AG'     =>  '20',
+					'AH'     =>  '20',
+					'AI'     =>  '20',
+					'AJ'     =>  '20',
+					'AK'     =>  '20',
+					'AL'     =>  '20',
+					'AM'     =>  '20',
+					'AN'     =>  '20',
+					'AO'     =>  '20',
+					'AP'     =>  '20',
+					'AQ'     =>  '20',
+					'AR'     =>  '20',
+					'AS'     =>  '20',
+					'AT'     =>  '20',
+					'AU'     =>  '20',
+					'AV'     =>  '20',
+					'AW'     =>  '20',
+					'AX'     =>  '20',
+					'AY'     =>  '20',
+					'AZ'     =>  '20',
+
+					'BA'     =>  '20',
+					'BB'     =>  '20',
+					'BC'     =>  '20',
+					'BD'     =>  '20',
+					'BE'     =>  '20',
+					'BF'     =>  '20',
+					'BG'     =>  '20',
+					'BH'     =>  '20',
+					'BI'     =>  '20',
+					'BJ'     =>  '20',
+					'BK'     =>  '20',
+					'BL'     =>  '20',
+					'BM'     =>  '20',
+					'BN'     =>  '20',
+					'BO'     =>  '20',
+					'BP'     =>  '20',
+					'BQ'     =>  '20',
+					'BR'     =>  '20',
+					'BS'     =>  '20',
+					'BT'     =>  '20',
+					'BU'     =>  '20',
+					'BV'     =>  '20',
+					'BW'     =>  '20',
+					'BX'     =>  '20',
+					'BY'     =>  '20',
+					'BZ'     =>  '20',
+
+					'CA'     =>  '20',
+					'CB'     =>  '20',
+					'CC'     =>  '20',
+					'CD'     =>  '20',
+					'CE'     =>  '20',
+					'CF'     =>  '20',
+					'CG'     =>  '20',
+					'CH'     =>  '20',
+					'CI'     =>  '20',
+					'CJ'     =>  '20',
+					'CK'     =>  '20',
+					'CL'     =>  '20',
+					'CM'     =>  '20',
+					'CN'     =>  '20',
+					'CO'     =>  '20',
+					'CP'     =>  '20',
+					'CQ'     =>  '20',
+					'CR'     =>  '20',
+					'CS'     =>  '20',
+					'CT'     =>  '20',
+					'CU'     =>  '20',
+					'CV'     =>  '20',
+					'CW'     =>  '20',
+					'CX'     =>  '20',
+					'CY'     =>  '20',
+					'CZ'     =>  '20',
+
+					'DA'     =>  '20',
+					'DB'     =>  '20',
+					'DC'     =>  '20',
+					'DD'     =>  '20',
+					'DE'     =>  '20',
+					'DF'     =>  '20',
+					'DG'     =>  '20',
+					'DH'     =>  '20',
+					'DI'     =>  '20',
+					'DJ'     =>  '20',
+					'DK'     =>  '20',
+					'DL'     =>  '20',
+					'DM'     =>  '20',
+					'DN'     =>  '20',
+					'DO'     =>  '20',
+					'DP'     =>  '20',
+					'DQ'     =>  '20',
+					'DR'     =>  '20',
+					'DS'     =>  '20',
+					'DT'     =>  '20',
+					'DU'     =>  '20',
+					'DV'     =>  '20',
+					'DW'     =>  '20',
+					'DX'     =>  '20',
+					'DY'     =>  '20',
+					'DZ'     =>  '20',
+
+					'EA'     =>  '20',
+					'EB'     =>  '20',
+					'EC'     =>  '20',
+					'ED'     =>  '20',
+					'EE'     =>  '20',
+					'EF'     =>  '20',
+					'EG'     =>  '20',
+					'EH'     =>  '20',
+					'EI'     =>  '20',
+					'EJ'     =>  '20',
+					'EK'     =>  '20',
+					'EL'     =>  '20',
+					'EM'     =>  '20',
+					'EN'     =>  '20',
+					'EO'     =>  '20',
+					'EP'     =>  '20',
+					'EQ'     =>  '20',
+					'ER'     =>  '20',
+					'ES'     =>  '20',
+					'ET'     =>  '20',
+					'EU'     =>  '20',
+					'EV'     =>  '20',
+					'EW'     =>  '20',
+					'EX'     =>  '20',
+					'EY'     =>  '20',
+					'EZ'     =>  '20',
+
+					'FA'     =>  '20',
+					'FB'     =>  '20',
+					'FC'     =>  '20',
+					'FD'     =>  '20',
+					'FE'     =>  '20',
+					'FF'     =>  '20',
+					'FG'     =>  '20',
+					'FH'     =>  '20',
+					'FI'     =>  '20',
+					'FJ'     =>  '20',
+					'FK'     =>  '20',
+					'FL'     =>  '20',
+					'FM'     =>  '20',
+					'FN'     =>  '20',
+					'FO'     =>  '20',
+					'FP'     =>  '20',
+					'FQ'     =>  '20',
+					'FR'     =>  '20',
+					'FS'     =>  '20',
+					'FT'     =>  '20',
+					'FU'     =>  '20',
+					'FV'     =>  '20',
+					'FW'     =>  '20',
+					'FX'     =>  '20',
+					'FY'     =>  '20',
+					'FZ'     =>  '20'
+					
+				));
+
+				//set general font style
+				$sheet->setStyle(array(
+					'font' => array(
+						'name'      =>  'Calibri',
+						'size'      =>  9,
+						'bold'      =>  false
+					)
+				));
+
+
+				//// imagen de logo
+				$objDrawing = new PHPExcel_Worksheet_Drawing;
+				$objDrawing->setPath(public_path($ruta_imagen)); //your image path
+				$objDrawing->setCoordinates('A1');
+				$objDrawing->setHeight(40);
+				$objDrawing->setWorksheet($sheet);
+
+			});
+		})->export('xls');
+
+
+
+        //dd($listatrabajadores);
+
 
 
 
 
 
 	}
-
-
 
 
 

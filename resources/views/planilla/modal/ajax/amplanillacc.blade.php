@@ -13,7 +13,7 @@
 	<div class="scroll_text scroll_text_heigth_aler" style = "padding: 0px !important;"> 
 
 		@if(count($array_cabecera)>0)
-			<table class="table table-condensed table-striped">
+			<table  class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
 			    <thead>
 			      <tr>
 	                  <th>Periodo</th>
@@ -40,7 +40,7 @@
 			    </tbody>
 			</table>
 
-			<table class="table table-condensed table-striped">
+			<table id="nso_d" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
 			    <thead>
 			      <tr>
 		              <th>Linea</th>
@@ -89,19 +89,51 @@
 	</div>
 </div>
 
-	<form method="POST"
-	id="formguardar"
-	action="{{ url('/mobilidad-guardar-data/'.$idopcion) }}" 
-	style="border-radius: 0px;" 
-	>
+<form method="POST"
+id="formguardar"
+action="{{ url('/mobilidad-guardar-data/'.$idopcion) }}" 
+style="border-radius: 0px;" 
+>
 
-		{{ csrf_field() }}
-		<input type="hidden" name="array_cabecera" id='array_cabecera' value='{{json_encode($array_cabecera)}}'>
-		<input type="hidden" name="array_detalle" id='array_detalle' value='{{json_encode($array_detalle)}}'>
-		<input type="hidden" name="periodog_id" id='periodog_id' value='{{$periodo->COD_PERIODO}}'>
-		<div class="modal-footer">
-				<button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button>
-				<!-- <button type="submit" data-dismiss="modal" class="btn btn-success btn-guardar-configuracion">Guardar</button> -->
-		</div>
+	{{ csrf_field() }}
+	<input type="hidden" name="array_cabecera" id='array_cabecera' value='{{json_encode($array_cabecera)}}'>
+	<input type="hidden" name="array_detalle" id='array_detalle' value='{{json_encode($array_detalle)}}'>
+	<input type="hidden" name="periodog_id" id='periodog_id' value='{{$periodo->COD_PERIODO}}'>
+	<div class="modal-footer">
+			<button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button>
+			<!-- <button type="submit" data-dismiss="modal" class="btn btn-success btn-guardar-configuracion">Guardar</button> -->
+	</div>
 
-	</form>
+</form>
+
+@if(isset($ajax))
+  <script type="text/javascript">
+    $(document).ready(function(){
+	    $("#nso_c").dataTable({
+	        dom: 'Bfrtip',
+	        buttons: [
+	            'csv', 'excel', 'pdf'
+	        ],
+	        "lengthMenu": [[500, 1000, -1], [500, 1000, "All"]],
+	        columnDefs:[{
+	            targets: "_all",
+	            sortable: false
+	        }]
+	    });
+
+
+	    $("#nso_d").dataTable({
+	        dom: 'Bfrtip',
+	        buttons: [
+	            'csv', 'excel', 'pdf'
+	        ],
+	        "lengthMenu": [[500, 1000, -1], [500, 1000, "All"]],
+	        columnDefs:[{
+	            targets: "_all",
+	            sortable: false
+	        }]
+	    });
+
+    });
+  </script> 
+@endif
