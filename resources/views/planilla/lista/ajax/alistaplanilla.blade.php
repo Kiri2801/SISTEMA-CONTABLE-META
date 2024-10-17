@@ -31,10 +31,36 @@
                       </a>
                     </li>
                     <li>
+                      <a  href="#" class="crearcuentacontableliquidacion" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
+                        Crear Asiento Liquidacion
+                      </a>
+                    </li>
+
+                    <li>
+                      <a  href="#" class="crearcuentacontablegratificacion" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
+                        Crear Asiento Gratificacion
+                      </a>
+                    </li>
+
+                    <li>
+                      <a  href="#" class="crearcuentacontablects" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
+                        Crear Asiento CTS
+                      </a>
+                    </li>
+
+
+                    <li>
                       <a href="{{ url('/descargar-declaracion-plame/'.$idopcion.'/'.$item->COD_PERIODO) }}">
                         Descargar Plame
                       </a>  
                     </li>
+
+                    <li>
+                      <a href="{{ url('/descargar-planilla/'.$idopcion.'/'.$item->COD_PERIODO) }}">
+                        Descargar Planilla
+                      </a>  
+                    </li>
+
                   </ul>
                 </div>
               </td>
