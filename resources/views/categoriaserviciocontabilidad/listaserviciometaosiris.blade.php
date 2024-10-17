@@ -16,15 +16,15 @@
             <div class="row">
                 <div class="col-sm-12">
                     <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Gestión Servicio Contabilidad - Osiris
+                        <div class="panel-heading">Gestión Sub Familia o Servicio Contabilidad - Osiris
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
                                     <a href="#" class="tooltipcss opciones buscarserviciometaosiris">
-                                        <span class="tooltiptext">Buscar Servicio Contabilidad - Osiris</span>
+                                        <span class="tooltiptext">Buscar Sub Familia o Servicio Contabilidad - Osiris</span>
                                         <span class="icon mdi mdi-search"></span>
                                     </a>
                                     <a href="#" class="tooltipcss opciones agregarserviciometaosiris">
-                                        <span class="tooltiptext">Agregar Servicio Contabilidad - Osiris</span>
+                                        <span class="tooltiptext">Agregar Sub Familia o Servicio Contabilidad - Osiris</span>
                                         <span class="icon mdi mdi-plus-circle-o"></span>
                                     </a>
                                     <span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
@@ -47,7 +47,7 @@
                             <div class="form-group row filtrotabla">
                                 <div class="col-xs-12 col-sm-12 col-md-2 col-lg-2 cajareporte">
                                     <div class="form-group">
-                                        <label class="col-sm-12 control-label labelleft">Año :</label>
+                                        <label class="col-sm-12 control-label labelleft negrita">Año :</label>
                                         <div class="col-sm-12 abajocaja">
                                             {!! Form::select( 'anio', $combo_anio_pc, $anio,
                                                               [
@@ -60,9 +60,30 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-xs-12 col-sm-12 col-md-5 col-lg-5 cajareporte">
+
+                                <div class="col-xs-12 col-sm-12 col-md-2 col-lg-2 cajareporte">
                                     <div class="form-group">
-                                        <label class="col-sm-12 control-label labelleft">Categoría :</label>
+                                        <label class="col-sm-12 control-label labelleft negrita">Tipo Material:</label>
+                                        <div class="col-sm-12 abajocaja">
+                                            {!! Form::select( 'tipo_producto_id_listar', $combo_tipo_producto_listar, $tipo_producto_listar,
+                                                              [
+                                                                'class'       => 'select2 form-control control input-xs' ,
+                                                                'id'          => 'tipo_producto_id_listar',
+                                                                'required'    => '',
+                                                                'data-aw'     => '1',
+                                                              ]) !!}
+                                        </div>
+                                    </div>
+                                </div>
+
+
+                                <div class="col-xs-12 col-sm-12 col-md-8 col-lg-8 cajareporte ajax_categoria_listar">
+                                    @include('general.combo.ccategoriafamiliascontabilidadlistar')
+                                </div>
+
+                                <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6 cajareporte">
+                                    <div class="form-group">
+                                        <label class="col-sm-12 control-label labelleft negrita">Familia o Categorización Contabilidad:</label>
                                         <div class="col-sm-12 abajocaja">
                                             {!! Form::select( 'categoria', $combo_categoria, $categoria_id,
                                                               [
@@ -74,7 +95,7 @@
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-xs-12 col-sm-12 col-md-5 col-lg-5 cajareporte ajax_servicio">
+                                <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6 cajareporte ajax_servicio">
                                     @include('categoriaserviciocontabilidad.combo.cservicio')
                                 </div>
                             </div>

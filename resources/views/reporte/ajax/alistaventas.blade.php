@@ -3,6 +3,8 @@
     <ul class="nav nav-tabs">
       <li class="active"><a href="#cnoemitido" data-toggle="tab">Lista Ventas No Emitidas</a></li>
       <li><a href="#cemitido" data-toggle="tab">Lista Ventas Emitidas</a></li>
+      <li><a href="#sorden" data-toggle="tab">Lista Ventas Emitidas Sin OS</a></li>
+      <li><a href="#corden" data-toggle="tab">Lista Reversion Ventas Sin OS</a></li>
     </ul>
 
     <div class="tab-content">
@@ -15,8 +17,16 @@
         @include('reporte.ajax.aventasemitidas')
       </div>
 
+      <div id="sorden" class="tab-pane cont">
+        @include('reporte.ajax.aventasemitidassinos')
+      </div>
+
+      <div id="corden" class="tab-pane cont">
+        @include('reporte.ajax.aventasemitidasconos')
+      </div>
+
     </div>
-    
+
   </div>
 </div>
 
@@ -25,7 +35,7 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif
 
 

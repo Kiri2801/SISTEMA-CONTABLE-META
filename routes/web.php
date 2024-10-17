@@ -22,7 +22,7 @@ Route::group(['middleware' => ['guestaw']], function () {
 	Route::any('/login', 'UserController@actionLogin');
 	Route::any('/acceso', 'UserController@actionAcceso');
 	Route::any('/accesobienvenido/{idempresa}', 'UserController@actionAccesoBienvenido');
-	
+
 });
 
 Route::get('/cerrarsession', 'UserController@actionCerrarSesion');
@@ -197,7 +197,7 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/ajax-modal-cambiar-asiento-fechaemision', 'ComprasController@actionAjaxModalCambiarAsientoFechaEmision');
 	Route::any('/asiento-contables-confirmado-configuracion-xdocumentos/{idopcion}/{idasiento}', 'ComprasController@actionGonfirmarConfiguracionAsientoContablesXDocumentos');
 
-	Route::any('/ajax-modal-detalle-asiento-transicion', 'ComprasController@actionAjaxModalDetalleAsientoTransicion');	
+	Route::any('/ajax-modal-detalle-asiento-transicion', 'ComprasController@actionAjaxModalDetalleAsientoTransicion');
 	Route::any('/asiento-contables-transicion-configuracion-xdocumentos/{idopcion}/{idasiento}', 'ComprasController@actionTransicionConfiguracionAsientoContablesXDocumentos');
 
 	Route::any('/ajax-modal-detalle-asiento-diario-compra', 'ComprasController@actionAjaxModalDetalleAsientoDiarioCompra');
@@ -246,7 +246,7 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/gestion-movimiento-kardex/{idopcion}', 'KardexController@actionListarMovimientoKardex');
 	Route::any('/ajax-movimiento-kardex', 'KardexController@actionAjaxListarMovimientoKardex');
 	Route::any('/descargar-excel-kardex', 'KardexController@actionDescargarExcelKardex');
-	
+
 	Route::any('/ajax-modal-detalle-producto-kardex', 'KardexController@actionAjaxModalDetalleKardex');
 	Route::any('/ajax-modal-detalle-producto-total-kardex', 'KardexController@actionAjaxModalDetalleTotalKardex');
 	Route::any('/ajax-modal-asiento-contable-kardex', 'KardexController@actionAjaxModalAsientoContableKardex');
@@ -276,7 +276,7 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/ajax-eliminar-detalle-asiento', 'AsientoController@actionAjaxEliminarDetalleAsiento');
 	Route::any('/ajax-input-tipo-cambio', 'AsientoController@actionAjaxInputTipoCambio');
 	Route::any('/ajax-modal-confirmacion-guardar', 'AsientoController@actionAjaxModalConfirmacionGuardar');
-	
+
 	Route::any('/gestion-pago-cobro/{idopcion}', 'AsientoController@actionGestionarPagoCobro');
 	Route::any('/ajax-buscar-asiento-pago-cobro', 'AsientoController@actionAjaxBuscarAsientoPagoCobro');
 	Route::any('/ajax-buscar-asiento-pago-cobro-cliente-proveedor', 'AsientoController@actionAjaxBuscarAsientoPagoCobroClienteProveedor');
@@ -313,14 +313,14 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/modificar-activo-fijo/{idactivofijo}', 'ActivoFijoController@modificarActivoFijo');
 	Route::any('/modificar-obra/{idactivofijo}', 'ActivoFijoController@modificarObra');
 	Route::any('/depreciacion-activo-fijo/{idopcion}', 'DepreciacionActivoFijoController@index');
-	Route::any('/catalogo-activos-fijos/{idopcion}', 'ActivoFijoController@catalogoActivosFijos');	
-	Route::any('/registrar-obra-activo-fijo', 'ActivoFijoController@registrarObraActivoFijo');	
-	Route::any('/reporte-formato-contable/{idopcion}', 'ExportarFormatoIatrController@reporteFormatoIATR');	 
-	Route::any('/reporte-formato-iach/{idopcion}', 'ExportarFormatoIachController@reporteFormatoIACH');	 
-	Route::any('/exportar-formato-iatr', 'ExportarFormatoIatrController@exportarFormatoIATR');	 
-	Route::any('/exportar-formato-iach', 'ExportarFormatoIachController@exportarFormatoIACH');	 
+	Route::any('/catalogo-activos-fijos/{idopcion}', 'ActivoFijoController@catalogoActivosFijos');
+	Route::any('/registrar-obra-activo-fijo', 'ActivoFijoController@registrarObraActivoFijo');
+	Route::any('/reporte-formato-contable/{idopcion}', 'ExportarFormatoIatrController@reporteFormatoIATR');
+	Route::any('/reporte-formato-iach/{idopcion}', 'ExportarFormatoIachController@reporteFormatoIACH');
+	Route::any('/exportar-formato-iatr', 'ExportarFormatoIatrController@exportarFormatoIATR');
+	Route::any('/exportar-formato-iach', 'ExportarFormatoIachController@exportarFormatoIACH');
 
-	Route::any('/importar-asientos-activos-fijos', 'ImportadorAsientosActivosFijos@index');	 
+	Route::any('/importar-asientos-activos-fijos', 'ImportadorAsientosActivosFijos@index');
 
 
 	Route::any('/gestion-resultado-naturaleza/{idopcion}', 'ReporteController@actionGestionResultadoNaturaleza');
@@ -354,6 +354,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-listar-servicio-categoria-modal', 'ConfiguracionServicioContabilidadController@actionAjaxListarServicioComboModal');
     Route::any('/ajax-listar-detalle-servicio-contabilidad-osiris', 'ConfiguracionServicioContabilidadController@actionAjaxListarDetalleServicioContabilidadOsiris');
     Route::any('/ajax-guardar-servicio-contabilidad-osiris', 'ConfiguracionServicioContabilidadController@actionAjaxGuardarServicioContabilidadOsiris');
+    Route::any('/ajax-familia-subfamilia-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxListarFamiliaSubFamilia');
+    Route::any('/ajax-subfamilia-xfamilia-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxListarSubFamiliaxFamilia');
+    Route::any('/ajax-familia-subfamilia-contabilidad-listar', 'ConfiguracionServicioContabilidadController@actionAjaxListarFamiliaSubFamiliaListar');
+    Route::any('/ajax-subfamilia-xfamilia-contabilidad-listar', 'ConfiguracionServicioContabilidadController@actionAjaxListarSubFamiliaxFamiliaListar');
 
     Route::any('/gestion-pago-intereses-prestamo/{idopcion}', 'InteresesPrestamoController@actionListarInteresesPrestamo');
 	Route::any('/ajax-registro-intereses-prestamo', 'InteresesPrestamoController@actionAjaxRegistroInteresesPrestamo');

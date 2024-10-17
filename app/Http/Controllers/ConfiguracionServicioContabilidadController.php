@@ -2,27 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Modelos\WEBServContServOsiris;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Validation\Rule;
-use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Facades\Crypt;
-use App\Modelos\WEBCuentaContable;
-use App\Modelos\WEBProductoEmpresa;
-use App\Modelos\ALMProducto;
 
 use View;
 use Session;
-use Hashids;
 use Nexmo;
-use Keygen;
 
 use App\Traits\ConfiguracionServicioContabilidadTraits;
 use App\Traits\GeneralesTraits;
 use App\Traits\PlanContableTraits;
 use App\Traits\ConfiguracionProductoTraits;
 use App\Traits\MigrarVentaTraits;
-use function MongoDB\BSON\toJSON;
 
 class ConfiguracionServicioContabilidadController extends Controller
 {
@@ -225,7 +216,9 @@ class ConfiguracionServicioContabilidadController extends Controller
 
         View::share('titulo', 'Servicio Contabilidad - Osiris');
 
-        $listaservicio = $this->servcontservosirislistartodo('', '', Session::get('empresas_meta')->COD_EMPR, $this->anio);
+        $listaservicio = $this->servcontservosirislistartodo('CTP0000000000002', '', '', '', '', Session::get('empresas_meta')->COD_EMPR, $this->anio);
+
+        // $listaservicio = $this->servcontservosirislistartodo('', '', Session::get('empresas_meta')->COD_EMPR, $this->anio);
 
         $array_categoria_servicio = $this->array_categoria_servicio_contabilidad();
 
@@ -234,6 +227,13 @@ class ConfiguracionServicioContabilidadController extends Controller
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
 
         $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $sel_tipo_producto = 'CTP0000000000002';
+        $combo_tipo_producto = $this->gn_generacion_combo_categoria('CATEGORIA_PRODUCTO', 'Seleccione Categoría', '');
+        $sel_categoria_producto = '';
+        $combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia', '');
+        $sel_sub_categoria_id = '';
+        $combo_sub_categoria = array();
 
         $anio = $this->anio;
 
@@ -250,7 +250,13 @@ class ConfiguracionServicioContabilidadController extends Controller
                 'combo_anio_pc' => $combo_anio_pc,
                 'anio' => $anio,
                 'combo_servicio' => array(),
-                'sel_servicio_id' => ''
+                'sel_servicio_id' => '',
+                'tipo_producto_listar' => $sel_tipo_producto,
+                'familia_producto_listar' => $sel_categoria_producto,
+                'subfamilia_producto_listar' => $sel_sub_categoria_id,
+                'combo_tipo_producto_listar' => $combo_tipo_producto,
+                'combo_categoria_producto_listar' => $combo_categoria_producto,
+                'combo_sub_categoria_listar' => $combo_sub_categoria
             ]);
     }
 
@@ -282,10 +288,13 @@ class ConfiguracionServicioContabilidadController extends Controller
         $idopcion = $request->input('idopcion');
         $categoria = $request->input('categoria');
         $servicio = $request->input('servicio');
+        $tipo_producto = $request->input('tipo_producto_id');
+        $familia_producto = $request->input('familia_id');
+        $subfamilia_producto = $request->input('subfamilia_id');
 
         View::share('titulo', 'Servicio Contabilidad - Osiris');
 
-        $listaservicio = $this->servcontservosirislistartodo($categoria, $servicio, Session::get('empresas_meta')->COD_EMPR, $this->anio);
+        $listaservicio = $this->servcontservosirislistartodo($tipo_producto, $familia_producto, $subfamilia_producto, $categoria, $servicio, Session::get('empresas_meta')->COD_EMPR, $this->anio);
 
         $funcion = $this;
 
@@ -306,13 +315,11 @@ class ConfiguracionServicioContabilidadController extends Controller
         // $array_productos = json_decode($request['array_productos'], true);
         $array_productos = $request['array_productos'];
 
-        // dd($array_productos);
-
         $string_value = is_array($array_productos) ? json_encode($array_productos) : (string) $array_productos;
 
-        $servicio_contabilidad_osiris = null;
+        //$servicio_contabilidad_osiris = null;
 
-        $servicio_osiris_enviar_id = '';
+        //$servicio_osiris_enviar_id = '';
 
         $servicio_enviar_id = '';
 
@@ -333,26 +340,49 @@ class ConfiguracionServicioContabilidadController extends Controller
             $servicio_contabilidad_osiris = $this->servcontservosirisobtener($data_servicio_contabilidad_osiris_id);
             $categoria_enviar_id = $servicio_contabilidad_osiris->COD_CAT_SERV_CONT;
             $servicio_enviar_id = $servicio_contabilidad_osiris->COD_SERV_CONT;
-            $servicio_osiris_enviar_id = $servicio_contabilidad_osiris->COD_PRODUCTO;
+            //$servicio_osiris_enviar_id = $servicio_contabilidad_osiris->COD_PRODUCTO;
+
+            $combo_tipo_producto = $this->gn_generacion_combo_categoria('CATEGORIA_PRODUCTO', 'Seleccione Categoría', '');
+            $sel_tipo_producto = $servicio_contabilidad_osiris->COD_TIPO_PRODUCTO;
+            $sel_categoria_producto = $servicio_contabilidad_osiris->COD_CATEGORIA_PRODUCTO;
+            $sel_sub_categoria_id = $servicio_contabilidad_osiris->COD_PRODUCTO;
+
+            if ($sel_tipo_producto === 'CTP0000000000002') {
+                $combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia', '');
+                $combo_sub_categoria = $this->gn_generacion_combo_categoriaxfamilia('SUB_FAMILIA_MATERIAL', 'Seleccione Subfamilia', '', $sel_categoria_producto);
+            } else {
+                $array_servicio_osiris = $this->array_servicio_osiris_categoria(Session::get('empresas_meta')->COD_EMPR, $sel_categoria_producto);
+                $combo_sub_categoria = $this->gn_generacion_combo_array('Seleccione Servicio Osiris', '', $array_servicio_osiris);
+                $combo_categoria_producto = $this->gn_generacion_combo_categoria('CATEGORIA_SERVICIO', 'Seleccione Servicio', '');
+            }
+
+        } else {
+            $servicio_contabilidad_osiris = new WEBServContServOsiris();
+
+            $sel_tipo_producto = 'CTP0000000000002';
+            $combo_tipo_producto = $this->gn_generacion_combo_categoria('CATEGORIA_PRODUCTO', 'Seleccione Categoría', '');
+            $sel_categoria_producto = '';
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia', '');
+            $sel_sub_categoria_id = '';
+            $combo_sub_categoria = array();
+
         }
 
         $array_categoria_servicio = $this->array_categoria_servicio_contabilidad();
 
-        $combo_enviar_categoria_id = $this->gn_generacion_combo_array('Seleccione Categoría Servicio', '', $array_categoria_servicio);
+        $combo_enviar_categoria_id = $this->gn_generacion_combo_array('Seleccione Familia o Categoría Contabilidad', '', $array_categoria_servicio);
 
         $array_servicio = $this->array_servicio_contabilidad($categoria_enviar_id);
 
-        $combo_enviar_servicio_id = $this->gn_generacion_combo_array('Seleccione Servicio Contabilidad', '', $array_servicio);
+        $combo_enviar_servicio_id = $this->gn_generacion_combo_array('Seleccione Sub Familia o Servicio Contabilidad', '', $array_servicio);
 
-        $array_servicio_osiris = $this->array_servicio_osiris(Session::get('empresas_meta')->COD_EMPR);
+        //$array_servicio_osiris = $this->array_servicio_osiris(Session::get('empresas_meta')->COD_EMPR);
 
-        $combo_enviar_servicio_osiris_id = $this->gn_generacion_combo_array('Seleccione Servicio Osiris', '', $array_servicio_osiris);
+        //$combo_enviar_servicio_osiris_id = $this->gn_generacion_combo_array('Seleccione Servicio Osiris', '', $array_servicio_osiris);
 
         $combo_cuentas = $this->pc_array_nro_cuentas_nombre_sinnivel(Session::get('empresas_meta')->COD_EMPR, $this->anio);
 
         $lista_cuentas = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $combo_cuentas);
-
-        // dd($string_value);
 
         View::share('titulo', 'Servicio Contabilidad - Osiris');
 
@@ -370,8 +400,8 @@ class ConfiguracionServicioContabilidadController extends Controller
                 'categoria_enviar_id' => $categoria_enviar_id,
                 'combo_enviar_servicio_id' => $combo_enviar_servicio_id,
                 'servicio_enviar_id' => $servicio_enviar_id,
-                'combo_enviar_servicio_osiris_id' => $combo_enviar_servicio_osiris_id,
-                'servicio_osiris_enviar_id' => $servicio_osiris_enviar_id,
+                //'combo_enviar_servicio_osiris_id' => $combo_enviar_servicio_osiris_id,
+                //'servicio_osiris_enviar_id' => $servicio_osiris_enviar_id,
                 'combo_cuenta_rel' => $lista_cuentas,
                 'combo_cuenta_ter' => $lista_cuentas,
                 'combo_cuenta_rel_ne' => $lista_cuentas,
@@ -388,6 +418,13 @@ class ConfiguracionServicioContabilidadController extends Controller
                 'array_productos' => $string_value,
                 'activo_detalle' => $activo_detalle,
                 'activo' => $activo,
+
+                'tipo_producto' => $sel_tipo_producto,
+                'familia_producto' => $sel_categoria_producto,
+                'subfamilia_producto' => $sel_sub_categoria_id,
+                'combo_tipo_producto' => $combo_tipo_producto,
+                'combo_categoria_producto' => $combo_categoria_producto,
+                'combo_sub_categoria' => $combo_sub_categoria
             ]);
     }
 
@@ -399,7 +436,10 @@ class ConfiguracionServicioContabilidadController extends Controller
         $cod_estado = $request->input('estado_servicio');
         $categoria_enviar_id = $request->input('categoria_enviar_id');
         $servicio_enviar_id = $request->input('servicio_enviar_id');
-        $servicio_osiris_enviar_id = $request->input('servicio_osiris_enviar_id');
+        //$servicio_osiris_enviar_id = $request->input('servicio_osiris_enviar_id');
+        $tipo_producto_id = $request->input('tipo_producto_id');
+        $familia_id = $request->input('familia_id');
+        $subfamilia_id = $request->input('subfamilia_id');
         $usuario = Session::get('usuario_meta')->id;
         $cuenta_contable_rel_id = $request['cuenta_contable_rel_id'];
         $cuenta_contable_ter_id = $request['cuenta_contable_ter_id'];
@@ -415,8 +455,8 @@ class ConfiguracionServicioContabilidadController extends Controller
         $cuenta_contable_costo_venta_id = $request['cuenta_contable_costo_venta_id'];
 
         if (empty($array_productos)) {
-            $this->servcontservosirisiud($data_servicio_contabilidad_osiris_id, $servicio_osiris_enviar_id, $servicio_enviar_id,
-                $categoria_enviar_id, $usuario, Session::get('empresas_meta')->COD_EMPR, $this->anio, $cod_estado,
+            $this->servcontservosirisiud($data_servicio_contabilidad_osiris_id, $subfamilia_id, $servicio_enviar_id,
+                $categoria_enviar_id, $familia_id, $tipo_producto_id, $usuario, Session::get('empresas_meta')->COD_EMPR, $this->anio, $cod_estado,
                 $indicador, $cuenta_contable_rel_id, $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                 $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                 $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
@@ -427,8 +467,9 @@ class ConfiguracionServicioContabilidadController extends Controller
                 $servicio_contabilidad_osiris = $this->servcontservosirisobtener($item['data_servicio_meta_osiris_id']);
 
                 $this->servcontservosirisiud($servicio_contabilidad_osiris->COD_SERV_CONT_SERV_OSIRIS,
-                    $servicio_contabilidad_osiris->COD_PRODUCTO, $servicio_contabilidad_osiris->COD_SERV_CONT,
-                    $servicio_contabilidad_osiris->COD_CAT_SERV_CONT, $usuario, Session::get('empresas_meta')->COD_EMPR,
+                    $servicio_contabilidad_osiris->COD_PRODUCTO, $servicio_enviar_id,
+                    $categoria_enviar_id, $servicio_contabilidad_osiris->COD_CATEGORIA_PRODUCTO,
+                    $servicio_contabilidad_osiris->COD_TIPO_PRODUCTO, $usuario, Session::get('empresas_meta')->COD_EMPR,
                     $this->anio, $cod_estado, $indicador, $cuenta_contable_rel_id,
                     $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                     $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
@@ -460,6 +501,120 @@ class ConfiguracionServicioContabilidadController extends Controller
                 'ajax' => true,
                 'combo_enviar_servicio_id' => $combo_enviar_servicio_id,
                 'servicio_enviar_id' => ''
+            ]);
+    }
+
+    public function actionAjaxListarFamiliaSubFamilia(Request $request)
+    {
+        $tipo_producto = $request['categoria_producto_id'];
+        $idopcion = $request['idopcion'];
+
+        if ($tipo_producto === 'CTP0000000000002') {
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia', '');
+        } else {
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('CATEGORIA_SERVICIO', 'Seleccione Servicio', '');
+        }
+        $combo_sub_categoria = array();
+        $sel_categoria_producto = '';
+        $sel_sub_categoria_id = '';
+        $funcion = $this;
+        return View::make('general/combo/ccategoriafamiliascontabilidad',
+            [
+                'combo_categoria_producto' => $combo_categoria_producto,
+                'combo_sub_categoria' => $combo_sub_categoria,
+                'familia_producto' => $sel_categoria_producto,
+                'subfamilia_producto' => $sel_sub_categoria_id,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
+            ]);
+    }
+
+    public function actionAjaxListarSubFamiliaxFamilia(Request $request)
+    {
+        $tipo_producto = $request['categoria_producto_id'];
+        $familia_producto = $request['familia_id'];
+        $idopcion = $request['idopcion'];
+        if ($tipo_producto === 'CTP0000000000002') {
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia', '');
+            $combo_sub_categoria = $this->gn_generacion_combo_categoriaxfamilia('SUB_FAMILIA_MATERIAL', 'Seleccione Subfamilia', '', $familia_producto);
+        } else {
+            $array_servicio_osiris = $this->array_servicio_osiris_categoria(Session::get('empresas_meta')->COD_EMPR, $familia_producto);
+            $combo_sub_categoria = $this->gn_generacion_combo_array('Seleccione Servicio Osiris', '', $array_servicio_osiris);
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('CATEGORIA_SERVICIO', 'Seleccione Servicio', '');
+        }
+        //$combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia', '');
+        //$combo_sub_categoria = $this->gn_generacion_combo_categoriaxfamilia('SUB_FAMILIA_MATERIAL', 'Seleccione Subfamilia', '', $familia_producto);
+        $sel_categoria_producto = $familia_producto;
+        $sel_sub_categoria_id = '';
+        $funcion = $this;
+        return View::make('general/combo/ccategoriafamiliascontabilidad',
+            [
+                'combo_categoria_producto' => $combo_categoria_producto,
+                'combo_sub_categoria' => $combo_sub_categoria,
+                'familia_producto' => $sel_categoria_producto,
+                'subfamilia_producto' => $sel_sub_categoria_id,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'disabled' => false
+            ]);
+    }
+
+    public function actionAjaxListarFamiliaSubFamiliaListar(Request $request)
+    {
+        $tipo_producto = $request['categoria_producto_id'];
+        $idopcion = $request['idopcion'];
+
+        if ($tipo_producto === 'CTP0000000000002') {
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia', '');
+        } else {
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('CATEGORIA_SERVICIO', 'Seleccione Servicio', '');
+        }
+        $combo_sub_categoria = array();
+        $sel_categoria_producto = '';
+        $sel_sub_categoria_id = '';
+        $funcion = $this;
+        return View::make('general/combo/ccategoriafamiliascontabilidadlistar',
+            [
+                'combo_categoria_producto_listar' => $combo_categoria_producto,
+                'combo_sub_categoria_listar' => $combo_sub_categoria,
+                'familia_producto_listar' => $sel_categoria_producto,
+                'subfamilia_producto_listar' => $sel_sub_categoria_id,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
+            ]);
+    }
+
+    public function actionAjaxListarSubFamiliaxFamiliaListar(Request $request)
+    {
+        $tipo_producto = $request['categoria_producto_id'];
+        $familia_producto = $request['familia_id'];
+        $idopcion = $request['idopcion'];
+        if ($tipo_producto === 'CTP0000000000002') {
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia Osiris', '');
+            $combo_sub_categoria = $this->gn_generacion_combo_categoriaxfamilia('SUB_FAMILIA_MATERIAL', 'Seleccione Sub Familia Osiris', '', $familia_producto);
+        } else {
+            $array_servicio_osiris = $this->array_servicio_osiris_categoria(Session::get('empresas_meta')->COD_EMPR, $familia_producto);
+            $combo_sub_categoria = $this->gn_generacion_combo_array('Seleccione Servicio Osiris', '', $array_servicio_osiris);
+            $combo_categoria_producto = $this->gn_generacion_combo_categoria('CATEGORIA_SERVICIO', 'Seleccione Categoría Osiris', '');
+        }
+        //$combo_categoria_producto = $this->gn_generacion_combo_categoria('FAMILIA_MATERIAL', 'Seleccione Familia', '');
+        //$combo_sub_categoria = $this->gn_generacion_combo_categoriaxfamilia('SUB_FAMILIA_MATERIAL', 'Seleccione Subfamilia', '', $familia_producto);
+        $sel_categoria_producto = $familia_producto;
+        $sel_sub_categoria_id = '';
+        $funcion = $this;
+        return View::make('general/combo/ccategoriafamiliascontabilidadlistar',
+            [
+                'combo_categoria_producto_listar' => $combo_categoria_producto,
+                'combo_sub_categoria_listar' => $combo_sub_categoria,
+                'familia_producto_listar' => $sel_categoria_producto,
+                'subfamilia_producto_listar' => $sel_sub_categoria_id,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'disabled' => false
             ]);
     }
 

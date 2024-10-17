@@ -142,8 +142,9 @@ class CuentaCtbleCategoriaController extends Controller
         $array_productos = $request['array_productos'];
 
         if (!empty($array_productos)) {
-            $configuracion_id = $array_productos[0]['data_servicio_meta_osiris_id'];
-            $txt_categoria = $array_productos[0]['data_txt_categoria'];
+            $configuracion_id = $array_productos[0]['data_configuracion_id'];
+            // $txt_categoria = $array_productos[0]['data_txt_categoria'];
+            $txt_categoria = 'CATEGORÍAS MULTIPLES';
         }
 
         $configuracion = WEBCuentaCtbleCategoria::where('COD_CTA_CTBLE_CAT', '=', $configuracion_id)->first();
@@ -190,6 +191,7 @@ class CuentaCtbleCategoriaController extends Controller
         $cuenta_contable_ter_ne_id = $request['cuenta_contable_ter_ne_id'];
         $cuenta_contable_rel_ne_id = $request['cuenta_contable_rel_ne_id'];
         $cuenta_contable_costo_venta_id = $request['cuenta_contable_costo_venta_id'];
+        $array_productos = json_decode($request['array_productos'], true);
 
         $cuenta_contable_rel_id = is_null($cuenta_contable_rel_id) ? "" : $cuenta_contable_rel_id;
         $cuenta_contable_ter_id = is_null($cuenta_contable_ter_id) ? "" : $cuenta_contable_ter_id;
@@ -230,38 +232,68 @@ class CuentaCtbleCategoriaController extends Controller
         $nro_cuenta_contable_rel_ne_id = is_null($conf_cuenta_contable_rel_ne_id) ? "" : $conf_cuenta_contable_rel_ne_id->nro_cuenta;
         $nro_cuenta_contable_costo_venta_id = is_null($conf_cuenta_contable_costo_venta_id) ? "" : $conf_cuenta_contable_costo_venta_id->nro_cuenta;
 
-        $configuracion = WEBCuentaCtbleCategoria::where('COD_CTA_CTBLE_CAT', '=', $codigo_contable)->first();
-
-        $configuracion->COD_CUENTA_VENTA_RELACIONADO = $cuenta_contable_rel_id;
-        $configuracion->COD_CUENTA_VENTA_TERCERO = $cuenta_contable_ter_id;
-        $configuracion->COD_CUENTA_COMPRA = $cuenta_contable_compra_id;
-        $configuracion->COD_CUENTA_GASTO = $cuenta_contable_gasto_id;
-        $configuracion->COD_CUENTA_COSTO = $cuenta_contable_costo_id;
-        $configuracion->COD_CUENTA_EXISTENCIA = $cuenta_contable_existencia_id;
-        $configuracion->COD_CUENTA_COSTO_VENTA = $cuenta_contable_costo_venta_id;
-        $configuracion->COD_CUENTA_CONSUMO = $cuenta_contable_consumo_id;
-        $configuracion->COD_CUENTA_VENTA_TERCERO_NO_EMITIDA = $cuenta_contable_ter_ne_id;
-        $configuracion->COD_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $cuenta_contable_rel_ne_id;
-        $configuracion->COD_CUENTA_EXISTENCIA_NO_EMITIDA = $cuenta_contable_existencia_ne_id;
-        $configuracion->COD_CUENTA_COSTO_VENTA_NO_EMITIDA = $cuenta_contable_costo_venta_ne_id;
-
-        $configuracion->NRO_CUENTA_VENTA_RELACIONADO = $nro_cuenta_contable_rel_id;
-        $configuracion->NRO_CUENTA_VENTA_TERCERO = $nro_cuenta_contable_ter_id;
-        $configuracion->NRO_CUENTA_COMPRA = $nro_cuenta_contable_compra_id;
-        $configuracion->NRO_CUENTA_GASTO = $nro_cuenta_contable_gasto_id;
-        $configuracion->NRO_CUENTA_COSTO = $nro_cuenta_contable_costo_id;
-        $configuracion->NRO_CUENTA_EXISTENCIA = $nro_cuenta_contable_existencia_id;
-        $configuracion->NRO_CUENTA_COSTO_VENTA = $nro_cuenta_contable_costo_venta_id;
-        $configuracion->NRO_CUENTA_CONSUMO = $nro_cuenta_contable_consumo_id;
-        $configuracion->NRO_CUENTA_VENTA_TERCERO_NO_EMITIDA = $nro_cuenta_contable_ter_ne_id;
-        $configuracion->NRO_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $nro_cuenta_contable_rel_ne_id;
-        $configuracion->NRO_CUENTA_EXISTENCIA_NO_EMITIDA = $nro_cuenta_contable_existencia_ne_id;
-        $configuracion->NRO_CUENTA_COSTO_VENTA_NO_EMITIDA = $nro_cuenta_contable_costo_venta_ne_id;
-
-        $configuracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-        $configuracion->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
-        $configuracion->save();
-
+        if(empty($array_productos)){
+            $configuracion = WEBCuentaCtbleCategoria::where('COD_CTA_CTBLE_CAT', '=', $codigo_contable)->first();
+            $configuracion->COD_CUENTA_VENTA_RELACIONADO = $cuenta_contable_rel_id;
+            $configuracion->COD_CUENTA_VENTA_TERCERO = $cuenta_contable_ter_id;
+            $configuracion->COD_CUENTA_COMPRA = $cuenta_contable_compra_id;
+            $configuracion->COD_CUENTA_GASTO = $cuenta_contable_gasto_id;
+            $configuracion->COD_CUENTA_COSTO = $cuenta_contable_costo_id;
+            $configuracion->COD_CUENTA_EXISTENCIA = $cuenta_contable_existencia_id;
+            $configuracion->COD_CUENTA_COSTO_VENTA = $cuenta_contable_costo_venta_id;
+            $configuracion->COD_CUENTA_CONSUMO = $cuenta_contable_consumo_id;
+            $configuracion->COD_CUENTA_VENTA_TERCERO_NO_EMITIDA = $cuenta_contable_ter_ne_id;
+            $configuracion->COD_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $cuenta_contable_rel_ne_id;
+            $configuracion->COD_CUENTA_EXISTENCIA_NO_EMITIDA = $cuenta_contable_existencia_ne_id;
+            $configuracion->COD_CUENTA_COSTO_VENTA_NO_EMITIDA = $cuenta_contable_costo_venta_ne_id;
+            $configuracion->NRO_CUENTA_VENTA_RELACIONADO = $nro_cuenta_contable_rel_id;
+            $configuracion->NRO_CUENTA_VENTA_TERCERO = $nro_cuenta_contable_ter_id;
+            $configuracion->NRO_CUENTA_COMPRA = $nro_cuenta_contable_compra_id;
+            $configuracion->NRO_CUENTA_GASTO = $nro_cuenta_contable_gasto_id;
+            $configuracion->NRO_CUENTA_COSTO = $nro_cuenta_contable_costo_id;
+            $configuracion->NRO_CUENTA_EXISTENCIA = $nro_cuenta_contable_existencia_id;
+            $configuracion->NRO_CUENTA_COSTO_VENTA = $nro_cuenta_contable_costo_venta_id;
+            $configuracion->NRO_CUENTA_CONSUMO = $nro_cuenta_contable_consumo_id;
+            $configuracion->NRO_CUENTA_VENTA_TERCERO_NO_EMITIDA = $nro_cuenta_contable_ter_ne_id;
+            $configuracion->NRO_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $nro_cuenta_contable_rel_ne_id;
+            $configuracion->NRO_CUENTA_EXISTENCIA_NO_EMITIDA = $nro_cuenta_contable_existencia_ne_id;
+            $configuracion->NRO_CUENTA_COSTO_VENTA_NO_EMITIDA = $nro_cuenta_contable_costo_venta_ne_id;
+            $configuracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+            $configuracion->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+            $configuracion->save();
+        } else {
+            foreach ($array_productos as $key => $item) {
+                $codigo_contable = $item['data_configuracion_id'];
+                $configuracion = WEBCuentaCtbleCategoria::where('COD_CTA_CTBLE_CAT', '=', $codigo_contable)->first();
+                $configuracion->COD_CUENTA_VENTA_RELACIONADO = $cuenta_contable_rel_id;
+                $configuracion->COD_CUENTA_VENTA_TERCERO = $cuenta_contable_ter_id;
+                $configuracion->COD_CUENTA_COMPRA = $cuenta_contable_compra_id;
+                $configuracion->COD_CUENTA_GASTO = $cuenta_contable_gasto_id;
+                $configuracion->COD_CUENTA_COSTO = $cuenta_contable_costo_id;
+                $configuracion->COD_CUENTA_EXISTENCIA = $cuenta_contable_existencia_id;
+                $configuracion->COD_CUENTA_COSTO_VENTA = $cuenta_contable_costo_venta_id;
+                $configuracion->COD_CUENTA_CONSUMO = $cuenta_contable_consumo_id;
+                $configuracion->COD_CUENTA_VENTA_TERCERO_NO_EMITIDA = $cuenta_contable_ter_ne_id;
+                $configuracion->COD_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $cuenta_contable_rel_ne_id;
+                $configuracion->COD_CUENTA_EXISTENCIA_NO_EMITIDA = $cuenta_contable_existencia_ne_id;
+                $configuracion->COD_CUENTA_COSTO_VENTA_NO_EMITIDA = $cuenta_contable_costo_venta_ne_id;
+                $configuracion->NRO_CUENTA_VENTA_RELACIONADO = $nro_cuenta_contable_rel_id;
+                $configuracion->NRO_CUENTA_VENTA_TERCERO = $nro_cuenta_contable_ter_id;
+                $configuracion->NRO_CUENTA_COMPRA = $nro_cuenta_contable_compra_id;
+                $configuracion->NRO_CUENTA_GASTO = $nro_cuenta_contable_gasto_id;
+                $configuracion->NRO_CUENTA_COSTO = $nro_cuenta_contable_costo_id;
+                $configuracion->NRO_CUENTA_EXISTENCIA = $nro_cuenta_contable_existencia_id;
+                $configuracion->NRO_CUENTA_COSTO_VENTA = $nro_cuenta_contable_costo_venta_id;
+                $configuracion->NRO_CUENTA_CONSUMO = $nro_cuenta_contable_consumo_id;
+                $configuracion->NRO_CUENTA_VENTA_TERCERO_NO_EMITIDA = $nro_cuenta_contable_ter_ne_id;
+                $configuracion->NRO_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $nro_cuenta_contable_rel_ne_id;
+                $configuracion->NRO_CUENTA_EXISTENCIA_NO_EMITIDA = $nro_cuenta_contable_existencia_ne_id;
+                $configuracion->NRO_CUENTA_COSTO_VENTA_NO_EMITIDA = $nro_cuenta_contable_costo_venta_ne_id;
+                $configuracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $configuracion->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+                $configuracion->save();
+            }
+        }
         echo('Registro de cuenta contable modificada con exito');
 
     }

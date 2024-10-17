@@ -20,7 +20,7 @@ var App = (function () {
         "autoWidth": true,
         scrollX:"400px",
         scrollY:"2000px",
-        
+
         columnDefs:[{
             targets: "_all",
             sortable: false
@@ -75,6 +75,46 @@ var App = (function () {
         order : [[ 3, "asc" ]],
         "scrollX": true
     });
+
+      $("#cnoemitidot").dataTable({
+          dom: 'Bfrtip',
+          buttons: [
+              'csv', 'excel', 'pdf'
+          ],
+          "lengthMenu": [[500, 1000, -1], [500, 1000, "All"]],
+          order : [[ 3, "asc" ]],
+          "scrollX": true
+      });
+
+      $("#cemitidot").dataTable({
+          dom: 'Bfrtip',
+          buttons: [
+              'csv', 'excel', 'pdf'
+          ],
+          "lengthMenu": [[500, 1000, -1], [500, 1000, "All"]],
+          order : [[ 3, "asc" ]],
+          "scrollX": true
+      });
+
+      $("#sordent").dataTable({
+          dom: 'Bfrtip',
+          buttons: [
+              'csv', 'excel', 'pdf'
+          ],
+          "lengthMenu": [[500, 1000, -1], [500, 1000, "All"]],
+          order : [[ 3, "asc" ]],
+          "scrollX": true
+      });
+
+      $("#cordent").dataTable({
+          dom: 'Bfrtip',
+          buttons: [
+              'csv', 'excel', 'pdf'
+          ],
+          "lengthMenu": [[500, 1000, -1], [500, 1000, "All"]],
+          order : [[ 3, "asc" ]],
+          "scrollX": true
+      });
 
     /*
     $("#tran").dataTable({

@@ -3,6 +3,7 @@
 namespace App\Traits;
 
 use App\Modelos\ALMProducto;
+use App\Modelos\CMPCategoria;
 use App\Modelos\WEBCategoriaServicioContabilidad;
 use App\Modelos\WEBCuentaContable;
 use App\Modelos\WEBServicioContabilidad;
@@ -79,7 +80,8 @@ trait ConfiguracionServicioContabilidadTraits
     }
 
     private function servcontservosirisiud($cod_serv_cont_serv_osiris, $cod_producto, $cod_servicio, $cod_categoria,
-                                           $cod_usuario, $cod_empresa, $cod_anio, $cod_estado, $ind_generar, $cuenta_contable_rel_id,
+                                           $cod_categoria_osiris, $cod_material_osiris, $cod_usuario,
+                                           $cod_empresa, $cod_anio, $cod_estado, $ind_generar, $cuenta_contable_rel_id,
                                            $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                                            $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                                            $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
@@ -90,12 +92,26 @@ trait ConfiguracionServicioContabilidadTraits
         $servicio = WEBServicioContabilidad::where('COD_SERV_CONT', '=', $cod_servicio)->first();
         $categoria = WEBCategoriaServicioContabilidad::where('COD_CAT_SERV_CONT', '=', $cod_categoria)->first();
 
+        $tipo_material = CMPCategoria::where('COD_CATEGORIA', '=', $cod_material_osiris)->first();
+        $familia = CMPCategoria::where('COD_CATEGORIA', '=', $cod_categoria_osiris)->first();
+
+        if(is_null($producto)) {
+            $producto = CMPCategoria::where('COD_CATEGORIA', '=', $cod_producto)->first();
+            $cod_producto = is_null($producto) ? "" : $producto->COD_CATEGORIA;
+            $nom_producto = is_null($producto) ? "" : $producto->NOM_CATEGORIA;
+        } else {
+            $cod_producto = is_null($producto) ? "" : $producto->COD_PRODUCTO;
+            $nom_producto = is_null($producto) ? "" : $producto->NOM_PRODUCTO;
+        }
+
         $cod_categoria = is_null($categoria) ? "" : $categoria->COD_CAT_SERV_CONT;
         $nom_categoria = is_null($categoria) ? "" : $categoria->NOM_CATEGORIA;
         $cod_servicio = is_null($servicio) ? "" : $servicio->COD_SERV_CONT;
         $nom_servicio = is_null($servicio) ? "" : $servicio->NOM_SERVICIO;
-        $cod_producto = is_null($producto) ? "" : $producto->COD_PRODUCTO;
-        $nom_producto = is_null($producto) ? "" : $producto->NOM_PRODUCTO;
+        $cod_familia = is_null($producto) ? "" : $familia->COD_CATEGORIA;
+        $nom_familia = is_null($producto) ? "" : $familia->NOM_CATEGORIA;
+        $cod_material = is_null($producto) ? "" : $tipo_material->COD_CATEGORIA;
+        $nom_material = is_null($producto) ? "" : $tipo_material->NOM_CATEGORIA;
 
         $cuenta_contable_rel_id = is_null($cuenta_contable_rel_id) ? "" : $cuenta_contable_rel_id;
         $cuenta_contable_ter_id = is_null($cuenta_contable_ter_id) ? "" : $cuenta_contable_ter_id;
@@ -153,6 +169,10 @@ trait ConfiguracionServicioContabilidadTraits
                     $serv_cont_osiris->TXT_PRODUCTO = $nom_producto;
                     $serv_cont_osiris->COD_EMPR = $cod_empresa;
                     $serv_cont_osiris->EJERCICIO = $cod_anio;
+                    $serv_cont_osiris->COD_TIPO_PRODUCTO = $cod_material;
+                    $serv_cont_osiris->TXT_TIPO_PRODUCTO = $nom_material;
+                    $serv_cont_osiris->COD_CATEGORIA_PRODUCTO = $cod_familia;
+                    $serv_cont_osiris->TXT_CATEGORIA_PRODUCTO = $nom_familia;
 
                     $serv_cont_osiris->COD_CUENTA_VENTA_RELACIONADO = $cuenta_contable_rel_id;
                     $serv_cont_osiris->COD_CUENTA_VENTA_TERCERO = $cuenta_contable_ter_id;
@@ -192,6 +212,10 @@ trait ConfiguracionServicioContabilidadTraits
                 $serv_cont_osiris->TXT_PRODUCTO = $nom_producto;
                 $serv_cont_osiris->COD_EMPR = $cod_empresa;
                 $serv_cont_osiris->EJERCICIO = $cod_anio;
+                $serv_cont_osiris->COD_TIPO_PRODUCTO = $cod_material;
+                $serv_cont_osiris->TXT_TIPO_PRODUCTO = $nom_material;
+                $serv_cont_osiris->COD_CATEGORIA_PRODUCTO = $cod_familia;
+                $serv_cont_osiris->TXT_CATEGORIA_PRODUCTO = $nom_familia;
 
                 $serv_cont_osiris->COD_CUENTA_VENTA_RELACIONADO = $cuenta_contable_rel_id;
                 $serv_cont_osiris->COD_CUENTA_VENTA_TERCERO = $cuenta_contable_ter_id;
@@ -284,24 +308,26 @@ trait ConfiguracionServicioContabilidadTraits
         }
     }
 
-    private function servcontservosirislistartodo($cod_categoria, $cod_servicio, $cod_empresa, $anio)
+    private function servcontservosirislistartodo($cod_material, $cod_familia, $cod_subfamilia, $cod_categoria, $cod_servicio, $cod_empresa, $anio)
     {
-        if ($cod_categoria <> '' and $cod_servicio == '') {
-            return WEBServContServOsiris::where('COD_CAT_SERV_CONT', '=', $cod_categoria)
-                ->where('COD_EMPR', '=', $cod_empresa)
-                ->where('EJERCICIO', '=', $anio)
-                ->get();
-        } elseif ($cod_categoria <> '' and $cod_servicio <> '') {
-            return WEBServContServOsiris::where('COD_CAT_SERV_CONT', '=', $cod_categoria)
-                ->where('COD_SERV_CONT', '=', $cod_servicio)
-                ->where('COD_EMPR', '=', $cod_empresa)
-                ->where('EJERCICIO', '=', $anio)
-                ->get();
-        } else {
-            return WEBServContServOsiris::where('COD_EMPR', '=', $cod_empresa)
-                ->where('EJERCICIO', '=', $anio)
-                ->get();
+        $stm = WEBServContServOsiris::where('COD_EMPR', '=', $cod_empresa)
+            ->where('COD_TIPO_PRODUCTO', '=', $cod_material)
+            ->where('EJERCICIO', '=', $anio);
+
+        if ($cod_familia <> '') {
+            $stm->where('COD_CATEGORIA_PRODUCTO', '=', $cod_familia);
         }
+        if ($cod_subfamilia <> '') {
+            $stm->where('COD_PRODUCTO', '=', $cod_subfamilia);
+        }
+        if ($cod_categoria <> '') {
+            $stm->where('COD_CAT_SERV_CONT', '=', $cod_categoria);
+        }
+        if ($cod_servicio <> '') {
+            $stm->where('COD_SERV_CONT', '=', $cod_servicio);
+        }
+        // dd($stm->toSql());
+        return $stm->get();
     }
 
     private function array_categoria_servicio_contabilidad()
@@ -332,6 +358,20 @@ trait ConfiguracionServicioContabilidadTraits
         $array_servicio_osiris = ALMProducto::where('COD_ESTADO', '=', 1)
             ->where('COD_EMPR', '=', $codempresa)
             ->where('IND_MATERIAL_SERVICIO', '=', 'S')
+            ->orderBy('COD_PRODUCTO', 'ASC')
+            ->select(DB::raw("NOM_PRODUCTO, COD_PRODUCTO"))
+            ->pluck('NOM_PRODUCTO', 'COD_PRODUCTO')
+            ->toArray();
+
+        return $array_servicio_osiris;
+    }
+
+    private function array_servicio_osiris_categoria($codempresa, $cod_categoria)
+    {
+        $array_servicio_osiris = ALMProducto::where('COD_ESTADO', '=', 1)
+            //->where('COD_EMPR', '=', $codempresa)
+            ->where('IND_MATERIAL_SERVICIO', '=', 'S')
+            ->where('COD_CATEGORIA_SERVICIO', '=', $cod_categoria)
             ->orderBy('COD_PRODUCTO', 'ASC')
             ->select(DB::raw("NOM_PRODUCTO, COD_PRODUCTO"))
             ->pluck('NOM_PRODUCTO', 'COD_PRODUCTO')

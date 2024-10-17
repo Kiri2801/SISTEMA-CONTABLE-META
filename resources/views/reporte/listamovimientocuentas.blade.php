@@ -163,6 +163,10 @@
 
         });
 
+        $(".select3").select2({
+            width: '100%'
+        });
+
     </script>
     <script src="{{ asset('public/js/venta/movimientocuentas.js?v='.$version) }}" type="text/javascript"></script>
 

@@ -1,5 +1,5 @@
 <div class="form-group">
-<label class="col-sm-12 control-label labelleft" >Servicio :</label>
+<label class="col-sm-12 control-label labelleft negrita" >Sub Familia o Servicio Contabilidad :</label>
 <div class="col-sm-12 abajocaja" >
   {!! Form::select( 'servicio_id', $combo_servicio, $sel_servicio_id,
                     [
@@ -17,5 +17,5 @@
 	$(".select2").select2({
       width: '100%'
     });
-</script> 
+</script>
 @endif

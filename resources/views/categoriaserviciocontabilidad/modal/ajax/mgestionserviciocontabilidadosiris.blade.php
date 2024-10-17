@@ -16,18 +16,38 @@
             <div class="panel panel-default">
                 <div class="tab-container">
                     <ul class="nav nav-tabs">
-                        <li class="{{$activo_detalle}} {{$ocultar}}"><a href="#detalle" id="detalletab" data-toggle="tab">Detalle</a></li>
-                        <li class="{{$activo}}"><a href="#ventas" id="ventastab" data-toggle="tab">Ventas</a></li>
+                        <li class="active"><a href="#detalle" id="detalletab" data-toggle="tab">Detalle</a></li>
+                        <li><a href="#ventas" id="ventastab" data-toggle="tab">Ventas</a></li>
                         <li><a href="#nemitidas" id="nemitidastab" data-toggle="tab">Ventas No Emitidas</a></li>
                         <li><a href="#compras" id="comprastab" data-toggle="tab">Compras</a></li>
                         <li><a href="#otras" id="otrastab" data-toggle="tab">Otras Cuentas</a></li>
                     </ul>
                     <div class="tab-content">
-                        <div id="detalle" class="tab-pane {{$activo_detalle}} cont">
+                        <div id="detalle" class="tab-pane active cont">
 
-                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 cajareporte" style="margin-top: 5px">
+                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 cajareporte @if(!empty($array_productos)) ocultar @endif">
                                 <div class="form-group">
-                                    <label class="col-sm-12 control-label labelleft negrita">Categoría :</label>
+                                    <label class="col-sm-12 control-label labelleft negrita">Categoría Producto Osiris:</label>
+                                    <div class="col-sm-12 abajocaja">
+                                        {!! Form::select( 'tipo_producto_id', $combo_tipo_producto, $tipo_producto,
+                                                          [
+                                                            'class'       => 'select2 form-control control input-xs' ,
+                                                            'id'          => 'tipo_producto_id',
+                                                            'required'    => '',
+                                                            'data-aw'     => '1',
+                                                          ]) !!}
+                                    </div>
+                                </div>
+                            </div>
+
+
+                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 cajareporte ajax_categoria">
+                                @include('general.combo.ccategoriafamiliascontabilidad')
+                            </div>
+
+                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 cajareporte">
+                                <div class="form-group">
+                                    <label class="col-sm-12 control-label labelleft negrita">Familia o Categoría Contabilidad:</label>
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'categoria_enviar_id', $combo_enviar_categoria_id, $categoria_enviar_id,
                                                           [
@@ -39,25 +59,12 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 cajareporte ajaxservicio"
-                                 style="margin-top: 5px">
+
+                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 cajareporte ajaxservicio">
                                 @include('categoriaserviciocontabilidad.combo.cserviciomodal')
                             </div>
-                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 cajareporte" style="margin-top: 5px">
-                                <div class="form-group">
-                                    <label class="col-sm-12 control-label labelleft negrita">Servicio Osiris :</label>
-                                    <div class="col-sm-12 abajocaja">
-                                        {!! Form::select( 'servicio_osiris_enviar_id', $combo_enviar_servicio_osiris_id, $servicio_osiris_enviar_id,
-                                                          [
-                                                            'class'       => 'select2 form-control control input-xs' ,
-                                                            'id'          => 'servicio_osiris_enviar_id',
-                                                            'required'    => '',
-                                                            'data-aw'     => '1',
-                                                          ]) !!}
-                                    </div>
-                                </div>
-                            </div>
-                            <div class="form-group col-sm-12" style="margin-top: 5px">
+
+                            <div class="form-group col-sm-12">
                                 <label class="col-sm-12 control-label labelleft negrita">Activo: </label>
                                 <div class="col-sm-12">
                                     <div class="be-radio has-success inline">
@@ -75,7 +82,7 @@
                             </div>
 
                         </div>
-                        <div id="ventas" class="tab-pane {{$activo}} cont">
+                        <div id="ventas" class="tab-pane cont">
                             <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                 <div class="form-group">
                                     <label class="col-sm-12 control-label labelleft negrita">Cuenta contable
@@ -271,6 +278,8 @@
             @if($ind_registro == 1 or !empty($array_productos)) disabled @endif>Eliminar
     </button>
 </div>
+
+
 
 @if(isset($ajax))
     <script type="text/javascript">
