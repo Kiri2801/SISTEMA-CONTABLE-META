@@ -1,45 +1,68 @@
-$(document).ready(function(){
+$(document).ready(function () {
 
     var carpeta = $("#carpeta").val();
 
-    $(".plancontable").on('click','.buscarplancontable', function() {
+    $(".plancontable").on('click', '.buscarplancontable', function () {
 
         event.preventDefault();
-        var anio        =   $('#anio').val();
-        var idopcion    =   $('#idopcion').val();
-        var _token      =   $('#token').val();
+        let anio = $('#anio').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
 
         //validacioones
-        if(anio ==''){ alerterrorajax("Seleccione un año."); return false;}
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
 
-        data            =   {
-                                _token      : _token,
-                                anio        : anio,
-                                idopcion    : idopcion,
-                            };
-        ajax_normal(data,"/ajax-plan-contable");
-
-    });
-
-
-    $(".plancontable").on('dblclick','.dobleclickpc', function(e) {
-
-        var _token                  =   $('#token').val();
-        var cuenta_contable_id      =   $(this).attr('data_cuenta_contable_id');
-        var idopcion                =   $('#idopcion').val();
-        var anio                    =   $('#anio').val();
-
-        data                        =   {
-                                            _token                  : _token,
-                                            cuenta_contable_id      : cuenta_contable_id,
-                                            idopcion                : idopcion,
-                                            anio                    : anio,
-                                        };
-        ajax_modal(data,"/ajax-modal-configuracion-plan-contable",
-                  "modal-configuracion-plan-contable","modal-configuracion-plan-contable-container");
+        data = {
+            _token: _token,
+            anio: anio,
+            idopcion: idopcion,
+        };
+        ajax_normal(data, "/ajax-plan-contable");
 
     });
 
- 
+    $(".plancontable").on('click', '.agregarcuentaplan', function (e) {
+
+        let _token = $('#token').val();
+        let cuenta_contable_id = '';
+        let idopcion = $('#idopcion').val();
+        let anio = $('#anio').val();
+        let envio = 'A'
+
+        data = {
+            _token: _token,
+            cuenta_contable_id: cuenta_contable_id,
+            idopcion: idopcion,
+            anio: anio,
+            envio: envio
+        };
+        ajax_modal(data, "/ajax-modal-configuracion-plan-contable",
+            "modal-configuracion-plan-contable", "modal-configuracion-plan-contable-container");
+
+    });
+
+    $(".plancontable").on('dblclick', '.dobleclickpc', function (e) {
+
+        let _token = $('#token').val();
+        let cuenta_contable_id = $(this).attr('data_cuenta_contable_id');
+        let idopcion = $('#idopcion').val();
+        let anio = $('#anio').val();
+        let envio = 'M'
+
+        data = {
+            _token: _token,
+            cuenta_contable_id: cuenta_contable_id,
+            idopcion: idopcion,
+            anio: anio,
+            envio: envio
+        };
+        ajax_modal(data, "/ajax-modal-configuracion-plan-contable",
+            "modal-configuracion-plan-contable", "modal-configuracion-plan-contable-container");
+
+    });
+
 
 });

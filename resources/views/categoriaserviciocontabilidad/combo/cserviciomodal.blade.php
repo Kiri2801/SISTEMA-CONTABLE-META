@@ -1,5 +1,5 @@
 <div class="form-group">
-    <label class="col-sm-12 control-label labelleft negrita">Servicio Contabilidad :</label>
+    <label class="col-sm-12 control-label labelleft negrita">Sub Familia o Servicio Contabilidad :</label>
     <div class="col-sm-12 abajocaja">
         {!! Form::select( 'servicio_enviar_id', $combo_enviar_servicio_id, $servicio_enviar_id,
                           [

@@ -1,5 +1,4 @@
-<table id="tran" class="tablaprecio table table-striped table-striped dt-responsive nowrap listatabla"
-       style='width: 100%;'>
+<table id="cemitidot" class="table table-striped table-borderless table-hover td-color-borde td-padding-7 listatabla">
     <thead>
     <tr>
         <th ROWSPAN=3>ID</th>

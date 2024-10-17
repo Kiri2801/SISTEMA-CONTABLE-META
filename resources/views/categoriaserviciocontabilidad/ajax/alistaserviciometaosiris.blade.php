@@ -14,13 +14,19 @@
                 ></label>
             </div>
         </th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">PRODUCTO</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO PRODUCTO</th>
-        <th class='center background-th-celeste'>NOMBRE SERVICIO OSIRIS</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SERVICIO</th>
-        <th class='center background-th-celeste'>NOMBRE SERVICIO CONTABILIDAD</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO CATEGORÍA</th>
-        <th class='center background-th-celeste'>NOMBRE CATEGORÍA</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SERVICIO META - OSIRIS</th>
+
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO MATERIAL</th>
+        <th class='center background-th-celeste'>MATERIAL / SERVICIO</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA OSIRIS</th>
+        <th class='center background-th-celeste'>FAMILIA O CATEGORÍA OSIRIS</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O SERVICIO OSIRIS</th>
+        <th class='center background-th-celeste'>SUB FAMILIA O SERVICIO OSIRIS</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA CONTABILIDAD</th>
+        <th class='center background-th-celeste'>FAMILIA O CATEGORÍA CONTABILIDAD</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O SERVICIO CONTABILIDAD</th>
+        <th class='center background-th-celeste'>SUB FAMILIA O SERVICIO CONTABILIDAD</th>
+
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO EMPRESA</th>
         <th class='center background-th-celeste'>EJERCICIO</th>
         <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO</th>
@@ -75,12 +81,20 @@
             </td>
 
             <td style="visibility:collapse; display:none;">{{$item->COD_SERV_CONT_SERV_OSIRIS}}</td>
+
+            <td style="visibility:collapse; display:none;">{{$item->COD_TIPO_PRODUCTO}}</td>
+            <td>{{$item->TXT_TIPO_PRODUCTO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CATEGORIA_PRODUCTO}}</td>
+            <td>{{$item->TXT_CATEGORIA_PRODUCTO}}</td>
+
             <td style="visibility:collapse; display:none;">{{$item->COD_PRODUCTO}}</td>
             <td>{{$item->TXT_PRODUCTO}}</td>
-            <td style="visibility:collapse; display:none;">{{$item->COD_SERV_CONT}}</td>
-            <td>{{$item->TXT_SERV_CONT}}</td>
+
             <td style="visibility:collapse; display:none;">{{$item->COD_CAT_SERV_CONT}}</td>
             <td>{{$item->TXT_CAT_SERV_CONT}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_SERV_CONT}}</td>
+            <td>{{$item->TXT_SERV_CONT}}</td>
+
 
             <td style="visibility:collapse; display:none;">{{$item->COD_EMPR}}</td>
             <td>{{$item->EJERCICIO}}</td>

@@ -19,6 +19,10 @@
                       <span class="tooltiptext">Buscar Plan Contable</span>
                       <span class="icon mdi mdi-search"></span>
                     </a>
+                    <a href="#" class="tooltipcss opciones agregarcuentaplan">
+                      <span class="tooltiptext">Agregar Cuenta Plan Contable</span>
+                      <span class="icon mdi mdi-plus-circle-o"></span>
+                    </a>
                   </div>
                   <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
                 </div>
@@ -42,7 +46,7 @@
                           </div>
                       </div>
 
-                       
+
                       <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
 
                     </div>

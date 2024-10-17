@@ -25,6 +25,19 @@
                     <span class="icon mdi mdi-search"></span>
                   </a>
 
+                  <span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
+                        data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span>
+
+                  <ul class="dropdown-menu" aria-labelledby="menudespacho"
+                      style="margin: 7px -169px 0px;">
+                    <li>
+                      <a href="#" class='agregarcuentacontable'>
+                        <b>Agregar cuenta contable</b> <span
+                                class="mdi mdi-check-circle"></span>
+                      </a>
+                    </li>
+                  </ul>
+
                 </div>
 
               </div>
