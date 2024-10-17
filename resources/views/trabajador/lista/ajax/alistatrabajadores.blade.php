@@ -4,13 +4,18 @@
         <th>Item</th>
         <th>Dni</th>                    
         <th>Trabajador</th>
+        <th>Estado Trabajador</th>
+
         <th>Fecha Ingreso</th>
-        <th>Cargo</th>
+
         <th>Sede</th>   
         <th>Gerencia</th>
         <th>Area</th>
-        <th>Grupo</th>
-        <th>Centro Costo</th> 
+
+        <th>Cargo</th>   
+        <th>Centro Costo</th>              
+        <th>Grupo Centro Costo</th>
+
     </tr>
   </thead>
   <tbody>
@@ -19,13 +24,17 @@
               <td class='negrita'>{{$index + 1}}</td>
               <td>{{$item->dni}} </td>
               <td>{{$item->apellidopaterno}} {{$item->apellidomaterno}} {{$item->nombres}}</td>
+              <td>{{$item->estadotrabajador}}</td>
+
               <td>{{$item->fechaingreso}} </td>
-              <td>{{$item->cargo}}</td>
+
               <td>{{$item->sede}}</td>
               <td>{{$item->gerencia}}</td>
               <td>{{$item->area}}</td>
+              <td>{{$item->cargo}}</td>
+              <td>{{$item->centrocosto}}</td>  
               <td>{{$item->grupocentrocosto}}</td>
-              <td>{{$item->centrocosto}}</td>
+
           </tr>   
         @endforeach
   </tbody>
