@@ -22,7 +22,7 @@
                         <span class="tooltiptext">Buscar</span>
                         <span class="icon mdi mdi-search"></span>
                       </a>
-                      <ul class="dropdown-menu" aria-labelledby="menudespacho" style="margin: 7px -169px 0px;">
+                      <ul class="dropdown-menu" aria-labelledby="menudespacho" style="margin: 7px -169px 0;">
                         <li>
                           <a href="#" class='descargararchivoexcel' data_archivo = 'registroventa'><b>Registro venta excel</b> <span class="mdi mdi-check-circle"></span></a>
                         </li>
@@ -41,8 +41,8 @@
                       <form method="POST"
                       id="formdescargar"
                       target="_blank"
-                      action="{{ url('/descargar-registro-venta-excel') }}" 
-                      style="border-radius: 0px;" 
+                      action="{{ url('/descargar-registro-venta-excel') }}"
+                      style="border-radius: 0;"
                       >
                         {{ csrf_field() }}
 
@@ -84,7 +84,7 @@
                             </div>
                         </div>
 
-                        
+
                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
                         <input type="hidden" name="data_archivo" id='data_archivo' value=''>
 
@@ -100,7 +100,7 @@
                   </div>
 
                   <div class='listajax'>
-                    
+
                   </div>
 
 

@@ -46,7 +46,7 @@
                                           id="formdescargar"
                                           target="_blank"
                                           action="{{ url('/descargar-archivo-formato-compras') }}"
-                                          style="border-radius: 0px;"
+                                          style="border-radius: 0;"
                                     >
                                         {{ csrf_field() }}
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
@@ -71,7 +71,7 @@
                                 </div>
                             </div>
                             <div class='listajax'>
-                                @include('compras.ajax.alistacomprasformatoasiento')
+                                @include('compras.ajax.alistacomprasformato')
                             </div>
                         </div>
                     </div>

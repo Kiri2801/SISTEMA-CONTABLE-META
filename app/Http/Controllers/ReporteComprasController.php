@@ -44,7 +44,7 @@ class ReporteComprasController extends Controller
 	use PlanContableTraits;
 	use ArchivoTraits;
 	use ReporteTraits;
-
+	
 	public function actionListarEstadoComprobanteCompra($idopcion)
 	{
 

@@ -31,7 +31,7 @@ class MigrarVentaController extends Controller
 	use PlanContableTraits;
 	use ConfiguracionProductoTraits;
 	use MigrarVentaTraits;
-	
+
 
 	public function actionGenerarAsientoContablesXDocumentos(Request $request)
 	{
@@ -44,7 +44,7 @@ class MigrarVentaController extends Controller
 			$respuesta 			= json_decode($request['documentos'], true);
 			$conts 				= 0;
 			$contw 				= 0;
-			$contd 				= 0;			
+			$contd 				= 0;
 
 			foreach($respuesta as $obj){
 
@@ -66,18 +66,18 @@ class MigrarVentaController extends Controller
       				$nro_documento 		= 	$historialmigrar->documento_ctble->NRO_SERIE.'-'.$historialmigrar->documento_ctble->NRO_DOC;
 
 
-				    if($historialmigrar->IND_ASIENTO_MODELO == 1){ 
+				    if($historialmigrar->IND_ASIENTO_MODELO == 1){
 
-				    	$msjarray[] 		= 	array(	"data_0" => $nro_documento, 
-				    									"data_1" => 'Se genero su asiento contable', 
+				    	$msjarray[] 		= 	array(	"data_0" => $nro_documento,
+				    									"data_1" => 'Se genero su asiento contable',
 				    									"tipo" => 'S');
 				    	$conts 				= 	$conts + 1;
 
 				    }else{
 
 						/**** ERROR DE PROGRMACION O SINTAXIS ****/
-						$msjarray[] = array("data_0" => $nro_documento, 
-											"data_1" => $historialmigrar->TXT_ERROR, 
+						$msjarray[] = array("data_0" => $nro_documento,
+											"data_1" => $historialmigrar->TXT_ERROR,
 											"tipo" => 'D');
 						$contd 		= 	$contd + 1;
 
@@ -85,8 +85,8 @@ class MigrarVentaController extends Controller
 
 				}catch(\Exception $e){
 
-					$msjarray[] = array("data_0" => 'sistemas', 
-										"data_1" => 'comprobante contienen errores '. $e->getMessage(), 
+					$msjarray[] = array("data_0" => 'sistemas',
+										"data_1" => 'comprobante contienen errores '. $e->getMessage(),
 										"tipo" => 'D');
 					$contd 		= 	$contd + 1;
 				}
@@ -95,16 +95,16 @@ class MigrarVentaController extends Controller
 
 
 
-	    	$msjarray[] = array("data_0" => $conts, 
-	    						"data_1" => 'documentos con asiento', 
+	    	$msjarray[] = array("data_0" => $conts,
+	    						"data_1" => 'documentos con asiento',
 	    						"tipo" => 'TS');
 
-	    	$msjarray[] = array("data_0" => $contw, 
-	    						"data_1" => 'documentos rechazados', 
-	    						"tipo" => 'TW');	 
+	    	$msjarray[] = array("data_0" => $contw,
+	    						"data_1" => 'documentos rechazados',
+	    						"tipo" => 'TW');
 
-	    	$msjarray[] = array("data_0" => $contd, 
-	    						"data_1" => 'documentos observados', 
+	    	$msjarray[] = array("data_0" => $contd,
+	    						"data_1" => 'documentos observados',
 	    						"tipo" => 'TD');
 
 			$msjjson = json_encode($msjarray);
@@ -112,7 +112,7 @@ class MigrarVentaController extends Controller
 
 			return Redirect::to('/gestion-observacion-documentos-ventas')->with('xmlmsj', $msjjson);
 
-		
+
 		}
 
 
@@ -144,13 +144,13 @@ class MigrarVentaController extends Controller
 		return View::make('migracion/modal/ajax/adetalleproducto',
 						 [
 						 	'listadetalleproducto' 	=> $listadetalleproducto,
-						 	'historialmigrar' 		=> $historialmigrar,					 	
+						 	'historialmigrar' 		=> $historialmigrar,
 						 	'idopcion' 				=> $idopcion,
 						 	'funcion' 				=> $funcion,
 						 	'indclienterelter' 		=> $indclienterelter,
 						 	'anio_documento' 		=> $anio_documento,
 						 	'tipo_asiento' 			=> $tipo_asiento,
-						 	'ajax' 					=> true,						 	
+						 	'ajax' 					=> true,
 						 ]);
 	}
 
@@ -174,7 +174,7 @@ class MigrarVentaController extends Controller
 
 		return View::make('migracion/listaobservacionventas',
 						 [
-						 	'funcion' 			=> $funcion,	
+						 	'funcion' 			=> $funcion,
 						 	'lista_ventas' 		=> $lista_ventas,
 						 	'combo_tipo_asiento'	=> $combo_tipo_asiento,
 						 	'combo_anio_pc'			=> $combo_anio_pc,
@@ -197,13 +197,13 @@ class MigrarVentaController extends Controller
 		$lista_ventas 			= 	$this->mv_lista_ventas_observadas_xperiodo($tipo_asiento_id,Session::get('empresas_meta')->COD_EMPR,$periodo_id);
 
 		$funcion 				= 	$this;
-		
+
 		return View::make('migracion/ajax/alistaobservacionventas',
 						 [
 
 						 	'lista_ventas'			=> $lista_ventas,
-						 	'funcion'				=> $funcion,			 	
-						 	'ajax' 					=> true,						 	
+						 	'funcion'				=> $funcion,
+						 	'ajax' 					=> true,
 						 ]);
 	}
 
@@ -211,8 +211,8 @@ class MigrarVentaController extends Controller
 	public function actionMigrarVentas()
 	{
 		set_time_limit(0);
-		$tipo_asiento 						=	'TAS0000000000003';	
-		//buscar asiento 
+		$tipo_asiento 						=	'TAS0000000000003';
+		//buscar asiento
 		$lista_ventas_migrar_emitido 		= 	$this->mv_lista_ventas_migrar_agrupado_emitido();
 		$lista_ventas_migrar_anulado 		= 	$this->mv_lista_ventas_migrar_agrupado_anulado();
 		$lista_ventas_migrar_anulado_nuevo  = 	$this->mv_lista_ventas_migrar_agrupado_anulado_nuevo();
@@ -227,11 +227,11 @@ class MigrarVentaController extends Controller
 		}
 		foreach($lista_ventas_migrar_anulado as $index => $item){
 			$respuesta = $this->mv_update_historial_ventas($item->COD_DOCUMENTO_CTBLE,$tipo_asiento);
-		}	
+		}
 
 		foreach($lista_ventas_migrar_anulado_nuevo as $index => $item){
 			$respuesta = $this->mv_update_historial_ventas($item->COD_DOCUMENTO_CTBLE,$tipo_asiento);
-		}	
+		}
 
 		//asignar asiento
 		$lista_ventas 				= 	$this->mv_lista_ventas_asignar($tipo_asiento);
@@ -257,6 +257,21 @@ class MigrarVentaController extends Controller
 		print_r("se realizo con exito");
 	}
 
+    public function actionMigrarVentasEmpresas()
+    {
+        set_time_limit(0);
 
+        $year_start = strtotime('first day of September', time());
+        $fecha_ini = date('Y-m-d', $year_start);
+        $year_end = strtotime('last day of December', time());
+        $fecha_fin = date('Y-m-d', $year_end);
 
+        $this->ejecutar_asientos_ventas_noemitidas($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+        $this->ejecutar_asientos_ventas_emitidas($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+        $this->ejecutar_asientos_ventas_nci($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+        $this->ejecutar_asientos_ventas_nc($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+
+        return Redirect::to('/bienvenido');
+
+    }
 }

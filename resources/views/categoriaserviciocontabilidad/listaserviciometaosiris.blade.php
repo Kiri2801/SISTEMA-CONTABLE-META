@@ -31,11 +31,35 @@
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span>
 
                                     <ul class="dropdown-menu" aria-labelledby="menudespacho"
-                                        style="margin: 7px -169px 0px;">
+                                        style="margin: 7px -169px 0;">
                                         <li>
                                             <a href="#" class='agregarcuentacontable'>
                                                 <b>Agregar cuenta contable</b> <span
                                                         class="mdi mdi-check-circle"></span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class='buscarcuentascomprassin'>
+                                                <b>Cuentas Compras Sin Configurar</b> <span
+                                                        class="icon mdi mdi-search"></span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class='buscarcuentasventassin'>
+                                                <b>Cuentas Ventas Sin Configurar</b> <span
+                                                        class="icon mdi mdi-search"></span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class='buscarcuentascomprascon'>
+                                                <b>Cuentas Compras Configuradas</b> <span
+                                                        class="icon mdi mdi-search"></span>
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class='buscarcuentasventascon'>
+                                                <b>Cuentas Ventas Configuradas</b> <span
+                                                        class="icon mdi mdi-search"></span>
                                             </a>
                                         </li>
                                     </ul>
@@ -83,7 +107,8 @@
 
                                 <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6 cajareporte">
                                     <div class="form-group">
-                                        <label class="col-sm-12 control-label labelleft negrita">Familia o Categorización Contabilidad:</label>
+                                        <label class="col-sm-12 control-label labelleft negrita">Familia o
+                                            Categorización Contabilidad:</label>
                                         <div class="col-sm-12 abajocaja">
                                             {!! Form::select( 'categoria', $combo_categoria, $categoria_id,
                                                               [
@@ -172,11 +197,6 @@
             $('[data-toggle="tooltip"]').tooltip();
             $('form').parsley();
         });
-
-        setTimeout(function () {
-            const page = document.getElementById("mostrar");
-            page.setAttribute("hidden", "");
-        }, 15000);
 
     </script>
     <script src="{{ asset('public/js/categoriaserviciocontabilidad/categoriaserviciocontabilidad.js?v='.$version) }}"

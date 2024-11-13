@@ -47,9 +47,9 @@
 </div>
 <div class="modal-footer">
     <button type="submit" data-dismiss="modal" class="btn btn-success btn-guardar-categoria-servicio">Guardar</button>
-    <button type="submit" data-dismiss="modal" class="btn btn-danger btn-eliminar-categoria-servicio"
+    <!--button type="submit" data-dismiss="modal" class="btn btn-danger btn-eliminar-categoria-servicio"
             @if($ind_registro == 1) disabled @endif>Eliminar
-    </button>
+    </button-->
 </div>
 
 @if(isset($ajax))

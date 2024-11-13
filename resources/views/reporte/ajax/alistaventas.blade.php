@@ -11,20 +11,15 @@
       <div id="cnoemitido" class="tab-pane active cont">
         @include('reporte.ajax.aventasnoemitidas')
       </div>
-
-
       <div id="cemitido" class="tab-pane cont">
         @include('reporte.ajax.aventasemitidas')
       </div>
-
       <div id="sorden" class="tab-pane cont">
         @include('reporte.ajax.aventasemitidassinos')
       </div>
-
       <div id="corden" class="tab-pane cont">
         @include('reporte.ajax.aventasemitidasconos')
       </div>
-
     </div>
 
   </div>
