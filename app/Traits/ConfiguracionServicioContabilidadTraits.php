@@ -9,6 +9,8 @@ use App\Modelos\WEBCuentaContable;
 use App\Modelos\WEBServicioContabilidad;
 use App\Modelos\WEBServContServOsiris;
 use Illuminate\Support\Facades\DB;
+use Session;
+use PDO;
 
 trait ConfiguracionServicioContabilidadTraits
 {
@@ -18,8 +20,8 @@ trait ConfiguracionServicioContabilidadTraits
             ->first();
         switch ($ind_generar) {
             case 1:
-                $categoria = WEBCategoriaServicioContabilidad::where('NOM_CATEGORIA', '=', $nom_categoria)->where('COD_ESTADO','=','1')->first();
-                if($categoria == null) {
+                $categoria = WEBCategoriaServicioContabilidad::where('NOM_CATEGORIA', '=', $nom_categoria)->where('COD_ESTADO', '=', '1')->first();
+                if ($categoria == null) {
                     $categoria = new WEBCategoriaServicioContabilidad();
                     $categoria->COD_CAT_SERV_CONT = $this->funciones->getCreateIdMaestraId('WEB.CATEGORIA_SERVICIO_CONTABILIDAD', 'COD_CAT_SERV_CONT');
                     $categoria->NOM_CATEGORIA = $nom_categoria;
@@ -50,9 +52,9 @@ trait ConfiguracionServicioContabilidadTraits
         switch ($ind_generar) {
             case 1:
                 $servicio = WEBServicioContabilidad::where('NOM_SERVICIO', '=', $nom_servicio)
-                    ->where('COD_ESTADO','=','1')
+                    ->where('COD_ESTADO', '=', '1')
                     ->first();
-                if($servicio == null) {
+                if ($servicio == null) {
                     $servicio = new WEBServicioContabilidad();
                     $servicio->COD_SERV_CONT = $this->funciones->getCreateIdMaestraId('WEB.SERVICIO_CONTABILIDAD', 'COD_SERV_CONT');
                     $servicio->COD_CAT_SERV_CONT = $categoria->COD_CAT_SERV_CONT;
@@ -85,7 +87,8 @@ trait ConfiguracionServicioContabilidadTraits
                                            $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                                            $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                                            $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
-                                           $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id)
+                                           $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id, $cuenta_contable_gasto_no_emitido_id,
+                                           $cuenta_contable_costo_no_emitido_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id, $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id)
     {
         $serv_cont_osiris = WEBServContServOsiris::where('COD_SERV_CONT_SERV_OSIRIS', '=', $cod_serv_cont_serv_osiris)->first();
         $producto = ALMProducto::where('COD_PRODUCTO', '=', $cod_producto)->first();
@@ -95,13 +98,68 @@ trait ConfiguracionServicioContabilidadTraits
         $tipo_material = CMPCategoria::where('COD_CATEGORIA', '=', $cod_material_osiris)->first();
         $familia = CMPCategoria::where('COD_CATEGORIA', '=', $cod_categoria_osiris)->first();
 
-        if(is_null($producto)) {
+        switch ($cod_indicador) {
+            case 0:
+                $indicador_estiba = 1;
+                $indicador_transporte = 0;
+                $indicador_centro_costo = 0;
+                $cuenta_contable_compra_gasto_admin_id = "";
+                $cuenta_contable_compra_gasto_venta_id = "";
+                $cuenta_contable_compra_gasto_prod_id = "";
+                if($cuenta_contable_costo_id <> ''){
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_id;
+                } else if($cuenta_contable_gasto_id <> ''){
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_id;
+                }
+                break;
+            case 1:
+                $indicador_estiba = 0;
+                $indicador_transporte = 1;
+                $indicador_centro_costo = 0;
+                $cuenta_contable_compra_gasto_admin_id = "";
+                $cuenta_contable_compra_gasto_venta_id = "";
+                $cuenta_contable_compra_gasto_prod_id = "";
+                if($cuenta_contable_costo_id <> ''){
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_id;
+                } else if($cuenta_contable_gasto_id <> ''){
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_id;
+                }
+                break;
+            case 2:
+                $indicador_estiba = 0;
+                $indicador_transporte = 0;
+                $indicador_centro_costo = 1;
+
+                $cuenta_contable_compra_gasto_admin_id = is_null($cuenta_contable_compra_gasto_admin_id) ? "" : $cuenta_contable_compra_gasto_admin_id;
+                $cuenta_contable_compra_gasto_venta_id = is_null($cuenta_contable_compra_gasto_venta_id) ? "" : $cuenta_contable_compra_gasto_venta_id;
+                $cuenta_contable_compra_gasto_prod_id = is_null($cuenta_contable_compra_gasto_prod_id) ? "" : $cuenta_contable_compra_gasto_prod_id;
+
+                if($cuenta_contable_compra_gasto_admin_id <> ''){
+                    $cuenta_contable_compra_id = $cuenta_contable_compra_gasto_admin_id;
+                } else if($cuenta_contable_compra_gasto_venta_id <> ''){
+                    $cuenta_contable_compra_id = $cuenta_contable_compra_gasto_venta_id;
+                } else if($cuenta_contable_compra_gasto_prod_id <> ''){
+                    $cuenta_contable_compra_id = $cuenta_contable_compra_gasto_prod_id;
+                }
+
+                break;
+            default:
+                $indicador_estiba = 0;
+                $indicador_transporte = 0;
+                $indicador_centro_costo = 0;
+                $cuenta_contable_compra_gasto_admin_id = "";
+                $cuenta_contable_compra_gasto_venta_id = "";
+                $cuenta_contable_compra_gasto_prod_id = "";
+                break;
+        }
+
+        if (is_null($producto)) {
             $producto = CMPCategoria::where('COD_CATEGORIA', '=', $cod_producto)->first();
-            $cod_producto = is_null($producto) ? "" : $producto->COD_CATEGORIA;
-            $nom_producto = is_null($producto) ? "" : $producto->NOM_CATEGORIA;
+            $cod_producto = $producto->COD_CATEGORIA;
+            $nom_producto = $producto->NOM_CATEGORIA;
         } else {
-            $cod_producto = is_null($producto) ? "" : $producto->COD_PRODUCTO;
-            $nom_producto = is_null($producto) ? "" : $producto->NOM_PRODUCTO;
+            $cod_producto = $producto->COD_PRODUCTO;
+            $nom_producto = $producto->NOM_PRODUCTO;
         }
 
         $cod_categoria = is_null($categoria) ? "" : $categoria->COD_CAT_SERV_CONT;
@@ -125,6 +183,8 @@ trait ConfiguracionServicioContabilidadTraits
         $cuenta_contable_ter_ne_id = is_null($cuenta_contable_ter_ne_id) ? "" : $cuenta_contable_ter_ne_id;
         $cuenta_contable_rel_ne_id = is_null($cuenta_contable_rel_ne_id) ? "" : $cuenta_contable_rel_ne_id;
         $cuenta_contable_costo_venta_id = is_null($cuenta_contable_costo_venta_id) ? "" : $cuenta_contable_costo_venta_id;
+        $cuenta_contable_gasto_ne_id = is_null($cuenta_contable_gasto_no_emitido_id) ? "" : $cuenta_contable_gasto_no_emitido_id;
+        $cuenta_contable_costo_ne_id = is_null($cuenta_contable_costo_no_emitido_id) ? "" : $cuenta_contable_costo_no_emitido_id;
 
         $conf_cuenta_contable_rel_id = WEBCuentaContable::where('id', '=', $cuenta_contable_rel_id)->first();
         $conf_cuenta_contable_ter_id = WEBCuentaContable::where('id', '=', $cuenta_contable_ter_id)->first();
@@ -138,6 +198,11 @@ trait ConfiguracionServicioContabilidadTraits
         $conf_cuenta_contable_ter_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_ter_ne_id)->first();
         $conf_cuenta_contable_rel_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_rel_ne_id)->first();
         $conf_cuenta_contable_costo_venta_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_venta_id)->first();
+        $conf_cuenta_contable_gasto_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_ne_id)->first();
+        $conf_cuenta_contable_costo_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_ne_id)->first();
+        $conf_cuenta_contable_compra_gasto_admin_id = WEBCuentaContable::where('id', '=', $cuenta_contable_compra_gasto_admin_id)->first();
+        $conf_ccuenta_contable_compra_gasto_venta_id = WEBCuentaContable::where('id', '=', $cuenta_contable_compra_gasto_venta_id)->first();
+        $conf_cuenta_contable_compra_gasto_prod_id= WEBCuentaContable::where('id', '=', $cuenta_contable_compra_gasto_prod_id)->first();
 
         $nro_cuenta_contable_rel_id = is_null($conf_cuenta_contable_rel_id) ? "" : $conf_cuenta_contable_rel_id->nro_cuenta;
         $nro_cuenta_contable_ter_id = is_null($conf_cuenta_contable_ter_id) ? "" : $conf_cuenta_contable_ter_id->nro_cuenta;
@@ -151,97 +216,177 @@ trait ConfiguracionServicioContabilidadTraits
         $nro_cuenta_contable_ter_ne_id = is_null($conf_cuenta_contable_ter_ne_id) ? "" : $conf_cuenta_contable_ter_ne_id->nro_cuenta;
         $nro_cuenta_contable_rel_ne_id = is_null($conf_cuenta_contable_rel_ne_id) ? "" : $conf_cuenta_contable_rel_ne_id->nro_cuenta;
         $nro_cuenta_contable_costo_venta_id = is_null($conf_cuenta_contable_costo_venta_id) ? "" : $conf_cuenta_contable_costo_venta_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_ne_id = is_null($conf_cuenta_contable_gasto_ne_id) ? "" : $conf_cuenta_contable_gasto_ne_id->nro_cuenta;
+        $nro_cuenta_contable_costo_ne_id = is_null($conf_cuenta_contable_costo_ne_id) ? "" : $conf_cuenta_contable_costo_ne_id->nro_cuenta;
+        $nro_cuenta_contable_compra_gasto_admin_id = is_null($conf_cuenta_contable_compra_gasto_admin_id) ? "" : $conf_cuenta_contable_compra_gasto_admin_id->nro_cuenta;
+        $nro_cuenta_contable_compra_gasto_venta_id = is_null($conf_ccuenta_contable_compra_gasto_venta_id) ? "" : $conf_ccuenta_contable_compra_gasto_venta_id->nro_cuenta;
+        $nro_cuenta_contable_compra_gasto_prod_id = is_null($conf_cuenta_contable_compra_gasto_prod_id) ? "" : $conf_cuenta_contable_compra_gasto_prod_id->nro_cuenta;
+
+        $nro_cuenta_principal = "";
+        $lista_categorias = CMPCATEGORIA::where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
+            ->get();
+        $contador_categorias = count($lista_categorias);
+
+        if($nro_cuenta_contable_compra_gasto_admin_id <> ''){
+            $nro_cuenta_principal = $nro_cuenta_contable_compra_gasto_admin_id;
+        } else if($nro_cuenta_contable_compra_gasto_venta_id <> ''){
+            $nro_cuenta_principal = $nro_cuenta_contable_compra_gasto_venta_id;
+        }
+
+        if($nro_cuenta_contable_compra_gasto_admin_id <> ''){
+            $nombre_cuenta = is_null($conf_cuenta_contable_compra_gasto_admin_id) ? "" : $conf_cuenta_contable_compra_gasto_admin_id->nombre;
+            $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
+                ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_principal)
+                ->where('CMP.CATEGORIA.NOM_CATEGORIA', '=', $nro_cuenta_contable_compra_gasto_admin_id)
+                ->first();
+            if ($categoria_administracion == null) {
+                $contador_categorias = $contador_categorias + 1;
+                $categoria_administracion = new CMPCATEGORIA();
+                $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);
+                $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
+                $categoria_administracion->TXT_PREFIJO = 'CCC';
+                $categoria_administracion->COD_CATEGORIA_SUP = 'ADMINISTRACION';
+                $categoria_administracion->NOM_CATEGORIA = $nro_cuenta_contable_compra_gasto_admin_id;
+                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
+                $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
+                $categoria_administracion->COD_CTBLE = $nro_cuenta_principal;
+                //$categoria_administracion->CODIGO_SUNAT;
+                //$categoria_administracion->TXT_TIPO_REFERENCIA;
+                $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
+                //$categoria_administracion->NRO_ORDEN;
+                $categoria_administracion->IND_GEN_ASIENTO = 0;
+                $categoria_administracion->IND_DOCUMENTO_VAL = 1;
+                //$categoria_administracion->IND_DOCUMENTO_AUTO;
+                //$categoria_administracion->COD_TIPO_DOCUMENTO;
+                $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
+                $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                //$categoria_administracion->COD_USUARIO_MODIF_AUD;
+                //$categoria_administracion->FEC_USUARIO_MODIF_AUD;
+                $categoria_administracion->COD_ESTADO = 1;
+                //$categoria_administracion->IND_OPERACION_AUTO;
+                $categoria_administracion->IND_ACTIVO = 1;
+                dd($categoria_administracion);
+            } else {
+                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
+                $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+            }
+            $categoria_administracion->save();
+        }
+
+        if($nro_cuenta_contable_compra_gasto_venta_id <> ''){
+            $nombre_cuenta = is_null($conf_ccuenta_contable_compra_gasto_venta_id) ? "" : $conf_ccuenta_contable_compra_gasto_venta_id->nombre;
+            $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
+                ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_principal)
+                ->where('CMP.CATEGORIA.NOM_CATEGORIA', '=', $nro_cuenta_contable_compra_gasto_venta_id)
+                ->first();
+            if ($categoria_administracion == null) {
+                $contador_categorias = $contador_categorias + 1;
+                $categoria_administracion = new CMPCATEGORIA();
+                $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);;
+                $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
+                $categoria_administracion->TXT_PREFIJO = 'CCC';
+                $categoria_administracion->COD_CATEGORIA_SUP = 'VENTA';
+                $categoria_administracion->NOM_CATEGORIA = $nro_cuenta_contable_compra_gasto_venta_id;
+                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
+                $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
+                $categoria_administracion->COD_CTBLE = $nro_cuenta_principal;
+                //$categoria_administracion->CODIGO_SUNAT;
+                //$categoria_administracion->TXT_TIPO_REFERENCIA;
+                $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
+                //$categoria_administracion->NRO_ORDEN;
+                $categoria_administracion->IND_GEN_ASIENTO = 0;
+                $categoria_administracion->IND_DOCUMENTO_VAL = 1;
+                //$categoria_administracion->IND_DOCUMENTO_AUTO;
+                //$categoria_administracion->COD_TIPO_DOCUMENTO;
+                $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
+                $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                //$categoria_administracion->COD_USUARIO_MODIF_AUD;
+                //$categoria_administracion->FEC_USUARIO_MODIF_AUD;
+                $categoria_administracion->COD_ESTADO = 1;
+                //$categoria_administracion->IND_OPERACION_AUTO;
+                $categoria_administracion->IND_ACTIVO = 1;
+
+            } else {
+                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
+                $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+            }
+            $categoria_administracion->save();
+        }
+
+        if($nro_cuenta_contable_compra_gasto_prod_id <> ''){
+            $nombre_cuenta = is_null($conf_cuenta_contable_compra_gasto_prod_id) ? "" : $conf_cuenta_contable_compra_gasto_prod_id->nombre;
+            $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
+                ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_principal)
+                ->where('CMP.CATEGORIA.NOM_CATEGORIA', '=', $nro_cuenta_contable_compra_gasto_prod_id)
+                ->first();
+            if ($categoria_administracion == null) {
+                $contador_categorias = $contador_categorias + 1;
+                $categoria_administracion = new CMPCATEGORIA();
+                $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);;
+                $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
+                $categoria_administracion->TXT_PREFIJO = 'CCC';
+                $categoria_administracion->COD_CATEGORIA_SUP = 'PRODUCCION';
+                $categoria_administracion->NOM_CATEGORIA = $nro_cuenta_contable_compra_gasto_prod_id;
+                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
+                $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
+                $categoria_administracion->COD_CTBLE = $nro_cuenta_principal;
+                //$categoria_administracion->CODIGO_SUNAT;
+                //$categoria_administracion->TXT_TIPO_REFERENCIA;
+                $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
+                //$categoria_administracion->NRO_ORDEN;
+                $categoria_administracion->IND_GEN_ASIENTO = 0;
+                $categoria_administracion->IND_DOCUMENTO_VAL = 1;
+                //$categoria_administracion->IND_DOCUMENTO_AUTO;
+                //$categoria_administracion->COD_TIPO_DOCUMENTO;
+                $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
+                $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                //$categoria_administracion->COD_USUARIO_MODIF_AUD;
+                //$categoria_administracion->FEC_USUARIO_MODIF_AUD;
+                $categoria_administracion->COD_ESTADO = 1;
+                //$categoria_administracion->IND_OPERACION_AUTO;
+                $categoria_administracion->IND_ACTIVO = 1;
+            } else {
+                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
+                $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+            }
+            $categoria_administracion->save();
+        }
 
         switch ($ind_generar) {
             case 1:
                 $serv_cont_osiris = WEBServContServOsiris::where('COD_CAT_SERV_CONT', '=', $cod_categoria)
-                    ->where('COD_PRODUCTO','=',$cod_producto)
-                    ->where('COD_ESTADO','=','1')
+                    ->where('COD_PRODUCTO', '=', $cod_producto)
+                    ->where('COD_ESTADO', '=', '1')
                     ->first();
-                if($serv_cont_osiris == null) {
+                if ($serv_cont_osiris == null) {
                     $serv_cont_osiris = new WEBServContServOsiris();
                     $serv_cont_osiris->COD_SERV_CONT_SERV_OSIRIS = $this->funciones->getCreateIdMaestraId('WEB.SERV_CONT_SERV_OSIRIS', 'COD_SERV_CONT_SERV_OSIRIS');
-                    $serv_cont_osiris->COD_CAT_SERV_CONT = $cod_categoria;
-                    $serv_cont_osiris->TXT_CAT_SERV_CONT = $nom_categoria;
-                    $serv_cont_osiris->COD_SERV_CONT = $cod_servicio;
-                    $serv_cont_osiris->TXT_SERV_CONT = $nom_servicio;
-                    $serv_cont_osiris->COD_PRODUCTO = $cod_producto;
-                    $serv_cont_osiris->TXT_PRODUCTO = $nom_producto;
-                    $serv_cont_osiris->COD_EMPR = $cod_empresa;
-                    $serv_cont_osiris->EJERCICIO = $cod_anio;
-                    $serv_cont_osiris->COD_TIPO_PRODUCTO = $cod_material;
-                    $serv_cont_osiris->TXT_TIPO_PRODUCTO = $nom_material;
-                    $serv_cont_osiris->COD_CATEGORIA_PRODUCTO = $cod_familia;
-                    $serv_cont_osiris->TXT_CATEGORIA_PRODUCTO = $nom_familia;
-
-                    $serv_cont_osiris->COD_CUENTA_VENTA_RELACIONADO = $cuenta_contable_rel_id;
-                    $serv_cont_osiris->COD_CUENTA_VENTA_TERCERO = $cuenta_contable_ter_id;
-                    $serv_cont_osiris->COD_CUENTA_COMPRA = $cuenta_contable_compra_id;
-                    $serv_cont_osiris->COD_CUENTA_GASTO = $cuenta_contable_gasto_id;
-                    $serv_cont_osiris->COD_CUENTA_COSTO = $cuenta_contable_costo_id;
-                    $serv_cont_osiris->COD_CUENTA_EXISTENCIA = $cuenta_contable_existencia_id;
-                    $serv_cont_osiris->COD_CUENTA_COSTO_VENTA = $cuenta_contable_costo_venta_id;
-                    $serv_cont_osiris->COD_CUENTA_CONSUMO = $cuenta_contable_consumo_id;
-                    $serv_cont_osiris->COD_CUENTA_VENTA_TERCERO_NO_EMITIDA = $cuenta_contable_ter_ne_id;
-                    $serv_cont_osiris->COD_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $cuenta_contable_rel_ne_id;
-                    $serv_cont_osiris->COD_CUENTA_EXISTENCIA_NO_EMITIDA = $cuenta_contable_existencia_ne_id;
-                    $serv_cont_osiris->COD_CUENTA_COSTO_VENTA_NO_EMITIDA = $cuenta_contable_costo_venta_ne_id;
-                    $serv_cont_osiris->NRO_CUENTA_VENTA_RELACIONADO = $nro_cuenta_contable_rel_id;
-                    $serv_cont_osiris->NRO_CUENTA_VENTA_TERCERO = $nro_cuenta_contable_ter_id;
-                    $serv_cont_osiris->NRO_CUENTA_COMPRA = $nro_cuenta_contable_compra_id;
-                    $serv_cont_osiris->NRO_CUENTA_GASTO = $nro_cuenta_contable_gasto_id;
-                    $serv_cont_osiris->NRO_CUENTA_COSTO = $nro_cuenta_contable_costo_id;
-                    $serv_cont_osiris->NRO_CUENTA_EXISTENCIA = $nro_cuenta_contable_existencia_id;
-                    $serv_cont_osiris->NRO_CUENTA_COSTO_VENTA = $nro_cuenta_contable_costo_venta_id;
-                    $serv_cont_osiris->NRO_CUENTA_CONSUMO = $nro_cuenta_contable_consumo_id;
-                    $serv_cont_osiris->NRO_CUENTA_VENTA_TERCERO_NO_EMITIDA = $nro_cuenta_contable_ter_ne_id;
-                    $serv_cont_osiris->NRO_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $nro_cuenta_contable_rel_ne_id;
-                    $serv_cont_osiris->NRO_CUENTA_EXISTENCIA_NO_EMITIDA = $nro_cuenta_contable_existencia_ne_id;
-                    $serv_cont_osiris->NRO_CUENTA_COSTO_VENTA_NO_EMITIDA = $nro_cuenta_contable_costo_venta_ne_id;
-
+                    $this->llenarbeans($cod_categoria, $serv_cont_osiris, $nom_categoria, $cod_servicio, $nom_servicio, $cod_producto, $nom_producto, $cod_empresa, $cod_anio, $cod_material,
+                        $nom_material, $cod_familia, $nom_familia, $cuenta_contable_rel_id, $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id, $cuenta_contable_costo_id,
+                        $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id, $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id, $cuenta_contable_existencia_ne_id,
+                        $cuenta_contable_costo_venta_ne_id, $nro_cuenta_contable_rel_id, $nro_cuenta_contable_ter_id, $nro_cuenta_contable_compra_id, $nro_cuenta_contable_gasto_id, $nro_cuenta_contable_costo_id,
+                        $nro_cuenta_contable_existencia_id, $nro_cuenta_contable_costo_venta_id, $nro_cuenta_contable_consumo_id, $nro_cuenta_contable_ter_ne_id, $nro_cuenta_contable_rel_ne_id, $nro_cuenta_contable_existencia_ne_id,
+                        $nro_cuenta_contable_costo_venta_ne_id, $nro_cuenta_contable_gasto_ne_id, $nro_cuenta_contable_costo_ne_id, $indicador_estiba, $indicador_transporte, $indicador_centro_costo);
                     $serv_cont_osiris->COD_USUARIO_CREA_AUD = $cod_usuario;
                     $serv_cont_osiris->COD_ESTADO = $cod_estado;
                 }
                 break;
             case 2:
-                $serv_cont_osiris->COD_CAT_SERV_CONT = $cod_categoria;
-                $serv_cont_osiris->TXT_CAT_SERV_CONT = $nom_categoria;
-                $serv_cont_osiris->COD_SERV_CONT = $cod_servicio;
-                $serv_cont_osiris->TXT_SERV_CONT = $nom_servicio;
-                $serv_cont_osiris->COD_PRODUCTO = $cod_producto;
-                $serv_cont_osiris->TXT_PRODUCTO = $nom_producto;
-                $serv_cont_osiris->COD_EMPR = $cod_empresa;
-                $serv_cont_osiris->EJERCICIO = $cod_anio;
-                $serv_cont_osiris->COD_TIPO_PRODUCTO = $cod_material;
-                $serv_cont_osiris->TXT_TIPO_PRODUCTO = $nom_material;
-                $serv_cont_osiris->COD_CATEGORIA_PRODUCTO = $cod_familia;
-                $serv_cont_osiris->TXT_CATEGORIA_PRODUCTO = $nom_familia;
-
-                $serv_cont_osiris->COD_CUENTA_VENTA_RELACIONADO = $cuenta_contable_rel_id;
-                $serv_cont_osiris->COD_CUENTA_VENTA_TERCERO = $cuenta_contable_ter_id;
-                $serv_cont_osiris->COD_CUENTA_COMPRA = $cuenta_contable_compra_id;
-                $serv_cont_osiris->COD_CUENTA_GASTO = $cuenta_contable_gasto_id;
-                $serv_cont_osiris->COD_CUENTA_COSTO = $cuenta_contable_costo_id;
-                $serv_cont_osiris->COD_CUENTA_EXISTENCIA = $cuenta_contable_existencia_id;
-                $serv_cont_osiris->COD_CUENTA_COSTO_VENTA = $cuenta_contable_costo_venta_id;
-                $serv_cont_osiris->COD_CUENTA_CONSUMO = $cuenta_contable_consumo_id;
-                $serv_cont_osiris->COD_CUENTA_VENTA_TERCERO_NO_EMITIDA = $cuenta_contable_ter_ne_id;
-                $serv_cont_osiris->COD_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $cuenta_contable_rel_ne_id;
-                $serv_cont_osiris->COD_CUENTA_EXISTENCIA_NO_EMITIDA = $cuenta_contable_existencia_ne_id;
-                $serv_cont_osiris->COD_CUENTA_COSTO_VENTA_NO_EMITIDA = $cuenta_contable_costo_venta_ne_id;
-                $serv_cont_osiris->NRO_CUENTA_VENTA_RELACIONADO = $nro_cuenta_contable_rel_id;
-                $serv_cont_osiris->NRO_CUENTA_VENTA_TERCERO = $nro_cuenta_contable_ter_id;
-                $serv_cont_osiris->NRO_CUENTA_COMPRA = $nro_cuenta_contable_compra_id;
-                $serv_cont_osiris->NRO_CUENTA_GASTO = $nro_cuenta_contable_gasto_id;
-                $serv_cont_osiris->NRO_CUENTA_COSTO = $nro_cuenta_contable_costo_id;
-                $serv_cont_osiris->NRO_CUENTA_EXISTENCIA = $nro_cuenta_contable_existencia_id;
-                $serv_cont_osiris->NRO_CUENTA_COSTO_VENTA = $nro_cuenta_contable_costo_venta_id;
-                $serv_cont_osiris->NRO_CUENTA_CONSUMO = $nro_cuenta_contable_consumo_id;
-                $serv_cont_osiris->NRO_CUENTA_VENTA_TERCERO_NO_EMITIDA = $nro_cuenta_contable_ter_ne_id;
-                $serv_cont_osiris->NRO_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $nro_cuenta_contable_rel_ne_id;
-                $serv_cont_osiris->NRO_CUENTA_EXISTENCIA_NO_EMITIDA = $nro_cuenta_contable_existencia_ne_id;
-                $serv_cont_osiris->NRO_CUENTA_COSTO_VENTA_NO_EMITIDA = $nro_cuenta_contable_costo_venta_ne_id;
-
+                $this->llenarbeans($cod_categoria, $serv_cont_osiris, $nom_categoria, $cod_servicio, $nom_servicio, $cod_producto, $nom_producto, $cod_empresa, $cod_anio, $cod_material, $nom_material,
+                    $cod_familia, $nom_familia, $cuenta_contable_rel_id, $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id, $cuenta_contable_costo_id, $cuenta_contable_existencia_id,
+                    $cuenta_contable_costo_venta_id, $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id, $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id,
+                    $nro_cuenta_contable_rel_id, $nro_cuenta_contable_ter_id, $nro_cuenta_contable_compra_id, $nro_cuenta_contable_gasto_id, $nro_cuenta_contable_costo_id, $nro_cuenta_contable_existencia_id,
+                    $nro_cuenta_contable_costo_venta_id, $nro_cuenta_contable_consumo_id, $nro_cuenta_contable_ter_ne_id, $nro_cuenta_contable_rel_ne_id, $nro_cuenta_contable_existencia_ne_id,
+                    $nro_cuenta_contable_costo_venta_ne_id, $nro_cuenta_contable_gasto_ne_id, $nro_cuenta_contable_costo_ne_id, $indicador_estiba, $indicador_transporte, $indicador_centro_costo);
                 $serv_cont_osiris->COD_USUARIO_MODIF_AUD = $cod_usuario;
                 $serv_cont_osiris->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
                 $serv_cont_osiris->COD_ESTADO = $cod_estado;
@@ -326,49 +471,43 @@ trait ConfiguracionServicioContabilidadTraits
         if ($cod_servicio <> '') {
             $stm->where('COD_SERV_CONT', '=', $cod_servicio);
         }
-        // dd($stm->toSql());
+
         return $stm->get();
     }
 
     private function array_categoria_servicio_contabilidad()
     {
-        $array_categoria_servicio_contabilidad = WEBCategoriaServicioContabilidad::where('COD_ESTADO', '=', 1)
+        return WEBCategoriaServicioContabilidad::where('COD_ESTADO', '=', 1)
             ->orderBy('COD_CAT_SERV_CONT', 'ASC')
             ->select(DB::raw("NOM_CATEGORIA, COD_CAT_SERV_CONT"))
             ->pluck('NOM_CATEGORIA', 'COD_CAT_SERV_CONT')
             ->toArray();
-
-        return $array_categoria_servicio_contabilidad;
     }
 
     private function array_servicio_contabilidad($codecategoria)
     {
-        $array_servicio_contabilidad = WEBServicioContabilidad::where('COD_ESTADO', '=', 1)
+        return WEBServicioContabilidad::where('COD_ESTADO', '=', 1)
             ->where('COD_CAT_SERV_CONT', '=', $codecategoria)
             ->orderBy('COD_SERV_CONT', 'ASC')
             ->select(DB::raw("NOM_SERVICIO, COD_SERV_CONT"))
             ->pluck('NOM_SERVICIO', 'COD_SERV_CONT')
             ->toArray();
-
-        return $array_servicio_contabilidad;
     }
 
     private function array_servicio_osiris($codempresa)
     {
-        $array_servicio_osiris = ALMProducto::where('COD_ESTADO', '=', 1)
+        return ALMProducto::where('COD_ESTADO', '=', 1)
             ->where('COD_EMPR', '=', $codempresa)
             ->where('IND_MATERIAL_SERVICIO', '=', 'S')
             ->orderBy('COD_PRODUCTO', 'ASC')
             ->select(DB::raw("NOM_PRODUCTO, COD_PRODUCTO"))
             ->pluck('NOM_PRODUCTO', 'COD_PRODUCTO')
             ->toArray();
-
-        return $array_servicio_osiris;
     }
 
     private function array_servicio_osiris_categoria($codempresa, $cod_categoria)
     {
-        $array_servicio_osiris = ALMProducto::where('COD_ESTADO', '=', 1)
+        return ALMProducto::where('COD_ESTADO', '=', 1)
             //->where('COD_EMPR', '=', $codempresa)
             ->where('IND_MATERIAL_SERVICIO', '=', 'S')
             ->where('COD_CATEGORIA_SERVICIO', '=', $cod_categoria)
@@ -376,8 +515,140 @@ trait ConfiguracionServicioContabilidadTraits
             ->select(DB::raw("NOM_PRODUCTO, COD_PRODUCTO"))
             ->pluck('NOM_PRODUCTO', 'COD_PRODUCTO')
             ->toArray();
+    }
 
-        return $array_servicio_osiris;
+    public function obtener_tabla_lista($IND_COMPRA_VENTA, $IND_PRODUCTO_MODELO, $COD_PERIODO)
+    {
+        $COD_EMPRESA = Session::get('empresas_meta')->COD_EMPR;
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTA_SUBFAMILIA_SERVICIO_MODELO_SIN_CONFIGURAR
+                                                            @IND_COMPRA_VENTA = ?,
+                                                            @IND_PRODUCTO_MODELO = ?,
+                                                            @COD_PERIODO = ?,
+                                                            @COD_EMPR = ?');
+
+        $stmt->bindParam(1, $IND_COMPRA_VENTA, PDO::PARAM_STR);
+        $stmt->bindParam(2, $IND_PRODUCTO_MODELO, PDO::PARAM_STR);
+        $stmt->bindParam(3, $COD_PERIODO, PDO::PARAM_STR);
+        $stmt->bindParam(4, $COD_EMPRESA, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_CLASS, WEBServContServOsiris::class);
+    }
+
+    public function obtener_tabla_lista_anio($IND_COMPRA_VENTA, $IND_PRODUCTO_MODELO, $ANIO)
+    {
+        $COD_EMPRESA = Session::get('empresas_meta')->COD_EMPR;
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTA_SUBFAMILIA_SERVICIO_MODELO_SIN_CONFIGURAR_ANIO
+                                                            @IND_COMPRA_VENTA = ?,
+                                                            @IND_PRODUCTO_MODELO = ?,
+                                                            @COD_ANIO = ?,
+                                                            @COD_EMPR = ?');
+
+        $stmt->bindParam(1, $IND_COMPRA_VENTA, PDO::PARAM_STR);
+        $stmt->bindParam(2, $IND_PRODUCTO_MODELO, PDO::PARAM_STR);
+        $stmt->bindParam(3, $ANIO, PDO::PARAM_STR);
+        $stmt->bindParam(4, $COD_EMPRESA, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_CLASS, WEBServContServOsiris::class);
+    }
+
+    /**
+     * @param $cod_categoria
+     * @param WEBServContServOsiris $serv_cont_osiris
+     * @param $nom_categoria
+     * @param $cod_servicio
+     * @param $nom_servicio
+     * @param $cod_producto
+     * @param $nom_producto
+     * @param $cod_empresa
+     * @param $cod_anio
+     * @param $cod_material
+     * @param $nom_material
+     * @param $cod_familia
+     * @param $nom_familia
+     * @param $cuenta_contable_rel_id
+     * @param $cuenta_contable_ter_id
+     * @param $cuenta_contable_compra_id
+     * @param $cuenta_contable_gasto_id
+     * @param $cuenta_contable_costo_id
+     * @param $cuenta_contable_existencia_id
+     * @param $cuenta_contable_costo_venta_id
+     * @param $cuenta_contable_consumo_id
+     * @param $cuenta_contable_ter_ne_id
+     * @param $cuenta_contable_rel_ne_id
+     * @param $cuenta_contable_existencia_ne_id
+     * @param $cuenta_contable_costo_venta_ne_id
+     * @param $nro_cuenta_contable_rel_id
+     * @param $nro_cuenta_contable_ter_id
+     * @param $nro_cuenta_contable_compra_id
+     * @param $nro_cuenta_contable_gasto_id
+     * @param $nro_cuenta_contable_costo_id
+     * @param $nro_cuenta_contable_existencia_id
+     * @param $nro_cuenta_contable_costo_venta_id
+     * @param $nro_cuenta_contable_consumo_id
+     * @param $nro_cuenta_contable_ter_ne_id
+     * @param $nro_cuenta_contable_rel_ne_id
+     * @param $nro_cuenta_contable_existencia_ne_id
+     * @param $nro_cuenta_contable_costo_venta_ne_id
+     * @return void
+     */
+    private function llenarbeans($cod_categoria, WEBServContServOsiris $serv_cont_osiris, $nom_categoria, $cod_servicio,
+                                 $nom_servicio, $cod_producto, $nom_producto, $cod_empresa, $cod_anio, $cod_material,
+                                 $nom_material, $cod_familia, $nom_familia, $cuenta_contable_rel_id, $cuenta_contable_ter_id,
+                                 $cuenta_contable_compra_id, $cuenta_contable_gasto_id, $cuenta_contable_costo_id,
+                                 $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id, $cuenta_contable_consumo_id,
+                                 $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id, $cuenta_contable_existencia_ne_id,
+                                 $cuenta_contable_costo_venta_ne_id, $nro_cuenta_contable_rel_id, $nro_cuenta_contable_ter_id,
+                                 $nro_cuenta_contable_compra_id, $nro_cuenta_contable_gasto_id, $nro_cuenta_contable_costo_id,
+                                 $nro_cuenta_contable_existencia_id, $nro_cuenta_contable_costo_venta_id, $nro_cuenta_contable_consumo_id,
+                                 $nro_cuenta_contable_ter_ne_id, $nro_cuenta_contable_rel_ne_id, $nro_cuenta_contable_existencia_ne_id,
+                                 $nro_cuenta_contable_costo_venta_ne_id, $nro_cuenta_contable_gasto_ne_id, $nro_cuenta_contable_costo_ne_id, $ind_estiba, $ind_transporte, $ind_centro_costo)
+    {
+        $serv_cont_osiris->COD_CAT_SERV_CONT = $cod_categoria;
+        $serv_cont_osiris->TXT_CAT_SERV_CONT = $nom_categoria;
+        $serv_cont_osiris->COD_SERV_CONT = $cod_servicio;
+        $serv_cont_osiris->TXT_SERV_CONT = $nom_servicio;
+        $serv_cont_osiris->COD_PRODUCTO = $cod_producto;
+        $serv_cont_osiris->TXT_PRODUCTO = $nom_producto;
+        $serv_cont_osiris->COD_EMPR = $cod_empresa;
+        $serv_cont_osiris->EJERCICIO = $cod_anio;
+        $serv_cont_osiris->COD_TIPO_PRODUCTO = $cod_material;
+        $serv_cont_osiris->TXT_TIPO_PRODUCTO = $nom_material;
+        $serv_cont_osiris->COD_CATEGORIA_PRODUCTO = $cod_familia;
+        $serv_cont_osiris->TXT_CATEGORIA_PRODUCTO = $nom_familia;
+
+        $serv_cont_osiris->COD_CUENTA_VENTA_RELACIONADO = $cuenta_contable_rel_id;
+        $serv_cont_osiris->COD_CUENTA_VENTA_TERCERO = $cuenta_contable_ter_id;
+        $serv_cont_osiris->COD_CUENTA_COMPRA = $cuenta_contable_compra_id;
+        $serv_cont_osiris->COD_CUENTA_GASTO = $cuenta_contable_gasto_id;
+        $serv_cont_osiris->COD_CUENTA_COSTO = $cuenta_contable_costo_id;
+        $serv_cont_osiris->COD_CUENTA_EXISTENCIA = $cuenta_contable_existencia_id;
+        $serv_cont_osiris->COD_CUENTA_COSTO_VENTA = $cuenta_contable_costo_venta_id;
+        $serv_cont_osiris->COD_CUENTA_CONSUMO = $cuenta_contable_consumo_id;
+        $serv_cont_osiris->COD_CUENTA_VENTA_TERCERO_NO_EMITIDA = $cuenta_contable_ter_ne_id;
+        $serv_cont_osiris->COD_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $cuenta_contable_rel_ne_id;
+        $serv_cont_osiris->COD_CUENTA_EXISTENCIA_NO_EMITIDA = $cuenta_contable_existencia_ne_id;
+        $serv_cont_osiris->COD_CUENTA_COSTO_VENTA_NO_EMITIDA = $cuenta_contable_costo_venta_ne_id;
+        $serv_cont_osiris->NRO_CUENTA_VENTA_RELACIONADO = $nro_cuenta_contable_rel_id;
+        $serv_cont_osiris->NRO_CUENTA_VENTA_TERCERO = $nro_cuenta_contable_ter_id;
+        $serv_cont_osiris->NRO_CUENTA_COMPRA = $nro_cuenta_contable_compra_id;
+        $serv_cont_osiris->NRO_CUENTA_GASTO = $nro_cuenta_contable_gasto_id;
+        $serv_cont_osiris->NRO_CUENTA_COSTO = $nro_cuenta_contable_costo_id;
+        $serv_cont_osiris->NRO_CUENTA_EXISTENCIA = $nro_cuenta_contable_existencia_id;
+        $serv_cont_osiris->NRO_CUENTA_COSTO_VENTA = $nro_cuenta_contable_costo_venta_id;
+        $serv_cont_osiris->NRO_CUENTA_CONSUMO = $nro_cuenta_contable_consumo_id;
+        $serv_cont_osiris->NRO_CUENTA_VENTA_TERCERO_NO_EMITIDA = $nro_cuenta_contable_ter_ne_id;
+        $serv_cont_osiris->NRO_CUENTA_VENTA_RELACIONADO_NO_EMITIDA = $nro_cuenta_contable_rel_ne_id;
+        $serv_cont_osiris->NRO_CUENTA_EXISTENCIA_NO_EMITIDA = $nro_cuenta_contable_existencia_ne_id;
+        $serv_cont_osiris->NRO_CUENTA_COSTO_VENTA_NO_EMITIDA = $nro_cuenta_contable_costo_venta_ne_id;
+        $serv_cont_osiris->NRO_CUENTA_GASTO_NO_EMITIDA = $nro_cuenta_contable_gasto_ne_id;
+        $serv_cont_osiris->NRO_CUENTA_COSTO_NO_EMITIDA = $nro_cuenta_contable_costo_ne_id;
+        $serv_cont_osiris->IND_ESTIBA = $ind_estiba;
+        $serv_cont_osiris->IND_TRANSPORTE = $ind_transporte;
+        $serv_cont_osiris->IND_CENTRO_COSTO = $ind_centro_costo;
     }
 
 }

@@ -164,7 +164,6 @@ class  PlanContableController extends Controller
                 $cuenta_contable->tipo_cuenta_naturaleza_id = $tipocuenta_naturaleza_id;
                 $cuenta_contable->fecha_mod = $this->fechaactual;
                 $cuenta_contable->usuario_mod = Session::get('usuario_meta')->id;
-                $cuenta_contable->save();
             } else {
                 $listacuentacontable = $this->pc_lista_cuentas_contable(Session::get('empresas_meta')->COD_EMPR, $anio);
                 // INTERNACIONAL
@@ -172,7 +171,8 @@ class  PlanContableController extends Controller
                     $cuenta_superior_id = '';
                 } else {
                     $cuenta_contable_superior_id = WEBCuentaContable::where('nro_cuenta', '=', $cuenta_contable_superior)
-                        ->where('empresa_id','=','IACHEM0000010394')
+                        ->where('empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                        ->where('activo','=',1)
                         ->first();
                     $cuenta_superior_id = $cuenta_contable_superior_id->id;
                 }
@@ -202,8 +202,8 @@ class  PlanContableController extends Controller
                 $cuenta_contable->cuenta_contable_transferencia_haber = '';
                 $cuenta_contable->cuenta_contable_transferencia_debe03 = '';
                 $cuenta_contable->transferencia_debe03_porcentaje = 0;
-                $cuenta_contable->save();
 
+                /*
                 // COMERCIAL
                 if(is_null($cuenta_contable_superior) or $cuenta_contable_superior == ''){
                     $cuenta_superior_id = '';
@@ -240,7 +240,9 @@ class  PlanContableController extends Controller
                 $cuenta_contable_02->cuenta_contable_transferencia_debe03 = '';
                 $cuenta_contable_02->transferencia_debe03_porcentaje = 0;
                 $cuenta_contable_02->save();
+                */
             }
+            $cuenta_contable->save();
 
             Session::flash('anio_pc', $anio);
             return Redirect::to('/gestion-plan-contable/' . $idopcion)->with('bienhecho', 'Cuenta Contable ' . $cuenta_contable->nombre . ' modificada con exito');

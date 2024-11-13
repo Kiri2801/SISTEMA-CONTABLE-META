@@ -1,4 +1,4 @@
-<table id="item1" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
+<table id="cemitidot" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
     <thead>
     <tr>
         <th ROWSPAN=3>ID</th>
@@ -88,11 +88,3 @@
     @endforeach
     </tbody>
 </table>
-
-@if(isset($ajax))
-    <script type="text/javascript">
-        $(document).ready(function () {
-            App.dataTables();
-        });
-    </script>
-@endif

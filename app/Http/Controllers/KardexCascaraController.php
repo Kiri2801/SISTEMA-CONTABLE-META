@@ -254,8 +254,4 @@ class KardexCascaraController extends Controller
 	}
 
 
-
-
-
-
 }
