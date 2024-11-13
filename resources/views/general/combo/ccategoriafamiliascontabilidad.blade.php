@@ -6,7 +6,7 @@
                             'class'       => 'select2 form-control control input-xs' ,
                             'id'          => 'familia_id',
                             'required'    => '',
-                            'data-aw'     => '1'
+                            'data-aw'     => '2'
                           ]) !!}
     </div>
 </div>
@@ -18,7 +18,7 @@
                             'class'       => 'select2 form-control control input-xs' ,
                             'id'          => 'subfamilia_id',
                             'required'    => '',
-                            'data-aw'     => '1'
+                            'data-aw'     => '3'
                           ]) !!}
     </div>
 </div>

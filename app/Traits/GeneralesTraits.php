@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Modelos\CMPCategoria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -690,6 +691,23 @@ trait GeneralesTraits
         }
 
         return $combo;
+    }
+
+    private function gn_generacion_combo_categoria_destino_costo($cod_empresa, $txt_grupo, $cod_cuenta, $cod_centro, $anio)
+    {
+        return CMPCATEGORIA::select('WEB.cuentacontables.id as TXT_TIPO_REFERENCIA')
+        ->join('WEB.cuentacontables', function ($join) use ($cod_empresa, $anio) {
+                $join->on('WEB.cuentacontables.nro_cuenta', '=', 'CMP.CATEGORIA.NOM_CATEGORIA')
+                    ->where('WEB.cuentacontables.activo', '=', 1)
+                    ->where('WEB.cuentacontables.empresa_id', '=', $cod_empresa)
+                    ->where('WEB.cuentacontables.anio', '=', $anio);
+            })
+            ->where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+            ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+            ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', $txt_grupo)
+            ->where('CMP.CATEGORIA.COD_CATEGORIA_SUP', '=', $cod_centro)
+            ->where('CMP.CATEGORIA.COD_CTBLE', '=', $cod_cuenta)
+            ->first();
     }
 
     private function gn_generacion_combo_categoriaxfamilia($txt_grupo, $titulo, $todo, $familia_id)

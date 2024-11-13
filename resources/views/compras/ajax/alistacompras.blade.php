@@ -21,21 +21,14 @@
       </div>
 
     </div>
-    
+
   </div>
 </div>
 
 @if(isset($ajax))
   <script type="text/javascript">
     $(document).ready(function(){
-       App.dataTables();
+      App.dataTables();
     });
-  </script> 
+  </script>
 @endif
-
-
-
-
-
-
-

@@ -265,6 +265,118 @@ $(document).ready(function () {
 
     });
 
+    $(".serviciometaosiris").on('click', '.buscarcuentascomprassin', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let categoria = $('#categoria').val();
+        let servicio = $('#servicio_id').val();
+        let tipo_producto_id = $('#tipo_producto_id_listar').val();
+        let familia_id = $('#familia_id_listar').val();
+        let subfamilia_id = $('#subfamilia_id_listar').val();
+        let anio = $('#anio').val();
+        let periodo = "";
+
+        data = {
+            _token: _token,
+            idopcion: idopcion,
+            categoria: categoria,
+            servicio: servicio,
+            tipo_producto_id: tipo_producto_id,
+            familia_id: familia_id,
+            subfamilia_id: subfamilia_id,
+            periodo: periodo,
+            anio: anio
+        };
+        ajax_normal(data, "/ajax-listar-servicio-contabilidad-osiris-compras");
+
+    });
+
+    $(".serviciometaosiris").on('click', '.buscarcuentasventassin', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let categoria = $('#categoria').val();
+        let servicio = $('#servicio_id').val();
+        let tipo_producto_id = $('#tipo_producto_id_listar').val();
+        let familia_id = $('#familia_id_listar').val();
+        let subfamilia_id = $('#subfamilia_id_listar').val();
+        let anio = $('#anio').val();
+        let periodo = "";
+
+        data = {
+            _token: _token,
+            idopcion: idopcion,
+            categoria: categoria,
+            servicio: servicio,
+            tipo_producto_id: tipo_producto_id,
+            familia_id: familia_id,
+            subfamilia_id: subfamilia_id,
+            periodo: periodo,
+            anio: anio
+        };
+        ajax_normal(data, "/ajax-listar-servicio-contabilidad-osiris-ventas");
+
+    });
+
+    $(".serviciometaosiris").on('click', '.buscarcuentascomprascon', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let categoria = $('#categoria').val();
+        let servicio = $('#servicio_id').val();
+        let tipo_producto_id = $('#tipo_producto_id_listar').val();
+        let familia_id = $('#familia_id_listar').val();
+        let subfamilia_id = $('#subfamilia_id_listar').val();
+        let anio = $('#anio').val();
+        let periodo = "";
+
+        data = {
+            _token: _token,
+            idopcion: idopcion,
+            categoria: categoria,
+            servicio: servicio,
+            tipo_producto_id: tipo_producto_id,
+            familia_id: familia_id,
+            subfamilia_id: subfamilia_id,
+            periodo: periodo,
+            anio: anio
+        };
+        ajax_normal(data, "/ajax-listar-servicio-contabilidad-osiris-compras-config");
+
+    });
+
+    $(".serviciometaosiris").on('click', '.buscarcuentasventascon', function () {
+
+        event.preventDefault();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let categoria = $('#categoria').val();
+        let servicio = $('#servicio_id').val();
+        let tipo_producto_id = $('#tipo_producto_id_listar').val();
+        let familia_id = $('#familia_id_listar').val();
+        let subfamilia_id = $('#subfamilia_id_listar').val();
+        let anio = $('#anio').val();
+        let periodo = "";
+
+        data = {
+            _token: _token,
+            idopcion: idopcion,
+            categoria: categoria,
+            servicio: servicio,
+            tipo_producto_id: tipo_producto_id,
+            familia_id: familia_id,
+            subfamilia_id: subfamilia_id,
+            periodo: periodo,
+            anio: anio
+        };
+        ajax_normal(data, "/ajax-listar-servicio-contabilidad-osiris-ventas-config");
+
+    });
+
     $(".serviciometaosiris").on('change', '#categoria', function () {
 
         event.preventDefault();
@@ -396,6 +508,13 @@ $(document).ready(function () {
         let cuenta_contable_ter_ne_id = $('#cuenta_contable_ter_ne_id').val();
         let cuenta_contable_rel_ne_id = $('#cuenta_contable_rel_ne_id').val();
         let cuenta_contable_costo_venta_id = $('#cuenta_contable_costo_venta_id').val();
+        let cuenta_contable_gasto_no_emitido_id = $('#cuenta_contable_gasto_no_emitida_id').val();
+        let cuenta_contable_costo_no_emitido_id = $('#cuenta_contable_costo_no_emitida_id').val();
+        let cuenta_contable_compra_gasto_admin_id = $('#cuenta_contable_compra_gasto_admin_id').val();
+        let cuenta_contable_compra_gasto_venta_id = $('#cuenta_contable_compra_gasto_venta_id').val();
+        let cuenta_contable_compra_gasto_prod_id = $('#cuenta_contable_compra_gasto_prod_id').val();
+        let elementoIndicador = document.querySelector('input[name="indicadores"]:checked');
+        let indicador_elemento = elementoIndicador.getAttribute("value");
         let array_productos = $('#array_productos').val();
         let _token = $('#token').val();
 
@@ -425,6 +544,12 @@ $(document).ready(function () {
             cuenta_contable_ter_ne_id: cuenta_contable_ter_ne_id,
             cuenta_contable_rel_ne_id: cuenta_contable_rel_ne_id,
             cuenta_contable_costo_venta_id: cuenta_contable_costo_venta_id,
+            cuenta_contable_gasto_no_emitido_id: cuenta_contable_gasto_no_emitido_id,
+            cuenta_contable_costo_no_emitido_id: cuenta_contable_costo_no_emitido_id,
+            cuenta_contable_compra_gasto_admin_id: cuenta_contable_compra_gasto_admin_id,
+            cuenta_contable_compra_gasto_venta_id: cuenta_contable_compra_gasto_venta_id,
+            cuenta_contable_compra_gasto_prod_id: cuenta_contable_compra_gasto_prod_id,
+            indicador_elemento: indicador_elemento,
             array_productos: array_productos
         };
 
@@ -457,6 +582,214 @@ $(document).ready(function () {
         let cuenta_contable_ter_ne_id = $('#cuenta_contable_ter_ne_id').val();
         let cuenta_contable_rel_ne_id = $('#cuenta_contable_rel_ne_id').val();
         let cuenta_contable_costo_venta_id = $('#cuenta_contable_costo_venta_id').val();
+        let cuenta_contable_gasto_no_emitido_id = $('#cuenta_contable_gasto_no_emitida_id').val();
+        let cuenta_contable_costo_no_emitido_id = $('#cuenta_contable_costo_no_emitida_id').val();
+        let cuenta_contable_compra_gasto_admin_id = $('#cuenta_contable_compra_gasto_admin_id').val();
+        let cuenta_contable_compra_gasto_venta_id = $('#cuenta_contable_compra_gasto_venta_id').val();
+        let cuenta_contable_compra_gasto_prod_id = $('#cuenta_contable_compra_gasto_prod_id').val();
+        let elementoIndicador = document.querySelector('input[name="indicadores"]:checked');
+        let indicador_elemento = elementoIndicador.getAttribute("value");
+        let array_productos = $('#array_productos').val();
+        let _token = $('#token').val();
+
+        if ((servicio_enviar_id === '' || servicio_enviar_id === null || servicio_enviar_id === undefined) && array_productos === '') {
+            alerterrorajax("Seleccione la sub familia o servicio Contabilidad.");
+            return false;
+        }
+
+        if ((categoria_enviar_id === '' || categoria_enviar_id === null || categoria_enviar_id === undefined) && array_productos === '') {
+            alerterrorajax("Seleccione la familia o categoría Contabilidad.");
+            return false;
+        }
+
+        if (tipo_producto_id === '' || tipo_producto_id === null || tipo_producto_id === undefined) {
+            alerterrorajax("Seleccione el Tipo de Material.");
+            return false;
+        }
+
+        if (familia_id === '' || familia_id === null || familia_id === undefined) {
+            alerterrorajax("Seleccione la familia o categoría Osiris.");
+            return false;
+        }
+
+        if (subfamilia_id === '' || subfamilia_id === null || subfamilia_id === undefined) {
+            alerterrorajax("Seleccione la sub familia o servicio Osiris.");
+            return false;
+        }
+
+        let marcador_costo = 0;
+        let marcador_gasto = 0;
+        let marcador_centro = 0;
+
+        if(indicador_elemento == 0 || indicador_elemento == 1) {
+            if((cuenta_contable_costo_id == null && cuenta_contable_costo_id === undefined) || (cuenta_contable_costo_no_emitido_id == null && cuenta_contable_costo_no_emitido_id === undefined)) {
+                marcador_costo = 1;
+            }
+            if((cuenta_contable_gasto_id == null && cuenta_contable_gasto_id === undefined) || (cuenta_contable_gasto_no_emitido_id == null && cuenta_contable_gasto_no_emitido_id === undefined)) {
+                marcador_gasto = 1;
+            }
+            if(marcador_costo == 1 && marcador_gasto == 1) {
+                alerterrorajax("Seleccione alguna cuenta contable costos emitida y no emitida / gastos emitida y no emitida.");
+                return false;
+            }
+        }
+
+        if(indicador_elemento == 2) {
+            if(cuenta_contable_compra_gasto_admin_id == null && cuenta_contable_compra_gasto_admin_id === undefined) {
+                marcador_centro++;
+            }
+            if(cuenta_contable_compra_gasto_venta_id == null && cuenta_contable_compra_gasto_venta_id === undefined) {
+                marcador_centro++;
+            }
+            if(cuenta_contable_compra_gasto_prod_id == null && cuenta_contable_compra_gasto_prod_id === undefined) {
+                marcador_centro++;
+            }
+            if(marcador_centro>=2) {
+                alerterrorajax("Seleccione dos o mas cuentas de destino costo / gasto");
+                return false;
+            }
+        }
+
+        //cerrar modal
+        $('#modal-configuracion-cuenta-contable').niftyModal('hide');
+
+        data = {
+            _token: _token,
+            data_servicio_contabilidad_osiris_id: data_servicio_contabilidad_osiris_id,
+            indicador: indicador,
+            servicio_enviar_id: servicio_enviar_id,
+            // servicio_osiris_enviar_id: servicio_osiris_enviar_id,
+            tipo_producto_id: tipo_producto_id,
+            familia_id: familia_id,
+            subfamilia_id: subfamilia_id,
+            estado_servicio: estado_servicio,
+            categoria_enviar_id: categoria_enviar_id,
+            cuenta_contable_rel_id: cuenta_contable_rel_id,
+            cuenta_contable_ter_id: cuenta_contable_ter_id,
+            cuenta_contable_compra_id: cuenta_contable_compra_id,
+            cuenta_contable_existencia_ne_id: cuenta_contable_existencia_ne_id,
+            cuenta_contable_existencia_id: cuenta_contable_existencia_id,
+            cuenta_contable_gasto_id: cuenta_contable_gasto_id,
+            cuenta_contable_costo_id: cuenta_contable_costo_id,
+            cuenta_contable_consumo_id: cuenta_contable_consumo_id,
+            cuenta_contable_costo_venta_ne_id: cuenta_contable_costo_venta_ne_id,
+            cuenta_contable_ter_ne_id: cuenta_contable_ter_ne_id,
+            cuenta_contable_rel_ne_id: cuenta_contable_rel_ne_id,
+            cuenta_contable_costo_venta_id: cuenta_contable_costo_venta_id,
+            cuenta_contable_gasto_no_emitido_id: cuenta_contable_gasto_no_emitido_id,
+            cuenta_contable_costo_no_emitido_id: cuenta_contable_costo_no_emitido_id,
+            cuenta_contable_compra_gasto_admin_id: cuenta_contable_compra_gasto_admin_id,
+            cuenta_contable_compra_gasto_venta_id: cuenta_contable_compra_gasto_venta_id,
+            cuenta_contable_compra_gasto_prod_id: cuenta_contable_compra_gasto_prod_id,
+            indicador_elemento: indicador_elemento,
+            array_productos: array_productos
+        };
+
+        //console.log(data);
+
+        //ajax_modal(data, "/ajax-guardar-servicio-contabilidad-osiris",
+        //   "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+
+        ajax_normal_guardar_lista(data, "/ajax-guardar-servicio-contabilidad-osiris", "buscarserviciometaosiris");
+
+    });
+
+    /*
+    $(".serviciometaosiris").on('click', '.btn-eliminar-servicio-contabilidad-osiris', function () {
+        let indicador = 3;
+        let data_servicio_contabilidad_osiris_id = $('#servicio_contabilidad_osiris_id').val();
+        let categoria_enviar_id = $('#categoria_enviar_id').val();
+        let servicio_enviar_id = $('#servicio_enviar_id').val();
+        //let servicio_osiris_enviar_id = $('#servicio_osiris_enviar_id').val();
+        let tipo_producto_id = $('#tipo_producto_id').val();
+        let familia_id = $('#familia_id').val();
+        let subfamilia_id = $('#subfamilia_id').val();
+        let elementoActivo = document.querySelector('input[name="activo"]:checked');
+        let estado_servicio = elementoActivo.getAttribute("value");
+        let cuenta_contable_rel_id = $('#cuenta_contable_rel_id').val();
+        let cuenta_contable_ter_id = $('#cuenta_contable_ter_id').val();
+        let cuenta_contable_compra_id = $('#cuenta_contable_compra_id').val();
+        let cuenta_contable_existencia_ne_id = $('#cuenta_contable_existencia_ne_id').val();
+        let cuenta_contable_existencia_id = $('#cuenta_contable_existencia_id').val();
+        let cuenta_contable_gasto_id = $('#cuenta_contable_gasto_id').val();
+        let cuenta_contable_costo_id = $('#cuenta_contable_costo_id').val();
+        let cuenta_contable_consumo_id = $('#cuenta_contable_consumo_id').val();
+        let cuenta_contable_costo_venta_ne_id = $('#cuenta_contable_costo_venta_ne_id').val();
+        let cuenta_contable_ter_ne_id = $('#cuenta_contable_ter_ne_id').val();
+        let cuenta_contable_rel_ne_id = $('#cuenta_contable_rel_ne_id').val();
+        let cuenta_contable_costo_venta_id = $('#cuenta_contable_costo_venta_id').val();
+        let cuenta_contable_gasto_no_emitido_id = $('#cuenta_contable_gasto_no_emitido_id').val();
+        let cuenta_contable_costo_no_emitido_id = $('#cuenta_contable_costo_no_emitido_id').val();
+        let elementoIndicador = document.querySelector('input[name="indicadores"]:checked');
+        let indicador_elemento = elementoIndicador.getAttribute("value");
+        let array_productos = $('#array_productos').val();
+        let _token = $('#token').val();
+
+        //cerrar modal
+        $('#modal-configuracion-cuenta-contable').niftyModal('hide');
+
+        data = {
+            _token: _token,
+            data_servicio_contabilidad_osiris_id: data_servicio_contabilidad_osiris_id,
+            indicador: indicador,
+            servicio_enviar_id: servicio_enviar_id,
+            //servicio_osiris_enviar_id: servicio_osiris_enviar_id,
+            tipo_producto_id: tipo_producto_id,
+            familia_id: familia_id,
+            subfamilia_id: subfamilia_id,
+            estado_servicio: estado_servicio,
+            categoria_enviar_id: categoria_enviar_id,
+            cuenta_contable_rel_id: cuenta_contable_rel_id,
+            cuenta_contable_ter_id: cuenta_contable_ter_id,
+            cuenta_contable_compra_id: cuenta_contable_compra_id,
+            cuenta_contable_existencia_ne_id: cuenta_contable_existencia_ne_id,
+            cuenta_contable_existencia_id: cuenta_contable_existencia_id,
+            cuenta_contable_gasto_id: cuenta_contable_gasto_id,
+            cuenta_contable_costo_id: cuenta_contable_costo_id,
+            cuenta_contable_consumo_id: cuenta_contable_consumo_id,
+            cuenta_contable_costo_venta_ne_id: cuenta_contable_costo_venta_ne_id,
+            cuenta_contable_ter_ne_id: cuenta_contable_ter_ne_id,
+            cuenta_contable_rel_ne_id: cuenta_contable_rel_ne_id,
+            cuenta_contable_costo_venta_id: cuenta_contable_costo_venta_id,
+            cuenta_contable_gasto_no_emitido_id: cuenta_contable_gasto_no_emitido_id,
+            cuenta_contable_costo_no_emitido_id: cuenta_contable_costo_no_emitido_id,
+            indicador_elemento: indicador_elemento,
+            array_productos: array_productos
+        };
+
+        // ajax_modal(data, "/ajax-guardar-servicio-contabilidad-osiris",
+        //     "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+        ajax_normal_guardar_lista(data, "/ajax-guardar-servicio-contabilidad-osiris", "buscarserviciometaosiris");
+
+    });
+
+    $(".serviciometaosiris").on('click', '.btn-guardar-servicio-contabilidad-osiris', function () {
+        let indicador = $('#ind_registro').val();
+        let data_servicio_contabilidad_osiris_id = $('#servicio_contabilidad_osiris_id').val();
+        let categoria_enviar_id = $('#categoria_enviar_id').val();
+        let servicio_enviar_id = $('#servicio_enviar_id').val();
+        //let servicio_osiris_enviar_id = $('#servicio_osiris_enviar_id').val();
+        let tipo_producto_id = $('#tipo_producto_id').val();
+        let familia_id = $('#familia_id').val();
+        let subfamilia_id = $('#subfamilia_id').val();
+        let elementoActivo = document.querySelector('input[name="activo"]:checked');
+        let estado_servicio = elementoActivo.getAttribute("value");
+        let cuenta_contable_rel_id = $('#cuenta_contable_rel_id').val();
+        let cuenta_contable_ter_id = $('#cuenta_contable_ter_id').val();
+        let cuenta_contable_compra_id = $('#cuenta_contable_compra_id').val();
+        let cuenta_contable_existencia_ne_id = $('#cuenta_contable_existencia_ne_id').val();
+        let cuenta_contable_existencia_id = $('#cuenta_contable_existencia_id').val();
+        let cuenta_contable_gasto_id = $('#cuenta_contable_gasto_id').val();
+        let cuenta_contable_costo_id = $('#cuenta_contable_costo_id').val();
+        let cuenta_contable_consumo_id = $('#cuenta_contable_consumo_id').val();
+        let cuenta_contable_costo_venta_ne_id = $('#cuenta_contable_costo_venta_ne_id').val();
+        let cuenta_contable_ter_ne_id = $('#cuenta_contable_ter_ne_id').val();
+        let cuenta_contable_rel_ne_id = $('#cuenta_contable_rel_ne_id').val();
+        let cuenta_contable_costo_venta_id = $('#cuenta_contable_costo_venta_id').val();
+        let cuenta_contable_gasto_no_emitido_id = $('#cuenta_contable_gasto_no_emitido_id').val();
+        let cuenta_contable_costo_no_emitido_id = $('#cuenta_contable_costo_no_emitido_id').val();
+        let elementoIndicador = document.querySelector('input[name="indicadores"]:checked');
+        let indicador_elemento = elementoIndicador.getAttribute("value");
         let array_productos = $('#array_productos').val();
         let _token = $('#token').val();
 
@@ -511,6 +844,9 @@ $(document).ready(function () {
             cuenta_contable_ter_ne_id: cuenta_contable_ter_ne_id,
             cuenta_contable_rel_ne_id: cuenta_contable_rel_ne_id,
             cuenta_contable_costo_venta_id: cuenta_contable_costo_venta_id,
+            cuenta_contable_gasto_no_emitido_id: cuenta_contable_gasto_no_emitido_id,
+            cuenta_contable_costo_no_emitido_id: cuenta_contable_costo_no_emitido_id,
+            indicador_elemento: indicador_elemento,
             array_productos: array_productos
         };
 
@@ -522,6 +858,7 @@ $(document).ready(function () {
         ajax_normal_guardar_lista(data, "/ajax-guardar-servicio-contabilidad-osiris", "buscarserviciometaosiris");
 
     });
+     */
 
     $(".serviciometaosiris").on('change', '#tipo_producto_id', function () {
 

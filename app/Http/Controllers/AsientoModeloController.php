@@ -50,16 +50,16 @@ class AsientoModeloController extends Controller
 
 
 		$funcion 				= 	$this;
-		
+
 		return View::make('asientomodelo/listaasientomodelo',
 						 [
 						 	'listamodeloasiento' 	=> $listamodeloasiento,
 						 	'combo_tipo_asiento'	=> $combo_tipo_asiento,
 						 	'combo_anio_pc'			=> $combo_anio_pc,
 						 	'anio'					=> $anio,
-						 	'sel_tipo_asiento'	 	=> $sel_tipo_asiento,						 	
+						 	'sel_tipo_asiento'	 	=> $sel_tipo_asiento,
 						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,						 	
+						 	'funcion' 				=> $funcion,
 						 ]);
 	}
 
@@ -72,10 +72,10 @@ class AsientoModeloController extends Controller
 		$funcion 				= 	$this;
 		return View::make('asientomodelo/ajax/alistaasientomodelo',
 						 [
-						 	'listamodeloasiento' 	=> $listamodeloasiento,					 	
+						 	'listamodeloasiento' 	=> $listamodeloasiento,
 						 	'idopcion' 				=> $idopcion,
 						 	'funcion' 				=> $funcion,
-						 	'ajax' 					=> true,						 	
+						 	'ajax' 					=> true,
 						 ]);
 	}
 
@@ -99,11 +99,11 @@ class AsientoModeloController extends Controller
 			$tipo_cliente 	 		 	= 	$request['tipo_cliente'];
 			$tipo_igv_id 	 		 	= 	$request['tipo_igv_id'];
 			$tipo_ivap_id 	 		 	= 	$request['tipo_ivap_id'];
-
-			$pago_cobro_id 	 		 	= 	$request['pago_cobro_id'];			
+			$pago_cobro_id 	 		 	= 	$request['pago_cobro_id'];
+            $descripcion                = 	$request['descripcion'];
 			$idasientomodelo 			=   $this->funciones->getCreateIdMaestra('web.asientomodelos');
 			$anio  						=   $this->anio;
-			
+
 			$cabecera            	 	=	new WEBAsientoModelo;
 			$cabecera->id 	     	 	=   $idasientomodelo;
 			$cabecera->nombre 	   		=   $nombre;
@@ -117,8 +117,9 @@ class AsientoModeloController extends Controller
 			$cabecera->empresa_id 	 	=   Session::get('empresas_meta')->COD_EMPR;
 			$cabecera->fecha_crea 	 	=   $this->fechaactual;
 			$cabecera->usuario_crea 	=   Session::get('usuario_meta')->id;
+            $cabecera->alias            =   $descripcion;
 			$cabecera->save();
- 
+
 			//tipo documento
 			$tipo_documento 	= $request['tipo_documento'];
 			$this->am_agregar_modificar_asiento_modelo_referencia($tipo_documento,'TIPO_DOCUMENTO',$idasientomodelo,$this->fechaactual);
@@ -158,10 +159,10 @@ class AsientoModeloController extends Controller
 							'defecto_tipo_asiento'  => $defecto_tipo_asiento,
 		        			'defecto_moneda'  		=> $defecto_moneda,
 		        			'defecto_tipo_cliente'  => $defecto_tipo_cliente,
-		        			'defecto_tipo_documento'=> $defecto_tipo_documento,	
+		        			'defecto_tipo_documento'=> $defecto_tipo_documento,
 		        			'defecto_tipo_igv'		=> $defecto_tipo_igv,
 		        			'defecto_tipo_ivap'		=> $defecto_tipo_ivap,
-		        			'defecto_pago_cobro'	=> $defecto_pago_cobro,	
+		        			'defecto_pago_cobro'	=> $defecto_pago_cobro,
 						  	'idopcion'  			=> $idopcion
 						]);
 		}
@@ -189,7 +190,7 @@ class AsientoModeloController extends Controller
 			$tipo_igv_id 	 		 	= 	$request['tipo_igv_id'];
 			$pago_cobro_id 	 		 	= 	$request['pago_cobro_id'];
 			$tipo_ivap_id 	 		 	= 	$request['tipo_ivap_id'];
-
+            $descripcion                = 	$request['descripcion'];
 
 			$cabecera            	 	=	WEBAsientoModelo::find($idasientomodelo);
 			$cabecera->nombre 	   		=   $nombre;
@@ -201,9 +202,10 @@ class AsientoModeloController extends Controller
 			$cabecera->pago_cobro_id 	=   $pago_cobro_id;
 			$cabecera->activo 	 	 	=   $activo;
 			$cabecera->fecha_mod 	 	=   $this->fechaactual;
+            $cabecera->alias            =   $descripcion;
 			$cabecera->usuario_mod 		=   Session::get('usuario_meta')->id;
 			$cabecera->save();
- 
+
  			//tipo documento
 			$tipo_documento 			= 	$request['tipo_documento'];
 			$this->am_agregar_modificar_asiento_modelo_referencia($tipo_documento,'TIPO_DOCUMENTO',$idasientomodelo,$this->fechaactual);
@@ -233,7 +235,7 @@ class AsientoModeloController extends Controller
 			$defecto_pago_cobro			= 	$asientomodelo->pago_cobro_id;
 			$defecto_tipo_ivap			= 	$asientomodelo->tipo_ivap_id;
 
-	        return View::make('asientomodelo/modificarasientomodelo', 
+	        return View::make('asientomodelo/modificarasientomodelo',
 	        				[
 	        					'combo_moneda'  		=> $combo_moneda,
 	        					'combo_tipo_asiento'  	=> $combo_tipo_asiento,
@@ -246,11 +248,11 @@ class AsientoModeloController extends Controller
 	        					'defecto_tipo_asiento'  => $defecto_tipo_asiento,
 	        					'defecto_moneda'  		=> $defecto_moneda,
 	        					'defecto_tipo_cliente'  => $defecto_tipo_cliente,
-		        				'defecto_tipo_documento'=> $defecto_tipo_documento,	
+		        				'defecto_tipo_documento'=> $defecto_tipo_documento,
 		        				'defecto_tipo_igv' 		=> $defecto_tipo_igv,
 		        				'defecto_tipo_ivap' 	=> $defecto_tipo_ivap,
 
-		        				'defecto_pago_cobro' 	=> $defecto_pago_cobro,		
+		        				'defecto_pago_cobro' 	=> $defecto_pago_cobro,
 					  			'idopcion' 				=> $idopcion
 	        				]);
 		}
@@ -277,7 +279,7 @@ class AsientoModeloController extends Controller
 
 			//agregar cuenta contable
 			if(trim($asiento_modelo_detalle_id)==''){
-				
+
 				$idasientomodelodetalle 					=   $this->funciones->getCreateIdMaestra('web.asientomodelodetalles');
 				$cabecera            	 					=	new WEBAsientoModeloDetalle;
 				$cabecera->id 	     	 					=   $idasientomodelodetalle;
@@ -317,7 +319,7 @@ class AsientoModeloController extends Controller
 											->get();
 			$funcion 					= 	$this;
 
-	        return View::make('asientomodelo/configurarasientomodelo', 
+	        return View::make('asientomodelo/configurarasientomodelo',
 	        				[
 	        					'asientomodelo'  			 => $asientomodelo,
 	        					'listaasientomodelodetalle'  => $listaasientomodelodetalle,
@@ -350,7 +352,7 @@ class AsientoModeloController extends Controller
 		$asiento_modelo_detalle_id = '';
 
 		return View::make('asientomodelo/modal/ajax/mconfiguracionasientomodelo',
-						 [		 	
+						 [
 						 	'asientomodelo' 		=> $asientomodelo,
 						 	'idopcion' 				=> $idopcion,
 						 	'funcion' 				=> $funcion,
@@ -362,7 +364,7 @@ class AsientoModeloController extends Controller
 						 	'defecto_partida' 		=> $defecto_partida,
 						 	'max_nro_asientomodelo' => $max_nro_asientomodelo,
 						 	'asiento_modelo_detalle_id' => $asiento_modelo_detalle_id,
-						 	'ajax' 					=> true,						 	
+						 	'ajax' 					=> true,
 						 ]);
 	}
 
@@ -391,7 +393,7 @@ class AsientoModeloController extends Controller
 
 
 		return View::make('asientomodelo/modal/ajax/mconfiguracionasientomodelo',
-						 [		 	
+						 [
 						 	'asientomodelo' 		=> $asientomodelo,
 						 	'idopcion' 				=> $idopcion,
 						 	'funcion' 				=> $funcion,
@@ -404,7 +406,7 @@ class AsientoModeloController extends Controller
 						 	'max_nro_asientomodelo' => $max_nro_asientomodelo,
 						 	'asientomodelodetalle' 	=> $asientomodelodetalle,
 						 	'asiento_modelo_detalle_id' => $asiento_modelo_detalle_id,
-						 	'ajax' 					=> true,						 	
+						 	'ajax' 					=> true,
 						 ]);
 	}
 

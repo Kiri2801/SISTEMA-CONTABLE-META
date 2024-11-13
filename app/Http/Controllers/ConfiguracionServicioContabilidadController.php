@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Modelos\CMPCategoria;
 use App\Modelos\WEBServContServOsiris;
 use Illuminate\Http\Request;
 
@@ -260,6 +261,218 @@ class ConfiguracionServicioContabilidadController extends Controller
             ]);
     }
 
+    public function actionListarServicioContabilidadOsirisCompras($idopcion)
+    {
+        /******************* VALIDAR URL **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+
+        View::share('titulo', 'Servicios / Subfamilia Sin Configuración Contable Compras');
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $anio = $this->anio;
+
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $listaservicio = $this->obtener_tabla_lista_anio('C', 'P', $anio);
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/listaserviciometaosirissin',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio,
+                'combo_anio_pc' => $combo_anio_pc,
+                'anio' => $anio,
+                'combo_periodo' => $combo_periodo,
+                'sel_periodo' => ''
+            ]);
+    }
+
+    public function actionListarServicioContabilidadOsirisComprasConfigurado($idopcion)
+    {
+        /******************* VALIDAR URL **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+
+        View::share('titulo', 'Servicios / Subfamilia Sin Configuración Contable Compras');
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $anio = $this->anio;
+
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $listaservicio = $this->obtener_tabla_lista_anio('C', 'C', $anio);
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/listaserviciometaosirisconcompras',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio,
+                'combo_anio_pc' => $combo_anio_pc,
+                'anio' => $anio,
+                'combo_periodo' => $combo_periodo,
+                'sel_periodo' => ''
+            ]);
+    }
+
+    public function actionListarServicioContabilidadOsirisComprasAnio($idopcion, $anio)
+    {
+        /******************* VALIDAR URL **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+
+        View::share('titulo', 'Servicios / Subfamilia Sin Configuración Contable Compras');
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $listaservicio = $this->obtener_tabla_lista_anio('C', 'P', $anio);
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/listaserviciometaosirissin',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio,
+                'combo_anio_pc' => $combo_anio_pc,
+                'anio' => $anio,
+                'combo_periodo' => $combo_periodo,
+                'sel_periodo' => ''
+            ]);
+    }
+
+    public function actionListarServicioContabilidadOsirisVentas($idopcion)
+    {
+        /******************* VALIDAR URL **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+
+        View::share('titulo', 'Servicios / Subfamilia Sin Configuración Contable Ventas');
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $anio = $this->anio;
+
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $listaservicio = $this->obtener_tabla_lista_anio('V', 'P', $anio);
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/listaserviciometaosirissinventas',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio,
+                'combo_anio_pc' => $combo_anio_pc,
+                'anio' => $anio,
+                'combo_periodo' => $combo_periodo,
+                'sel_periodo' => ''
+            ]);
+    }
+
+    public function actionListarServicioContabilidadOsirisVentasConfigurado($idopcion)
+    {
+        /******************* VALIDAR URL **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+
+        View::share('titulo', 'Servicios / Subfamilia Con Configuración Contable Ventas');
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $anio = $this->anio;
+
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $listaservicio = $this->obtener_tabla_lista_anio('V', 'C', $anio);
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/listaserviciometaosirisconventas',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio,
+                'combo_anio_pc' => $combo_anio_pc,
+                'anio' => $anio,
+                'combo_periodo' => $combo_periodo,
+                'sel_periodo' => ''
+            ]);
+    }
+
+    public function actionListarServicioContabilidadOsirisVentasAnio($idopcion, $anio)
+    {
+        /******************* VALIDAR URL **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+
+        View::share('titulo', 'Servicios / Subfamilia Sin Configuración Contable Ventas');
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $listaservicio = $this->obtener_tabla_lista_anio('V', 'P', $anio);
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/listaserviciometaosirissinventas',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio,
+                'combo_anio_pc' => $combo_anio_pc,
+                'anio' => $anio,
+                'combo_periodo' => $combo_periodo,
+                'sel_periodo' => ''
+            ]);
+    }
+
     public function actionAjaxListarServicioCombo(Request $request)
     {
         $idopcion = $request->input('idopcion');
@@ -307,6 +520,114 @@ class ConfiguracionServicioContabilidadController extends Controller
             ]);
     }
 
+    public function actionAjaxListarServicioContabilidadOsirisCompras(Request $request)
+    {
+        $idopcion = $request->input('idopcion');
+        $periodo = $request->input('periodo');
+        $anio = $request->input('anio');
+        $ind_compra_venta = 'C';
+        $ind_modelo_producto = 'P';
+
+        View::share('titulo', 'Servicios / Subfamilia Sin Configuración Contable Compras');
+
+        if ($periodo <> '') {
+            $listaservicio = $this->obtener_tabla_lista($ind_compra_venta, $ind_modelo_producto, $periodo);
+        } else {
+            $listaservicio = $this->obtener_tabla_lista_anio($ind_compra_venta, $ind_modelo_producto, $anio);
+        }
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/ajax/alistaserviciometaosiris',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio
+            ]);
+    }
+
+    public function actionAjaxListarServicioContabilidadOsirisComprasConfigurado(Request $request)
+    {
+        $idopcion = $request->input('idopcion');
+        $periodo = $request->input('periodo');
+        $anio = $request->input('anio');
+        $ind_compra_venta = 'C';
+        $ind_modelo_producto = 'C';
+
+        View::share('titulo', 'Servicios / Subfamilia Con Configuración Contable Compras');
+
+        if ($periodo <> '') {
+            $listaservicio = $this->obtener_tabla_lista($ind_compra_venta, $ind_modelo_producto, $periodo);
+        } else {
+            $listaservicio = $this->obtener_tabla_lista_anio($ind_compra_venta, $ind_modelo_producto, $anio);
+        }
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/ajax/alistaserviciometaosiris',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio
+            ]);
+    }
+
+    public function actionAjaxListarServicioContabilidadOsirisVentas(Request $request)
+    {
+        $idopcion = $request->input('idopcion');
+        $periodo = $request->input('periodo');
+        $anio = $request->input('anio');
+        $ind_compra_venta = 'V';
+        $ind_modelo_producto = 'P';
+
+        View::share('titulo', 'Servicios / Subfamilia Sin Configuración Contable Ventas');
+
+        if ($periodo <> '') {
+            $listaservicio = $this->obtener_tabla_lista($ind_compra_venta, $ind_modelo_producto, $periodo);
+        } else {
+            $listaservicio = $this->obtener_tabla_lista_anio($ind_compra_venta, $ind_modelo_producto, $anio);
+        }
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/ajax/alistaserviciometaosiris',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio
+            ]);
+    }
+
+    public function actionAjaxListarServicioContabilidadOsirisVentasConfigurado(Request $request)
+    {
+        $idopcion = $request->input('idopcion');
+        $periodo = $request->input('periodo');
+        $anio = $request->input('anio');
+        $ind_compra_venta = 'V';
+        $ind_modelo_producto = 'C';
+
+        View::share('titulo', 'Servicios / Subfamilia Con Configuración Contable Ventas');
+
+        if ($periodo <> '') {
+            $listaservicio = $this->obtener_tabla_lista($ind_compra_venta, $ind_modelo_producto, $periodo);
+        } else {
+            $listaservicio = $this->obtener_tabla_lista_anio($ind_compra_venta, $ind_modelo_producto, $anio);
+        }
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/ajax/alistaserviciometaosiris',
+            [
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'listaservicio' => $listaservicio
+            ]);
+    }
+
     public function actionAjaxListarDetalleServicioContabilidadOsiris(Request $request)
     {
         $idopcion = $request->input('idopcion');
@@ -315,7 +636,7 @@ class ConfiguracionServicioContabilidadController extends Controller
         // $array_productos = json_decode($request['array_productos'], true);
         $array_productos = $request['array_productos'];
 
-        $string_value = is_array($array_productos) ? json_encode($array_productos) : (string) $array_productos;
+        $string_value = is_array($array_productos) ? json_encode($array_productos) : (string)$array_productos;
 
         //$servicio_contabilidad_osiris = null;
 
@@ -342,6 +663,23 @@ class ConfiguracionServicioContabilidadController extends Controller
             $servicio_enviar_id = $servicio_contabilidad_osiris->COD_SERV_CONT;
             //$servicio_osiris_enviar_id = $servicio_contabilidad_osiris->COD_PRODUCTO;
 
+            $anio = $this->anio;
+
+            $cat_admin = $this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'ADMINISTRACION', $anio);
+            $cat_venta = $this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'VENTA', $anio);
+            $cat_prod = $this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'PRODUCCION', $anio);
+
+            if (is_null($cat_admin)) {
+                $cat_admin = new CMPCATEGORIA();
+            }
+            if (is_null($cat_venta)) {
+                $cat_venta = new CMPCATEGORIA();
+            }
+            if (is_null($cat_prod)) {
+                $cat_prod = new CMPCATEGORIA();
+            }
+
+
             $combo_tipo_producto = $this->gn_generacion_combo_categoria('CATEGORIA_PRODUCTO', 'Seleccione Categoría', '');
             $sel_tipo_producto = $servicio_contabilidad_osiris->COD_TIPO_PRODUCTO;
             $sel_categoria_producto = $servicio_contabilidad_osiris->COD_CATEGORIA_PRODUCTO;
@@ -358,6 +696,9 @@ class ConfiguracionServicioContabilidadController extends Controller
 
         } else {
             $servicio_contabilidad_osiris = new WEBServContServOsiris();
+            $cat_admin = new CMPCATEGORIA();
+            $cat_venta = new CMPCATEGORIA();
+            $cat_prod = new CMPCATEGORIA();
 
             $sel_tipo_producto = 'CTP0000000000002';
             $combo_tipo_producto = $this->gn_generacion_combo_categoria('CATEGORIA_PRODUCTO', 'Seleccione Categoría', '');
@@ -388,6 +729,8 @@ class ConfiguracionServicioContabilidadController extends Controller
 
         $funcion = $this;
 
+        //dd($cat_admin);
+
         return View::make('categoriaserviciocontabilidad/modal/ajax/mgestionserviciocontabilidadosiris',
             [
                 'idopcion' => $idopcion,
@@ -400,6 +743,9 @@ class ConfiguracionServicioContabilidadController extends Controller
                 'categoria_enviar_id' => $categoria_enviar_id,
                 'combo_enviar_servicio_id' => $combo_enviar_servicio_id,
                 'servicio_enviar_id' => $servicio_enviar_id,
+                'cat_admin' => $cat_admin,
+                'cat_venta' => $cat_venta,
+                'cat_prod' => $cat_prod,
                 //'combo_enviar_servicio_osiris_id' => $combo_enviar_servicio_osiris_id,
                 //'servicio_osiris_enviar_id' => $servicio_osiris_enviar_id,
                 'combo_cuenta_rel' => $lista_cuentas,
@@ -453,6 +799,14 @@ class ConfiguracionServicioContabilidadController extends Controller
         $cuenta_contable_ter_ne_id = $request['cuenta_contable_ter_ne_id'];
         $cuenta_contable_rel_ne_id = $request['cuenta_contable_rel_ne_id'];
         $cuenta_contable_costo_venta_id = $request['cuenta_contable_costo_venta_id'];
+        $cuenta_contable_gasto_ne_id = $request['cuenta_contable_gasto_no_emitido_id'];
+        $cuenta_contable_costo_ne_id = $request['cuenta_contable_costo_no_emitido_id'];
+        $cuenta_contable_compra_gasto_admin_id = $request['cuenta_contable_compra_gasto_admin_id'];
+        $cuenta_contable_compra_gasto_venta_id = $request['cuenta_contable_compra_gasto_venta_id'];
+        $cuenta_contable_compra_gasto_prod_id = $request['cuenta_contable_compra_gasto_prod_id'];
+        $cod_indicador = $request->input('indicador_elemento');
+
+        //dd($request);
 
         if (empty($array_productos)) {
             $this->servcontservosirisiud($data_servicio_contabilidad_osiris_id, $subfamilia_id, $servicio_enviar_id,
@@ -460,7 +814,7 @@ class ConfiguracionServicioContabilidadController extends Controller
                 $indicador, $cuenta_contable_rel_id, $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                 $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                 $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
-                $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id);
+                $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id, $cuenta_contable_gasto_ne_id, $cuenta_contable_costo_ne_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id, $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id);
         } else {
             foreach ($array_productos as $key => $item) {
 
@@ -474,7 +828,7 @@ class ConfiguracionServicioContabilidadController extends Controller
                     $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                     $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                     $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
-                    $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id);
+                    $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id, $cuenta_contable_gasto_ne_id, $cuenta_contable_costo_ne_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id, $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id);
 
             }
         }

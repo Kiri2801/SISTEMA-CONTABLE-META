@@ -40,7 +40,7 @@ class MigrarCompraController extends Controller
 	{
 
 		set_time_limit(0);
-				
+
 		//BUSCAR ASIENTOS
 		$lista_compras_migrar_emitido = $this->mv_lista_compras_migrar_agrupado_emitido($this->array_empresas,$this->anio_inicio);
 		$lista_compras_migrar_anulado = $this->mv_lista_compras_migrar_agrupado_anulado($this->array_empresas,$this->anio_inicio);
@@ -56,7 +56,7 @@ class MigrarCompraController extends Controller
 		foreach($lista_compras_migrar_anulado as $index => $item){
 			$respuesta = $this->mv_update_historial_compras($item->COD_DOCUMENTO_CTBLE,$this->tipo_asiento);
 		}
-		
+
 		// ASIGNAR ASIENTO
 		$lista_compras = $this->mv_lista_compras_asignar($this->array_empresas,$this->tipo_asiento);
 
@@ -77,8 +77,8 @@ class MigrarCompraController extends Controller
 	{
 
 		set_time_limit(0);
-				
-		//buscar asiento 
+
+		//buscar asiento
 		$lista_compras_liquidacion_migra 	= 	$this->mvl_lista_compras_liquidacion_migrar_agrupado();
 		foreach($lista_compras_liquidacion_migra as $index => $item){
 			$respuesta2 = $this->mvl_asignar_asiento_liquidacion_compra($item,$this->tipo_asiento);
@@ -90,7 +90,19 @@ class MigrarCompraController extends Controller
 
 	}
 
+    public function actionMigrarComprasEmpresas()
+    {
 
+        set_time_limit(0);
+
+        $anio = $this->anio;
+        $mes = '';
+
+        $this->ejecutar_asientos_compras_emitidas($anio, $mes, Session::get('empresas_meta')->COD_EMPR, $this->tipo_asiento);
+
+        return Redirect::to('/bienvenido');
+
+    }
 
 
 

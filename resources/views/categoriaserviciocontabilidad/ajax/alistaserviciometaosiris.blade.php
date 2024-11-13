@@ -14,45 +14,77 @@
                 ></label>
             </div>
         </th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SERVICIO META - OSIRIS</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SERVICIO META -
+            OSIRIS
+        </th>
 
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO MATERIAL</th>
         <th class='center background-th-celeste'>MATERIAL / SERVICIO</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA OSIRIS</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA
+            OSIRIS
+        </th>
         <th class='center background-th-celeste'>FAMILIA O CATEGORÍA OSIRIS</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O SERVICIO OSIRIS</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O
+            SERVICIO OSIRIS
+        </th>
         <th class='center background-th-celeste'>SUB FAMILIA O SERVICIO OSIRIS</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA CONTABILIDAD</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA
+            CONTABILIDAD
+        </th>
         <th class='center background-th-celeste'>FAMILIA O CATEGORÍA CONTABILIDAD</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O SERVICIO CONTABILIDAD</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O
+            SERVICIO CONTABILIDAD
+        </th>
         <th class='center background-th-celeste'>SUB FAMILIA O SERVICIO CONTABILIDAD</th>
-
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO EMPRESA</th>
         <th class='center background-th-celeste'>EJERCICIO</th>
+        <th class='center background-th-celeste'>COMENTARIO</th>
+
         <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO</th>
         <th class='center background-th-verde'>CC. VENTA TERCERO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO NO
+            EMITIDA
+        </th>
+        <th class='center background-th-verde'>CC. VENTA TERCERO NO EMITIDA</th>
+
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO
+        </th>
         <th class='center background-th-verde'>CC. VENTA RELACIONADO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. GASTO</th>
-        <th class='center background-th-verde'>CC. GASTO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO</th>
-        <th class='center background-th-verde'>CC. COSTO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA</th>
-        <th class='center background-th-verde'>CC. EXISTENCIA</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA</th>
-        <th class='center background-th-verde'>CC. COSTO VENTA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO NO
+            EMITIDA
+        </th>
+        <th class='center background-th-verde'>CC. VENTA RELACIONADO NO EMITIDA</th>
+
         <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COMPRA</th>
         <th class='center background-th-verde'>CC. COMPRA</th>
+
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. GASTO</th>
+        <th class='center background-th-verde'>CC. GASTO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. GASTO NO EMITIDA</th>
+        <th class='center background-th-verde'>CC. GASTO NO EMITIDA</th>
+
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO</th>
+        <th class='center background-th-verde'>CC. COSTO</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO NO EMITIDA</th>
+        <th class='center background-th-verde'>CC. COSTO NO EMITIDA</th>
+
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA</th>
+        <th class='center background-th-verde'>CC. EXISTENCIA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA NO
+            EMITIDA
+        </th>
+        <th class='center background-th-verde'>CC. EXISTENCIA NO EMITIDA</th>
+
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA</th>
+        <th class='center background-th-verde'>CC. COSTO VENTA</th>
+        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA NO
+            EMITIDA
+        </th>
+        <th class='center background-th-verde'>CC. COSTO VENTA NO EMITIDA</th>
+
         <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. CONSUMO</th>
         <th class='center background-th-verde'>CC. CONSUMO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO NO EMITIDA</th>
-        <th class='center background-th-verde'>CC. VENTA TERCERO NO EMITIDA</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO NO EMITIDA</th>
-        <th class='center background-th-verde'>CC. VENTA RELACIONADO NO EMITIDA</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA NO EMITIDA</th>
-        <th class='center background-th-verde'>CC. EXISTENCIA NO EMITIDA</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA NO EMITIDA</th>
-        <th class='center background-th-verde'>CC. COSTO VENTA NO EMITIDA</th>
+
         <th class='center background-th-celeste'>CÓDIGO USUARIO CREACIÓN</th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">FECHA CREACIÓN</th>
         <th class='center background-th-celeste'>CÓDIGO USUARIO MODIFICACIÓN</th>
@@ -61,7 +93,8 @@
     </thead>
     <tbody>
     @foreach($listaservicio as $index => $item)
-        <tr data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}" class="dobleclickpc seleccionar"
+        <tr data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}"
+            class="dobleclickpc seleccionar"
             style="cursor: pointer; background: @if($item->COD_ESTADO == 0) #ce8483 @else white @endif"
         >
             <td>
@@ -81,47 +114,55 @@
             </td>
 
             <td style="visibility:collapse; display:none;">{{$item->COD_SERV_CONT_SERV_OSIRIS}}</td>
-
             <td style="visibility:collapse; display:none;">{{$item->COD_TIPO_PRODUCTO}}</td>
             <td>{{$item->TXT_TIPO_PRODUCTO}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_CATEGORIA_PRODUCTO}}</td>
             <td>{{$item->TXT_CATEGORIA_PRODUCTO}}</td>
-
             <td style="visibility:collapse; display:none;">{{$item->COD_PRODUCTO}}</td>
             <td>{{$item->TXT_PRODUCTO}}</td>
-
             <td style="visibility:collapse; display:none;">{{$item->COD_CAT_SERV_CONT}}</td>
             <td>{{$item->TXT_CAT_SERV_CONT}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_SERV_CONT}}</td>
             <td>{{$item->TXT_SERV_CONT}}</td>
-
-
             <td style="visibility:collapse; display:none;">{{$item->COD_EMPR}}</td>
             <td>{{$item->EJERCICIO}}</td>
+            <td>{{$item->GLOSA}}</td>
+
             <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_TERCERO}}</td>
             <td>{{$item->NRO_CUENTA_VENTA_TERCERO}}</td>
-            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_RELACIONADO}}</td>
-            <td>{{$item->NRO_CUENTA_VENTA_RELACIONADO}}</td>
-            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_GASTO}}</td>
-            <td>{{$item->NRO_CUENTA_GASTO}}</td>
-            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO}}</td>
-            <td>{{$item->NRO_CUENTA_COSTO}}</td>
-            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_EXISTENCIA}}</td>
-            <td>{{$item->NRO_CUENTA_EXISTENCIA}}</td>
-            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO_VENTA}}</td>
-            <td>{{$item->NRO_CUENTA_COSTO_VENTA}}</td>
-            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COMPRA}}</td>
-            <td>{{$item->NRO_CUENTA_COMPRA}}</td>
-            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_CONSUMO}}</td>
-            <td>{{$item->NRO_CUENTA_CONSUMO}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_TERCERO_NO_EMITIDA}}</td>
             <td>{{$item->NRO_CUENTA_VENTA_TERCERO_NO_EMITIDA}}</td>
+
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_RELACIONADO}}</td>
+            <td>{{$item->NRO_CUENTA_VENTA_RELACIONADO}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_RELACIONADO_NO_EMITIDA}}</td>
             <td>{{$item->NRO_CUENTA_VENTA_RELACIONADO_NO_EMITIDA}}</td>
+
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COMPRA}}</td>
+            <td>{{$item->NRO_CUENTA_COMPRA}}</td>
+
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_GASTO}}</td>
+            <td>{{$item->NRO_CUENTA_GASTO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_GASTO_NO_EMITIDA}}</td>
+            <td>{{$item->NRO_CUENTA_GASTO_NO_EMITIDA}}</td>
+
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO}}</td>
+            <td>{{$item->NRO_CUENTA_COSTO}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO_NO_EMITIDA}}</td>
+            <td>{{$item->NRO_CUENTA_COSTO_NO_EMITIDA}}</td>
+
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_EXISTENCIA}}</td>
+            <td>{{$item->NRO_CUENTA_EXISTENCIA}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_EXISTENCIA_NO_EMITIDA}}</td>
             <td>{{$item->NRO_CUENTA_EXISTENCIA_NO_EMITIDA}}</td>
+
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO_VENTA}}</td>
+            <td>{{$item->NRO_CUENTA_COSTO_VENTA}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_COSTO_VENTA_NO_EMITIDA}}</td>
             <td>{{$item->NRO_CUENTA_COSTO_VENTA_NO_EMITIDA}}</td>
+
+            <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_CONSUMO}}</td>
+            <td>{{$item->NRO_CUENTA_CONSUMO}}</td>
 
             <td>{{$item->COD_USUARIO_CREA_AUD}}</td>
             <td style="visibility:collapse; display:none;">{{$item->FEC_USUARIO_CREA_AUD}}</td>

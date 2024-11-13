@@ -19,12 +19,17 @@ class FormatoComprasController extends Controller
         $fecha_inicio = $request['fecha_inicio'];
         $fecha_fin = $request['fecha_fin'];
         $idopcion = $request['idopcion'];
-        $listaasientoformato = $this->obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+        $listaasientoformato = $this->obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, 'E');
+        $listaasientoformatone = $this->obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, 'NE');
+        $listaasientoformatopmdti = $this->obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, 'PM');
         $funcion = $this;
 
-        return View::make('compras/ajax/alistacomprasformatoasiento',
+        //return View::make('compras/ajax/alistacompras',
+        return View::make('compras/ajax/alistacomprasformato',
             [
                 'listaasientoscompras' => $listaasientoformato,
+                'listaasientoscomprasne' => $listaasientoformatone,
+                'listaasientoscompraspm' => $listaasientoformatopmdti,
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
                 'ajax' => true
@@ -35,22 +40,45 @@ class FormatoComprasController extends Controller
     {
         $fecha_inicio = $request['startDate'];
         $fecha_fin = $request['endDate'];
-        $listaasientoformato = $this->obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
-
+        $listaasientoformato = $this->obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, 'E');
+        $listaasientoformatone = $this->obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, 'NE');
+        $listaasientoformatopmdti = $this->obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, 'PM');
         $nombre_excel_tm = 'FormatoAsientosCompras_(FI:' . $fecha_inicio . '_FF:' . $fecha_fin . ')';
 
         $titulo_tm = $nombre_excel_tm;
 
-        if (count($listaasientoformato) > 0) {
-            Excel::create($titulo_tm, function ($excel) use ($listaasientoformato) {
-                $excel->sheet('Formato Compras', function ($sheet) use ($listaasientoformato) {
-                    $sheet->setAutoFilter('A1:Z1');
-                    $sheet->setColumnFormat(array(
-                        'P:Y' => '0.0000'
-                    ));
-                    $sheet->loadView('compras/excel/contenedormigracionformato')->with('listaasientoscompras',
-                        $listaasientoformato);
-                });
+        if (count($listaasientoformato) > 0 or count($listaasientoformatone) > 0 or count($listaasientoformatopmdti) > 0) {
+            Excel::create($titulo_tm, function ($excel) use ($listaasientoformato, $listaasientoformatone, $listaasientoformatopmdti) {
+                if (count($listaasientoformato) > 0) {
+                    $excel->sheet('Compras Emitidas', function ($sheet) use ($listaasientoformato) {
+                        $sheet->setAutoFilter('A1:Z1');
+                        $sheet->setColumnFormat(array(
+                            'P:Y' => '0.0000'
+                        ));
+                        $sheet->loadView('compras/excel/contenedormigracionformato')->with('listaasientoscompras',
+                            $listaasientoformato);
+                    });
+                }
+                if (count($listaasientoformatone) > 0) {
+                    $excel->sheet('Compras No Emitidas', function ($sheet) use ($listaasientoformatone) {
+                        $sheet->setAutoFilter('A1:Z1');
+                        $sheet->setColumnFormat(array(
+                            'P:Y' => '0.0000'
+                        ));
+                        $sheet->loadView('compras/excel/contenedormigracionformato')->with('listaasientoscompras',
+                            $listaasientoformatone);
+                    });
+                }
+                if (count($listaasientoformatopmdti) > 0) {
+                    $excel->sheet('PM / DTI', function ($sheet) use ($listaasientoformatopmdti) {
+                        $sheet->setAutoFilter('A1:Z1');
+                        $sheet->setColumnFormat(array(
+                            'P:Y' => '0.0000'
+                        ));
+                        $sheet->loadView('compras/excel/contenedormigracionformato')->with('listaasientoscompras',
+                            $listaasientoformatopmdti);
+                    });
+                }
             })->download('xlsx');
         } else {
             echo "<script languaje='javascript' type='text/javascript'>window.close();</script>";
@@ -69,6 +97,8 @@ class FormatoComprasController extends Controller
                 'fecha_inicio' => $fecha_inicio,
                 'fecha_fin' => $fecha_fin,
                 'listaasientoscompras' => [],
+                'listaasientoscomprasne' => [],
+                'listaasientoscompraspm' => [],
                 'idopcion' => $idopcion,
                 'funcion' => $this,
                 'ajax' => true

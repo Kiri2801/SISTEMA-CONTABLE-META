@@ -6,7 +6,7 @@
                             'class'       => 'select2 form-control control input-xs' ,
                             'id'          => 'servicio_enviar_id',
                             'required'    => '',
-                            'data-aw'     => '1',
+                            'data-aw'     => '5',
                           ]) !!}
     </div>
 </div>

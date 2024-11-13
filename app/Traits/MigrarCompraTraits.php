@@ -395,8 +395,21 @@ trait MigrarCompraTraits
         $historialmigrar->IND_ASIENTO_MODELO = 1;
         $historialmigrar->IND_CORREO = -1;
         $historialmigrar->save();
+    }
 
+    public function ejecutar_asientos_compras_emitidas($COD_ANIO, $COD_MES, $COD_EMPR, $COD_CATEGORIA_TIPO_ASIENTO)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_ASIENTOS_COMPRAS_EMITIDAS_ANULADAS
+                                                            @COD_EMPR = ?,
+                                                            @COD_ANIO = ?,
+                                                            @COD_MES = ?,
+                                                            @COD_CATEGORIA_TIPO_ASIENTO = ?');
 
+        $stmt->bindParam(1, $COD_ANIO, PDO::PARAM_STR);
+        $stmt->bindParam(2, $COD_MES, PDO::PARAM_STR);
+        $stmt->bindParam(3, $COD_EMPR, PDO::PARAM_STR);
+        $stmt->bindParam(4, $COD_CATEGORIA_TIPO_ASIENTO, PDO::PARAM_STR);
+        $stmt->execute();
     }
 
 }

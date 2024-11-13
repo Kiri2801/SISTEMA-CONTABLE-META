@@ -57,7 +57,7 @@ trait ComprasTraits
             "empresa_id"                => $empresa_id,
             "moneda_id"                 => $moneda_id,
             "moneda"                    => $moneda,
-            
+
             "total_debe"                => $monto_total_debe,
             "total_haber"               => $monto_total_haber,
             "total_debe_dolar"          => $monto_total_dolar_debe,
@@ -67,7 +67,7 @@ trait ComprasTraits
 
             "COD_EMPR_CLI_REF"       => '',
             "TXT_EMPR_CLI_REF"=> '',
-            "DOCUMENTO_REF"=> '',          
+            "DOCUMENTO_REF"=> '',
 
         );
 
@@ -100,7 +100,7 @@ trait ComprasTraits
                 "empresa_id"                => $empresa_id,
                 "moneda_id"                 => $moneda_id,
                 "moneda"                    => $moneda,
-                
+
                 "total_debe"                => $monto_total_debe,
                 "total_haber"               => $monto_total_haber,
                 "total_debe_dolar"          => $monto_total_dolar_debe,
@@ -186,7 +186,7 @@ trait ComprasTraits
 
                 if($item->CAN_DEBE_MN > 0){
                     $partida                    =   'D';
-                }                               
+                }
 
                 if($partida == 'D'){
                     $monto_total_debe = $monto_total;
@@ -231,7 +231,7 @@ trait ComprasTraits
             }
 
         }
-                   
+
         return $array_detalle_asiento;
 
     }
@@ -246,14 +246,14 @@ trait ComprasTraits
                                         ->whereIn('nro_cuenta', ['401111','401161'])
                                         ->pluck('id')
                                         ->toArray();
-        return  $array_cuentas;          
+        return  $array_cuentas;
 
     }
 
 
     private function co_array_asientos_igv_reversion_igv($anio, $empresa_id, $periodo_id, $cuentas_id)
     {
-        
+
         $array_asientos          =       WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientos.COD_ASIENTO', '=', 'WEB.asientomovimientos.COD_ASIENTO')
                                         ->where('WEB.asientos.COD_EMPR', '=', $empresa_id)
                                         ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', 'TAS0000000000004')
@@ -265,7 +265,7 @@ trait ComprasTraits
                                         ->select('WEB.asientomovimientos.COD_ASIENTO')
                                         ->pluck('COD_ASIENTO')
                                         ->toArray();
-        return  $array_asientos;          
+        return  $array_asientos;
     }
 
     private function co_reversion_monto_total_asiento($cuentas_id, $asientos_igv)
@@ -516,7 +516,7 @@ trait ComprasTraits
 							->where('COD_OBJETO_ORIGEN','=',$objeto)
 							->where('COD_CATEGORIA_ESTADO_ASIENTO','<>','IACHTE0000000024')
 							->first();
-				
+
 
 		return $asiento;
 	}
@@ -534,13 +534,13 @@ trait ComprasTraits
 											@asiento_modelo_id = ?,
 											@ind_anulado = ?');
 
-        $stmt2->bindParam(1, $anio ,PDO::PARAM_STR);                   
+        $stmt2->bindParam(1, $anio ,PDO::PARAM_STR);
         $stmt2->bindParam(2, $empresa  ,PDO::PARAM_STR);
         $stmt2->bindParam(3, $cod_contable  ,PDO::PARAM_STR);
         $stmt2->bindParam(4, $tipo_asiento  ,PDO::PARAM_STR);
         $stmt2->bindParam(5, $asiento_modelo_id  ,PDO::PARAM_STR);
         $stmt2->bindParam(6, $documento_anulado  ,PDO::PARAM_STR);
-        $stmt2->execute();	
+        $stmt2->execute();
 
 
 	    $asiento 					= 		WEBAsiento::where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO','=','TAS0000000000007')
@@ -562,14 +562,14 @@ trait ComprasTraits
 											@ind_anulado = ?,
 											@COD_ASIENTO = ?');
 
-        $stmt->bindParam(1, $anio ,PDO::PARAM_STR);                   
+        $stmt->bindParam(1, $anio ,PDO::PARAM_STR);
         $stmt->bindParam(2, $empresa ,PDO::PARAM_STR);
         $stmt->bindParam(3, $cod_contable  ,PDO::PARAM_STR);
         $stmt->bindParam(4, $tipo_asiento  ,PDO::PARAM_STR);
         $stmt->bindParam(5, $asiento_modelo_id  ,PDO::PARAM_STR);
         $stmt->bindParam(6, $documento_anulado  ,PDO::PARAM_STR);
         $stmt->bindParam(7, $COD_ASIENTO  ,PDO::PARAM_STR);
-        $stmt->execute();	
+        $stmt->execute();
 
 		return $existe;
 	}
@@ -584,7 +584,7 @@ trait ComprasTraits
 											@cod_tipo_asiento = ?,
 											@ind_anulado = ?');
 
-        $stmt->bindParam(1, $anio ,PDO::PARAM_STR);                   
+        $stmt->bindParam(1, $anio ,PDO::PARAM_STR);
         $stmt->bindParam(2, $empresa  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $cod_contable  ,PDO::PARAM_STR);
         $stmt->bindParam(4, $tipo_asiento  ,PDO::PARAM_STR);
@@ -620,7 +620,7 @@ trait ComprasTraits
         $stmt 		= 		DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.APLICAR_REVERSION_ASIENTO_MODELO 
 							@cod_asiento = ?');
 
-        $stmt->bindParam(1, $asiento_id ,PDO::PARAM_STR);             
+        $stmt->bindParam(1, $asiento_id ,PDO::PARAM_STR);
         $stmt->execute();
 
 
@@ -642,7 +642,7 @@ trait ComprasTraits
 
 	    if (file_exists($path)) {
 	        unlink("storage/compras/detraccion/".$nombre);
-	    } 
+	    }
 		$datos = fopen("storage/compras/detraccion/".$nombre, "a");
 		//llenado de datalle
 
@@ -661,7 +661,7 @@ trait ComprasTraits
 		$nombre_empresa 				=   	str_pad($nombre_empresa, 35, " ", STR_PAD_RIGHT);
 		$anio 							= 		substr($anio, -2);
 		$dd 							= 		'00';
-		$mes 							= 		str_pad($mes, 2, "0", STR_PAD_LEFT); 
+		$mes 							= 		str_pad($mes, 2, "0", STR_PAD_LEFT);
 		$total 							= 		intval($sum_total_detraccion);
 		$total 							= 		str_pad($total, 15, "0", STR_PAD_LEFT);
 
@@ -706,7 +706,7 @@ trait ComprasTraits
 	      	fwrite($datos, $periodo);
 
             fwrite($datos, $tipo_documento);
-            fwrite($datos, $nro_serie);            
+            fwrite($datos, $nro_serie);
 
 	      	fwrite($datos, $nro_correlativo.PHP_EOL);
 
@@ -749,7 +749,7 @@ trait ComprasTraits
 			$nro_cuenta 		= 	'';
 			$tipo_operacion 	= 	'';
 			$mes 				= 	substr($item->FEC_ASIENTO, 5, 2);
-	    	$mes_01 			= 	str_pad($mes, 2, "0", STR_PAD_LEFT); 
+	    	$mes_01 			= 	str_pad($mes, 2, "0", STR_PAD_LEFT);
 			$periodo 			= 	$item->periodo->COD_ANIO.$mes_01;
 			$tipo_documento  	= 	intval($categoria->CODIGO_SUNAT);
 			$nro_serie  		= 	$item->NRO_SERIE;
@@ -801,7 +801,7 @@ trait ComprasTraits
 			);
 
 			array_push($array_detracciones,$array_nuevo);
-	    }	
+	    }
 
 
 		return $array_detracciones;
@@ -811,7 +811,7 @@ trait ComprasTraits
 
 
 	private function co_generacion_combo_detraccion($txt_grupo,$titulo,$todo) {
-		
+
 		$array 						= 	DB::table('CMP.CATEGORIA')
         								->where('COD_ESTADO','=',1)
         								->where('TXT_GRUPO','=',$txt_grupo)
@@ -825,7 +825,7 @@ trait ComprasTraits
 			$combo  				= 	array('' => $titulo) + $array;
 		}
 
-	 	return  $combo;					 			
+	 	return  $combo;
 	}
 
 
@@ -834,7 +834,7 @@ trait ComprasTraits
 
 		$sel_tipo_descuento  =	'';
 
-		//dd(count(trim($orden)));	
+		//dd(count(trim($orden)));
 		if(isset($orden->CAN_DETRACCION)){
 			if($orden->CAN_DETRACCION>0){
 				$sel_tipo_descuento  =	'DCT0000000000002';
@@ -847,7 +847,7 @@ trait ComprasTraits
 					}
 				}
 			}
-		}					
+		}
 		return $sel_tipo_descuento;
 	}
 
@@ -863,7 +863,7 @@ trait ComprasTraits
 
 		if(count($referencia)>0){
 			$orden      = 	CMPOrden::where('COD_ORDEN','=',$referencia->COD_TABLA_ASOC)->first();
-		}					
+		}
 
 		return $orden;
 	}
@@ -973,7 +973,7 @@ trait ComprasTraits
             $item->IND_MERGE = $submit[0]->RESPUESTA;
         }
 
-	    		
+
 	    // $lista_compras 			= 	WEBAsiento::join('CMP.DOCUMENTO_CTBLE', function ($join) use ($periodo_id,$empresa_id){
 					// 		            $join->on('WEB.asientos.TXT_REFERENCIA', '=', 'CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE');
 					// 		        })
@@ -989,7 +989,7 @@ trait ComprasTraits
 					// 				->orderby('FEC_USUARIO_MODIF_AUD','asc')
 	    // 							->get();
 
-	    
+
 
 
 		return $lista_compras;
@@ -1070,7 +1070,7 @@ trait ComprasTraits
 
 
 	private function co_asiento_modelo($tipo_asiento_id,$empresa_id,$relacionado,$cod_moneda,$atributo)
-	{	
+	{
 
 		$icono 					=		'mdi-close-circle';
 
@@ -1102,18 +1102,20 @@ trait ComprasTraits
 		return $icono;
 	}
 
-    public function obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, $cod_empresa)
+    public function obtener_tabla_formato_compras($fecha_inicio, $fecha_fin, $cod_empresa, $ind_reporte)
     {
         $array_lista_formato = array();
 
         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS
                                                             @FECHA_INICIO = ?,
                                                             @FECHA_FIN = ?,
-                                                            @COD_EMPRESA = ?');
+                                                            @COD_EMPRESA = ?,
+                                                            @IND_REPORTE = ?');
 
         $stmt->bindParam(1, $fecha_inicio , PDO::PARAM_STR);
         $stmt->bindParam(2, $fecha_fin ,PDO::PARAM_STR);
         $stmt->bindParam(3, $cod_empresa  ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $ind_reporte  ,PDO::PARAM_STR);
         $stmt->execute();
 
         while ($row = $stmt->fetch()){
