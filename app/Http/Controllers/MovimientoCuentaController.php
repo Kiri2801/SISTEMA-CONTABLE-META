@@ -122,7 +122,8 @@ class MovimientoCuentaController extends Controller
         return View::make('reporte/listaanalisiscuentaempresa',
             [
                 'idopcion' => $idopcion,
-                'funcion' => $this, 'ajax' => true,
+                'funcion' => $this,
+                'ajax' => true,
                 'defecto_empresa_ini' => '',
                 'defecto_empresa_fin' => '',
                 'defecto_nro_cuenta' => '',
@@ -139,7 +140,8 @@ class MovimientoCuentaController extends Controller
                 'combo_moneda' => $combo_moneda,
                 'combo_analisis' => $combo_analisis,
                 'combo_orden' => $combo_orden,
-                'digitos' => date("n")
+                'digitos' => date("n"),
+                'listaanalisis' => []
             ]);
 
     }
@@ -171,16 +173,16 @@ class MovimientoCuentaController extends Controller
 
     public function actionAjaxComboCuentaContableNivelAnalisis(Request $request)
     {
-        $nivel 					=   $request['nivel'];
-        $anio  					=   $this->anio;
-        $combo_cuenta  			= 	$this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR,$nivel,$anio);
-        $defecto_cuenta			= 	'';
+        $nivel = $request['nivel'];
+        $anio = $this->anio;
+        $combo_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR, $nivel, $anio);
+        $defecto_cuenta = '';
 
         return View::make('reporte/ajax/fcargarcuentasnivel',
             [
-                'combo_nro_cuenta' 			=> $combo_cuenta,
-                'defecto_nro_cuenta' 		=> $defecto_cuenta,
-                'ajax' 					=> true,
+                'combo_nro_cuenta' => $combo_cuenta,
+                'defecto_nro_cuenta' => $defecto_cuenta,
+                'ajax' => true,
             ]);
     }
 
@@ -193,7 +195,7 @@ class MovimientoCuentaController extends Controller
         $nro_cuentas = '';
         $ind_inicio = 0;
         foreach ($nro_cuentas_array as $nro_cuenta) {
-            if($ind_inicio = 0){
+            if ($ind_inicio = 0) {
                 $nro_cuentas = $nro_cuenta;
                 $ind_inicio = 1;
             } else {
@@ -202,7 +204,8 @@ class MovimientoCuentaController extends Controller
         }
         $ind_empresa = $request['empresa_id'];
         $cod_empresa_ini = $request['cliente_id_inicio'];
-        $cod_empresa_fin = $request['cliente_id_fin'];
+        $cod_empresa_fin = $request['cliente_id_inicio'];
+        // $cod_empresa_fin = $request['cliente_id_fin'];
         $cod_moneda = $request['moneda_id'];
         $orden_reporte = $request['orden_id'];
         $ind_analisis = $request['analisis_id'];
@@ -237,6 +240,48 @@ class MovimientoCuentaController extends Controller
         } else {
             echo "<script languaje='javascript' type='text/javascript'>window.close();</script>";
         }
+    }
+
+    public function actionAjaxListarAnalisisCuentaTabla(Request $request)
+    {
+        $anio = $this->anio;
+        //dd($request);
+        $mes = $request['mes'];
+        $ind_del_al = $request['ind_al_del'];
+        $nro_cuentas_array = $request['cuentas'];
+        $nro_cuentas = '';
+        $ind_inicio = 0;
+        foreach ($nro_cuentas_array as $nro_cuenta) {
+            if ($ind_inicio = 0) {
+                $nro_cuentas = $nro_cuenta;
+                $ind_inicio = 1;
+            } else {
+                $nro_cuentas = $nro_cuentas . ',' . $nro_cuenta;
+            }
+        }
+        $ind_empresa = $request['tipo_empresa'];
+        $cod_empresa_ini = $request['cod_empresa_ini'];
+        $cod_empresa_fin = $request['cod_empresa_ini'];
+        // $cod_empresa_fin = $request['cliente_id_fin'];
+        $cod_moneda = $request['cod_moneda'];
+        $orden_reporte = $request['cod_orden'];
+        $ind_analisis = $request['cod_analisis'];
+        $tipo_busqueda = '';
+        if ($ind_empresa == 'TEM0000000000009') {
+            $tipo_busqueda = 'C';
+        } else {
+            $tipo_busqueda = 'P';
+        }
+
+        $lista_analisis = $this->obtener_tabla_analisis_cuenta($anio, $mes, $ind_del_al, $nro_cuentas, $tipo_busqueda,
+            $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
+            $orden_reporte, $ind_analisis);
+
+        return View::make('reporte/ajax/alistaanalisiscuenta',
+            [
+                'listaanalisis' => $lista_analisis,
+                'ajax' => true,
+            ]);
     }
 
 }

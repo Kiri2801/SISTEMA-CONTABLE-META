@@ -36,12 +36,12 @@
                 <div class="panel-body">
                   <div class='filtrotabla row'>
                     <div class="col-xs-12">
-                      
+
                       <form method="POST"
                       id="formdescargar"
                       target="_blank"
-                      action="{{ url('/descargar-balance-comprobacion-excel') }}" 
-                      style="border-radius: 0px;" 
+                      action="{{ url('/descargar-balance-comprobacion-excel') }}"
+                      style="border-radius: 0px;"
                       >
                         {{ csrf_field() }}
 
@@ -65,12 +65,22 @@
                         <div class='ajax_anio'>
                           @include('general.combo.cperiodotitulo')
                         </div>
+                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                          <div class="form-group">
+                            <label class="col-sm-12 control-label labelleft negrita">Decimales
+                              :</label>
+                            <input required id="digitos" name="digitos"
+                                   class="form-control control input-xs" type="number" min="2"
+                                   max="10" step="1"
+                                   value="{{$digitos}}">
+                          </div>
+                        </div>
                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
                       </form>
                     </div>
                   </div>
                   <div class='listajax'>
-  
+
                   </div>
 
 

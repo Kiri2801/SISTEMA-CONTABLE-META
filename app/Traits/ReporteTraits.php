@@ -41,7 +41,7 @@ use PDO;
 
 trait ReporteTraits
 {
-	
+
 
 	public function rp_identificador_fijo(){
         $identificador_fijo  		    = 		'LE';
@@ -252,7 +252,7 @@ trait ReporteTraits
 
 	    if (file_exists($path)) {
 	        unlink("storage/diario/ple/".$nombre);
-	    } 
+	    }
 		$datos = fopen("storage/diario/ple/".$nombre, "a");
 		//llenado de datalle
 		$array_detalle_asiento 		=	array();
@@ -268,7 +268,7 @@ trait ReporteTraits
 
 	   		$indicador_afecto 		=   $item->IND_AFECTO;
 	    	$nro_asiento 			=   $item->NRO_ASIENTO;
-	    	$mes_01 				= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT); 
+	    	$mes_01 				= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
 	    	$periodo_01  			= 	$periodo->COD_ANIO.$mes_01."00";
 
 	    	$correlativo_02  		= 	$tipoasiento->TXT_ABREVIATURA.'-'.$nro_asiento;
@@ -295,7 +295,7 @@ trait ReporteTraits
 				$tipo_documento_10  	= 	'';
 			}
 
-			
+
 			$nro_serie_11  			= 	$item->NRO_SERIE;
 			$nro_correlativo_12  	= 	$item->NRO_DOC;
 
@@ -386,7 +386,7 @@ trait ReporteTraits
 			);
 
 			array_push($array_detalle_asiento,$array_nuevo_asiento);
-			
+
 
 	    }
 
@@ -397,11 +397,50 @@ trait ReporteTraits
 
     }
 
-	public function rp_archivo_ple_mayor($anio,$mes,$listaasiento,$nombre,$path){
+    public function rp_archivo_ple_diario_nuevo($anio,$mes,$listaasiento,$nombre,$path){
+
+        if (file_exists($path)) {
+            unlink("storage/diario/ple/".$nombre);
+        }
+        $datos = fopen("storage/diario/ple/".$nombre, "a");
+
+        foreach($listaasiento as $index => $item){
+            fwrite($datos, $item['periodo_01']."|");
+            fwrite($datos, $item['correlativo_02']."|");
+            fwrite($datos, $item['codigo_03']."|");
+            fwrite($datos, $item['cuenta_04']."|");
+            fwrite($datos, $item['codigo_unidad_05']."|");
+            fwrite($datos, $item['centro_costo_06']."|");
+            fwrite($datos, $item['moneda_07']."|");
+            fwrite($datos, $item['identidad_cliente_08']."|");
+            fwrite($datos, $item['documento_cliente_09']."|");
+            fwrite($datos, $item['tipo_documento_10']."|");
+            fwrite($datos, $item['nro_serie_11']."|");
+            fwrite($datos, $item['nro_correlativo_12']."|");
+            fwrite($datos, $item['fecha_emision_13']."|");
+            fwrite($datos, $item['fecha_vencimiento_14']."|");
+            fwrite($datos, $item['fecha_emision_15']."|");
+            fwrite($datos, $item['glosa_16']."|");
+            fwrite($datos, $item['referencia_glosa_17']."|");
+            fwrite($datos, number_format($item['debe_18'], 2, '.', '')."|");
+            fwrite($datos, number_format($item['haber_19'], 2, '.', '')."|");
+            fwrite($datos, $item['datoestructurado_20']."|");
+            fwrite($datos, $item['campo_21']."|");
+            fwrite($datos, $item['campo_22'].PHP_EOL);
+        }
+
+        fclose($datos);
+
+        //dd("dd");
+        return $listaasiento;
+
+    }
+
+    public function rp_archivo_ple_mayor($anio,$mes,$listaasiento,$nombre,$path){
 
 	    if (file_exists($path)) {
 	        unlink("storage/mayor/ple/".$nombre);
-	    } 
+	    }
 		$datos = fopen("storage/mayor/ple/".$nombre, "a");
 		//llenado de datalle
 		$array_detalle_asiento 		=	array();
@@ -417,7 +456,7 @@ trait ReporteTraits
 
 	   		$indicador_afecto 		=   $item->IND_AFECTO;
 	    	$nro_asiento 			=   $item->NRO_ASIENTO;
-	    	$mes_01 				= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT); 
+	    	$mes_01 				= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
 	    	$periodo_01  			= 	$periodo->COD_ANIO.$mes_01."00";
 
 	    	$correlativo_02  		= 	$tipoasiento->TXT_ABREVIATURA.'-'.$nro_asiento;
@@ -444,7 +483,7 @@ trait ReporteTraits
 				$tipo_documento_10  	= 	'';
 			}
 
-			
+
 			$nro_serie_11  			= 	$item->NRO_SERIE;
 			$nro_correlativo_12  	= 	$item->NRO_DOC;
 
@@ -535,7 +574,7 @@ trait ReporteTraits
 			);
 
 			array_push($array_detalle_asiento,$array_nuevo_asiento);
-			
+
 
 	    }
 
@@ -546,13 +585,50 @@ trait ReporteTraits
 
     }
 
+    public function rp_archivo_ple_mayor_nuevo($anio,$mes,$listaasiento,$nombre,$path){
 
+        if (file_exists($path)) {
+            unlink("storage/mayor/ple/".$nombre);
+        }
+        $datos = fopen("storage/mayor/ple/".$nombre, "a");
 
-	public function rp_archivo_ple_plan_contable($anio,$mes,$listaasiento,$nombre,$path,$periodo){
+        foreach($listaasiento as $index => $item){
+            fwrite($datos, $item['periodo_01']."|");
+            fwrite($datos, $item['correlativo_02']."|");
+            fwrite($datos, $item['codigo_03']."|");
+            fwrite($datos, $item['cuenta_04']."|");
+            fwrite($datos, $item['codigo_unidad_05']."|");
+            fwrite($datos, $item['centro_costo_06']."|");
+            fwrite($datos, $item['moneda_07']."|");
+            fwrite($datos, $item['identidad_cliente_08']."|");
+            fwrite($datos, $item['documento_cliente_09']."|");
+            fwrite($datos, $item['tipo_documento_10']."|");
+            fwrite($datos, $item['nro_serie_11']."|");
+            fwrite($datos, $item['nro_correlativo_12']."|");
+            fwrite($datos, $item['fecha_emision_13']."|");
+            fwrite($datos, $item['fecha_vencimiento_14']."|");
+            fwrite($datos, $item['fecha_emision_15']."|");
+            fwrite($datos, $item['glosa_16']."|");
+            fwrite($datos, $item['referencia_glosa_17']."|");
+            fwrite($datos, number_format($item['debe_18'], 2, '.', '')."|");
+            fwrite($datos, number_format($item['haber_19'], 2, '.', '')."|");
+            fwrite($datos, $item['datoestructurado_20']."|");
+            fwrite($datos, $item['campo_21']."|");
+            fwrite($datos, $item['campo_22'].PHP_EOL);
+        }
+
+        fclose($datos);
+
+        //dd("dd");
+        return $listaasiento;
+
+    }
+
+    public function rp_archivo_ple_plan_contable($anio,$mes,$listaasiento,$nombre,$path,$periodo){
 
 	    if (file_exists($path)) {
 	        unlink("storage/plancontable/ple/".$nombre);
-	    } 
+	    }
 		$datos = fopen("storage/plancontable/ple/".$nombre, "a");
 		//llenado de datalle
 		$array_detalle_asiento 		=	array();
@@ -560,7 +636,7 @@ trait ReporteTraits
 
 	    foreach($listaasiento as $index => $item){
 
-	    	$mes_01 				= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT); 
+	    	$mes_01 				= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
 	    	$periodo_01  			= 	$periodo->COD_ANIO.$mes_01."00";
 			$cuenta_02 				= 	$item->nro_cuenta;
 			$nombre_cuenta_03 		= 	$item->nombre;
@@ -596,7 +672,7 @@ trait ReporteTraits
 			);
 
 			array_push($array_detalle_asiento,$array_nuevo_asiento);
-			
+
 
 	    }
 
@@ -607,7 +683,29 @@ trait ReporteTraits
 
     }
 
+    public function rp_archivo_ple_plan_contable_nuevo($anio,$mes,$listaasiento,$nombre,$path,$periodo){
 
+        if (file_exists($path)) {
+            unlink("storage/plancontable/ple/".$nombre);
+        }
+        $datos = fopen("storage/plancontable/ple/".$nombre, "a");
 
+        foreach($listaasiento as $index => $item){
+            fwrite($datos, $item['periodo_01']."|");
+            fwrite($datos, $item['cuenta_02']."|");
+            fwrite($datos, $item['nombre_cuenta_03']."|");
+            fwrite($datos, $item['valor_04']."|");
+            fwrite($datos, $item['valor_05']."|");
+            fwrite($datos, $item['valor_06']."|");
+            fwrite($datos, $item['valor_07']."|");
+            fwrite($datos, $item['valor_08']."|");
+            fwrite($datos, $item['valor_09'].PHP_EOL);
+        }
 
+        fclose($datos);
+
+        //dd("dd");
+        return $listaasiento;
+
+    }
 }

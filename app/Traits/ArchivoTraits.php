@@ -475,6 +475,69 @@ trait ArchivoTraits
 
     }
 
+    public function archivo_ple_compras_nuevo($anio, $mes, $listaasiento, $nombre, $path)
+    {
+
+        if (file_exists($path)) {
+            unlink("storage/compras/ple/" . $nombre);
+        }
+        $datos = fopen("storage/compras/ple/" . $nombre, "a");
+        //llenado de datalle
+        $array_detalle_asiento = array();
+
+        foreach ($listaasiento as $index => $item) {
+            fwrite($datos, $item['periodo'] . "|");
+            fwrite($datos, $item['codigo_unico_operacion'] . "|");
+            fwrite($datos, $item['correlativo_asiento'] . "|");
+            fwrite($datos, $item['fecha_emision'] . "|");
+            fwrite($datos, $item['fecha_vencimiento'] . "|");
+            fwrite($datos, $item['tipo_comprobante'] . "|");
+            fwrite($datos, $item['nro_serie'] . "|");
+            fwrite($datos, $item['anio_emision_dua'] . "|");
+            fwrite($datos, $item['nro_documento'] . "|");
+            fwrite($datos, $item['campo_10'] . "|");
+            fwrite($datos, $item['tipo_documento_identidad'] . "|");
+            fwrite($datos, $item['documento_identidad'] . "|");
+            fwrite($datos, $item['nombre_cliente'] . "|");
+            fwrite($datos, number_format($item['valor_14'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_15'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_16'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_17'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_18'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_19'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_20'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_21'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_22'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_23'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_24'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['valor_25'], 2, '.', '') . "|");
+            fwrite($datos, $item['valor_26'] . "|");
+            fwrite($datos, number_format($item['valor_27'], 3, '.', '') . "|");
+            fwrite($datos, $item['valor_28'] . "|");
+            fwrite($datos, $item['valor_29'] . "|");
+            fwrite($datos, $item['valor_30'] . "|");
+            fwrite($datos, $item['valor_31'] . "|");
+            fwrite($datos, $item['valor_32'] . "|");
+            fwrite($datos, $item['valor_33'] . "|");
+            fwrite($datos, $item['valor_34'] . "|");
+            fwrite($datos, $item['valor_35'] . "|");
+            fwrite($datos, $item['valor_36'] . "|");
+            fwrite($datos, $item['valor_37'] . "|");
+            fwrite($datos, $item['valor_38'] . "|");
+            fwrite($datos, $item['valor_39'] . "|");
+            fwrite($datos, $item['valor_40'] . "|");
+            fwrite($datos, $item['valor_41'] . "|");
+            fwrite($datos, $item['valor_42'] . "|");
+            fwrite($datos, $item['valor_43'] . "|");
+            fwrite($datos, $item['valor_44'] . PHP_EOL);
+        }
+
+        fclose($datos);
+
+        return $listaasiento;
+
+    }
+
     public function archivo_ple_ventas($anio, $mes, $listaasiento, $nombre, $path)
     {
 
@@ -777,21 +840,21 @@ trait ArchivoTraits
             fwrite($datos, $item['tipo_documento_identidad'] . "|");
             fwrite($datos, $item['documento_identidad'] . "|");
             fwrite($datos, $item['nombre_cliente'] . "|");
-            fwrite($datos, $item['valor_facturado_exportacion'] . "|");
-            fwrite($datos, $item['base_imponible_gravada'] . "|");
-            fwrite($datos, $item['descuento_base_imponible'] . "|");
-            fwrite($datos, $item['impuesto_generl_ventas'] . "|");
-            fwrite($datos, $item['descuento_impuesto_generl_ventas'] . "|");
-            fwrite($datos, $item['importe_total_operacion_exonerada'] . "|");
-            fwrite($datos, $item['importe_total_operacion_inafecta'] . "|");
-            fwrite($datos, $item['impuesto_selectivo_consumo'] . "|");
-            fwrite($datos, $item['base_imponible_operacion_gravada_impuesto_operacion_gravada'] . "|");
-            fwrite($datos, $item['impuesto_venta_arroz_pilado'] . "|");
-            fwrite($datos, $item['impuesto_consumo_bolsa_plastico']. "|");
-            fwrite($datos, $item['otros_conceptos'] . "|");
-            fwrite($datos, $item['importe_total_comprobnte_pago'] . "|");
+            fwrite($datos, number_format($item['valor_facturado_exportacion'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['base_imponible_gravada'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['descuento_base_imponible'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['impuesto_generl_ventas'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['descuento_impuesto_generl_ventas'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['importe_total_operacion_exonerada'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['importe_total_operacion_inafecta'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['impuesto_selectivo_consumo'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['base_imponible_operacion_gravada_impuesto_operacion_gravada'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['impuesto_venta_arroz_pilado'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['impuesto_consumo_bolsa_plastico'], 2, '.', ''). "|");
+            fwrite($datos, number_format($item['otros_conceptos'], 2, '.', '') . "|");
+            fwrite($datos, number_format($item['importe_total_comprobnte_pago'], 2, '.', '') . "|");
             fwrite($datos, $item['codigo_moneda'] . "|");
-            fwrite($datos, $item['tipo_cambio']. "|");
+            fwrite($datos, number_format($item['tipo_cambio'], 3, '.', '') . "|");
             fwrite($datos, $item['fecha_emision_comprobante_pago_modifica'] . "|");
             fwrite($datos, $item['tipo_comprobante_pago_modifica'] . "|");
             fwrite($datos, $item['nro_serie_modifica'] . "|");

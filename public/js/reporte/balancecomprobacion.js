@@ -1,22 +1,31 @@
-$(document).ready(function(){
+$(document).ready(function () {
 
     var carpeta = $("#carpeta").val();
 
 
-    $(".balancecomprobacion").on('click','.descargararchivo', function() {
+    $(".balancecomprobacion").on('click', '.descargararchivo', function () {
 
         event.preventDefault();
-        var anio                    =   $('#anio').val();
-        var periodo_inicio_id       =   $('#periodo_inicio_id').val();
-        var periodo_fin_id          =   $('#periodo_fin_id').val();
-
-        var idopcion                =   $('#idopcion').val();
-        var _token                  =   $('#token').val();
+        let anio = $('#anio').val();
+        let periodo_inicio_id = $('#periodo_inicio_id').val();
+        let periodo_fin_id = $('#periodo_fin_id').val();
+        let digitos = $('#digitos').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
 
         //validacioones
-        if(anio ==''){ alerterrorajax("Seleccione un año."); return false;}
-        if(periodo_inicio_id ==''){ alerterrorajax("Seleccione un periodo inicio."); return false;}
-        if(periodo_fin_id ==''){ alerterrorajax("Seleccione un periodo fin."); return false;}
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+        if (periodo_inicio_id == '') {
+            alerterrorajax("Seleccione un periodo inicio.");
+            return false;
+        }
+        if (periodo_fin_id == '') {
+            alerterrorajax("Seleccione un periodo fin.");
+            return false;
+        }
 
 
         $('#formdescargar').submit();
@@ -24,46 +33,59 @@ $(document).ready(function(){
     });
 
 
-    $(".balancecomprobacion").on('click','.buscarbalancecomprobacion', function() {
+    $(".balancecomprobacion").on('click', '.buscarbalancecomprobacion', function () {
 
         event.preventDefault();
-        var anio                    =   $('#anio').val();
-        var periodo_inicio_id       =   $('#periodo_inicio_id').val();
-        var periodo_fin_id          =   $('#periodo_fin_id').val();
-
-        var idopcion                =   $('#idopcion').val();
-        var _token                  =   $('#token').val();
+        let anio = $('#anio').val();
+        let periodo_inicio_id = $('#periodo_inicio_id').val();
+        let periodo_fin_id = $('#periodo_fin_id').val();
+        let digitos = $('#digitos').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
 
         //validacioones
-        if(anio ==''){ alerterrorajax("Seleccione un año."); return false;}
-        if(periodo_inicio_id ==''){ alerterrorajax("Seleccione un periodo inicio."); return false;}
-        if(periodo_fin_id ==''){ alerterrorajax("Seleccione un periodo fin."); return false;}
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+        if (periodo_inicio_id == '') {
+            alerterrorajax("Seleccione un periodo inicio.");
+            return false;
+        }
+        if (periodo_fin_id == '') {
+            alerterrorajax("Seleccione un periodo fin.");
+            return false;
+        }
 
-        data            =   {
-                                _token                  : _token,
-                                anio                    : anio,
-                                periodo_inicio_id       : periodo_inicio_id,
-                                periodo_fin_id          : periodo_fin_id,
-                                idopcion                : idopcion,
-                            };
-        ajax_normal(data,"/ajax-buscar-balance-comprobacion");
+        data = {
+            _token: _token,
+            anio: anio,
+            periodo_inicio_id: periodo_inicio_id,
+            periodo_fin_id: periodo_fin_id,
+            idopcion: idopcion,
+            digitos: digitos
+        };
+        ajax_normal(data, "/ajax-buscar-balance-comprobacion");
 
     });
 
 
-    $(".balancecomprobacion").on('change','#anio', function() {
+    $(".balancecomprobacion").on('change', '#anio', function () {
 
         event.preventDefault();
-        var anio        =   $('#anio').val();
-        var _token      =   $('#token').val();
+        let anio = $('#anio').val();
+        let _token = $('#token').val();
         //validacioones
-        if(anio ==''){ alerterrorajax("Seleccione un anio."); return false;}
-        data            =   {
-                                _token      : _token,
-                                anio        : anio
-                            };
+        if (anio == '') {
+            alerterrorajax("Seleccione un anio.");
+            return false;
+        }
+        data = {
+            _token: _token,
+            anio: anio
+        };
 
-        ajax_normal_combo(data,"/ajax-combo-periodo-xanio-titulo","ajax_anio")                    
+        ajax_normal_combo(data, "/ajax-combo-periodo-xanio-titulo", "ajax_anio")
 
     });
 

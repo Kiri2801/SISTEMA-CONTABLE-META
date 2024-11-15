@@ -103,17 +103,30 @@ class ArchivoController extends Controller
         if ($tipo_asiento_id == 'TAS0000000000004') {
 
             if ($data_archivo == 'ple') {
-
+/*
                 $listaasiento = WEBAsiento::where('COD_PERIODO', '=', $periodo_id)
                     ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
                     ->where('COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
                     ->where('COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
                     ->orderby('FEC_ASIENTO', 'asc')
                     ->get();
-
+*/
                 $nombre = $this->ar_crear_nombre_compra($anio, $mes) . '.txt';
                 $path = storage_path('compras/ple/' . $nombre);
-                $this->archivo_ple_compras($anio, $mes, $listaasiento, $nombre, $path);
+                //$this->archivo_ple_compras($anio, $mes, $listaasiento, $nombre, $path);
+                $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?');
+
+                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->execute();
+
+                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                $this->archivo_ple_compras_nuevo($anio, $mes, $listaasiento, $nombre, $path);
+
                 if (file_exists($path)) {
                     return Response::download($path);
                 }
@@ -145,7 +158,7 @@ class ArchivoController extends Controller
 
                     if ($data_archivo == 'registrocompra') {
 
-
+/*
                         $listadetalleasiento = WEBAsientoMovimiento::join('WEB.asientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
                             ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
                             ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
@@ -157,14 +170,29 @@ class ArchivoController extends Controller
                             ->orderby('WEB.asientos.COD_ASIENTO', 'asc')
                             ->orderby('WEB.asientomovimientos.NRO_LINEA', 'asc')
                             ->get();
-
+*/
                         $titulo = 'REGISTRO-COMPRA-' . Session::get('empresas_meta')->NOM_EMPR;
 
-                        Excel::create($titulo, function ($excel) use ($listadetalleasiento, $periodo) {
-                            $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listadetalleasiento, $periodo) {
-                                $sheet->loadView('compras/excel/listaregistrocompras')->with('listadetalleasiento', $listadetalleasiento);
+                        $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+                        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?');
+
+                        $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                        $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                        $stmt->execute();
+
+                        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                        Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
+                            $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listaasiento, $periodo) {
+                                $sheet->setColumnFormat(array(
+                                    'Z:Z' => '0.000',
+                                    'N:Y' => '0.00'
+                                ));
+                                $sheet->loadView('archivople/excel/contenedorplecompras')->with('lista_asiento', $listaasiento);
                             });
-                        })->export('xls');
+                        })->export('xlsx');
 
 
                     }
@@ -180,7 +208,7 @@ class ArchivoController extends Controller
         //ventas
         if ($tipo_asiento_id == 'TAS0000000000003') {
 
-
+/*
             //ARCHIVO PLE
             $array_asientos = WEBAsiento::where('COD_PERIODO', '=', $periodo_id)
                 ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
@@ -201,13 +229,32 @@ class ArchivoController extends Controller
                 ->whereIn('TXT_REFERENCIA', $array_documentos)
                 ->orderby('FEC_ASIENTO', 'asc')
                 ->get();
-
+*/
 
             if ($data_archivo == 'ple') {
 
                 $nombre = $this->ar_crear_nombre_venta($anio, $mes) . '.txt';
                 $path = storage_path('ventas/ple/' . $nombre);
-                $this->archivo_ple_ventas($anio, $mes, $listaasiento, $nombre, $path);
+                //$this->archivo_ple_ventas($anio, $mes, $listaasiento, $nombre, $path);
+                $trangratuita = 0;
+                if(trim($documento) != 'TODOS'){
+                    $trangratuita = 1;
+                }
+
+                $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_VENTAS_PLE @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, 
+                                                                        @IND_TG = ?');
+
+                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $trangratuita, PDO::PARAM_STR);
+                $stmt->execute();
+
+                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                $this->archivo_ple_ventas_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
                 if (file_exists($path)) {
                     return Response::download($path);
@@ -224,6 +271,41 @@ class ArchivoController extends Controller
 
                     if (file_exists($path)) {
                         return Response::download($path);
+                    }
+                } else {
+                    if ($data_archivo == 'registrocompra') {
+
+                        $titulo = 'REGISTRO-VENTAS-' . Session::get('empresas_meta')->NOM_EMPR;
+
+                        $trangratuita = 0;
+                        if(trim($documento) != 'TODOS'){
+                            $trangratuita = 1;
+                        }
+
+                        $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+                        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_VENTAS_PLE @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, 
+                                                                        @IND_TG = ?');
+
+                        $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                        $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                        $stmt->bindParam(3, $trangratuita, PDO::PARAM_STR);
+                        $stmt->execute();
+
+                        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                        Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
+                            $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listaasiento, $periodo) {
+                                $sheet->setColumnFormat(array(
+                                    'Y:Y' => '0.000',
+                                    'L:X' => '0.00'
+                                ));
+                                $sheet->loadView('archivople/excel/contenedorpleventas')->with('lista_asiento', $listaasiento);
+                            });
+                        })->export('xlsx');
+
+
                     }
                 }
 
@@ -250,18 +332,31 @@ class ArchivoController extends Controller
         //compras
         if ($tipo_asiento_id == 'TAS0000000000004') {
 
+            /*
             $listaasiento = WEBAsiento::where('COD_PERIODO', '=', $periodo_id)
                 ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
                 ->where('COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
                 ->where('COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
                 ->orderby('FEC_ASIENTO', 'asc')
                 ->get();
-
+*/
             $nombre = $this->ar_crear_nombre_compra($anio, $mes) . '.txt';
             $path = storage_path('compras/ple/' . $nombre);
 
-            $lista_asiento = $this->archivo_ple_compras($anio, $mes, $listaasiento, $nombre, $path);
+            // $lista_asiento = $this->archivo_ple_compras($anio, $mes, $listaasiento, $nombre, $path);
 
+            $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?');
+
+            $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+            $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+            $stmt->execute();
+
+            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $lista_asiento = $this->archivo_ple_compras_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
             $funcion = $this;
 
@@ -376,10 +471,11 @@ class ArchivoController extends Controller
             $lista_asiento = $this->archivo_ple_ventas($anio, $mes, $listaasiento, $nombre, $path);
 
             $titulo = 'AIENTO VENTAS';
-            Excel::create($titulo, function ($excel) use ($lista_asiento, $titulo) {
-                $excel->sheet('Pedidos', function ($sheet) use ($listadetracciones, $titulo) {
+            $funcion = $this;
+            Excel::create($titulo, function ($excel) use ($lista_asiento, $titulo, $funcion) {
+                $excel->sheet('Pedidos', function ($sheet) use ($lista_asiento, $titulo, $funcion) {
 
-                    $sheet->loadView('archivople/excel/archivopleexcelventas')->with('listadetracciones', $listadetracciones)
+                    $sheet->loadView('archivople/excel/archivopleexcelventas')->with('listadetracciones', $lista_asiento)
                         ->with('titulo', $titulo)
                         ->with('funcion', $funcion);
                 });
