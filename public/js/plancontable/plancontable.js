@@ -88,6 +88,7 @@ $(document).ready(function () {
             anio: anio,
             envio: envio
         };
+        console.log(data);
         ajax_modal(data, "/ajax-modal-configuracion-plan-contable",
             "modal-configuracion-plan-contable", "modal-configuracion-plan-contable-container");
 

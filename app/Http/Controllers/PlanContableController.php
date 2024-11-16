@@ -76,10 +76,18 @@ class  PlanContableController extends Controller
 
         if($envio == 'M') {
             $cuenta_contable = WEBCuentaContable::where('id', '=', $cuenta_contable_id)->first();
-            if(($cuenta_contable->cuenta_contable_superior_id == '') or is_null($cuenta_contable->cuenta_contable_superior_id)){
+            if(is_null($cuenta_contable->cuenta_contable_superior_id) OR $cuenta_contable->cuenta_contable_superior_id === ''){
                 $cuenta_superior_id = '';
             } else {
-                $cuenta_contable_superior = WEBCuentaContable::where('id', '=', $cuenta_contable->cuenta_contable_superior_id)->first();
+                $cuenta_contable_superior = WEBCuentaContable::where('nro_cuenta', '=', $cuenta_contable->cuenta_contable_superior_id)
+                    ->where('empresa_id', '=',Session::get('empresas_meta')->COD_EMPR)
+                    ->where('anio', '=', $anio)
+                    ->where('activo','=',1)
+                    ->first();
+                if(is_null($cuenta_contable_superior)){
+                    $cuenta_contable_superior = WEBCuentaContable::where('id', '=', $cuenta_contable->cuenta_contable_superior_id)
+                        ->first();
+                }
                 $cuenta_superior_id = $cuenta_contable_superior->nro_cuenta;
             }
         } else {
@@ -145,15 +153,17 @@ class  PlanContableController extends Controller
             $envio = $request['envio'];
 
             if($envio == 'M') {
-                if(is_null($cuenta_contable_superior) or $cuenta_contable_superior == ''){
+                if(is_null($cuenta_contable_superior) or $cuenta_contable_superior === ''){
                     $cuenta_superior_id = '';
                 } else {
                     $cuenta_contable_superior = WEBCuentaContable::where('nro_cuenta', '=', $cuenta_contable_superior)
                         ->where('empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
+                        ->where('activo','=',1)
                         ->first();
                     $cuenta_superior_id = $cuenta_contable_superior->nro_cuenta;
                 }
                 $cuenta_contable = WEBCuentaContable::where('id', '=', $cuenta_contable_id)->first();
+                $cuenta_contable->nombre = $des_cuenta;
                 $cuenta_contable->clase_categoria_id = $clase_id;
                 $cuenta_contable->tipo_saldo_categoria_id = $tiposaldo_id;
                 $cuenta_contable->tipo_cuenta_categoria_id = $tipocuenta_id;
@@ -191,7 +201,7 @@ class  PlanContableController extends Controller
                 $cuenta_contable->usuario_crea = Session::get('usuario_meta')->id;
                 $cuenta_contable->activo = 1;
                 $cuenta_contable->cuenta_contable_superior_id = $cuenta_superior_id;
-                $cuenta_contable->empresa_id = 'IACHEM0000010394';
+                $cuenta_contable->empresa_id = Session::get('empresas_meta')->COD_EMPR;
                 $cuenta_contable->tipo_cuenta_balance_id = $tipocuenta_balance_id;
                 $cuenta_contable->tipo_cuenta_funcion_id = $tipocuenta_funcion_id;
                 $cuenta_contable->tipo_cuenta_naturaleza_id = $tipocuenta_naturaleza_id;
@@ -243,6 +253,8 @@ class  PlanContableController extends Controller
                 */
             }
             $cuenta_contable->save();
+
+            $this->reordenar_plan_contable($anio, Session::get('empresas_meta')->COD_EMPR);
 
             Session::flash('anio_pc', $anio);
             return Redirect::to('/gestion-plan-contable/' . $idopcion)->with('bienhecho', 'Cuenta Contable ' . $cuenta_contable->nombre . ' modificada con exito');

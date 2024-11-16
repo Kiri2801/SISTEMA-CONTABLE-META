@@ -107,18 +107,18 @@
         <tr style="background: @if($item[14] <> '6') #D3D3D3 @endif">
             <td width="15">{{$item[0]}}</td>
             <td width="15">{{$item[1]}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[2], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[3], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[4], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[5], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[6], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[7], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[8], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[9], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[10], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[11], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[12], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[13], $digitos, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[2], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[3], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[4], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[5], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[6], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[7], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[8], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[9], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[10], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[11], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[12], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[13], $redondeo, '.', ',')}}</td>
         </tr>
     @endforeach
 
@@ -130,18 +130,18 @@
 
         <tr class="negrita">
             <td  width="15" colspan="2">{{$item2[0]}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[2], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[3], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[4], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[5], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[6], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[7], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[8], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[9], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[10], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[11], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[12], $digitos, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[13], $digitos, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[2], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[3], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[4], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[5], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[6], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[7], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[8], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[9], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[10], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[11], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[12], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[13], $redondeo, '.', ',')}}</td>
         </tr>
 
     @endforeach

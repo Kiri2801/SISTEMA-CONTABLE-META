@@ -711,7 +711,7 @@ class ReporteController extends Controller
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
         $idopcion = $request['idopcion'];
-        $digitos = $request['digitos'];
+        $nivel = $request['digitos'];
 
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
@@ -747,21 +747,183 @@ class ReporteController extends Controller
         */
         $funcion = $this;
 
-        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D');
-        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F');
+        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D', $nivel);
+        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
+
+        if($nivel != '1'){
+            $sum_01 = 0.0000;
+            $sum_02 = 0.0000;
+            $sum_03 = 0.0000;
+            $sum_04 = 0.0000;
+            $sum_05 = 0.0000;
+            $sum_06 = 0.0000;
+            $sum_07 = 0.0000;
+            $sum_08 = 0.0000;
+            $sum_09 = 0.0000;
+            $sum_10 = 0.0000;
+            $sum_11 = 0.0000;
+            $sum_12 = 0.0000;
+
+            $sum_fun_01 = 0.0000;
+            $sum_fun_02 = 0.0000;
+            $sum_fun_03 = 0.0000;
+            $sum_fun_04 = 0.0000;
+            $sum_fun_05 = 0.0000;
+            $sum_fun_06 = 0.0000;
+            $sum_fun_07 = 0.0000;
+            $sum_fun_08 = 0.0000;
+            $sum_fun_09 = 0.0000;
+            $sum_fun_10 = 0.0000;
+            $sum_fun_11 = 0.0000;
+            $sum_fun_12 = 0.0000;
+
+            $sum_bal_01 = 0.0000;
+            $sum_bal_02 = 0.0000;
+            $sum_bal_03 = 0.0000;
+            $sum_bal_04 = 0.0000;
+            $sum_bal_05 = 0.0000;
+            $sum_bal_06 = 0.0000;
+            $sum_bal_07 = 0.0000;
+            $sum_bal_08 = 0.0000;
+            $sum_bal_09 = 0.0000;
+            $sum_bal_10 = 0.0000;
+            $sum_bal_11 = 0.0000;
+            $sum_bal_12 = 0.0000;
+
+            foreach ($listabalancecomprobaciondetail as $detalle) {
+                $sum_01 = $sum_01 + $detalle[2];
+                $sum_02 = $sum_02 + $detalle[3];
+                $sum_03 = $sum_03 + $detalle[4];
+                $sum_04 = $sum_04 + $detalle[5];
+                $sum_05 = $sum_05 + $detalle[6];
+                $sum_06 = $sum_06 + $detalle[7];
+                $sum_07 = $sum_07 + $detalle[8];
+                $sum_08 = $sum_08 + $detalle[9];
+                $sum_09 = $sum_09 + $detalle[10];
+                $sum_10 = $sum_10 + $detalle[11];
+                $sum_11 = $sum_11 + $detalle[12];
+                $sum_12 = $sum_12 + $detalle[13];
+            }
+
+            $sum_fun_07 = $sum_07 < $sum_08 ? $sum_08 - $sum_07 : 0.0000;
+            $sum_fun_08 = $sum_08 < $sum_07 ? $sum_07 - $sum_08 : 0.0000;
+            $sum_fun_09 = $sum_09 < $sum_10 ? $sum_10 - $sum_09 : 0.0000;
+            $sum_fun_10 = $sum_10 < $sum_09 ? $sum_09 - $sum_10 : 0.0000;
+            $sum_fun_11 = $sum_11 < $sum_12 ? $sum_12 - $sum_11 : 0.0000;
+            $sum_fun_12 = $sum_12 < $sum_11 ? $sum_11 - $sum_12 : 0.0000;
+
+            $sum_bal_07 = $sum_bal_07 + $sum_fun_07;
+            $sum_bal_08 = $sum_bal_08 + $sum_fun_08;
+            $sum_bal_09 = $sum_bal_09 + $sum_fun_09;
+            $sum_bal_10 = $sum_bal_10 + $sum_fun_10;
+            $sum_bal_11 = $sum_bal_11 + $sum_fun_11;
+            $sum_bal_12 = $sum_bal_12 + $sum_fun_12;
+
+            $ind = 0;
+
+            $listafooteraux = array();
+
+            foreach ($listabalancecomprobacionfooter as $footer) {
+                switch ($ind) {
+                    case 0:
+                        $footer[2] = $sum_01;
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_01;
+                        $footer[3] = $sum_02;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_02;
+                        $footer[4] = $sum_03;
+                        $footer['SUMAS_DEBE'] = $sum_03;
+                        $footer[5] = $sum_04;
+                        $footer['SUMAS_HABER'] = $sum_04;
+                        $footer[6] = $sum_05;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_05;
+                        $footer[7] = $sum_06;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_06;
+                        $footer[8] = $sum_07;
+                        $footer['BALANCE_ACTIVO'] = $sum_07;
+                        $footer[9] = $sum_08;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_08;
+                        $footer[10] = $sum_09;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_09;
+                        $footer[11] = $sum_10;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_10;
+                        $footer[12] = $sum_11;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_11;
+                        $footer[13] = $sum_12;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_12;
+                        break;
+                    case 1:
+                        $footer[2] = $sum_fun_01;
+                        $footer[3] = $sum_fun_02;
+                        $footer[4] = $sum_fun_03;
+                        $footer[5] = $sum_fun_04;
+                        $footer[6] = $sum_fun_05;
+                        $footer[7] = $sum_fun_06;
+                        $footer[8] = $sum_fun_07;
+                        $footer[9] = $sum_fun_08;
+                        $footer[10] = $sum_fun_09;
+                        $footer[11] = $sum_fun_10;
+                        $footer[12] = $sum_fun_11;
+                        $footer[13] = $sum_fun_12;
+
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_fun_01;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_fun_02;
+                        $footer['SUMAS_DEBE'] = $sum_fun_03;
+                        $footer['SUMAS_HABER'] = $sum_fun_04;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_fun_05;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_fun_06;
+                        $footer['BALANCE_ACTIVO'] = $sum_fun_07;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_fun_08;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_fun_09;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_fun_10;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_fun_11;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_fun_12;
+                        break;
+                    case 2:
+                        $footer[2] = $sum_bal_01;
+                        $footer[3] = $sum_bal_02;
+                        $footer[4] = $sum_bal_03;
+                        $footer[5] = $sum_bal_04;
+                        $footer[6] = $sum_bal_05;
+                        $footer[7] = $sum_bal_06;
+                        $footer[8] = $sum_bal_07;
+                        $footer[9] = $sum_bal_08;
+                        $footer[10] = $sum_bal_09;
+                        $footer[11] = $sum_bal_10;
+                        $footer[12] = $sum_bal_11;
+                        $footer[13] = $sum_bal_12;
+
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_bal_01;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_bal_02;
+                        $footer['SUMAS_DEBE'] = $sum_bal_03;
+                        $footer['SUMAS_HABER'] = $sum_bal_04;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_bal_05;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_bal_06;
+                        $footer['BALANCE_ACTIVO'] = $sum_bal_07;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_bal_08;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_bal_09;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_bal_10;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_bal_11;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_bal_12;
+                        break;
+                }
+                array_push($listafooteraux, $footer);
+                $ind ++;
+            }
+
+            $listabalancecomprobacionfooter = $listafooteraux;
+
+        }
 
         $titulo = 'BALANCE-COMPROBACION-' . Session::get('empresas_meta')->NOM_EMPR;
 
-        $digitos_format = str_repeat('0', $digitos);
-
-        Excel::create($titulo, function ($excel) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter, $digitos, $digitos_format) {
-            $excel->sheet('Balance', function ($sheet) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter, $digitos, $digitos_format) {
+        Excel::create($titulo, function ($excel) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter) {
+            $excel->sheet('Balance', function ($sheet) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter) {
                 $sheet->setAutoFilter('A1:Z1');
                 $sheet->setColumnFormat(array(
-                    'C:Z' => '0.'.$digitos_format
+                    'C:Z' => '0.0000'
                 ));
                 $sheet->loadView('reporte/excel/listabalancecomprobacion')->with('listabalancecomprobacion', $listabalancecomprobaciondetail)
-                    ->with('listabalancecomprobacionfooter', $listabalancecomprobacionfooter)->with('digitos', $digitos);
+                    ->with('listabalancecomprobacionfooter', $listabalancecomprobacionfooter);
             });
         })->export('xlsx');
 
@@ -797,7 +959,7 @@ class ReporteController extends Controller
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
                 'lista_balance' => $lista_balance,
-                'digitos' => 2
+                'digitos' => 1
             ]);
     }
 
@@ -809,7 +971,7 @@ class ReporteController extends Controller
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
         $idopcion = $request['idopcion'];
-        $digitos = $request['digitos'];
+        $nivel = $request['digitos'];
 
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
@@ -847,8 +1009,172 @@ class ReporteController extends Controller
                                             ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)->get();
         */
         $funcion = $this;
-        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D');
-        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F');
+        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D', $nivel);
+        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
+
+        if($nivel != '1'){
+            $sum_01 = 0.0000;
+            $sum_02 = 0.0000;
+            $sum_03 = 0.0000;
+            $sum_04 = 0.0000;
+            $sum_05 = 0.0000;
+            $sum_06 = 0.0000;
+            $sum_07 = 0.0000;
+            $sum_08 = 0.0000;
+            $sum_09 = 0.0000;
+            $sum_10 = 0.0000;
+            $sum_11 = 0.0000;
+            $sum_12 = 0.0000;
+
+            $sum_fun_01 = 0.0000;
+            $sum_fun_02 = 0.0000;
+            $sum_fun_03 = 0.0000;
+            $sum_fun_04 = 0.0000;
+            $sum_fun_05 = 0.0000;
+            $sum_fun_06 = 0.0000;
+            $sum_fun_07 = 0.0000;
+            $sum_fun_08 = 0.0000;
+            $sum_fun_09 = 0.0000;
+            $sum_fun_10 = 0.0000;
+            $sum_fun_11 = 0.0000;
+            $sum_fun_12 = 0.0000;
+
+            $sum_bal_01 = 0.0000;
+            $sum_bal_02 = 0.0000;
+            $sum_bal_03 = 0.0000;
+            $sum_bal_04 = 0.0000;
+            $sum_bal_05 = 0.0000;
+            $sum_bal_06 = 0.0000;
+            $sum_bal_07 = 0.0000;
+            $sum_bal_08 = 0.0000;
+            $sum_bal_09 = 0.0000;
+            $sum_bal_10 = 0.0000;
+            $sum_bal_11 = 0.0000;
+            $sum_bal_12 = 0.0000;
+
+            foreach ($listabalancecomprobaciondetail as $detalle) {
+                $sum_01 = $sum_01 + $detalle[2];
+                $sum_02 = $sum_02 + $detalle[3];
+                $sum_03 = $sum_03 + $detalle[4];
+                $sum_04 = $sum_04 + $detalle[5];
+                $sum_05 = $sum_05 + $detalle[6];
+                $sum_06 = $sum_06 + $detalle[7];
+                $sum_07 = $sum_07 + $detalle[8];
+                $sum_08 = $sum_08 + $detalle[9];
+                $sum_09 = $sum_09 + $detalle[10];
+                $sum_10 = $sum_10 + $detalle[11];
+                $sum_11 = $sum_11 + $detalle[12];
+                $sum_12 = $sum_12 + $detalle[13];
+            }
+
+            $sum_fun_07 = $sum_07 < $sum_08 ? $sum_08 - $sum_07 : 0.0000;
+            $sum_fun_08 = $sum_08 < $sum_07 ? $sum_07 - $sum_08 : 0.0000;
+            $sum_fun_09 = $sum_09 < $sum_10 ? $sum_10 - $sum_09 : 0.0000;
+            $sum_fun_10 = $sum_10 < $sum_09 ? $sum_09 - $sum_10 : 0.0000;
+            $sum_fun_11 = $sum_11 < $sum_12 ? $sum_12 - $sum_11 : 0.0000;
+            $sum_fun_12 = $sum_12 < $sum_11 ? $sum_11 - $sum_12 : 0.0000;
+
+            $sum_bal_07 = $sum_bal_07 + $sum_fun_07;
+            $sum_bal_08 = $sum_bal_08 + $sum_fun_08;
+            $sum_bal_09 = $sum_bal_09 + $sum_fun_09;
+            $sum_bal_10 = $sum_bal_10 + $sum_fun_10;
+            $sum_bal_11 = $sum_bal_11 + $sum_fun_11;
+            $sum_bal_12 = $sum_bal_12 + $sum_fun_12;
+
+            $ind = 0;
+
+            $listafooteraux = array();
+
+            foreach ($listabalancecomprobacionfooter as $footer) {
+                switch ($ind) {
+                    case 0:
+                        $footer[2] = $sum_01;
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_01;
+                        $footer[3] = $sum_02;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_02;
+                        $footer[4] = $sum_03;
+                        $footer['SUMAS_DEBE'] = $sum_03;
+                        $footer[5] = $sum_04;
+                        $footer['SUMAS_HABER'] = $sum_04;
+                        $footer[6] = $sum_05;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_05;
+                        $footer[7] = $sum_06;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_06;
+                        $footer[8] = $sum_07;
+                        $footer['BALANCE_ACTIVO'] = $sum_07;
+                        $footer[9] = $sum_08;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_08;
+                        $footer[10] = $sum_09;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_09;
+                        $footer[11] = $sum_10;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_10;
+                        $footer[12] = $sum_11;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_11;
+                        $footer[13] = $sum_12;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_12;
+                        break;
+                    case 1:
+                        $footer[2] = $sum_fun_01;
+                        $footer[3] = $sum_fun_02;
+                        $footer[4] = $sum_fun_03;
+                        $footer[5] = $sum_fun_04;
+                        $footer[6] = $sum_fun_05;
+                        $footer[7] = $sum_fun_06;
+                        $footer[8] = $sum_fun_07;
+                        $footer[9] = $sum_fun_08;
+                        $footer[10] = $sum_fun_09;
+                        $footer[11] = $sum_fun_10;
+                        $footer[12] = $sum_fun_11;
+                        $footer[13] = $sum_fun_12;
+
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_fun_01;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_fun_02;
+                        $footer['SUMAS_DEBE'] = $sum_fun_03;
+                        $footer['SUMAS_HABER'] = $sum_fun_04;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_fun_05;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_fun_06;
+                        $footer['BALANCE_ACTIVO'] = $sum_fun_07;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_fun_08;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_fun_09;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_fun_10;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_fun_11;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_fun_12;
+                        break;
+                    case 2:
+                        $footer[2] = $sum_bal_01;
+                        $footer[3] = $sum_bal_02;
+                        $footer[4] = $sum_bal_03;
+                        $footer[5] = $sum_bal_04;
+                        $footer[6] = $sum_bal_05;
+                        $footer[7] = $sum_bal_06;
+                        $footer[8] = $sum_bal_07;
+                        $footer[9] = $sum_bal_08;
+                        $footer[10] = $sum_bal_09;
+                        $footer[11] = $sum_bal_10;
+                        $footer[12] = $sum_bal_11;
+                        $footer[13] = $sum_bal_12;
+
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_bal_01;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_bal_02;
+                        $footer['SUMAS_DEBE'] = $sum_bal_03;
+                        $footer['SUMAS_HABER'] = $sum_bal_04;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_bal_05;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_bal_06;
+                        $footer['BALANCE_ACTIVO'] = $sum_bal_07;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_bal_08;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_bal_09;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_bal_10;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_bal_11;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_bal_12;
+                        break;
+                }
+                array_push($listafooteraux, $footer);
+                $ind ++;
+            }
+
+            $listabalancecomprobacionfooter = $listafooteraux;
+
+        }
 
         //dd($listabalancecomprobaciondetail);
         /*
@@ -880,7 +1206,6 @@ class ReporteController extends Controller
                 'listabalancecomprobacionfooter' => $listabalancecomprobacionfooter,
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
-                'digitos' => $digitos,
                 'ajax' => true
             ]);
     }

@@ -67,11 +67,10 @@
                         </div>
                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                           <div class="form-group">
-                            <label class="col-sm-12 control-label labelleft negrita">Decimales
-                              :</label>
+                            <label class="col-sm-12 control-label labelleft negrita">Nivel de Cuenta:</label>
                             <input required id="digitos" name="digitos"
-                                   class="form-control control input-xs" type="number" min="2"
-                                   max="10" step="1"
+                                   class="form-control control input-xs" type="number" min="1"
+                                   max="6" step="1"
                                    value="{{$digitos}}">
                           </div>
                         </div>
