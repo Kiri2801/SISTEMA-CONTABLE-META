@@ -2,6 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
+use Box\Spout\Common\Entity\Row;
+use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
+use Box\Spout\Common\Entity\Style\CellAlignment;
+use Box\Spout\Common\Entity\Style\Color;
+
+use Box\Spout\Common\Entity\Style\Border;
+use Box\Spout\Writer\Common\Creator\Style\BorderBuilder;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -26,7 +35,8 @@ use App\Traits\PlanContableTraits;
 use App\Traits\ArchivoTraits;
 use App\Traits\ReporteTraits;
 
-
+use SSRS\Object\ExecutionParameters;
+use SSRS\Report;
 use View;
 use Session;
 use Hashids;
@@ -750,7 +760,7 @@ class ReporteController extends Controller
         $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D', $nivel);
         $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
 
-        if($nivel != '1'){
+        if ($nivel != '1') {
             $sum_01 = 0.0000;
             $sum_02 = 0.0000;
             $sum_03 = 0.0000;
@@ -907,7 +917,7 @@ class ReporteController extends Controller
                         break;
                 }
                 array_push($listafooteraux, $footer);
-                $ind ++;
+                $ind++;
             }
 
             $listabalancecomprobacionfooter = $listafooteraux;
@@ -1012,7 +1022,7 @@ class ReporteController extends Controller
         $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D', $nivel);
         $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
 
-        if($nivel != '1'){
+        if ($nivel != '1') {
             $sum_01 = 0.0000;
             $sum_02 = 0.0000;
             $sum_03 = 0.0000;
@@ -1169,7 +1179,7 @@ class ReporteController extends Controller
                         break;
                 }
                 array_push($listafooteraux, $footer);
-                $ind ++;
+                $ind++;
             }
 
             $listabalancecomprobacionfooter = $listafooteraux;
@@ -1234,6 +1244,87 @@ class ReporteController extends Controller
         $combo_tran_gratuita = $this->gn_combo_transferencia_gratuita();
         $lista_asiento = array();
 
+//        $writer = WriterEntityFactory::createXLSXWriter();
+//// $writer = WriterEntityFactory::createODSWriter();
+//// $writer = WriterEntityFactory::createCSVWriter();
+//
+//        $writer->openToFile('D:\Descargas\excel_prueba_08.xlsx'); // write data to a file or to a PHP stream
+////$writer->openToBrowser($fileName); // stream data directly to the browser
+//
+//        $style = (new StyleBuilder())
+//            ->setFontBold()
+//            ->setFontSize(15)
+//            ->setFontColor(Color::BLACK)
+//            ->setShouldWrapText()
+//            ->setCellAlignment(CellAlignment::CENTER)
+//            ->build();
+//
+//        $border = (new BorderBuilder())
+//            ->setBorderRight(Color::BLACK, Border::WIDTH_MEDIUM, Border::STYLE_SOLID)
+//            ->setBorderLeft(Color::BLACK, Border::WIDTH_MEDIUM, Border::STYLE_SOLID)
+//            ->setBorderTop(Color::BLACK, Border::WIDTH_MEDIUM, Border::STYLE_SOLID)
+//            ->setBorderBottom(Color::BLACK, Border::WIDTH_MEDIUM, Border::STYLE_SOLID)
+//            ->build();
+//
+//        $style_b = (new StyleBuilder())
+//            ->setBorder($border)
+//            ->build();
+//
+//        $cells = [
+//            WriterEntityFactory::createCell('Carl'),
+//            WriterEntityFactory::createCell('is'),
+//            WriterEntityFactory::createCell('great!'),
+//        ];
+//
+//        /** add a row at a time */
+//        $singleRow = WriterEntityFactory::createRow($cells, $style);
+//        $writer->addRow($singleRow);
+//
+//        /** add multiple rows at a time */
+//        $multipleRows = [
+//            WriterEntityFactory::createRow($cells),
+//            WriterEntityFactory::createRow($cells),
+//        ];
+//        $writer->addRows($multipleRows);
+//
+//        /** Shortcut: add a row from an array of values */
+//        $values = ['Carl', 'is', 'great!'];
+//        $rowFromValues = WriterEntityFactory::createRowFromArray($values);
+//        $rowFromValues->setStyle($style_b);
+//        $writer->addRow($rowFromValues);
+//
+//        $writer->close();
+
+        /*
+        $options = array(
+            'username' => 'Administrador',
+            'password' => 'T3@m5y5jdf1ndu@m3r1c@'
+        );
+
+        $ssrs = new Report('http://10.1.0.201/ReportServer/', $options);
+        $result = $ssrs->loadReport('/Reportes/OSIRIS/AD_KARDEX');
+
+        $reportParameters = array(
+            'COD_EMPR' => 'IACHEM0000010394',
+            'COD_CENTRO' => 'CEN0000000000001',
+            'USUARIO' => 'AIDROGOC',
+            'EMPRESA' => 'INTERNACIONAL',
+            'fec_inicio' => '2024-11-01',
+            'fec_fin' => '2024-11-30',
+            'PRODUCTO' => 'SERVICIO',
+            'COD_PRODUCTO' => 'PRD0000000003463',
+            'COD_ALMACEN' => 'IICHAL0000000157'
+        );
+
+        $parameters = new ExecutionParameters($reportParameters);
+
+        $ssrs->setSessionId($result->executionInfo->ExecutionID)->setExecutionParameters($parameters);;
+
+        //$ssrs = new \SSRS\Report('http://10.1.0.201/ReportServer/', array('username' => 'Administrador', 'password' => 'T3@m5y5jdf1ndu@m3r1c@'));
+        //dd($ssrs->listChildren('/Reportes'));
+
+        return $ssrs->render('PDF'); // PDF | XML | CSV
+*/
         return View::make('reporte/librodiarioymayor',
             [
                 'combo_libro' => $combo_libro,
@@ -1249,12 +1340,179 @@ class ReporteController extends Controller
             ]);
     }
 
+    public function llenarexceldiariomayor($path, $listaasiento)
+    {
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $cells = [
+            WriterEntityFactory::createCell('PERIODO'),
+            WriterEntityFactory::createCell('CUO'),
+            WriterEntityFactory::createCell('CORRELATIVO DE ASIENTO'),
+            WriterEntityFactory::createCell('CUENTA'),
+            WriterEntityFactory::createCell('-'),
+            WriterEntityFactory::createCell('-'),
+            WriterEntityFactory::createCell('MONEDA'),
+            WriterEntityFactory::createCell('TIPO DOCUMENTO IDENTIDAD'),
+            WriterEntityFactory::createCell('RUC DOCUMENTO IDENTIDAD'),
+            WriterEntityFactory::createCell('TIPO COMPROBANTE DE PAGO'),
+            WriterEntityFactory::createCell('SERIE COMPROBANTE DE PAGO'),
+            WriterEntityFactory::createCell('NUMERO COMPROBANTE DE PAGO'),
+            WriterEntityFactory::createCell('EMISIÓN DEL COMPROBANTE'),
+            WriterEntityFactory::createCell('FECHA DE DOCUMENTO'),
+            WriterEntityFactory::createCell('VENCIMIENTO DEL COMPROBANTE'),
+            WriterEntityFactory::createCell('GLOSA'),
+            WriterEntityFactory::createCell('REFERENCIA'),
+            WriterEntityFactory::createCell('SALDO DEUDOR'),
+            WriterEntityFactory::createCell('SALDO ACREEDOR'),
+            WriterEntityFactory::createCell('-'),
+            WriterEntityFactory::createCell('ESTADO')
+        ];
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        foreach ($listaasiento as $item) {
+            $cells = [
+                WriterEntityFactory::createCell($item['periodo_01'], $style_general),
+                WriterEntityFactory::createCell($item['correlativo_02'], $style_general),
+                WriterEntityFactory::createCell($item['codigo_03'], $style_general),
+                WriterEntityFactory::createCell($item['cuenta_04'], $style_general),
+                WriterEntityFactory::createCell($item['codigo_unidad_05'], $style_general),
+                WriterEntityFactory::createCell($item['centro_costo_06'], $style_general),
+                WriterEntityFactory::createCell($item['moneda_07'], $style_general),
+                WriterEntityFactory::createCell($item['identidad_cliente_08'], $style_general),
+                WriterEntityFactory::createCell($item['documento_cliente_09'], $style_general),
+                WriterEntityFactory::createCell($item['tipo_documento_10'], $style_general),
+                WriterEntityFactory::createCell($item['nro_serie_11'], $style_general),
+                WriterEntityFactory::createCell($item['nro_correlativo_12'], $style_general),
+                WriterEntityFactory::createCell($item['fecha_emision_13'], $style_fecha),
+                WriterEntityFactory::createCell($item['fecha_vencimiento_14'], $style_fecha),
+                WriterEntityFactory::createCell($item['fecha_emision_15'], $style_fecha),
+                WriterEntityFactory::createCell($item['glosa_16'], $style_general),
+                WriterEntityFactory::createCell($item['referencia_glosa_17'], $style_general),
+                WriterEntityFactory::createCell(number_format($item['debe_18'], 2, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['haber_19'], 2, '.', ''), $style_number),
+                WriterEntityFactory::createCell($item['datoestructurado_20'], $style_general),
+                WriterEntityFactory::createCell($item['campo_21'], $style_general)
+            ];
+            $singleRow = WriterEntityFactory::createRow($cells);
+            $writer->addRow($singleRow);
+        }
+
+        $writer->close();
+
+    }
+
+    public function llenarexcelplancontable($path, $listaasiento)
+    {
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $cells = [
+            WriterEntityFactory::createCell('PERIODO'),
+            WriterEntityFactory::createCell('CÓDIGO DE LA CUENTA'),
+            WriterEntityFactory::createCell('DESCRIPCIÓN DE LA CUENTA'),
+            WriterEntityFactory::createCell('CÓDIGO DE CUENTA'),
+            WriterEntityFactory::createCell('DESCRIPCIÓN DEL PLAN DE CUENTAS'),
+            WriterEntityFactory::createCell('CÓDIGO DE LA CUENTA CONTABLE CORPORATIVO'),
+            WriterEntityFactory::createCell('DESCRIPCIÓN DE LA CUENTA CORPORATIVO'),
+            WriterEntityFactory::createCell('ESTADO'),
+            WriterEntityFactory::createCell('CAMPO LIBRE'),
+        ];
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        foreach ($listaasiento as $item) {
+            $rowFromValues = WriterEntityFactory::createRowFromArray($item, $style_general);
+            $writer->addRow($rowFromValues);
+        }
+
+        $writer->close();
+
+    }
 
     public function actionDescargarArchivoDiarioMayor(Request $request)
     {
 
         set_time_limit(0);
-        ini_set("memory_limit",-1);
+        ini_set("memory_limit", -1);
         ini_set('max_execution_time', 0);
 
         $anio = $request['anio'];
@@ -1305,7 +1563,10 @@ class ReporteController extends Controller
             } else {
                 if ($data_archivo == 'excel') {
 
-                    $titulo = 'REGISTRO-DIARIO-' . Session::get('empresas_meta')->NOM_EMPR;
+                    //$titulo = 'REGISTRO-DIARIO-' . Session::get('empresas_meta')->NOM_EMPR;
+
+                    $nombre = $this->rp_crear_nombre_diario($anio, $mes) . '.xlsx';
+                    $path = storage_path('diario/ple/' . $nombre);
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
@@ -1319,6 +1580,7 @@ class ReporteController extends Controller
 
                     $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+                    /*
                     Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
                         $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listaasiento, $periodo) {
                             $sheet->setColumnFormat(array(
@@ -1326,7 +1588,13 @@ class ReporteController extends Controller
                             ));
                             $sheet->loadView('reporte/excel/contenedorlibrodiario')->with('lista_asiento', $listaasiento);
                         });
-                    })->export('xlsx');
+                    })->export('xlsx');*/
+
+                    $this->llenarexceldiariomayor($path, $listaasiento);
+
+                    if (file_exists($path)) {
+                        return Response::download($path);
+                    }
 
                 }
             }
@@ -1338,15 +1606,15 @@ class ReporteController extends Controller
             if ($data_archivo == 'ple') {
 
                 /*
-			    $listaasiento 			= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-			    							->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
-			    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-			    							//->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
-			    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-			    							->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
-			    							->orderby('WEB.asientos.FEC_ASIENTO','asc')
-			    							->get();
-*/
+                $listaasiento 			= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            //->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
+                                            ->orderby('WEB.asientos.FEC_ASIENTO','asc')
+                                            ->get();
+            */
                 $nombre = $this->rp_crear_nombre_mayor($anio, $mes) . '.txt';
                 $path = storage_path('mayor/ple/' . $nombre);
 
@@ -1371,7 +1639,8 @@ class ReporteController extends Controller
             } else {
                 if ($data_archivo == 'excel') {
 
-                    $titulo = 'REGISTRO-MAYOR-' . Session::get('empresas_meta')->NOM_EMPR;
+                    $nombre = $this->rp_crear_nombre_mayor($anio, $mes) . '.xlsx';
+                    $path = storage_path('mayor/ple/' . $nombre);
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
@@ -1385,6 +1654,7 @@ class ReporteController extends Controller
 
                     $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+                    /*
                     Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
                         $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listaasiento, $periodo) {
                             $sheet->setColumnFormat(array(
@@ -1393,13 +1663,20 @@ class ReporteController extends Controller
                             $sheet->loadView('reporte/excel/contenedorlibromayor')->with('lista_asiento', $listaasiento);
                         });
                     })->export('xlsx');
+                    */
+
+                    $this->llenarexceldiariomayor($path, $listaasiento);
+
+                    if (file_exists($path)) {
+                        return Response::download($path);
+                    }
 
                 }
             }
         }
 
 
-        //PLAN CONTABLE
+//PLAN CONTABLE
         if ($libro_id == 'PC') {
 
             if ($data_archivo == 'ple') {
@@ -1430,7 +1707,8 @@ class ReporteController extends Controller
             } else {
                 if ($data_archivo == 'excel') {
 
-                    $titulo = 'REGISTRO-PLAN-CONTABLE-' . Session::get('empresas_meta')->NOM_EMPR;
+                    $nombre = $this->rp_crear_nombre_plan_contable($anio, $mes) . '.xlsx';
+                    $path = storage_path('plancontable/ple/' . $nombre);
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
@@ -1444,12 +1722,19 @@ class ReporteController extends Controller
 
                     $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+                    /*
                     Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
                         $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listaasiento, $periodo) {
                             $sheet->loadView('reporte/excel/contenedorplancontable')->with('lista_asiento', $listaasiento);
                         });
                     })->export('xlsx');
+                    */
 
+                    $this->llenarexcelplancontable($path, $listaasiento);
+
+                    if (file_exists($path)) {
+                        return Response::download($path);
+                    }
                 }
             }
         }
@@ -1461,7 +1746,7 @@ class ReporteController extends Controller
     {
 
         set_time_limit(0);
-        ini_set("memory_limit",-1);
+        ini_set("memory_limit", -1);
         ini_set('max_execution_time', 0);
 
         $anio = $request['anio'];
@@ -1476,14 +1761,14 @@ class ReporteController extends Controller
         if ($libro_id == 'LD') {
 
             /*
-			$listaasiento 		= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-			    							->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
-			    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-			    							//->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
-			    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-			    							->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
-			    							->orderby('WEB.asientos.FEC_ASIENTO','asc')
-			    							->get();
+            $listaasiento 		= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            //->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
+                                            ->orderby('WEB.asientos.FEC_ASIENTO','asc')
+                                            ->get();
             */
             $nombre = $this->rp_crear_nombre_diario($anio, $mes) . '.txt';
             $path = storage_path('diario/ple/' . $nombre);
@@ -1502,9 +1787,13 @@ class ReporteController extends Controller
 
             $lista_asiento = $this->rp_archivo_ple_diario_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
+            $paginacion_manual = count($listaasiento) / 10000;
+
             if (count($listaasiento) > 10000) {
                 $lista_asiento = array_splice($listaasiento, 0, 10000);
             }
+
+//            $listaasiento->paginate(10000);
 
             $funcion = $this;
 
@@ -1520,15 +1809,15 @@ class ReporteController extends Controller
         if ($libro_id == 'LM') {
 
             /*
-			$listaasiento 		= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-			    							->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
-			    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-			    							//->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
-			    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-			    							->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
-			    							->orderby('WEB.asientos.FEC_ASIENTO','asc')
-			    							->get();
-*/
+            $listaasiento 		= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            //->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
+                                            ->orderby('WEB.asientos.FEC_ASIENTO','asc')
+                                            ->get();
+    */
             $nombre = $this->rp_crear_nombre_mayor($anio, $mes) . '.txt';
             $path = storage_path('diario/ple/' . $nombre);
 
@@ -1567,8 +1856,8 @@ class ReporteController extends Controller
         if ($libro_id == 'PC') {
 
             /*
-			$listaasiento 	= 	$this->pc_lista_cuentas_contable(Session::get('empresas_meta')->COD_EMPR,$anio);
-*/
+            $listaasiento 	= 	$this->pc_lista_cuentas_contable(Session::get('empresas_meta')->COD_EMPR,$anio);
+    */
             $nombre = $this->rp_crear_nombre_plan_contable($anio, $mes) . '.txt';
             $path = storage_path('diario/ple/' . $nombre);
 

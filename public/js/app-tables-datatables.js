@@ -175,7 +175,7 @@ var App = (function () {
             buttons: [
                 'csv', 'excel', 'pdf'
             ],
-            "lengthMenu": [[1000, 2000, 3000, -1], [1000, 2000, 3000, "All"]],
+            "lengthMenu": [[10000, 20000, 30000, -1], [10000, 20000, 30000, "All"]],
             columnDefs: [{
                 targets: "_all",
                 sortable: false

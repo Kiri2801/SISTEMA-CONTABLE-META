@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "7962d05db831ae1cc70ebb1fc95060f6",
+    "content-hash": "e06cdc973d519ca4d2fc407e0dd34f85",
     "packages": [
         {
             "name": "arielcr/numero-a-letras",
@@ -167,6 +167,137 @@
                 "pdf"
             ],
             "time": "2018-02-07T17:43:25+00:00"
+        },
+        {
+            "name": "box/spout",
+            "version": "v3.1.0",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/box/spout.git",
+                "reference": "7964dadc2128f3a00ffa393395b618ea115c8032"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/box/spout/zipball/7964dadc2128f3a00ffa393395b618ea115c8032",
+                "reference": "7964dadc2128f3a00ffa393395b618ea115c8032",
+                "shasum": ""
+            },
+            "require": {
+                "ext-xmlreader": "*",
+                "ext-zip": "*",
+                "php": ">=7.1.0"
+            },
+            "require-dev": {
+                "friendsofphp/php-cs-fixer": "^2",
+                "phpunit/phpunit": "^7"
+            },
+            "suggest": {
+                "ext-iconv": "To handle non UTF-8 CSV files (if \"php-intl\" is not already installed or is too limited)",
+                "ext-intl": "To handle non UTF-8 CSV files (if \"iconv\" is not already installed)"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "3.1.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-4": {
+                    "Box\\Spout\\": "src/Spout"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "Apache-2.0"
+            ],
+            "authors": [
+                {
+                    "name": "Adrien Loison",
+                    "email": "adrien@box.com"
+                }
+            ],
+            "description": "PHP Library to read and write spreadsheet files (CSV, XLSX and ODS), in a fast and scalable way",
+            "homepage": "https://www.github.com/box/spout",
+            "keywords": [
+                "OOXML",
+                "csv",
+                "excel",
+                "memory",
+                "odf",
+                "ods",
+                "office",
+                "open",
+                "php",
+                "read",
+                "scale",
+                "spreadsheet",
+                "stream",
+                "write",
+                "xlsx"
+            ],
+            "support": {
+                "issues": "https://github.com/box/spout/issues",
+                "source": "https://github.com/box/spout/tree/v3.1.0"
+            },
+            "abandoned": true,
+            "time": "2019-12-02T21:21:41+00:00"
+        },
+        {
+            "name": "chartblocks/php-ssrs",
+            "version": "1.0.14",
+            "source": {
+                "type": "git",
+                "url": "https://github.com/ChartBlocks/php-ssrs.git",
+                "reference": "a1f57cc4879893c10cdff028ae08f4ecc45023b3"
+            },
+            "dist": {
+                "type": "zip",
+                "url": "https://api.github.com/repos/ChartBlocks/php-ssrs/zipball/a1f57cc4879893c10cdff028ae08f4ecc45023b3",
+                "reference": "a1f57cc4879893c10cdff028ae08f4ecc45023b3",
+                "shasum": ""
+            },
+            "require": {
+                "ext-curl": "*",
+                "php": ">=5.3"
+            },
+            "require-dev": {
+                "mikey179/vfsstream": "*",
+                "phpunit/phpunit": "~3.7."
+            },
+            "suggest": {
+                "zendframework/zend-escaper": "Required for rendering forms with ZendFramework2",
+                "zendframework/zend-form": "Required for rendering forms with ZendFramework2",
+                "zendframework/zend-i18n": "Required for rendering forms with ZendFramework2",
+                "zendframework/zend-servicemanager": "Required for rendering forms with ZendFramework2",
+                "zendframework/zend-view": "Required for rendering forms with ZendFramework2"
+            },
+            "type": "library",
+            "extra": {
+                "branch-alias": {
+                    "dev-master": "1.0.x-dev"
+                }
+            },
+            "autoload": {
+                "psr-0": {
+                    "SSRS\\": "library/"
+                }
+            },
+            "notification-url": "https://packagist.org/downloads/",
+            "license": [
+                "MIT"
+            ],
+            "authors": [
+                {
+                    "name": "Arron Woods",
+                    "email": "aw@chartblocks.com"
+                }
+            ],
+            "description": "PHP library for connecting to SSRS SOAP",
+            "support": {
+                "issues": "https://github.com/ChartBlocks/php-ssrs/issues",
+                "source": "https://github.com/ChartBlocks/php-ssrs/tree/1.0.14"
+            },
+            "time": "2019-05-28T09:05:19+00:00"
         },
         {
             "name": "dnoegel/php-xdg-base-dir",
@@ -5186,7 +5317,8 @@
     "prefer-stable": false,
     "prefer-lowest": false,
     "platform": {
-        "php": ">=5.6.4"
+        "php": ">=5.6.4",
+        "ext-json": "*"
     },
     "platform-dev": [],
     "plugin-api-version": "2.2.0"
