@@ -13,6 +13,11 @@ use Illuminate\Support\Facades\Storage;
 use App\Modelos\Trabajador;
 use App\Modelos\CONPeriodo;
 use App\Modelos\Periodo;
+use App\Modelos\Planillavacaciones;
+use App\Modelos\Remuneracion;
+use App\Modelos\Planillatrabajadordetalle;
+
+
 
 use App\Modelos\WEBCuentaContable;
 use App\Modelos\WEBAsientoModelo;
@@ -29,7 +34,10 @@ use App\Traits\PlanillasTraits;
 use App\Traits\LiquidacionTraits;
 use App\Traits\GratificacionTraits;
 use App\Traits\CtsTraits;
+use App\Traits\VacacionTraits;
 
+
+use DateTime;
 use View;
 use Session;
 use Hashids;
@@ -47,6 +55,75 @@ class PlanillaController extends Controller
 	use LiquidacionTraits;
 	use GratificacionTraits;
 	use CtsTraits;
+	use VacacionTraits;
+
+	public function actionAjaxModalListarVacaciones(Request $request)
+	{
+
+		$idopcion 			=   $request['data_opcion'];
+		$idperiodo 			=   $request['data_codperiodo'];
+
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+		$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+		$periodoid 			=   $periodo_p->id;
+        $values      		=   [$periodoid,$empresa_id];
+
+
+        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+        						->where('importe','>', 0)
+        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+
+        $array_detalle     	=   array();
+        $array_cabecera    	=   array();
+		$glosa 				= 	'ASIENTO DE VACACIONES';
+		$funcion 			= 	$this;
+
+        if($objplanilla != 0 ){
+
+        	$datosplanilla 		=   DB::connection('sqlsrv_p')->select('exec sp_plame_liquidaciones_meta ?,?',$values);
+
+
+	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+	        						->where('importe','>', 0)
+	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
+	        $planillavac 		= 	Planillavacaciones::where('planilla_id', $planillareal->id)->first();
+	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/descargar-excel-reporte-remuneracion-vacaciones-api/5yB/'.$periodoid.'/'.$empresa_id;
+	        $valores_planilla_va=  	$this->buscar_planilla_curl($urlxml);
+
+			$dnitrab_array02 	= array_column($valores_planilla_va['listadata'], 'dni_trab');
+			$noEnArray02 		= array_filter($datosplanilla, function ($item) use ($dnitrab_array02) {
+			    return !in_array($item->C, $dnitrab_array02);
+			});
+
+	        $linea 						 =	 1;
+	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
+
+			//SUELDOS
+			list($linea, $array_detalle) =   $this->gn_generar_vacacion_nuevo($valores_planilla_va,$noEnArray02,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$periodo_p,$empresa_id);
+			list($linea, $array_detalle) =   $this->gn_generar_vacacion_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        //crear destinos de los asientos
+			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        // //crear CABECERA
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+
+        }
+
+		return View::make('planilla/modal/ajax/amgratitficacioncc',
+						 [		 	
+						 	'array_cabecera' 		=> $array_cabecera,
+						 	'array_detalle' 		=> $array_detalle,
+						 	'periodo' 				=> $periodo,
+						 	'glosa' 				=> $glosa,
+						 	'funcion' 				=> $funcion,
+						 	'idopcion' 				=> $idopcion,
+						 	'ajax' 					=> true,						 	
+						 ]);
+	}
+
+
+
+
 
 
 	public function actionAjaxModalListarCts(Request $request)
@@ -378,7 +455,8 @@ class PlanillaController extends Controller
         View::share('titulo', 'Lista de asiento planilla');
 		$listaperiodo		=   CONPeriodo::where('CON.PERIODO.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
 								->where('COD_ANIO','>=','2024')
-								->orderBy('TXT_CODIGO','desc')
+								->orderBy('COD_ANIO','desc')
+								->orderBy('COD_MES','desc')
 								->get();
 
 		return View::make('planilla/lista/listaasientoplanilla',

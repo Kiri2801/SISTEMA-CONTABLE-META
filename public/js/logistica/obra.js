@@ -1,0 +1,275 @@
+$(document).ready(function(){
+
+	var carpeta = $("#carpeta").val();
+
+
+	$("#acompra").click(function() {
+	  $("#tab-compra").click();
+	});
+	
+	$("#adepreciacion").click(function() {
+	  $("#tab-depreciacion").click();
+	});
+	
+	// $("#activoprincipal").prop('disabled', true);
+	if($("#tipoactivo option:selected").text()=='COMPUESTO'){
+		$("#activoprincipal").prop('disabled', false);
+	} else {
+		$("#activoprincipal").prop('disabled', true);
+	}
+		
+	$('#trab_asigna_bien').change(function(){
+		var trabajador       = $("#trab_asigna_bien option:selected").text();
+		$('#cad_trab_asigna_bien').val(trabajador);
+	});
+
+	$("#categoria").change(function() {
+		debugger;
+		var depaut	=$('#idtiposactivosdepaut').val().split(',');
+		// Obtener el valor seleccionado del select
+		var selectedValue = $(this).val();
+		if (depaut.includes(selectedValue)) {
+			$('#fechainiciodepreciacion').attr("required", true);
+			$('.sectiondepreciacion').css('display', 'block');
+		}
+		else
+		{
+			$('#fechainiciodepreciacion').attr("required", false);
+			$('.sectiondepreciacion').css('display', 'none');
+		}
+		
+	});
+
+	$("#tipoactivo").change(function() {
+	  if($("#tipoactivo option:selected").text()=='COMPUESTO'){
+		$("#activoprincipal").prop('disabled', false);
+		$("#base-calculo-compuesto").css('display', 'block');
+		$("#base-calculo").css("display", "none");            
+		if($("#canproducto").val() > 1){
+		  $("#itemple").prop('disabled', false);
+		  $(".datos-series").css('display', 'none');
+		}
+	  } else {
+		$("#activoprincipal").prop('disabled', true);
+		$("#base-calculo-compuesto").css('display', 'none');
+		$("#base-calculo").css('display', 'block');
+		if($("#canproducto").val() > 1){
+		  $("#itemple").prop('disabled', true);
+		  $(".datos-series").css('display', 'block');
+		}
+	  }
+	});
+	
+	$(".arefregistraractivo").on('click', function(e) {
+		e.preventDefault();
+
+		var _token                  =   $('#token').val();
+		var idopcion                =   $('#idopcion').val();
+		var cantidadProducto 		= 	parseInt($(this).closest('tr').find('input[name="can_producto"]').val());
+		var href_aux              	=   $(this).attr('href')+'/'+cantidadProducto; // general
+		
+		// alertajax('hola como estas ' + cantidadProducto);
+		
+		debugger;
+			e.preventDefault(); // Evita la navegación automática del enlace
+			
+			var href = $(this).attr('href'); // Obtiene la URL del enlace
+			var nombre = $(this).attr('data_producto'); // Obtiene el código de la orden de venta
+			
+			$.confirm({
+				title: '¿Confirma Transferencia?',
+				content: 'Cantidad : #' + cantidadProducto +' / Activo: ' + nombre,
+				buttons: {
+					confirmar: function () {
+						abrircargando('TRANSFERIENDO : ' + nombre); // Muestra el cargando
+						window.location.href = href_aux; // Redirige a la URL original
+					},
+					cancelar: function () {
+						$.alert('Se canceló la aprobación'); // Muestra un mensaje de cancelación
+					}
+				}
+			});
+			return false; // Evita la navegación inmediata del enlace
+	});
+
+	$('#btnsincactivofijo').on('click',function(event){
+		 $('form').parsley();
+
+		var $form = $('form');
+		$form.parsley().validate()
+		var valor = true;
+		$(".tab-content .tab-pane").each(function(index){
+			debugger;
+			var error = $(this).find('.filled').html();
+			var menu  = $(this).attr('id');
+			if (error === undefined || error === null || error === '') {
+				$(".tab"+menu+' .errortab').css("display", "none");
+				$(".tab"+menu+' .bientab').css("display", "block");
+			}else{
+				$(".tab"+menu+' .errortab').css("display", "block");
+				$(".tab"+menu+' .bientab').css("display", "none");
+				valor= false;
+			}
+		});
+		return valor;
+	});
+
+
+	$('#registrarobraactivofijo').submit(function(event) {
+		debugger;
+		event.preventDefault();
+
+		$.confirm({
+			title: '¿Confirma Creacion de Obra?',
+			content: 'Guardar Registro',
+			buttons: {
+				confirmar: function () {
+					abrircargando('Registrando Obra',1);
+					$('#registrarobraactivofijo').off('submit').submit();
+				},
+				cancelar: function () {
+					$.alert('Se cancelo Registro');
+				}
+			}
+		});
+		return false;
+	});
+
+	// $(".movilidad").on('change','#anio', function() {
+
+	// 	event.preventDefault();
+	// 	var anio        =   $('#anio').val();
+	// 	var _token      =   $('#token').val();
+	// 	//validacioones
+	// 	if(anio ==''){ alerterrorajax("Seleccione un anio."); return false;}
+	// 	data            =   {
+	// 							_token      : _token,
+	// 							anio        : anio
+	// 						};
+
+	// 	ajax_normal_combo(data,"/ajax-combo-periodo-xanio-xempresa","ajax_anio")                    
+
+	// });
+
+
+	// $(".movilidad").on('click','.enviardata', function() {
+
+	// 	event.preventDefault();
+	// 	var anio                    =   $('#anio').val();
+	// 	var periodo_id              =   $('#periodo_id').val();
+	// 	var enviardata              =   $(this).attr('data_archivo');
+	// 	var idopcion                =   $('#idopcion').val();
+	// 	var _token                  =   $('#token').val();
+
+	// 	$('input[type=search]').val('').change();
+	// 	$("#nso").DataTable().search("").draw();
+	// 	var array_item              =   dataenviar();
+	// 	if(array_item.length<=0){alerterrorajax('Seleccione por lo menos una fila'); return false;}
+	// 	datastring = JSON.stringify(array_item);
+	// 	//console.log(array_item);
+	// 	//validacioones
+	// 	if(anio ==''){ alerterrorajax("Seleccione un año."); return false;}
+	// 	if(periodo_id ==''){ alerterrorajax("Seleccione un periodo."); return false;}
+	// 	$('#opcion_val').val(enviardata);
+	// 	$('#data_archivo').val(datastring);
+	// 	$('#formguardar').submit();
+
+	// });
+
+
+
+
+
+
+ 
+
+});
+
+function dataenviargeneral(data_tabla){
+	var data = [];
+	$(".listatabla"+data_tabla+" tr").each(function(){
+		nombre          = $(this).find('.input_asignar').attr('id');
+		if(nombre != 'todo_asignar'){
+
+			check            = $(this).find('.input_asignar');
+			cod_pagare     = $(this).attr('data_cod_pagare');
+			cod_detalle_pagare     = $(this).attr('data_cod_detalle_pagare');
+			periodo_id       = $(this).attr('data_periodo_id');
+			cuenta_bancaria  = $(this).attr('data_cuenta_bancaria');
+			nombre_banco  = $(this).attr('data_nombre_banco');
+			cod_banco  = $(this).attr('data_cod_banco');
+
+			if($(check).is(':checked')){
+				data.push({
+					cod_pagare     : cod_pagare,
+					cod_detalle_pagare     : cod_detalle_pagare,
+					periodo_id       : periodo_id,
+					cuenta_bancaria  : cuenta_bancaria,
+					nombre_banco  : nombre_banco,
+					cod_banco  : cod_banco
+				});
+			}               
+		}
+	});
+	return data;
+}
+
+function dataenviargeneralsincheck(data_tabla){
+	var data = [];
+	$(".listatabla"+data_tabla+" tr").each(function(){
+		nombre          = $(this).find('.input_asignar').attr('id');
+		if(nombre != 'todo_asignar'){
+			check            = $(this).find('.input_asignar');
+			cod_pagare     = $(this).attr('data_cod_pagare');
+			cod_detalle_pagare     = $(this).attr('data_cod_detalle_pagare');
+			periodo_id       = $(this).attr('data_periodo_id');
+			cuenta_bancaria  = $(this).attr('data_cuenta_bancaria');
+			nombre_banco  = $(this).attr('data_nombre_banco');
+			cod_banco  = $(this).attr('data_cod_banco');
+
+			data.push({
+				cod_pagare     : cod_pagare,
+				cod_detalle_pagare     : cod_detalle_pagare,
+				periodo_id       : periodo_id,
+				cuenta_bancaria  : cuenta_bancaria,
+				nombre_banco  : nombre_banco,
+				cod_banco  : cod_banco
+			});              
+		}
+	});
+	return data;
+}
+
+
+
+
+function dataenviar(){
+	var data = [];
+	$(".listatabla tr").each(function(){
+		nombre          = $(this).find('.input_asignar').attr('id');
+		if(nombre != 'todo_asignar'){
+
+			check            = $(this).find('.input_asignar');
+			cod_pagare     = $(this).attr('data_cod_pagare');
+			cod_detalle_pagare     = $(this).attr('data_cod_detalle_pagare');
+			periodo_id       = $(this).attr('data_periodo_id');
+			cuenta_bancaria  = $(this).attr('data_cuenta_bancaria');
+			nombre_banco  = $(this).attr('data_nombre_banco');
+			cod_banco  = $(this).attr('data_cod_banco');
+
+
+			if($(check).is(':checked')){
+				data.push({
+					cod_pagare     : cod_pagare,
+					cod_detalle_pagare     : cod_detalle_pagare,
+					periodo_id       : periodo_id,
+					cuenta_bancaria  : cuenta_bancaria,
+					nombre_banco : nombre_banco,
+					cod_banco : cod_banco
+
+				});
+			}               
+		}
+	});
+	return data;
+}

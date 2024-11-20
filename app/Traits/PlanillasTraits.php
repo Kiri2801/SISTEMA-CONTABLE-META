@@ -51,6 +51,15 @@ trait PlanillasTraits
 
     }
 
+    private function buscar_trabajadores_medio_tiempo($dni,$muliplodias) {
+        if($dni == '41998574'){
+            $muliplodias = 0.5;
+        }
+        return  $muliplodias;
+
+    }
+
+
 
     private function gn_generar_planilla_vacaciones_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
     {
