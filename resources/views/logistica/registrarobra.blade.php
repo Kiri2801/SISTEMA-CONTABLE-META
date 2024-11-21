@@ -5,7 +5,7 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/bootsnipp.css') }} "/>
-    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css') }} "/>
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css?v='.$version) }} "/>
 
 
 @stop
@@ -26,7 +26,10 @@
               <span class="panel-subtitle">Registro de Obra</span></div>
             @endif
           <div  id="activos-fijos" class="panel-body">
-                <form method="POST"  action="{{ url('/registrar-obra-activo-fijo/') }}" style="border-radius: 0px;" class="form-horizontal group-border-dashed">
+                <form method="POST"  
+                id='registrarobraactivofijo'
+                action="{{ url('/registrar-obra-activo-fijo/'.$idopcion) }}" style="border-radius: 0px;" 
+                class="form-horizontal group-border-dashed">
 
                     {{ csrf_field() }}
 
@@ -106,6 +109,7 @@
       });
     </script> 
 
-    <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script>
+    {{-- <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script> --}}
+    <script src="{{ asset('public/js/logistica/obra.js?v='.$version) }}" type="text/javascript"></script>
 
 @stop

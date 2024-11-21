@@ -10,8 +10,59 @@ use App\Modelos\WEBCategoriaActivoFijo;
 use App\Modelos\WEBActivoFijo;
 use Keygen;
 use PDO;
+use stdClass;
 
 class Funcion{
+
+
+  public function getCreateIdAsientoContable($tabla)
+  {
+	$id="";
+	$id = DB::table($tabla)
+			  ->select(DB::raw('max(SUBSTRING(COD_ASIENTO,7,10)) as id'))
+			  ->get();
+	$idsuma = (int)$id[0]->id + 1;
+	$idopcioncompleta = str_pad($idsuma, 10, "0", STR_PAD_LEFT);
+	$prefijo = 'ICCHAC';
+	$idopcioncompleta = $prefijo.$idopcioncompleta;	
+	return $idopcioncompleta;	
+  }
+ 
+  public function getCreateIdAsientoContableMovimiento($tabla)
+  {
+	$id="";
+	$id = DB::table($tabla)
+			  ->select(DB::raw('max(SUBSTRING(COD_ASIENTO_MOVIMIENTO,7,10)) as id'))
+			  ->get();
+	$idsuma = (int)$id[0]->id + 1;
+	$idopcioncompleta = str_pad($idsuma, 10, "0", STR_PAD_LEFT);
+	$prefijo = 'ICCHAM';
+	$idopcioncompleta = $prefijo.$idopcioncompleta;
+	return $idopcioncompleta;	
+  }
+	
+
+  public function getCreateINumeroAsiento($tabla)
+  {
+	$id="";
+	$id = DB::table($tabla)
+			  ->select(DB::raw('max(SUBSTRING(NRO_ASIENTO,3,7)) as id'))
+			  ->get();
+	$idsuma = (int)$id[0]->id + 1;
+	$idopcioncompleta = str_pad($idsuma, 7, "0", STR_PAD_LEFT);
+	$prefijo = 'RJ';
+	$idopcioncompleta = $prefijo.$idopcioncompleta;
+	return $idopcioncompleta;	
+  }
+
+
+	public function data_usuario($usuario_id) {
+
+		$usuario 		= 		User::where('id','=',$usuario_id)->first();
+		return $usuario;				
+
+	}
+	
   public function getCreateIdDepreciacionActivoFijo($tabla)
   {
 	$id="";
@@ -49,6 +100,25 @@ class Funcion{
 	return cal_days_in_month(CAL_GREGORIAN, $mes, date("Y"));
   }
 
+  public function getmensajeerror($error){
+        $mensaje='Ocurrio un error Inesperado';
+        if($this->isUsuarioAdmin()){
+            if(isset($error)){
+                $mensaje=$mensaje.': '.$error;
+            }
+        }
+        return $mensaje;
+  }
+
+  public function isUsuarioAdmin(){
+        $valor=false;
+        // if(Session::get('usuario_meta')->isadmin=='1CIX00000001'){
+        if(Session::get('usuario_meta')->isadmin==1){
+            $valor=true;
+        }
+        return $valor;
+  }
+
   public function getCreateIdActivoFijo($tabla) {
 	$id="";
 	$id = DB::table($tabla)
@@ -81,8 +151,23 @@ class Funcion{
 	return $estados;
   }
 
+  public function getDatosTrabajador($COD_TRABAJADOR)
+  {
+  	$datos =  [];
+  	$consulta = DB::table('STD.TRABAJADOR')->where('COD_TRAB',$COD_TRABAJADOR)->first();
+  	if($consulta){
+  		$datos['COD_TRAB'] 	= $consulta->COD_TRAB;
+  		$datos['NRO_DOCUMENTO'] 	= $consulta->NRO_DOCUMENTO;
+  		$datos['TRABAJADOR'] 		= $consulta->TXT_APE_PATERNO.' '.$consulta->TXT_APE_MATERNO.' '.$consulta->TXT_NOMBRES;
+  	}
+  	return $datos;
+  }
+  
   public function combo_tipo_activo_fijo($tipo='')
   {
+
+  	$cant_obras 	=	(int)DB::table('WEB.activosfijos')->where('modalidad_adquisicion','OBRA')->count();
+  	// if($cant_obras>0){}
 	$estados = array('INDIVIDUAL' => 'INDIVIDUAL', 'COMPUESTO' => 'COMPUESTO');
 	if($tipo != ''){
 		$tipo_sel = array($tipo => $tipo);
@@ -96,14 +181,16 @@ class Funcion{
 	$iditemplearr = array();
 	$id="";
 	$id = DB::table($tabla)
-			  ->select(DB::raw('max(SUBSTRING(item_ple,3,7)) as item_ple'))
+			  ->select(DB::raw('max(convert(int,SUBSTRING(item_ple,3,8))) as item_ple'))
 			  ->get();
+	// dd($id);
 	for ($i=1; $i <= $cantidad; $i++) { 
 		$idsuma = (int)$id[0]->item_ple + $i;
-		$iditemple = str_pad($idsuma, 7, "0", STR_PAD_LEFT);
+		$iditemple = str_pad($idsuma, 8, "0", STR_PAD_LEFT);
 		$prefijo = 'IM';
 		$iditemplearr[] = $prefijo.$iditemple;
 	}
+	// dd($iditemplearr);
 	return $iditemplearr;	
   }  
 
@@ -113,6 +200,9 @@ class Funcion{
 	if($id_categoria!=''){
 		$categoria_sel = WEBCategoriaActivoFijo::find($id_categoria);
 		$combo_categorias_activos_fijos = array($categoria_sel->id => $categoria_sel->nombre) + $combo_categorias_activos_fijos->toArray();
+	}
+	else{
+		$combo_categorias_activos_fijos=$combo_categorias_activos_fijos->toArray();
 	}
 	return $combo_categorias_activos_fijos;
   }
@@ -151,7 +241,9 @@ class Funcion{
 						  ->where('WEB.activosfijos.estado','<>','BAJA')
 						  ->where('WEB.activosfijos.tipo_activo','<>','COMPUESTO')
 						  ->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
+                          ->whereNotNull('WEB.activosfijos.fecha_inicio_depreciacion')
                           ->select('id', DB::raw("CONCAT(item_ple, ' - ', nombre) AS nom_activo"))
+
                           ->get()
 						  ->pluck('nom_activo','id')
 						  ->toArray();
