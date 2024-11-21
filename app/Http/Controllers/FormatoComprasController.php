@@ -70,7 +70,7 @@ class FormatoComprasController extends Controller
                     });
                 }
                 if (count($listaasientoformatopmdti) > 0) {
-                    $excel->sheet('PM / DTI', function ($sheet) use ($listaasientoformatopmdti) {
+                    $excel->sheet('PM Y DTI', function ($sheet) use ($listaasientoformatopmdti) {
                         $sheet->setAutoFilter('A1:Z1');
                         $sheet->setColumnFormat(array(
                             'P:Y' => '0.0000'

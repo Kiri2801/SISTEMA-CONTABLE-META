@@ -2,6 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
+use Box\Spout\Common\Entity\Row;
+use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
+use Box\Spout\Common\Entity\Style\CellAlignment;
+use Box\Spout\Common\Entity\Style\Color;
+
+use Box\Spout\Common\Entity\Style\Border;
+use Box\Spout\Writer\Common\Creator\Style\BorderBuilder;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -26,461 +35,458 @@ use App\Traits\PlanContableTraits;
 use App\Traits\ArchivoTraits;
 use App\Traits\ReporteTraits;
 
-
+use SSRS\Object\ExecutionParameters;
+use SSRS\Report;
 use View;
 use Session;
 use Hashids;
-Use Nexmo;
+use Nexmo;
 use Keygen;
 use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
+use PDO;
 
 
 class ReporteController extends Controller
 {
 
-	use GeneralesTraits;
-	use AsientoModeloTraits;
-	use PlanContableTraits;
-	use ArchivoTraits;
-	use ReporteTraits;
+    use GeneralesTraits;
+    use AsientoModeloTraits;
+    use PlanContableTraits;
+    use ArchivoTraits;
+    use ReporteTraits;
 
 
-	public function actionGestionResultadoNaturaleza($idopcion)
-	{
+    public function actionGestionResultadoNaturaleza($idopcion)
+    {
 
-		/******************* validar url **********************/
-		$validarurl = $this->funciones->getUrl($idopcion,'Ver');
-	    if($validarurl <> 'true'){return $validarurl;}
-	    /******************************************************/
-	    View::share('titulo','Estado de resultado por naturaleza');
-	    $sel_periodo 			=	'';
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Estado de resultado por naturaleza');
+        $sel_periodo = '';
 
 
-	    $anio  					=   $this->anio;
-        $array_anio_pc     		= 	$this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
-		$combo_anio_pc  		= 	$this->gn_generacion_combo_array('Seleccione año', '' , $array_anio_pc);
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
 
-	    $combo_periodo 			= 	$this->gn_combo_periodo_xanio_xempresa($anio,Session::get('empresas_meta')->COD_EMPR,'','Seleccione periodo');
-		$funcion 				= 	$this;
-		$lista_situacion_fin    =   array();
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+        $lista_situacion_fin = array();
 
 
-		return View::make('reporte/resultadonaturaleza',
-						 [
-						 	'combo_anio_pc'			=> $combo_anio_pc,
-						 	'combo_periodo'			=> $combo_periodo,
-						 	'anio'					=> $anio,
-						 	'sel_periodo'	 		=> $sel_periodo,
+        return View::make('reporte/resultadonaturaleza',
+            [
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
 
-						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,
-						 	'lista_situacion_fin' 	=> $lista_situacion_fin,						 	
-						 ]);
-	}
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'lista_situacion_fin' => $lista_situacion_fin,
+            ]);
+    }
 
 
+    public function actionAjaxBuscarResultadoNaturaleza(Request $request)
+    {
 
-	public function actionAjaxBuscarResultadoNaturaleza(Request $request)
-	{
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$idopcion 				=   $request['idopcion'];
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->pluck('COD_PERIODO')->toArray();
 
-		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->pluck('COD_PERIODO')->toArray();
 
+        $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_ESTADO', '=', '1')
+            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
-	    $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
+        $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
 
-		$array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
+        $listacuentacontable = $this->pc_lista_cuentas_contable_naturaleza_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
 
-	    $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_naturaleza_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
 
+        $funcion = $this;
 
-	    $funcion 				= 	$this;
+        return View::make('reporte/ajax/alistaresultadonaturaleza',
+            [
+                'listacuentacontable' => $listacuentacontable,
+                'periodo_inicio_id' => $periodo_inicio_id,
+                'periodo_fin_id' => $periodo_fin_id,
+                'idopcion' => $idopcion,
+                'suma' => $suma,
+                'funcion' => $funcion,
+                'array_cuenta' => $array_cuenta,
+                'periodo_array' => $periodo_array,
+                'anio' => $anio,
+                'ajax' => true,
+            ]);
 
-		return View::make('reporte/ajax/alistaresultadonaturaleza',
-						 [
-						 	'listacuentacontable'	=> $listacuentacontable,
-						 	'periodo_inicio_id'		=> $periodo_inicio_id,
-						 	'periodo_fin_id'		=> $periodo_fin_id,					 	
-						 	'idopcion' 				=> $idopcion,
-						 	'suma' 					=> $suma,
-						 	'funcion' 				=> $funcion,
-						 	'array_cuenta' 			=> $array_cuenta,
-						 	'periodo_array' 		=> $periodo_array,
-						 	'anio' 					=> $anio,
-						 	'ajax' 					=> true,					 	
-						 ]);
-	   
-	}
+    }
 
 
+    public function actionIngresoMensualExcel(Request $request)
+    {
 
 
-	public function actionIngresoMensualExcel(Request $request)
-	{
+        set_time_limit(0);
 
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $moneda_id = $request['moneda_id'];
+        $cuenta_inicio_id = $request['cuenta_inicio_id'];
+        $cuenta_fin_id = $request['cuenta_fin_id'];
 
-		set_time_limit(0);
+        $ingresosmensuales = $this->rp_ingresos_mensuales($anio, $periodo_inicio_id, $periodo_fin_id, $moneda_id, $cuenta_inicio_id, $cuenta_fin_id);
+        //dd($ingresosmensuales);
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$moneda_id 				=   $request['moneda_id'];
-		$cuenta_inicio_id 		=   $request['cuenta_inicio_id'];
-		$cuenta_fin_id 			=   $request['cuenta_fin_id'];
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
-		$ingresosmensuales 		= 	$this->rp_ingresos_mensuales($anio,$periodo_inicio_id,$periodo_fin_id,$moneda_id,$cuenta_inicio_id,$cuenta_fin_id);
-		//dd($ingresosmensuales);
+        $lista_periodo = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->get();
 
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
+        $funcion = $this;
 
-		$lista_periodo 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->get();
+        $titulo = 'INGRESOS-MENSUAL-' . Session::get('empresas_meta')->NOM_EMPR;
 
-	    $funcion 				= 	$this;
+        Excel::create($titulo, function ($excel) use ($lista_periodo, $ingresosmensuales, $funcion) {
+            $excel->sheet('situacionfinanciera', function ($sheet) use ($lista_periodo, $ingresosmensuales, $funcion) {
+                $sheet->loadView('reporte/excel/listaingresomensual')->with('ingresosmensuales', $ingresosmensuales)
+                    ->with('funcion', $funcion)
+                    ->with('lista_periodo', $lista_periodo);
+            });
+        })->export('xls');
 
-		$titulo 				=   'INGRESOS-MENSUAL-'.Session::get('empresas_meta')->NOM_EMPR;
 
-	    Excel::create($titulo, function($excel) use ($lista_periodo,$ingresosmensuales,$funcion) {
-	        $excel->sheet('situacionfinanciera', function($sheet) use ($lista_periodo,$ingresosmensuales,$funcion) {
-	            $sheet->loadView('reporte/excel/listaingresomensual')->with('ingresosmensuales',$ingresosmensuales)
-	            														  ->with('funcion',$funcion)
-	            														  ->with('lista_periodo',$lista_periodo);         
-	        });
-	    })->export('xls');
+    }
 
 
-	}
+    public function actionResutadoNaturalezaExcel(Request $request)
+    {
 
 
+        set_time_limit(0);
 
-	public function actionResutadoNaturalezaExcel(Request $request)
-	{
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
 
 
-		set_time_limit(0);
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$idopcion 				=   $request['idopcion'];
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->pluck('COD_PERIODO')->toArray();
 
 
+        $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_ESTADO', '=', '1')
+            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
 
-		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->pluck('COD_PERIODO')->toArray();
+        $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
 
+        $listacuentacontable = $this->pc_lista_cuentas_contable_naturaleza_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
 
-	    $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
+        $funcion = $this;
 
-		$array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
 
-	    $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_naturaleza_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
+        $titulo = 'RESULTADO-NATURALEZA-' . Session::get('empresas_meta')->NOM_EMPR;
 
+        Excel::create($titulo, function ($excel) use ($listacuentacontable, $funcion, $anio, $array_cuenta, $periodo_array) {
+            $excel->sheet('resultadonaturaleza', function ($sheet) use ($listacuentacontable, $funcion, $anio, $array_cuenta, $periodo_array) {
+                $sheet->loadView('reporte/excel/listaresultadonaturaleza')->with('listacuentacontable', $listacuentacontable)
+                    ->with('funcion', $funcion)
+                    ->with('anio', $anio)
+                    ->with('array_cuenta', $array_cuenta)
+                    ->with('periodo_array', $periodo_array);
+            });
+        })->export('xls');
 
-	    $funcion 				= 	$this;
 
+    }
 
-		$titulo 				=   'RESULTADO-NATURALEZA-'.Session::get('empresas_meta')->NOM_EMPR;
+    public function actionGestionResultadoFuncion($idopcion)
+    {
 
-	    Excel::create($titulo, function($excel) use ($listacuentacontable,$funcion,$anio,$array_cuenta,$periodo_array) {
-	        $excel->sheet('resultadonaturaleza', function($sheet) use ($listacuentacontable,$funcion,$anio,$array_cuenta,$periodo_array) {
-	            $sheet->loadView('reporte/excel/listaresultadonaturaleza')->with('listacuentacontable',$listacuentacontable)
-	            														->with('funcion',$funcion)
-	            														->with('anio',$anio)
-	            														->with('array_cuenta',$array_cuenta)
-	            														->with('periodo_array',$periodo_array);         
-	        });
-	    })->export('xls');
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Estado de resultado por funcion');
+        $sel_periodo = '';
 
 
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
 
-	}
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+        $lista_situacion_fin = array();
 
-	public function actionGestionResultadoFuncion($idopcion)
-	{
 
-		/******************* validar url **********************/
-		$validarurl = $this->funciones->getUrl($idopcion,'Ver');
-	    if($validarurl <> 'true'){return $validarurl;}
-	    /******************************************************/
-	    View::share('titulo','Estado de resultado por funcion');
-	    $sel_periodo 			=	'';
+        return View::make('reporte/resultadofuncion',
+            [
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
 
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'lista_situacion_fin' => $lista_situacion_fin,
+            ]);
+    }
 
-	    $anio  					=   $this->anio;
-        $array_anio_pc     		= 	$this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
-		$combo_anio_pc  		= 	$this->gn_generacion_combo_array('Seleccione año', '' , $array_anio_pc);
 
-	    $combo_periodo 			= 	$this->gn_combo_periodo_xanio_xempresa($anio,Session::get('empresas_meta')->COD_EMPR,'','Seleccione periodo');
-		$funcion 				= 	$this;
-		$lista_situacion_fin    =   array();
+    public function actionAjaxBuscarResultadoFuncion(Request $request)
+    {
 
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
 
-		return View::make('reporte/resultadofuncion',
-						 [
-						 	'combo_anio_pc'			=> $combo_anio_pc,
-						 	'combo_periodo'			=> $combo_periodo,
-						 	'anio'					=> $anio,
-						 	'sel_periodo'	 		=> $sel_periodo,
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
-						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,
-						 	'lista_situacion_fin' 	=> $lista_situacion_fin,						 	
-						 ]);
-	}
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->pluck('COD_PERIODO')->toArray();
 
 
-	public function actionAjaxBuscarResultadoFuncion(Request $request)
-	{
+        $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_ESTADO', '=', '1')
+            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$idopcion 				=   $request['idopcion'];
 
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
+        $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
 
-		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->pluck('COD_PERIODO')->toArray();
+        $listacuentacontable = $this->pc_lista_cuentas_contable_funcion_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
 
 
-	    $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
+        $funcion = $this;
 
+        return View::make('reporte/ajax/alistaresultadofuncion',
+            [
+                'listacuentacontable' => $listacuentacontable,
+                'periodo_inicio_id' => $periodo_inicio_id,
+                'periodo_fin_id' => $periodo_fin_id,
+                'idopcion' => $idopcion,
+                'suma' => $suma,
+                'funcion' => $funcion,
+                'array_cuenta' => $array_cuenta,
+                'periodo_array' => $periodo_array,
+                'anio' => $anio,
+                'ajax' => true,
+            ]);
 
-		$array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
+    }
 
-	    $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_funcion_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
 
+    public function actionAjaxBuscarIngresosMensuales(Request $request)
+    {
 
-	    $funcion 				= 	$this;
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $moneda_id = $request['moneda_id'];
+        $cuenta_inicio_id = $request['cuenta_inicio_id'];
+        $cuenta_fin_id = $request['cuenta_fin_id'];
 
-		return View::make('reporte/ajax/alistaresultadofuncion',
-						 [
-						 	'listacuentacontable'	=> $listacuentacontable,
-						 	'periodo_inicio_id'		=> $periodo_inicio_id,
-						 	'periodo_fin_id'		=> $periodo_fin_id,					 	
-						 	'idopcion' 				=> $idopcion,
-						 	'suma' 					=> $suma,
-						 	'funcion' 				=> $funcion,
-						 	'array_cuenta' 			=> $array_cuenta,
-						 	'periodo_array' 		=> $periodo_array,
-						 	'anio' 					=> $anio,
-						 	'ajax' 					=> true,					 	
-						 ]);
-	   
-	}
+        $ingresosmensuales = $this->rp_ingresos_mensuales($anio, $periodo_inicio_id, $periodo_fin_id, $moneda_id, $cuenta_inicio_id, $cuenta_fin_id);
+        //dd($ingresosmensuales);
 
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
+        $lista_periodo = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->get();
 
-	public function actionAjaxBuscarIngresosMensuales(Request $request)
-	{
+        return View::make('reporte/ajax/alistaingresosmensuales',
+            [
+                'ingresosmensuales' => $ingresosmensuales,
+                'lista_periodo' => $lista_periodo,
+                'ajax' => true,
+            ]);
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$moneda_id 				=   $request['moneda_id'];
-		$cuenta_inicio_id 		=   $request['cuenta_inicio_id'];
-		$cuenta_fin_id 			=   $request['cuenta_fin_id'];
 
-		$ingresosmensuales 		= 	$this->rp_ingresos_mensuales($anio,$periodo_inicio_id,$periodo_fin_id,$moneda_id,$cuenta_inicio_id,$cuenta_fin_id);
-		//dd($ingresosmensuales);
+    }
 
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
 
-		$lista_periodo 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->get();
+    public function actionGestionIngresosMensuales($idopcion)
+    {
 
-		return View::make('reporte/ajax/alistaingresosmensuales',
-						 [
-						 	'ingresosmensuales'		=> $ingresosmensuales,
-						 	'lista_periodo'			=> $lista_periodo,
-						 	'ajax' 					=> true,					 	
-						 ]);
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Consulta de ingresos mensuales');
+        $sel_periodo = '';
 
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
 
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $combo_moneda = $this->gn_generacion_combo_categoria('MONEDA', 'Seleccione moneda', '');
 
+        $array_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR, 2, $anio);
+        $combo_cuenta = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $array_cuenta);
 
-	}
 
+        $funcion = $this;
+        $lista_ingresos_mensual = array();
 
-	public function actionGestionIngresosMensuales($idopcion)
-	{
+        return View::make('reporte/ingresosmensuales',
+            [
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'combo_moneda' => $combo_moneda,
+                'combo_cuenta' => $combo_cuenta,
 
-		/******************* validar url **********************/
-		$validarurl = $this->funciones->getUrl($idopcion,'Ver');
-	    if($validarurl <> 'true'){return $validarurl;}
-	    /******************************************************/
-	    View::share('titulo','Consulta de ingresos mensuales');
-	    $sel_periodo 			=	'';
 
-	    $anio  					=   $this->anio;
-        $array_anio_pc     		= 	$this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
-		$combo_anio_pc  		= 	$this->gn_generacion_combo_array('Seleccione año', '' , $array_anio_pc);
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
 
-	    $combo_periodo 			= 	$this->gn_combo_periodo_xanio_xempresa($anio,Session::get('empresas_meta')->COD_EMPR,'','Seleccione periodo');
-		$combo_moneda 			= 	$this->gn_generacion_combo_categoria('MONEDA','Seleccione moneda','');
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'lista_ingresos_mensual' => $lista_ingresos_mensual,
+            ]);
+    }
 
-		$array_cuenta 	    	= 	$this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR,2,$anio);
-		$combo_cuenta  			= 	$this->gn_generacion_combo_array('Seleccione cuenta contable', '' , $array_cuenta);
 
+    public function actionGestionSituacionFinanciera($idopcion)
+    {
 
-		$funcion 				= 	$this;
-		$lista_ingresos_mensual =   array();
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Estado de situación financiera');
+        $sel_periodo = '';
 
-		return View::make('reporte/ingresosmensuales',
-						 [
-						 	'combo_anio_pc'			=> $combo_anio_pc,
-						 	'combo_periodo'			=> $combo_periodo,
-						 	'combo_moneda'			=> $combo_moneda,
-						 	'combo_cuenta'			=> $combo_cuenta,
 
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
 
-						 	'anio'					=> $anio,
-						 	'sel_periodo'	 		=> $sel_periodo,
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+        $lista_situacion_fin = array();
 
-						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,
-						 	'lista_ingresos_mensual'=> $lista_ingresos_mensual,						 	
-						 ]);
-	}
+        $combo_reporte = array('DETALLADO' => 'DETALLADO', 'CONSOLIDADO' => 'CONSOLIDADO');
 
 
+        return View::make('reporte/situacionfinanciera',
+            [
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'combo_reporte' => $combo_reporte,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
 
-	public function actionGestionSituacionFinanciera($idopcion)
-	{
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'lista_situacion_fin' => $lista_situacion_fin,
+            ]);
+    }
 
-		/******************* validar url **********************/
-		$validarurl = $this->funciones->getUrl($idopcion,'Ver');
-	    if($validarurl <> 'true'){return $validarurl;}
-	    /******************************************************/
-	    View::share('titulo','Estado de situación financiera');
-	    $sel_periodo 			=	'';
 
+    public function actionAjaxBuscarSituacionFinanciera(Request $request)
+    {
 
-	    $anio  					=   $this->anio;
-        $array_anio_pc     		= 	$this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
-		$combo_anio_pc  		= 	$this->gn_generacion_combo_array('Seleccione año', '' , $array_anio_pc);
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $reporte = $request['reporte'];
 
-	    $combo_periodo 			= 	$this->gn_combo_periodo_xanio_xempresa($anio,Session::get('empresas_meta')->COD_EMPR,'','Seleccione periodo');
-		$funcion 				= 	$this;
-		$lista_situacion_fin    =   array();
 
-		$combo_reporte  		= 	array('DETALLADO' => 'DETALLADO' , 'CONSOLIDADO' => 'CONSOLIDADO');
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
 
-		return View::make('reporte/situacionfinanciera',
-						 [
-						 	'combo_anio_pc'			=> $combo_anio_pc,
-						 	'combo_periodo'			=> $combo_periodo,
-						 	'combo_reporte'			=> $combo_reporte,
-						 	'anio'					=> $anio,
-						 	'sel_periodo'	 		=> $sel_periodo,
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->pluck('COD_PERIODO')->toArray();
 
-						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,
-						 	'lista_situacion_fin' 	=> $lista_situacion_fin,						 	
-						 ]);
-	}
 
+        $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_ESTADO', '=', '1')
+            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
-	public function actionAjaxBuscarSituacionFinanciera(Request $request)
-	{
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$idopcion 				=   $request['idopcion'];
-		$reporte 				=   $request['reporte'];
+        $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
 
+        $listacuentacontable = $this->pc_lista_cuentas_contable_balance_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
 
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
-
-
-		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->pluck('COD_PERIODO')->toArray();
-
-
-
-	    $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
-
-
-		$array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
-
-	    $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_balance_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
-
-	    $sumat 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-
-	    							->join('WEB.cuentacontables', 'WEB.cuentacontables.id', '=', 'WEB.asientomovimientos.COD_CUENTA_CONTABLE')
-									->leftJoin('CMP.CATEGORIA AS TC', 'TC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
-									->leftJoin('CMP.CATEGORIA AS BTC', 'BTC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
-
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)
-	    							->selectRaw('WEB.asientomovimientos.*,
+        $sumat = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->join('WEB.cuentacontables', 'WEB.cuentacontables.id', '=', 'WEB.asientomovimientos.COD_CUENTA_CONTABLE')
+            ->leftJoin('CMP.CATEGORIA AS TC', 'TC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
+            ->leftJoin('CMP.CATEGORIA AS BTC', 'BTC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_ESTADO', '=', '1')
+            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)
+            ->selectRaw('WEB.asientomovimientos.*,
 	    										 WEB.asientos.*,
 	    										 CON.PERIODO.*,
 	    										 SUBSTRING(WEB.asientomovimientos.TXT_CUENTA_CONTABLE, 1, 2) as GRUPO,
@@ -488,189 +494,183 @@ class ReporteController extends Controller
 	    										 BTC.NOM_CATEGORIA AS tipo_cuenta_balance,
 	    										 TC.COD_CATEGORIA AS tipo_cuenta_id,
 	    										 BTC.COD_CATEGORIA AS tipo_cuenta_balance_id')
-	    							->get();					
+            ->get();
 
-	    $funcion 				= 	$this;
-
-
-	    if($reporte=='DETALLADO'){
-
-			return View::make('reporte/ajax/alistasituacionfinanciera',
-							 [
-							 	'listacuentacontable'	=> $listacuentacontable,
-							 	'periodo_inicio_id'		=> $periodo_inicio_id,
-							 	'periodo_fin_id'		=> $periodo_fin_id,					 	
-							 	'idopcion' 				=> $idopcion,
-							 	'suma' 					=> $suma,
-							 	'sumat' 				=> $sumat,
-							 	'funcion' 				=> $funcion,
-							 	'ajax' 					=> true,					 	
-							 ]);
-
-	    }else{
-
-			return View::make('reporte/ajax/alistasituacionfinancieraconsolidado',
-							 [
-							 	'listacuentacontable'	=> $listacuentacontable,
-							 	'periodo_inicio_id'		=> $periodo_inicio_id,
-							 	'periodo_fin_id'		=> $periodo_fin_id,					 	
-							 	'idopcion' 				=> $idopcion,
-							 	'suma' 					=> $suma,
-							 	'sumat' 				=> $sumat,
-							 	'funcion' 				=> $funcion,
-							 	'ajax' 					=> true,					 	
-							 ]);
-	    
-
-	    }
+        $funcion = $this;
 
 
+        if ($reporte == 'DETALLADO') {
 
-	}
+            return View::make('reporte/ajax/alistasituacionfinanciera',
+                [
+                    'listacuentacontable' => $listacuentacontable,
+                    'periodo_inicio_id' => $periodo_inicio_id,
+                    'periodo_fin_id' => $periodo_fin_id,
+                    'idopcion' => $idopcion,
+                    'suma' => $suma,
+                    'sumat' => $sumat,
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                ]);
 
+        } else {
 
-	public function actionAjaxComboPeriodoAnioEmpresa(Request $request)
-	{
-
-
-		$anio 					=   $request['anio'];
-	    $combo_periodo 			= 	$this->gn_combo_periodo_xanio_xempresa($anio,Session::get('empresas_meta')->COD_EMPR,'','Seleccione periodo');
-	    $sel_periodo 			=	'';
-		$funcion 				= 	$this;
-		
-		return View::make('general/combo/cperiodotitulo',
-						 [
-
-						 	'combo_periodo'			=> $combo_periodo,
-						 	'sel_periodo'	 		=> $sel_periodo,					 	
-						 	'ajax' 					=> true,						 	
-						 ]);
-	}
-
-
-	public function actionAjaxComboCuentasAnioEmpresa(Request $request)
-	{
-
-		$anio 					=   $request['anio'];
-		$array_cuenta 	    	= 	$this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR,2,$anio);
-		$combo_cuenta  			= 	$this->gn_generacion_combo_array('Seleccione cuenta contable', '' , $array_cuenta);
-		$funcion 				= 	$this;
-		
-		return View::make('general/combo/ccuentastitulo',
-						 [
-						 	'combo_cuenta'			=> $combo_cuenta,					 	
-						 	'ajax' 					=> true,						 	
-						 ]);
-	}
+            return View::make('reporte/ajax/alistasituacionfinancieraconsolidado',
+                [
+                    'listacuentacontable' => $listacuentacontable,
+                    'periodo_inicio_id' => $periodo_inicio_id,
+                    'periodo_fin_id' => $periodo_fin_id,
+                    'idopcion' => $idopcion,
+                    'suma' => $suma,
+                    'sumat' => $sumat,
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                ]);
 
 
-	public function actionResutadoFuncionExcel(Request $request)
-	{
+        }
 
 
-		set_time_limit(0);
-
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$idopcion 				=   $request['idopcion'];
+    }
 
 
-
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
-
-		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->pluck('COD_PERIODO')->toArray();
+    public function actionAjaxComboPeriodoAnioEmpresa(Request $request)
+    {
 
 
-	    $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
+        $anio = $request['anio'];
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $sel_periodo = '';
+        $funcion = $this;
+
+        return View::make('general/combo/cperiodotitulo',
+            [
+
+                'combo_periodo' => $combo_periodo,
+                'sel_periodo' => $sel_periodo,
+                'ajax' => true,
+            ]);
+    }
 
 
-		$array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
+    public function actionAjaxComboCuentasAnioEmpresa(Request $request)
+    {
 
-	    $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_funcion_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
+        $anio = $request['anio'];
+        $array_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR, 2, $anio);
+        $combo_cuenta = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $array_cuenta);
+        $funcion = $this;
 
-
-	    $funcion 				= 	$this;
-
-
-		$titulo 				=   'RESULTADO-FUNCION-'.Session::get('empresas_meta')->NOM_EMPR;
-
-	    Excel::create($titulo, function($excel) use ($listacuentacontable,$funcion,$anio,$array_cuenta,$periodo_array) {
-	        $excel->sheet('resultadofuncion', function($sheet) use ($listacuentacontable,$funcion,$anio,$array_cuenta,$periodo_array) {
-	            $sheet->loadView('reporte/excel/listaresultadofuncion')->with('listacuentacontable',$listacuentacontable)
-	            														->with('funcion',$funcion)
-	            														->with('anio',$anio)
-	            														->with('array_cuenta',$array_cuenta)
-	            														->with('periodo_array',$periodo_array);         
-	        });
-	    })->export('xls');
+        return View::make('general/combo/ccuentastitulo',
+            [
+                'combo_cuenta' => $combo_cuenta,
+                'ajax' => true,
+            ]);
+    }
 
 
-
-	}
-
-
-	public function actionSituacionFinancieraExcel(Request $request)
-	{
+    public function actionResutadoFuncionExcel(Request $request)
+    {
 
 
-		set_time_limit(0);
+        set_time_limit(0);
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$idopcion 				=   $request['idopcion'];
-		$reporte 				=   $request['reporte'];
-
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
 
 
-		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->pluck('COD_PERIODO')->toArray();
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->pluck('COD_PERIODO')->toArray();
 
 
+        $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_ESTADO', '=', '1')
+            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
-	    $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
+
+        $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
+
+        $listacuentacontable = $this->pc_lista_cuentas_contable_funcion_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
 
 
-		$array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
+        $funcion = $this;
 
-	    $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_balance_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
 
-	    $sumat 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+        $titulo = 'RESULTADO-FUNCION-' . Session::get('empresas_meta')->NOM_EMPR;
 
-	    							->join('WEB.cuentacontables', 'WEB.cuentacontables.id', '=', 'WEB.asientomovimientos.COD_CUENTA_CONTABLE')
-									->leftJoin('CMP.CATEGORIA AS TC', 'TC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
-									->leftJoin('CMP.CATEGORIA AS BTC', 'BTC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
+        Excel::create($titulo, function ($excel) use ($listacuentacontable, $funcion, $anio, $array_cuenta, $periodo_array) {
+            $excel->sheet('resultadofuncion', function ($sheet) use ($listacuentacontable, $funcion, $anio, $array_cuenta, $periodo_array) {
+                $sheet->loadView('reporte/excel/listaresultadofuncion')->with('listacuentacontable', $listacuentacontable)
+                    ->with('funcion', $funcion)
+                    ->with('anio', $anio)
+                    ->with('array_cuenta', $array_cuenta)
+                    ->with('periodo_array', $periodo_array);
+            });
+        })->export('xls');
 
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)
-	    							->selectRaw('WEB.asientomovimientos.*,
+
+    }
+
+
+    public function actionSituacionFinancieraExcel(Request $request)
+    {
+
+
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $reporte = $request['reporte'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->pluck('COD_PERIODO')->toArray();
+
+
+        $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_ESTADO', '=', '1')
+            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
+
+
+        $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
+
+        $listacuentacontable = $this->pc_lista_cuentas_contable_balance_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
+
+        $sumat = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->join('WEB.cuentacontables', 'WEB.cuentacontables.id', '=', 'WEB.asientomovimientos.COD_CUENTA_CONTABLE')
+            ->leftJoin('CMP.CATEGORIA AS TC', 'TC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
+            ->leftJoin('CMP.CATEGORIA AS BTC', 'BTC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_ESTADO', '=', '1')
+            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)
+            ->selectRaw('WEB.asientomovimientos.*,
 	    										 WEB.asientos.*,
 	    										 CON.PERIODO.*,
 	    										 SUBSTRING(WEB.asientomovimientos.TXT_CUENTA_CONTABLE, 1, 2) as GRUPO,
@@ -678,145 +678,314 @@ class ReporteController extends Controller
 	    										 BTC.NOM_CATEGORIA AS tipo_cuenta_balance,
 	    										 TC.COD_CATEGORIA AS tipo_cuenta_id,
 	    										 BTC.COD_CATEGORIA AS tipo_cuenta_balance_id')
-	    							->get();					
+            ->get();
 
-	    $funcion 				= 	$this;
-
-
-	    if($reporte=='DETALLADO'){
-
-			$titulo 				=   'SITUACION-FINANCIERA-'.$reporte.'-'.Session::get('empresas_meta')->NOM_EMPR;
-
-		    Excel::create($titulo, function($excel) use ($sumat,$listacuentacontable,$funcion) {
-		        $excel->sheet('situacionfinanciera', function($sheet) use ($sumat,$listacuentacontable,$funcion) {
-		            $sheet->loadView('reporte/excel/listasituacionfinanciera')->with('listacuentacontable',$listacuentacontable)
-		            														  ->with('funcion',$funcion)
-		            														  ->with('sumat',$sumat);         
-		        });
-		    })->export('xls');
-
-	    }else{
-
-			$titulo 				=   'SITUACION-FINANCIERA-'.$reporte.'-'.Session::get('empresas_meta')->NOM_EMPR;
-
-		    Excel::create($titulo, function($excel) use ($sumat,$listacuentacontable,$funcion) {
-		        $excel->sheet('situacionfinanciera', function($sheet) use ($sumat,$listacuentacontable,$funcion) {
-		            $sheet->loadView('reporte/excel/listasituacionfinancieraconsolidado')->with('listacuentacontable',$listacuentacontable)
-		            														  ->with('funcion',$funcion)
-		            														  ->with('sumat',$sumat);         
-		        });
-		    })->export('xls');
-
-	    }
-
-	}
+        $funcion = $this;
 
 
-	public function actionDescargarBalanceComprobacionExcel(Request $request)
-	{
+        if ($reporte == 'DETALLADO') {
 
-		set_time_limit(0);
+            $titulo = 'SITUACION-FINANCIERA-' . $reporte . '-' . Session::get('empresas_meta')->NOM_EMPR;
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$idopcion 				=   $request['idopcion'];
+            Excel::create($titulo, function ($excel) use ($sumat, $listacuentacontable, $funcion) {
+                $excel->sheet('situacionfinanciera', function ($sheet) use ($sumat, $listacuentacontable, $funcion) {
+                    $sheet->loadView('reporte/excel/listasituacionfinanciera')->with('listacuentacontable', $listacuentacontable)
+                        ->with('funcion', $funcion)
+                        ->with('sumat', $sumat);
+                });
+            })->export('xls');
 
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
+        } else {
 
-/*
-		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
-									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
-	    							->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
-									->pluck('COD_PERIODO')->toArray();
+            $titulo = 'SITUACION-FINANCIERA-' . $reporte . '-' . Session::get('empresas_meta')->NOM_EMPR;
 
-	    $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
+            Excel::create($titulo, function ($excel) use ($sumat, $listacuentacontable, $funcion) {
+                $excel->sheet('situacionfinanciera', function ($sheet) use ($sumat, $listacuentacontable, $funcion) {
+                    $sheet->loadView('reporte/excel/listasituacionfinancieraconsolidado')->with('listacuentacontable', $listacuentacontable)
+                        ->with('funcion', $funcion)
+                        ->with('sumat', $sumat);
+                });
+            })->export('xls');
 
+        }
 
-		$array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
-
-	    $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
+    }
 
 
-	    $sumat 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)->get();					
-*/
-	    $funcion 				= 	$this;
+    public function actionDescargarBalanceComprobacionExcel(Request $request)
+    {
 
-        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D');
-        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F');
+        set_time_limit(0);
 
-        $titulo 				=   'BALANCE-COMPROBACION-'.Session::get('empresas_meta')->NOM_EMPR;
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $nivel = $request['digitos'];
 
-	    Excel::create($titulo, function($excel) use ($listabalancecomprobaciondetail,$listabalancecomprobacionfooter) {
-	        $excel->sheet('Balance', function($sheet) use ($listabalancecomprobaciondetail,$listabalancecomprobacionfooter) {
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        /*
+                $periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
+                                            ->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            ->where('CON.PERIODO.COD_MES','>=',$periodoinicio->COD_MES)
+                                            ->where('CON.PERIODO.COD_MES','<=',$periodofin->COD_MES)
+                                            ->pluck('COD_PERIODO')->toArray();
+
+                $suma 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->where('WEB.asientos.COD_ESTADO','=','1')
+                                            ->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
+
+
+                $array_cuenta 			=	$suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
+
+                $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
+
+
+                $sumat 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->where('WEB.asientos.COD_ESTADO','=','1')
+                                            ->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)->get();
+        */
+        $funcion = $this;
+
+        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D', $nivel);
+        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
+
+        if ($nivel != '1') {
+            $sum_01 = 0.0000;
+            $sum_02 = 0.0000;
+            $sum_03 = 0.0000;
+            $sum_04 = 0.0000;
+            $sum_05 = 0.0000;
+            $sum_06 = 0.0000;
+            $sum_07 = 0.0000;
+            $sum_08 = 0.0000;
+            $sum_09 = 0.0000;
+            $sum_10 = 0.0000;
+            $sum_11 = 0.0000;
+            $sum_12 = 0.0000;
+
+            $sum_fun_01 = 0.0000;
+            $sum_fun_02 = 0.0000;
+            $sum_fun_03 = 0.0000;
+            $sum_fun_04 = 0.0000;
+            $sum_fun_05 = 0.0000;
+            $sum_fun_06 = 0.0000;
+            $sum_fun_07 = 0.0000;
+            $sum_fun_08 = 0.0000;
+            $sum_fun_09 = 0.0000;
+            $sum_fun_10 = 0.0000;
+            $sum_fun_11 = 0.0000;
+            $sum_fun_12 = 0.0000;
+
+            $sum_bal_01 = 0.0000;
+            $sum_bal_02 = 0.0000;
+            $sum_bal_03 = 0.0000;
+            $sum_bal_04 = 0.0000;
+            $sum_bal_05 = 0.0000;
+            $sum_bal_06 = 0.0000;
+            $sum_bal_07 = 0.0000;
+            $sum_bal_08 = 0.0000;
+            $sum_bal_09 = 0.0000;
+            $sum_bal_10 = 0.0000;
+            $sum_bal_11 = 0.0000;
+            $sum_bal_12 = 0.0000;
+
+            foreach ($listabalancecomprobaciondetail as $detalle) {
+                $sum_01 = $sum_01 + $detalle[2];
+                $sum_02 = $sum_02 + $detalle[3];
+                $sum_03 = $sum_03 + $detalle[4];
+                $sum_04 = $sum_04 + $detalle[5];
+                $sum_05 = $sum_05 + $detalle[6];
+                $sum_06 = $sum_06 + $detalle[7];
+                $sum_07 = $sum_07 + $detalle[8];
+                $sum_08 = $sum_08 + $detalle[9];
+                $sum_09 = $sum_09 + $detalle[10];
+                $sum_10 = $sum_10 + $detalle[11];
+                $sum_11 = $sum_11 + $detalle[12];
+                $sum_12 = $sum_12 + $detalle[13];
+            }
+
+            $sum_fun_07 = $sum_07 < $sum_08 ? $sum_08 - $sum_07 : 0.0000;
+            $sum_fun_08 = $sum_08 < $sum_07 ? $sum_07 - $sum_08 : 0.0000;
+            $sum_fun_09 = $sum_09 < $sum_10 ? $sum_10 - $sum_09 : 0.0000;
+            $sum_fun_10 = $sum_10 < $sum_09 ? $sum_09 - $sum_10 : 0.0000;
+            $sum_fun_11 = $sum_11 < $sum_12 ? $sum_12 - $sum_11 : 0.0000;
+            $sum_fun_12 = $sum_12 < $sum_11 ? $sum_11 - $sum_12 : 0.0000;
+
+            $sum_bal_07 = $sum_bal_07 + $sum_fun_07;
+            $sum_bal_08 = $sum_bal_08 + $sum_fun_08;
+            $sum_bal_09 = $sum_bal_09 + $sum_fun_09;
+            $sum_bal_10 = $sum_bal_10 + $sum_fun_10;
+            $sum_bal_11 = $sum_bal_11 + $sum_fun_11;
+            $sum_bal_12 = $sum_bal_12 + $sum_fun_12;
+
+            $ind = 0;
+
+            $listafooteraux = array();
+
+            foreach ($listabalancecomprobacionfooter as $footer) {
+                switch ($ind) {
+                    case 0:
+                        $footer[2] = $sum_01;
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_01;
+                        $footer[3] = $sum_02;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_02;
+                        $footer[4] = $sum_03;
+                        $footer['SUMAS_DEBE'] = $sum_03;
+                        $footer[5] = $sum_04;
+                        $footer['SUMAS_HABER'] = $sum_04;
+                        $footer[6] = $sum_05;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_05;
+                        $footer[7] = $sum_06;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_06;
+                        $footer[8] = $sum_07;
+                        $footer['BALANCE_ACTIVO'] = $sum_07;
+                        $footer[9] = $sum_08;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_08;
+                        $footer[10] = $sum_09;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_09;
+                        $footer[11] = $sum_10;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_10;
+                        $footer[12] = $sum_11;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_11;
+                        $footer[13] = $sum_12;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_12;
+                        break;
+                    case 1:
+                        $footer[2] = $sum_fun_01;
+                        $footer[3] = $sum_fun_02;
+                        $footer[4] = $sum_fun_03;
+                        $footer[5] = $sum_fun_04;
+                        $footer[6] = $sum_fun_05;
+                        $footer[7] = $sum_fun_06;
+                        $footer[8] = $sum_fun_07;
+                        $footer[9] = $sum_fun_08;
+                        $footer[10] = $sum_fun_09;
+                        $footer[11] = $sum_fun_10;
+                        $footer[12] = $sum_fun_11;
+                        $footer[13] = $sum_fun_12;
+
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_fun_01;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_fun_02;
+                        $footer['SUMAS_DEBE'] = $sum_fun_03;
+                        $footer['SUMAS_HABER'] = $sum_fun_04;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_fun_05;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_fun_06;
+                        $footer['BALANCE_ACTIVO'] = $sum_fun_07;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_fun_08;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_fun_09;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_fun_10;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_fun_11;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_fun_12;
+                        break;
+                    case 2:
+                        $footer[2] = $sum_bal_01;
+                        $footer[3] = $sum_bal_02;
+                        $footer[4] = $sum_bal_03;
+                        $footer[5] = $sum_bal_04;
+                        $footer[6] = $sum_bal_05;
+                        $footer[7] = $sum_bal_06;
+                        $footer[8] = $sum_bal_07;
+                        $footer[9] = $sum_bal_08;
+                        $footer[10] = $sum_bal_09;
+                        $footer[11] = $sum_bal_10;
+                        $footer[12] = $sum_bal_11;
+                        $footer[13] = $sum_bal_12;
+
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_bal_01;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_bal_02;
+                        $footer['SUMAS_DEBE'] = $sum_bal_03;
+                        $footer['SUMAS_HABER'] = $sum_bal_04;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_bal_05;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_bal_06;
+                        $footer['BALANCE_ACTIVO'] = $sum_bal_07;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_bal_08;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_bal_09;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_bal_10;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_bal_11;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_bal_12;
+                        break;
+                }
+                array_push($listafooteraux, $footer);
+                $ind++;
+            }
+
+            $listabalancecomprobacionfooter = $listafooteraux;
+
+        }
+
+        $titulo = 'BALANCE-COMPROBACION-' . Session::get('empresas_meta')->NOM_EMPR;
+
+        Excel::create($titulo, function ($excel) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter) {
+            $excel->sheet('Balance', function ($sheet) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter) {
                 $sheet->setAutoFilter('A1:Z1');
                 $sheet->setColumnFormat(array(
                     'C:Z' => '0.0000'
                 ));
-                $sheet->loadView('reporte/excel/listabalancecomprobacion')->with('listabalancecomprobacion',$listabalancecomprobaciondetail)
-	            														->with('listabalancecomprobacionfooter',$listabalancecomprobacionfooter);
-	        });
-	    })->export('xlsx');
+                $sheet->loadView('reporte/excel/listabalancecomprobacion')->with('listabalancecomprobacion', $listabalancecomprobaciondetail)
+                    ->with('listabalancecomprobacionfooter', $listabalancecomprobacionfooter);
+            });
+        })->export('xlsx');
 
-	}
-
-
-	public function actionGestionBalanceComprobacion($idopcion)
-	{
-
-		/******************* validar url **********************/
-		$validarurl = $this->funciones->getUrl($idopcion,'Ver');
-	    if($validarurl <> 'true'){return $validarurl;}
-	    /******************************************************/
-	    View::share('titulo','Balance de Comprobacion');
-	    $sel_periodo 			=	'';
+    }
 
 
-	    $anio  					=   $this->anio;
-        $array_anio_pc     		= 	$this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
-		$combo_anio_pc  		= 	$this->gn_generacion_combo_array('Seleccione año', '' , $array_anio_pc);
+    public function actionGestionBalanceComprobacion($idopcion)
+    {
 
-	    $combo_periodo 			= 	$this->gn_combo_periodo_xanio_xempresa($anio,Session::get('empresas_meta')->COD_EMPR,'','Seleccione periodo');
-		$funcion 				= 	$this;
-		$lista_balance          =   array();
-		return View::make('reporte/balancecomprobacion',
-						 [
-						 	'combo_anio_pc'			=> $combo_anio_pc,
-						 	'combo_periodo'			=> $combo_periodo,
-						 	'anio'					=> $anio,
-						 	'sel_periodo'	 		=> $sel_periodo,
-
-						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,
-						 	'lista_balance' 		=> $lista_balance,						 	
-						 ]);
-	}
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Balance de Comprobación');
+        $sel_periodo = '';
 
 
-	public function actionAjaxBuscarBalanceComprobacion(Request $request)
-	{
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
 
-		$anio 					=   $request['anio'];
-		$periodo_inicio_id 		=   $request['periodo_inicio_id'];
-		$periodo_fin_id 		=   $request['periodo_fin_id'];
-		$idopcion 				=   $request['idopcion'];
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+        $lista_balance = array();
+        return View::make('reporte/balancecomprobacion',
+            [
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'lista_balance' => $lista_balance,
+                'digitos' => 1
+            ]);
+    }
 
-		$periodoinicio   		=   CONPeriodo::where('COD_PERIODO','=',$periodo_inicio_id)->first();
-		$periodofin   			=   CONPeriodo::where('COD_PERIODO','=',$periodo_fin_id)->first();
+
+    public function actionAjaxBuscarBalanceComprobacion(Request $request)
+    {
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $nivel = $request['digitos'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
         /*
 		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
 									->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
@@ -841,17 +1010,181 @@ class ReporteController extends Controller
 
         $listacuentacontable 	= 	$this->pc_lista_cuentas_contable_array_cuenta(Session::get('empresas_meta')->COD_EMPR,$anio,$array_cuenta);
 */
-/*        $sumat 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-	    							->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-	    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-	    							->where('WEB.asientos.COD_ESTADO','=','1')
-	    							->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
-	    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-	    							->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)->get();
-*/
-	    $funcion 				= 	$this;
-        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D');
-        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F');
+        /*        $sumat 					= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->where('WEB.asientos.COD_ESTADO','=','1')
+                                            ->where('WEB.asientomovimientos.COD_ESTADO ','=','1')
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)->get();
+        */
+        $funcion = $this;
+        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D', $nivel);
+        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
+
+        if ($nivel != '1') {
+            $sum_01 = 0.0000;
+            $sum_02 = 0.0000;
+            $sum_03 = 0.0000;
+            $sum_04 = 0.0000;
+            $sum_05 = 0.0000;
+            $sum_06 = 0.0000;
+            $sum_07 = 0.0000;
+            $sum_08 = 0.0000;
+            $sum_09 = 0.0000;
+            $sum_10 = 0.0000;
+            $sum_11 = 0.0000;
+            $sum_12 = 0.0000;
+
+            $sum_fun_01 = 0.0000;
+            $sum_fun_02 = 0.0000;
+            $sum_fun_03 = 0.0000;
+            $sum_fun_04 = 0.0000;
+            $sum_fun_05 = 0.0000;
+            $sum_fun_06 = 0.0000;
+            $sum_fun_07 = 0.0000;
+            $sum_fun_08 = 0.0000;
+            $sum_fun_09 = 0.0000;
+            $sum_fun_10 = 0.0000;
+            $sum_fun_11 = 0.0000;
+            $sum_fun_12 = 0.0000;
+
+            $sum_bal_01 = 0.0000;
+            $sum_bal_02 = 0.0000;
+            $sum_bal_03 = 0.0000;
+            $sum_bal_04 = 0.0000;
+            $sum_bal_05 = 0.0000;
+            $sum_bal_06 = 0.0000;
+            $sum_bal_07 = 0.0000;
+            $sum_bal_08 = 0.0000;
+            $sum_bal_09 = 0.0000;
+            $sum_bal_10 = 0.0000;
+            $sum_bal_11 = 0.0000;
+            $sum_bal_12 = 0.0000;
+
+            foreach ($listabalancecomprobaciondetail as $detalle) {
+                $sum_01 = $sum_01 + $detalle[2];
+                $sum_02 = $sum_02 + $detalle[3];
+                $sum_03 = $sum_03 + $detalle[4];
+                $sum_04 = $sum_04 + $detalle[5];
+                $sum_05 = $sum_05 + $detalle[6];
+                $sum_06 = $sum_06 + $detalle[7];
+                $sum_07 = $sum_07 + $detalle[8];
+                $sum_08 = $sum_08 + $detalle[9];
+                $sum_09 = $sum_09 + $detalle[10];
+                $sum_10 = $sum_10 + $detalle[11];
+                $sum_11 = $sum_11 + $detalle[12];
+                $sum_12 = $sum_12 + $detalle[13];
+            }
+
+            $sum_fun_07 = $sum_07 < $sum_08 ? $sum_08 - $sum_07 : 0.0000;
+            $sum_fun_08 = $sum_08 < $sum_07 ? $sum_07 - $sum_08 : 0.0000;
+            $sum_fun_09 = $sum_09 < $sum_10 ? $sum_10 - $sum_09 : 0.0000;
+            $sum_fun_10 = $sum_10 < $sum_09 ? $sum_09 - $sum_10 : 0.0000;
+            $sum_fun_11 = $sum_11 < $sum_12 ? $sum_12 - $sum_11 : 0.0000;
+            $sum_fun_12 = $sum_12 < $sum_11 ? $sum_11 - $sum_12 : 0.0000;
+
+            $sum_bal_07 = $sum_bal_07 + $sum_fun_07;
+            $sum_bal_08 = $sum_bal_08 + $sum_fun_08;
+            $sum_bal_09 = $sum_bal_09 + $sum_fun_09;
+            $sum_bal_10 = $sum_bal_10 + $sum_fun_10;
+            $sum_bal_11 = $sum_bal_11 + $sum_fun_11;
+            $sum_bal_12 = $sum_bal_12 + $sum_fun_12;
+
+            $ind = 0;
+
+            $listafooteraux = array();
+
+            foreach ($listabalancecomprobacionfooter as $footer) {
+                switch ($ind) {
+                    case 0:
+                        $footer[2] = $sum_01;
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_01;
+                        $footer[3] = $sum_02;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_02;
+                        $footer[4] = $sum_03;
+                        $footer['SUMAS_DEBE'] = $sum_03;
+                        $footer[5] = $sum_04;
+                        $footer['SUMAS_HABER'] = $sum_04;
+                        $footer[6] = $sum_05;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_05;
+                        $footer[7] = $sum_06;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_06;
+                        $footer[8] = $sum_07;
+                        $footer['BALANCE_ACTIVO'] = $sum_07;
+                        $footer[9] = $sum_08;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_08;
+                        $footer[10] = $sum_09;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_09;
+                        $footer[11] = $sum_10;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_10;
+                        $footer[12] = $sum_11;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_11;
+                        $footer[13] = $sum_12;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_12;
+                        break;
+                    case 1:
+                        $footer[2] = $sum_fun_01;
+                        $footer[3] = $sum_fun_02;
+                        $footer[4] = $sum_fun_03;
+                        $footer[5] = $sum_fun_04;
+                        $footer[6] = $sum_fun_05;
+                        $footer[7] = $sum_fun_06;
+                        $footer[8] = $sum_fun_07;
+                        $footer[9] = $sum_fun_08;
+                        $footer[10] = $sum_fun_09;
+                        $footer[11] = $sum_fun_10;
+                        $footer[12] = $sum_fun_11;
+                        $footer[13] = $sum_fun_12;
+
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_fun_01;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_fun_02;
+                        $footer['SUMAS_DEBE'] = $sum_fun_03;
+                        $footer['SUMAS_HABER'] = $sum_fun_04;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_fun_05;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_fun_06;
+                        $footer['BALANCE_ACTIVO'] = $sum_fun_07;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_fun_08;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_fun_09;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_fun_10;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_fun_11;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_fun_12;
+                        break;
+                    case 2:
+                        $footer[2] = $sum_bal_01;
+                        $footer[3] = $sum_bal_02;
+                        $footer[4] = $sum_bal_03;
+                        $footer[5] = $sum_bal_04;
+                        $footer[6] = $sum_bal_05;
+                        $footer[7] = $sum_bal_06;
+                        $footer[8] = $sum_bal_07;
+                        $footer[9] = $sum_bal_08;
+                        $footer[10] = $sum_bal_09;
+                        $footer[11] = $sum_bal_10;
+                        $footer[12] = $sum_bal_11;
+                        $footer[13] = $sum_bal_12;
+
+                        $footer['SALDO_INICIAL_ACREEDOR'] = $sum_bal_01;
+                        $footer['SALDO_INCIAL_DEUDOR'] = $sum_bal_02;
+                        $footer['SUMAS_DEBE'] = $sum_bal_03;
+                        $footer['SUMAS_HABER'] = $sum_bal_04;
+                        $footer['SALDO_FINAL_DEUDOR'] = $sum_bal_05;
+                        $footer['SALDO_FINAL_ACREEDOR'] = $sum_bal_06;
+                        $footer['BALANCE_ACTIVO'] = $sum_bal_07;
+                        $footer['BALANCE_PASIVO_PAT'] = $sum_bal_08;
+                        $footer['ESTADO_NATURALEZA_PERDIDAS'] = $sum_bal_09;
+                        $footer['ESTADO_NATURALEZA_GANANCIAS'] = $sum_bal_10;
+                        $footer['ESTADO_FUNCION_PERDIDAS'] = $sum_bal_11;
+                        $footer['ESTADO_FUNCION_GANANCIAS'] = $sum_bal_12;
+                        break;
+                }
+                array_push($listafooteraux, $footer);
+                $ind++;
+            }
+
+            $listabalancecomprobacionfooter = $listafooteraux;
+
+        }
 
         //dd($listabalancecomprobaciondetail);
         /*
@@ -868,84 +1201,334 @@ class ReporteController extends Controller
 						 [
 						 	'listacuentacontable'	=> $listacuentacontable,
 						 	'periodo_inicio_id'		=> $periodo_inicio_id,
-						 	'periodo_fin_id'		=> $periodo_fin_id,					 	
+						 	'periodo_fin_id'		=> $periodo_fin_id,
 						 	'idopcion' 				=> $idopcion,
 						 	'suma' 					=> $suma,
 						 	'sumat' 				=> $sumat,
 						 	'funcion' 				=> $funcion,
-						 	'ajax' 					=> true,					 	
+						 	'ajax' 					=> true,
 						 ]);
 */
+        //$redondeo se utilizaba antes
         return View::make('reporte/ajax/alistabalancecomprobacion',
             [
-                'listabalancecomprobacion'	=> $listabalancecomprobaciondetail,
-                'listabalancecomprobacionfooter'	=> $listabalancecomprobacionfooter,
-                'idopcion' 				=> $idopcion,
-                'funcion' 				=> $funcion,
-                'ajax' 					=> true
+                'listabalancecomprobacion' => $listabalancecomprobaciondetail,
+                'listabalancecomprobacionfooter' => $listabalancecomprobacionfooter,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
             ]);
-	}
+    }
 
 
+    public function actionGestionLibrosMayorDiario($idopcion)
+    {
 
-	public function actionGestionLibrosMayorDiario($idopcion)
-	{
-
-		/******************* validar url **********************/
-		$validarurl = $this->funciones->getUrl($idopcion,'Ver');
-	    if($validarurl <> 'true'){return $validarurl;}
-	    /******************************************************/
-	    View::share('titulo','Generacion del libro mayor y diario');
-	    $sel_libro 				=	'';
-	    $sel_periodo 			=	'';
-
-
-
-	    $anio  					=   $this->anio;
-        $array_anio_pc     		= 	$this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
-		$combo_anio_pc  		= 	$this->gn_generacion_combo_array('Seleccione año', '' , $array_anio_pc);
-	    $combo_libro 			= 	$this->gn_generacion_combo_libro('Seleccione tipo asiento');
-	    $combo_periodo 			= 	$this->gn_combo_periodo_xanio_xempresa($anio,Session::get('empresas_meta')->COD_EMPR,'','Seleccione periodo');
-		$funcion 				= 	$this;
-		$combo_tran_gratuita 	= 	$this->gn_combo_transferencia_gratuita();
-		$lista_asiento          =   array();
-
-		return View::make('reporte/librodiarioymayor',
-						 [
-						 	'combo_libro'		=> $combo_libro,
-						 	'combo_anio_pc'			=> $combo_anio_pc,
-						 	'combo_periodo'			=> $combo_periodo,
-						 	'combo_tran_gratuita'	=> $combo_tran_gratuita,
-						 	'anio'					=> $anio,
-						 	'sel_libro'	 			=> $sel_libro,
-						 	'sel_periodo'	 		=> $sel_periodo,					 	
-						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,
-						 	'lista_asiento' 		=> $lista_asiento,						 	
-						 ]);
-	}
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Generacion del libro mayor y diario');
+        $sel_libro = '';
+        $sel_periodo = '';
 
 
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+        $combo_libro = $this->gn_generacion_combo_libro('Seleccione tipo asiento');
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+        $combo_tran_gratuita = $this->gn_combo_transferencia_gratuita();
+        $lista_asiento = array();
 
-	public function actionDescargarArchivoDiarioMayor(Request $request)
-	{
+//        $writer = WriterEntityFactory::createXLSXWriter();
+//// $writer = WriterEntityFactory::createODSWriter();
+//// $writer = WriterEntityFactory::createCSVWriter();
+//
+//        $writer->openToFile('D:\Descargas\excel_prueba_08.xlsx'); // write data to a file or to a PHP stream
+////$writer->openToBrowser($fileName); // stream data directly to the browser
+//
+//        $style = (new StyleBuilder())
+//            ->setFontBold()
+//            ->setFontSize(15)
+//            ->setFontColor(Color::BLACK)
+//            ->setShouldWrapText()
+//            ->setCellAlignment(CellAlignment::CENTER)
+//            ->build();
+//
+//        $border = (new BorderBuilder())
+//            ->setBorderRight(Color::BLACK, Border::WIDTH_MEDIUM, Border::STYLE_SOLID)
+//            ->setBorderLeft(Color::BLACK, Border::WIDTH_MEDIUM, Border::STYLE_SOLID)
+//            ->setBorderTop(Color::BLACK, Border::WIDTH_MEDIUM, Border::STYLE_SOLID)
+//            ->setBorderBottom(Color::BLACK, Border::WIDTH_MEDIUM, Border::STYLE_SOLID)
+//            ->build();
+//
+//        $style_b = (new StyleBuilder())
+//            ->setBorder($border)
+//            ->build();
+//
+//        $cells = [
+//            WriterEntityFactory::createCell('Carl'),
+//            WriterEntityFactory::createCell('is'),
+//            WriterEntityFactory::createCell('great!'),
+//        ];
+//
+//        /** add a row at a time */
+//        $singleRow = WriterEntityFactory::createRow($cells, $style);
+//        $writer->addRow($singleRow);
+//
+//        /** add multiple rows at a time */
+//        $multipleRows = [
+//            WriterEntityFactory::createRow($cells),
+//            WriterEntityFactory::createRow($cells),
+//        ];
+//        $writer->addRows($multipleRows);
+//
+//        /** Shortcut: add a row from an array of values */
+//        $values = ['Carl', 'is', 'great!'];
+//        $rowFromValues = WriterEntityFactory::createRowFromArray($values);
+//        $rowFromValues->setStyle($style_b);
+//        $writer->addRow($rowFromValues);
+//
+//        $writer->close();
 
+        /*
+        $options = array(
+            'username' => 'Administrador',
+            'password' => 'T3@m5y5jdf1ndu@m3r1c@'
+        );
 
-		set_time_limit(0);
+        $ssrs = new Report('http://10.1.0.201/ReportServer/', $options);
+        $result = $ssrs->loadReport('/Reportes/OSIRIS/AD_KARDEX');
 
-		$anio 					=   $request['anio'];
-		$periodo_id 			=   $request['periodo_id'];
-		$libro_id 				=   $request['libro_id'];
-		$data_archivo 			=   $request['data_archivo'];
+        $reportParameters = array(
+            'COD_EMPR' => 'IACHEM0000010394',
+            'COD_CENTRO' => 'CEN0000000000001',
+            'USUARIO' => 'AIDROGOC',
+            'EMPRESA' => 'INTERNACIONAL',
+            'fec_inicio' => '2024-11-01',
+            'fec_fin' => '2024-11-30',
+            'PRODUCTO' => 'SERVICIO',
+            'COD_PRODUCTO' => 'PRD0000000003463',
+            'COD_ALMACEN' => 'IICHAL0000000157'
+        );
 
-		$periodo 				= 	CONPeriodo::where('COD_PERIODO','=',$periodo_id)->first();
-	   	$mes 					= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT); 
+        $parameters = new ExecutionParameters($reportParameters);
 
-	    //LIBRO DIARIO 
-	    if($libro_id == 'LD'){
+        $ssrs->setSessionId($result->executionInfo->ExecutionID)->setExecutionParameters($parameters);;
 
-		    if($data_archivo == 'ple'){
+        //$ssrs = new \SSRS\Report('http://10.1.0.201/ReportServer/', array('username' => 'Administrador', 'password' => 'T3@m5y5jdf1ndu@m3r1c@'));
+        //dd($ssrs->listChildren('/Reportes'));
 
+        return $ssrs->render('PDF'); // PDF | XML | CSV
+*/
+        return View::make('reporte/librodiarioymayor',
+            [
+                'combo_libro' => $combo_libro,
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'combo_tran_gratuita' => $combo_tran_gratuita,
+                'anio' => $anio,
+                'sel_libro' => $sel_libro,
+                'sel_periodo' => $sel_periodo,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'lista_asiento' => $lista_asiento,
+            ]);
+    }
+
+    public function llenarexceldiariomayor($path, $listaasiento)
+    {
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $cells = [
+            WriterEntityFactory::createCell('PERIODO'),
+            WriterEntityFactory::createCell('CUO'),
+            WriterEntityFactory::createCell('CORRELATIVO DE ASIENTO'),
+            WriterEntityFactory::createCell('CUENTA'),
+            WriterEntityFactory::createCell('-'),
+            WriterEntityFactory::createCell('-'),
+            WriterEntityFactory::createCell('MONEDA'),
+            WriterEntityFactory::createCell('TIPO DOCUMENTO IDENTIDAD'),
+            WriterEntityFactory::createCell('RUC DOCUMENTO IDENTIDAD'),
+            WriterEntityFactory::createCell('TIPO COMPROBANTE DE PAGO'),
+            WriterEntityFactory::createCell('SERIE COMPROBANTE DE PAGO'),
+            WriterEntityFactory::createCell('NUMERO COMPROBANTE DE PAGO'),
+            WriterEntityFactory::createCell('EMISIÓN DEL COMPROBANTE'),
+            WriterEntityFactory::createCell('FECHA DE DOCUMENTO'),
+            WriterEntityFactory::createCell('VENCIMIENTO DEL COMPROBANTE'),
+            WriterEntityFactory::createCell('GLOSA'),
+            WriterEntityFactory::createCell('REFERENCIA'),
+            WriterEntityFactory::createCell('SALDO DEUDOR'),
+            WriterEntityFactory::createCell('SALDO ACREEDOR'),
+            WriterEntityFactory::createCell('-'),
+            WriterEntityFactory::createCell('ESTADO')
+        ];
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        foreach ($listaasiento as $item) {
+            $cells = [
+                WriterEntityFactory::createCell($item['periodo_01'], $style_general),
+                WriterEntityFactory::createCell($item['correlativo_02'], $style_general),
+                WriterEntityFactory::createCell($item['codigo_03'], $style_general),
+                WriterEntityFactory::createCell($item['cuenta_04'], $style_general),
+                WriterEntityFactory::createCell($item['codigo_unidad_05'], $style_general),
+                WriterEntityFactory::createCell($item['centro_costo_06'], $style_general),
+                WriterEntityFactory::createCell($item['moneda_07'], $style_general),
+                WriterEntityFactory::createCell($item['identidad_cliente_08'], $style_general),
+                WriterEntityFactory::createCell($item['documento_cliente_09'], $style_general),
+                WriterEntityFactory::createCell($item['tipo_documento_10'], $style_general),
+                WriterEntityFactory::createCell($item['nro_serie_11'], $style_general),
+                WriterEntityFactory::createCell($item['nro_correlativo_12'], $style_general),
+                WriterEntityFactory::createCell($item['fecha_emision_13'], $style_fecha),
+                WriterEntityFactory::createCell($item['fecha_vencimiento_14'], $style_fecha),
+                WriterEntityFactory::createCell($item['fecha_emision_15'], $style_fecha),
+                WriterEntityFactory::createCell($item['glosa_16'], $style_general),
+                WriterEntityFactory::createCell($item['referencia_glosa_17'], $style_general),
+                WriterEntityFactory::createCell(number_format($item['debe_18'], 2, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['haber_19'], 2, '.', ''), $style_number),
+                WriterEntityFactory::createCell($item['datoestructurado_20'], $style_general),
+                WriterEntityFactory::createCell($item['campo_21'], $style_general)
+            ];
+            $singleRow = WriterEntityFactory::createRow($cells);
+            $writer->addRow($singleRow);
+        }
+
+        $writer->close();
+
+    }
+
+    public function llenarexcelplancontable($path, $listaasiento)
+    {
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $cells = [
+            WriterEntityFactory::createCell('PERIODO'),
+            WriterEntityFactory::createCell('CÓDIGO DE LA CUENTA'),
+            WriterEntityFactory::createCell('DESCRIPCIÓN DE LA CUENTA'),
+            WriterEntityFactory::createCell('CÓDIGO DE CUENTA'),
+            WriterEntityFactory::createCell('DESCRIPCIÓN DEL PLAN DE CUENTAS'),
+            WriterEntityFactory::createCell('CÓDIGO DE LA CUENTA CONTABLE CORPORATIVO'),
+            WriterEntityFactory::createCell('DESCRIPCIÓN DE LA CUENTA CORPORATIVO'),
+            WriterEntityFactory::createCell('ESTADO'),
+            WriterEntityFactory::createCell('CAMPO LIBRE'),
+        ];
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        foreach ($listaasiento as $item) {
+            $rowFromValues = WriterEntityFactory::createRowFromArray($item, $style_general);
+            $writer->addRow($rowFromValues);
+        }
+
+        $writer->close();
+
+    }
+
+    public function actionDescargarArchivoDiarioMayor(Request $request)
+    {
+
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $anio = $request['anio'];
+        $periodo_id = $request['periodo_id'];
+        $libro_id = $request['libro_id'];
+        $data_archivo = $request['data_archivo'];
+
+        $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
+        $mes = str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
+
+        //LIBRO DIARIO
+        if ($libro_id == 'LD') {
+
+            if ($data_archivo == 'ple') {
+
+                /*
 			    $listaasiento 			= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
 			    							->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
 			    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
@@ -955,176 +1538,357 @@ class ReporteController extends Controller
 			    							->orderby('WEB.asientos.FEC_ASIENTO','asc')
 			    							->get();
 
+*/
+                $nombre = $this->rp_crear_nombre_diario($anio, $mes) . '.txt';
+                $path = storage_path('diario/ple/' . $nombre);
 
-				$nombre = $this->rp_crear_nombre_diario($anio,$mes).'.txt';
-				$path = storage_path('diario/ple/'.$nombre);
+                $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-		    	$this->rp_archivo_ple_diario($anio,$mes,$listaasiento,$nombre,$path);
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
 
-			    if (file_exists($path)){
-			        return Response::download($path);
-			    }	 
+                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+                $stmt->execute();
 
-		    }
-	    }
+                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-	    //LIBRO MAYOR 
-	    if($libro_id == 'LM'){
+                $this->rp_archivo_ple_diario_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
-		    if($data_archivo == 'ple'){
+                if (file_exists($path)) {
+                    return Response::download($path);
+                }
 
-			    $listaasiento 			= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-			    							->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
-			    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-			    							//->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
-			    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-			    							->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
-			    							->orderby('WEB.asientos.FEC_ASIENTO','asc')
-			    							->get();
+            } else {
+                if ($data_archivo == 'excel') {
 
+                    //$titulo = 'REGISTRO-DIARIO-' . Session::get('empresas_meta')->NOM_EMPR;
 
-				$nombre = $this->rp_crear_nombre_mayor($anio,$mes).'.txt';
-				$path = storage_path('mayor/ple/'.$nombre);
+                    $nombre = $this->rp_crear_nombre_diario($anio, $mes) . '.xlsx';
+                    $path = storage_path('diario/ple/' . $nombre);
 
-		    	$this->rp_archivo_ple_mayor($anio,$mes,$listaasiento,$nombre,$path);
+                    $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-			    if (file_exists($path)){
-			        return Response::download($path);
-			    }	 
+                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
 
-		    }
-	    }
+                    $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                    $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                    $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+                    $stmt->execute();
 
+                    $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-	    //PLAN CONTABLE 
-	    if($libro_id == 'PC'){
+                    /*
+                    Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
+                        $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listaasiento, $periodo) {
+                            $sheet->setColumnFormat(array(
+                                'R:S' => '0.00'
+                            ));
+                            $sheet->loadView('reporte/excel/contenedorlibrodiario')->with('lista_asiento', $listaasiento);
+                        });
+                    })->export('xlsx');*/
 
-		    if($data_archivo == 'ple'){
+                    $this->llenarexceldiariomayor($path, $listaasiento);
 
-			    $listaasiento 	= 	$this->pc_lista_cuentas_contable(Session::get('empresas_meta')->COD_EMPR,$anio);
+                    if (file_exists($path)) {
+                        return Response::download($path);
+                    }
 
-				$nombre = $this->rp_crear_nombre_plan_contable($anio,$mes).'.txt';
-				$path = storage_path('plancontable/ple/'.$nombre);
+                }
+            }
+        }
 
+        //LIBRO MAYOR
+        if ($libro_id == 'LM') {
 
+            if ($data_archivo == 'ple') {
 
-		    	$this->rp_archivo_ple_plan_contable($anio,$mes,$listaasiento,$nombre,$path,$periodo);
+                /*
+                $listaasiento 			= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            //->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
+                                            ->orderby('WEB.asientos.FEC_ASIENTO','asc')
+                                            ->get();
+            */
+                $nombre = $this->rp_crear_nombre_mayor($anio, $mes) . '.txt';
+                $path = storage_path('mayor/ple/' . $nombre);
 
-			    if (file_exists($path)){
-			        return Response::download($path);
-			    }	 
+                $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-		    }
-	    }
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
 
+                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+                $stmt->execute();
 
-	}
+                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+                $this->rp_archivo_ple_mayor_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
+                if (file_exists($path)) {
+                    return Response::download($path);
+                }
 
-	public function actionAjaxBuscarListaPleDiario(Request $request)
-	{
+            } else {
+                if ($data_archivo == 'excel') {
 
-		$anio 					=   $request['anio'];
-		$libro_id 				=   $request['libro_id'];
-		$periodo_id 			=   $request['periodo_id'];
-		$idopcion 				=   $request['idopcion'];
+                    $nombre = $this->rp_crear_nombre_mayor($anio, $mes) . '.xlsx';
+                    $path = storage_path('mayor/ple/' . $nombre);
 
-		$periodo 				= 	CONPeriodo::where('COD_PERIODO','=',$periodo_id)->first();
-	   	$mes 					= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
+                    $empresa = Session::get('empresas_meta')->COD_EMPR;
 
+                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
 
-	    //compras 
-	    if($libro_id == 'LD'){
+                    $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                    $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                    $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+                    $stmt->execute();
 
-			$listaasiento 		= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-			    							->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
-			    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-			    							//->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
-			    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-			    							->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
-			    							->orderby('WEB.asientos.FEC_ASIENTO','asc')
-			    							->get();
+                    $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-			$nombre = $this->rp_crear_nombre_diario($anio,$mes).'.txt';
-			$path = storage_path('diario/ple/'.$nombre);
-			//dd($listaasiento);
-	    	$lista_asiento = $this->rp_archivo_ple_diario($anio,$mes,$listaasiento,$nombre,$path);
+                    /*
+                    Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
+                        $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listaasiento, $periodo) {
+                            $sheet->setColumnFormat(array(
+                                'R:S' => '0.00'
+                            ));
+                            $sheet->loadView('reporte/excel/contenedorlibromayor')->with('lista_asiento', $listaasiento);
+                        });
+                    })->export('xlsx');
+                    */
 
+                    $this->llenarexceldiariomayor($path, $listaasiento);
 
-	    	$funcion 				= 	$this;
+                    if (file_exists($path)) {
+                        return Response::download($path);
+                    }
 
-			return View::make('reporte/ajax/alistadiario',
-							 [
-							 	'lista_asiento'			=> $lista_asiento,					 	
-							 	'idopcion' 				=> $idopcion,
-							 	'funcion' 				=> $funcion,
-							 	'ajax' 					=> true,					 	
-							 ]);
-
-
-
-	    }
-
-
-
-	    if($libro_id == 'LM'){
-
-			$listaasiento 		= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-			    							->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
-			    							->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-			    							//->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
-			    							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
-			    							->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
-			    							->orderby('WEB.asientos.FEC_ASIENTO','asc')
-			    							->get();
-
-			$nombre = $this->rp_crear_nombre_mayor($anio,$mes).'.txt';
-			$path = storage_path('diario/ple/'.$nombre);
-			//dd($listaasiento);
-	    	$lista_asiento = $this->rp_archivo_ple_mayor($anio,$mes,$listaasiento,$nombre,$path);
-
-
-	    	$funcion 				= 	$this;
-
-			return View::make('reporte/ajax/alistamayor',
-							 [
-							 	'lista_asiento'			=> $lista_asiento,					 	
-							 	'idopcion' 				=> $idopcion,
-							 	'funcion' 				=> $funcion,
-							 	'ajax' 					=> true,					 	
-							 ]);
+                }
+            }
+        }
 
 
+//PLAN CONTABLE
+        if ($libro_id == 'PC') {
 
-	    }
+            if ($data_archivo == 'ple') {
+
+                //$listaasiento 	= 	$this->pc_lista_cuentas_contable(Session::get('empresas_meta')->COD_EMPR,$anio);
+
+                $nombre = $this->rp_crear_nombre_plan_contable($anio, $mes) . '.txt';
+                $path = storage_path('plancontable/ple/' . $nombre);
+
+                $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
+
+                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+                $stmt->execute();
+
+                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                $this->rp_archivo_ple_plan_contable_nuevo($anio, $mes, $listaasiento, $nombre, $path, $periodo);
+
+                if (file_exists($path)) {
+                    return Response::download($path);
+                }
+
+            } else {
+                if ($data_archivo == 'excel') {
+
+                    $nombre = $this->rp_crear_nombre_plan_contable($anio, $mes) . '.xlsx';
+                    $path = storage_path('plancontable/ple/' . $nombre);
+
+                    $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
+
+                    $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                    $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                    $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+                    $stmt->execute();
+
+                    $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                    /*
+                    Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
+                        $excel->sheet($periodo->TXT_CODIGO, function ($sheet) use ($listaasiento, $periodo) {
+                            $sheet->loadView('reporte/excel/contenedorplancontable')->with('lista_asiento', $listaasiento);
+                        });
+                    })->export('xlsx');
+                    */
+
+                    $this->llenarexcelplancontable($path, $listaasiento);
+
+                    if (file_exists($path)) {
+                        return Response::download($path);
+                    }
+                }
+            }
+        }
 
 
-	    if($libro_id == 'PC'){
+    }
 
-			$listaasiento 	= 	$this->pc_lista_cuentas_contable(Session::get('empresas_meta')->COD_EMPR,$anio);
+    public function actionAjaxBuscarListaPleDiario(Request $request)
+    {
 
-			$nombre = $this->rp_crear_nombre_plan_contable($anio,$mes).'.txt';
-			$path = storage_path('diario/ple/'.$nombre);
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
 
-	    	$lista_asiento = $this->rp_archivo_ple_plan_contable($anio,$mes,$listaasiento,$nombre,$path,$periodo);
-			//dd($lista_asiento);
-	    	$funcion 				= 	$this;
+        $anio = $request['anio'];
+        $libro_id = $request['libro_id'];
+        $periodo_id = $request['periodo_id'];
+        $idopcion = $request['idopcion'];
 
-			return View::make('reporte/ajax/alistaplancontable',
-							 [
-							 	'lista_asiento'			=> $lista_asiento,					 	
-							 	'idopcion' 				=> $idopcion,
-							 	'funcion' 				=> $funcion,
-							 	'ajax' 					=> true,					 	
-							 ]);
+        $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
+        $mes = str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
+
+        //compras
+        if ($libro_id == 'LD') {
+
+            /*
+            $listaasiento 		= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            //->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
+                                            ->orderby('WEB.asientos.FEC_ASIENTO','asc')
+                                            ->get();
+            */
+            $nombre = $this->rp_crear_nombre_diario($anio, $mes) . '.txt';
+            $path = storage_path('diario/ple/' . $nombre);
+
+            $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
+
+            $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+            $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+            $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+            $stmt->execute();
+
+            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $lista_asiento = $this->rp_archivo_ple_diario_nuevo($anio, $mes, $listaasiento, $nombre, $path);
+
+            $paginacion_manual = count($listaasiento) / 10000;
+
+            if (count($listaasiento) > 10000) {
+                $lista_asiento = array_splice($listaasiento, 0, 10000);
+            }
+
+//            $listaasiento->paginate(10000);
+
+            $funcion = $this;
+
+            return View::make('reporte/ajax/alistadiario',
+                [
+                    'lista_asiento' => $lista_asiento,
+                    'idopcion' => $idopcion,
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                ]);
+        }
+
+        if ($libro_id == 'LM') {
+
+            /*
+            $listaasiento 		= 	WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                                            ->where('WEB.asientos.COD_PERIODO','=',$periodo_id)
+                                            ->where('WEB.asientos.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
+                                            //->where('WEB.asientos.COD_ASIENTO','=','ICCHAC0000002607')
+                                            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
+                                            ->orderby('WEB.asientomovimientos.TXT_CUENTA_CONTABLE','asc')
+                                            ->orderby('WEB.asientos.FEC_ASIENTO','asc')
+                                            ->get();
+    */
+            $nombre = $this->rp_crear_nombre_mayor($anio, $mes) . '.txt';
+            $path = storage_path('diario/ple/' . $nombre);
+
+            $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
+
+            $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+            $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+            $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+            $stmt->execute();
+
+            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $lista_asiento = $this->rp_archivo_ple_mayor_nuevo($anio, $mes, $listaasiento, $nombre, $path);
+
+            if (count($listaasiento) > 10000) {
+                $lista_asiento = array_splice($listaasiento, 0, 10000);
+            }
+
+            $funcion = $this;
+
+            return View::make('reporte/ajax/alistamayor',
+                [
+                    'lista_asiento' => $lista_asiento,
+                    'idopcion' => $idopcion,
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                ]);
 
 
+        }
 
-	    }
 
-	}
+        if ($libro_id == 'PC') {
 
+            /*
+            $listaasiento 	= 	$this->pc_lista_cuentas_contable(Session::get('empresas_meta')->COD_EMPR,$anio);
+    */
+            $nombre = $this->rp_crear_nombre_plan_contable($anio, $mes) . '.txt';
+            $path = storage_path('diario/ple/' . $nombre);
+
+            $empresa = Session::get('empresas_meta')->COD_EMPR;
+
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
+                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
+
+            $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+            $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+            $stmt->bindParam(3, $libro_id, PDO::PARAM_STR);
+            $stmt->execute();
+
+            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $lista_asiento = $this->rp_archivo_ple_plan_contable_nuevo($anio, $mes, $listaasiento, $nombre, $path, $periodo);
+            //dd($lista_asiento);
+            $funcion = $this;
+
+            return View::make('reporte/ajax/alistaplancontable',
+                [
+                    'lista_asiento' => $lista_asiento,
+                    'idopcion' => $idopcion,
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                ]);
+
+
+        }
+
+    }
 
 
 }

@@ -2,6 +2,25 @@ $(document).ready(function(){
 
     var carpeta = $("#carpeta").val();
 
+    $(".diariomayor").on('change', '#anio', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let _token = $('#token').val();
+
+        // VALIDACIONES
+        if (anio === '') {
+            alerterrorajax("Seleccione un anio.");
+            return false;
+        }
+
+        data = {
+            _token: _token,
+            anio: anio
+        };
+
+        ajax_normal_combo(data, "/ajax-combo-periodo-xanio-xempresa", "ajax_anio")
+    });
 
     $(".diariomayor").on('click','.descargararchivo', function() {
 
@@ -50,9 +69,5 @@ $(document).ready(function(){
         ajax_normal(data,"/ajax-buscar-lista-ple-diario");
 
     });
-
-
-
-
 
 });

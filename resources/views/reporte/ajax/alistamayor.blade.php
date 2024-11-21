@@ -45,13 +45,13 @@
         <td>{{$item['fecha_emision_15']}}</td>
         <td>{{$item['glosa_16']}}</td>
         <td>{{$item['referencia_glosa_17']}}</td>
-        <td>{{$item['debe_18']}}</td>
-        <td>{{$item['haber_19']}}</td>
+        <td>{{number_format($item['debe_18'], 2, '.', '')}}</td>
+        <td>{{number_format($item['haber_19'], 2, '.', '')}}</td>
         <td>{{$item['datoestructurado_20']}}</td>
         <td>{{$item['campo_21']}}</td>
         <td>{{$item['campo_22']}}</td>
 
-      </tr>                    
+      </tr>
     @endforeach
   </tbody>
 </table>
@@ -61,5 +61,5 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif

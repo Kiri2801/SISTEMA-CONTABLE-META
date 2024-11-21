@@ -24,6 +24,35 @@ $(document).ready(function () {
 
     });
 
+    $(document).on('change', '#cuenta_contable_superior', function(event) {
+        //console.log($("#cuenta_contable_superior option:selected").text());
+        //console.log($('#cuenta_contable_superior').val());
+        //console.log($('#envio').val());
+        let envio = $('#envio').val();
+        let nro_cuenta_superior = $('#cuenta_contable_superior').val();
+        let min = 0;
+        let max = 0;
+        switch (nro_cuenta_superior.length) {
+            case 2:
+                min = 2;
+                max = 3;
+                break;
+            case 3:
+                min = 3;
+                max = 4;
+                break;
+            case 4:
+                min = 4;
+                max = 6;
+                break;
+        }
+        if(envio === 'A'){
+            $('#nro_cuenta').val(nro_cuenta_superior);
+            $('#nro_cuenta').attr( 'minlength',min);
+            $('#nro_cuenta').attr( 'maxlength',max);
+        }
+    });
+
     $(".plancontable").on('click', '.agregarcuentaplan', function (e) {
 
         let _token = $('#token').val();
@@ -59,6 +88,7 @@ $(document).ready(function () {
             anio: anio,
             envio: envio
         };
+        console.log(data);
         ajax_modal(data, "/ajax-modal-configuracion-plan-contable",
             "modal-configuracion-plan-contable", "modal-configuracion-plan-contable-container");
 

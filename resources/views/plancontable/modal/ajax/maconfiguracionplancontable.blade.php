@@ -32,6 +32,20 @@
 
                             <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                 <div class="form-group">
+                                    <label class="col-sm-12 control-label labelleft negrita">CUENTA SUPERIOR : </label>
+                                    <div class="col-sm-12 abajocaja">
+                                        {!! Form::select( 'cuenta_contable_superior', $combo_cuenta_superior, $nro_cuenta_superior,
+                                                          [
+                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'id'          => 'cuenta_contable_superior',
+                                                            'data-aw'     => '1',
+                                                          ]) !!}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                                <div class="form-group">
                                     <label class="col-sm-12 control-label labelleft negrita">NUMERO CUENTA : </label>
                                     <div class="col-sm-12 abajocaja">
                                         <input type="text"
@@ -71,21 +85,6 @@
                                     </div>
                                 </div>
                             </div>
-
-                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-                                <div class="form-group">
-                                    <label class="col-sm-12 control-label labelleft negrita">CUENTA SUPERIOR : </label>
-                                    <div class="col-sm-12 abajocaja">
-                                        {!! Form::select( 'cuenta_contable_superior', $combo_cuenta_superior, $nro_cuenta_superior,
-                                                          [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
-                                                            'id'          => 'cuenta_contable_superior',
-                                                            'data-aw'     => '1',
-                                                          ]) !!}
-                                    </div>
-                                </div>
-                            </div>
-
                         </div>
 
                         <div class="col-md-6">

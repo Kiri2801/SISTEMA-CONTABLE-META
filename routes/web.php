@@ -117,6 +117,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-combo-cliente-proveedor', 'MovimientoCuentaController@actionAjaxComboClienteProveedor');
     Route::any('/ajax-combo-cuentacontable-xnivel-analisis', 'MovimientoCuentaController@actionAjaxComboCuentaContableNivelAnalisis');
     Route::any('/descargar-archivo-analisis-cuenta', 'MovimientoCuentaController@actionAjaxListarAnalisisCuenta');
+    Route::any('/ajax-analisis-cuenta', 'MovimientoCuentaController@actionAjaxListarAnalisisCuentaTabla');
 
     Route::any('/gestion-configuracion-producto/{idopcion}/{tipo_asiento_id}/{anio}', 'ConfiguracioProductoController@actionListarConfiguracionProducto');
     Route::any('/gestion-configuracion-producto/{idopcion}', 'ConfiguracioProductoController@actionListarConfiguracionProductoMenu');
@@ -231,7 +232,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-modal-asociar-banco-caja', 'CajaBancoController@actionAjaxModalAsociarBancoCaja');
     Route::any('/guardar-asociacion-banco-caja/{idopcion}', 'CajaBancoController@actionGuardarAsociacionCajaBanco');
 
-    
+
 	Route::any('/gestion-kardex-cascara/{idopcion}', 'ReporteContabilidadController@actionGestionKardexCascaraContabilidad');
 	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
     //Route::any('/gestion-kardex-cascara/{idopcion}', 'KardexCascaraController@actionListarKardexCascara');

@@ -46,7 +46,8 @@ $(document).ready(function () {
         let _token = $('#token').val();
         let tipo_empresa = $('#empresa_id').val();
         let cod_empresa_ini = $('#cliente_id_inicio').val();
-        let cod_empresa_fin = $('#cliente_id_fin').val();
+        let cod_empresa_fin = $('#cliente_id_inicio').val();
+        //let cod_empresa_fin = $('#cliente_id_fin').val();
         let ind_al_del = ''
         if ($("#almes").attr("checked") !== undefined) {
             ind_al_del = $('#almes').val();
@@ -79,7 +80,68 @@ $(document).ready(function () {
             alerterrorajax("Debe seleccionar moneda o seleccionar TODO");
             return false;
         }
-/*
+        /*
+                data = {
+                    _token: _token,
+                    idopcion: id_opcion,
+                    tipo_empresa: tipo_empresa,
+                    cod_empresa_ini: cod_empresa_ini,
+                    cod_empresa_fin: cod_empresa_fin,
+                    ind_al_del: ind_al_del,
+                    mes: mes,
+                    cuentas: cuentas,
+                    cod_moneda: cod_moneda,
+                    cod_orden: cod_orden,
+                    cod_analisis: cod_analisis
+                };
+
+                ajax_normal(data, "/ajax-analisis-cuenta");
+        */
+        $('#formdescargar').submit();
+    });
+
+    $(".analisiscuentaempresa").on('click', '.buscaranalisiscuenta', function () {
+
+        event.preventDefault();
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let tipo_empresa = $('#empresa_id').val();
+        let cod_empresa_ini = $('#cliente_id_inicio').val();
+        let cod_empresa_fin = $('#cliente_id_inicio').val();
+        //let cod_empresa_fin = $('#cliente_id_fin').val();
+        let ind_al_del = ''
+        if ($("#almes").attr("checked") !== undefined) {
+            ind_al_del = $('#almes').val();
+        } else {
+            ind_al_del = $('#delmes').val();
+        }
+        let mes = $('#mes').val();
+        let cuentas = $('#cuenta_id').val();
+        let cod_moneda = $('#moneda_id').val();
+        let cod_orden = $('#orden_id').val();
+        let cod_analisis = $('#analisis_id').val();
+
+        if (cod_empresa_ini === '' || cod_empresa_ini === null || cod_empresa_ini === 'Seleccione cliente' || cod_empresa_ini === 'Seleccione proveedor') {
+            alerterrorajax("Seleccione empresa inicio");
+            return false;
+        }
+        if (cod_empresa_fin === '' || cod_empresa_fin === null || cod_empresa_ini === 'Seleccione cliente' || cod_empresa_ini === 'Seleccione proveedor') {
+            alerterrorajax("Seleccione empresa fin");
+            return false;
+        }
+        if (mes < 1 || mes > 12) {
+            alerterrorajax("El mes no puede ser menor a cero o mayor a doce");
+            return false;
+        }
+        if (cuentas.length <= 0) {
+            alerterrorajax("Debe seleccionar al menos una cuenta");
+            return false;
+        }
+        if (cod_moneda === 'Seleccione moneda') {
+            alerterrorajax("Debe seleccionar moneda o seleccionar TODO");
+            return false;
+        }
+
         data = {
             _token: _token,
             idopcion: id_opcion,
@@ -95,8 +157,7 @@ $(document).ready(function () {
         };
 
         ajax_normal(data, "/ajax-analisis-cuenta");
-*/
-        $('#formdescargar').submit();
+
     });
 
     $(".movimientocuenta").on('change', '#nivel', function () {
