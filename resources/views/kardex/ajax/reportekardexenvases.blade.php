@@ -21,31 +21,31 @@
 	<table class="tabladet">
 	  <thead>
         <tr>
-	      <th colspan=10>DATOS</th>	     
-	      <th colspan=3>COMPRA</th>
-	      <th colspan=3>SALIDAS</th>
-	      <th colspan=3>INVENTARIO</th>
+	      <th colspan=10 style="text-align: center;">DATOS</th>	     
+	      <th colspan=3 style="text-align: center;">COMPRA</th>
+	      <th colspan=3 style="text-align: center;">SALIDAS</th>
+	      <th colspan=3 style="text-align: center;">INVENTARIO</th>
 	    </tr>
 	    <tr>
-          <th>MES</th>
-	      <th>FECHA</th>
-	      <th>SERVICIO</th>
-          <th>CENTRO</th>
-	      <th>Nº MAQUILA</th>
-	      <th>PRODUCTO</th>
-	      <th>SERIE</th>
-	      <th>CORRELATIVO</th>
-          <th>RUC</th>
-	      <th>CLIENTE</th>
-	      <th>CANTIDAD</th>
-	      <th>COSTO UNITARIO</th>
-	      <th>COSTO TOTAL</th>
-	      <th>CANTIDAD</th>
-	      <th>COSTO UNITARIO</th>
-	      <th>COSTO TOTAL</th>
-	      <th>CANTIDAD</th>
-	      <th>COSTO UNITARIO</th>
-	      <th>COSTO TOTAL</th>
+          <th style="text-align: center;">MES</th>
+	      <th style="text-align: center;">FECHA</th>
+	      <th style="text-align: center;">SERVICIO</th>
+          <th style="text-align: center;">CENTRO</th>
+	      <th style="text-align: center;">Nº MAQUILA</th>
+	      <th style="text-align: center;">PRODUCTO</th>
+	      <th style="text-align: center;">SERIE</th>
+	      <th style="text-align: center;">CORRELATIVO</th>
+          <th style="text-align: center;">RUC</th>
+	      <th style="text-align: center;">CLIENTE</th>
+	      <th style="text-align: center;">CANTIDAD</th>
+	      <th style="text-align: center;">COSTO UNITARIO</th>
+	      <th style="text-align: center;">COSTO TOTAL</th>
+	      <th style="text-align: center;">CANTIDAD</th>
+	      <th style="text-align: center;">COSTO UNITARIO</th>
+	      <th style="text-align: center;">COSTO TOTAL</th>
+	      <th style="text-align: center;">CANTIDAD</th>
+	      <th style="text-align: center;">COSTO UNITARIO</th>
+	      <th style="text-align: center;">COSTO TOTAL</th>
 	    </tr>
 	  </thead>
 	  <tbody>
@@ -63,10 +63,11 @@
                 @endphp
                 <tr>
                     <td></td>
-                    <td>{{$saldo_inicial["FEC_INICIAL"]}}</td>
+                    <td>{{date_format(date_create($saldo_inicial["FEC_INICIAL"]), 'd-m-Y')}}</td>
                     <td>{{$saldo_inicial["INICIAL"]}}</td>
                     <td></td>
                     <td></td>
+                    <td>{{$saldo_inicial["NOM_PRODUCTO"]}}</td>
                     <td></td>
                     <td></td>
                     <td></td>
@@ -77,10 +78,9 @@
                     <td></td>
                     <td></td>
                     <td></td>
-                    <td></td>
-                    <td style="text-align: right;">{{$saldo_inicial["CAN_INICIAL"]}}</td>
-                    <td style="text-align: right;">{{$saldo_inicial["COS_INICIAL"]}}</td>
-                    <td style="text-align: right;">{{$saldo_inicial["TOT_INICIAL"]}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['CAN_INICIAL'], 2, '.', ',')}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['COS_INICIAL'], 2, '.', ',')}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['TOT_INICIAL'], 2, '.', ',')}}</td>
                 </tr>     
             @foreach($lskardex as $index => $item)
                 @php
