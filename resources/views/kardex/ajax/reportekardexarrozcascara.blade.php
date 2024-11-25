@@ -21,31 +21,31 @@
 	<table class="tabladet">
 	  <thead>
         <tr>
-	      <th colspan=10>DOCUMENTO DE TRASLADO, COMPROBANTE DE PAGO, DOCUMENTO INTERNO O SIMILAR</th>	     
-	      <th colspan=3>ENTRADAS</th>
-	      <th colspan=3>SALIDAS</th>
-	      <th colspan=3>SALDO FINAL</th>
+	      <th colspan=10 style="text-align: center;">DOCUMENTO DE TRASLADO, COMPROBANTE DE PAGO, DOCUMENTO INTERNO O SIMILAR</th>	     
+	      <th colspan=3 style="text-align: center;">ENTRADAS</th>
+	      <th colspan=3 style="text-align: center;">SALIDAS</th>
+	      <th colspan=3 style="text-align: center;">SALDO FINAL</th>
 	    </tr>
 	    <tr>
-	      <th>FECHA</th>
-	      <th>MES OPERACION</th>
-	      <th>TIPO DE OPERACION</th>
-	      <th>LOCALIDAD</th>
-	      <th>TIPO(TABLA 10)</th>
-	      <th>TIPO DOC</th>
-	      <th>SERIE</th>
-	      <th>NÚMERO</th>
-	      <th>PROVEEDOR/CLIENTE</th>
-          <th>TIPO DE OPERACIÓN(TABLA 12)</th>
-	      <th>CANTIDAD</th>
-	      <th>COSTO UNITARIO</th>
-	      <th>COSTO TOTAL</th>
-	      <th>CANTIDAD</th>
-	      <th>COSTO UNITARIO</th>
-	      <th>COSTO TOTAL</th>
-	      <th>CANTIDAD</th>
-	      <th>COSTO UNITARIO</th>
-	      <th>COSTO TOTAL</th>
+	      <th style="text-align: center;">FECHA</th>
+	      <th style="text-align: center;">MES OPERACION</th>
+	      <th style="text-align: center;">TIPO DE OPERACION</th>
+	      <th style="text-align: center;">LOCALIDAD</th>
+	      <th style="text-align: center;">TIPO(TABLA 10)</th>
+	      <th style="text-align: center;">TIPO DOC</th>
+	      <th style="text-align: center;">SERIE</th>
+	      <th style="text-align: center;">NÚMERO</th>
+	      <th style="text-align: center;">PROVEEDOR/CLIENTE</th>
+          <th style="text-align: center;">TIPO DE OPERACIÓN(TABLA 12)</th>
+	      <th style="text-align: center;">CANTIDAD</th>
+	      <th style="text-align: center;">COSTO UNITARIO</th>
+	      <th style="text-align: center;">COSTO TOTAL</th>
+	      <th style="text-align: center;">CANTIDAD</th>
+	      <th style="text-align: center;">COSTO UNITARIO</th>
+	      <th style="text-align: center;">COSTO TOTAL</th>
+	      <th style="text-align: center;">CANTIDAD</th>
+	      <th style="text-align: center;">COSTO UNITARIO</th>
+	      <th style="text-align: center;">COSTO TOTAL</th>
 	    </tr>
 	  </thead>
 	  <tbody>
@@ -62,7 +62,7 @@
                     $tot_ant          =   $tot_saldo;
                 @endphp
                 <tr>
-                    <td>{{$saldo_inicial["FEC_INICIAL"]}}</td>
+                    <td>{{date_format(date_create($saldo_inicial["FEC_INICIAL"]), 'd-m-Y')}}</td>
                     <td>{{$saldo_inicial["INICIAL"]}}</td>
                     <td>{{$saldo_inicial["INICIAL"]}}</td>
                     <td></td>
@@ -78,9 +78,9 @@
                     <td></td>
                     <td></td>
                     <td></td>
-                    <td style="text-align: right;">{{$saldo_inicial["CAN_INICIAL"]}}</td>
-                    <td style="text-align: right;">{{$saldo_inicial["COS_INICIAL"]}}</td>
-                    <td style="text-align: right;">{{$saldo_inicial["TOT_INICIAL"]}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['CAN_INICIAL'], 2, '.', ',')}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['COS_INICIAL'], 2, '.', ',')}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['TOT_INICIAL'], 2, '.', ',')}}</td>
                 </tr>     
             @foreach($lskardex as $index => $item)
                 @php
