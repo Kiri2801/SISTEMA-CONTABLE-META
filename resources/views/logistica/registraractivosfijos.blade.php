@@ -5,14 +5,14 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/bootsnipp.css') }} "/>
-    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css') }} "/>
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css?v='.$version) }} "/>
 
 
 @stop
 @section('section')
 
 
-<div class="be-content crearcupon">
+<div class="be-content crearcupon #activos-fijos">
   <div class="main-content container-fluid">
 
     <!--Basic forms-->
@@ -27,9 +27,9 @@
             @endif
           <div  id="activos-fijos" class="panel-body">
               @if (isset($producto))
-                <form method="POST"  action="{{ url('/registrar-activo-fijo/'.$producto->COD_PRODUCTO.'/'.$producto->COD_DOCUMENTO_CTBLE) }}" style="border-radius: 0px;" class="form-horizontal group-border-dashed">
+                <form method="POST" id='registraractivofijo' name='registraractivofijo' action="{{ url('/registrar-activo-fijo/'.$idopcion.'/'.$producto->COD_PRODUCTO.'/'.$producto->COD_DOCUMENTO_CTBLE.'/'.$cantidad_productos) }}" style="border-radius: 0px;" class="registraractivofijo form-horizontal group-border-dashed">
               @else
-                <form method="POST"  action="{{ url('/registrar-obra-activo-fijo/') }}" style="border-radius: 0px;" class="form-horizontal group-border-dashed">
+                <form method="POST"  id='registrarobraactivo' name='registrarobraactivo' action="{{ url('/registrar-obra-activo-fijo/'.$idopcion) }}" style="border-radius: 0px;" class="registrarobraactivo form-horizontal group-border-dashed">
               @endif
 
                     {{ csrf_field() }}
@@ -69,47 +69,27 @@
         //initialize the javascript
         App.init();
         App.formElements();
-        $('form').parsley();
+
 
         $('.importe').inputmask({ 'alias': 'numeric', 
-        'groupSeparator': ',', 'autoGroup': true, 'digits': 4, 
-        'digitsOptional': false, 
-        'prefix': '', 
-        'placeholder': '0'});
+          'groupSeparator': ',', 'autoGroup': true, 'digits': 4, 
+          'digitsOptional': false, 
+          'prefix': '', 
+          'placeholder': '0'});
 
-        $("#acompra").click(function() {
-          $("#tab-compra").click();
         });
-        
-        $("#adepreciacion").click(function() {
-          $("#tab-depreciacion").click();
-        });
-        
-        $("#activoprincipal").prop('disabled', true);
-        
-        $("#tipoactivo").change(function() {
-          if($("#tipoactivo option:selected").text()=='COMPUESTO'){
-            $("#activoprincipal").prop('disabled', false);
-            $("#base-calculo-compuesto").css('display', 'block');
-            $("#base-calculo").css("display", "none");            
-            if($("#canproducto").val() > 1){
-              $("#itemple").prop('disabled', false);
-              $(".datos-series").css('display', 'none');
-            }
-          } else {
-            $("#activoprincipal").prop('disabled', true);
-            $("#base-calculo-compuesto").css('display', 'none');
-            $("#base-calculo").css('display', 'block');
-            if($("#canproducto").val() > 1){
-              $("#itemple").prop('disabled', true);
-              $(".datos-series").css('display', 'block');
-            }
-          }
+        $('.numentero').inputmask({ 
+            'alias': 'numeric',  
+            'groupSeparator': '.', 
+            'autoGroup': true, 
+            'digits': 0, // Cambia a 0 para no permitir decimales
+            'digitsOptional': false, 
+            'prefix': '', 
+            'placeholder': '0'
         });
 
-      });
     </script> 
 
-    <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/logistica/activofijo.js?v='.$version) }}" type="text/javascript"></script>
 
 @stop

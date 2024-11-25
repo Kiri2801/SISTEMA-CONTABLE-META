@@ -34,13 +34,13 @@
                                             <a href="#" class='descargararchivo' data_archivo='ple'><b>Descargar archivo
                                                     txt</b> <span class="mdi mdi-check-circle"></span></a>
                                         </li>
-                                        <li>
+                                        <!--li>
                                             <a href="#" class='descargararchivo' data_archivo='validar'><b>Validar
                                                     documentos txt</b> <span class="mdi mdi-check-circle"></span></a>
-                                        </li>
+                                        </li-->
                                         <li>
-                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>Resumen
-                                                    compra excel</b> <span class="mdi mdi-check-circle"></span></a>
+                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>Exportar
+                                                    Formato</b> <span class="mdi mdi-check-circle"></span></a>
                                         </li>
                                     </ul>
                                 </div>

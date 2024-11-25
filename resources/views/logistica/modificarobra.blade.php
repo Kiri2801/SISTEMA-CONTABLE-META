@@ -5,7 +5,7 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/bootsnipp.css') }} "/>
-    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css') }} "/>
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css?v='.$version) }} "/>
 
 
 @stop
@@ -32,10 +32,10 @@
             </div>
             @endif                      
 
-                <form method="POST"  action="{{ url('/modificar-obra/'.$activofijo->id) }}" style="border-radius: 0px;" class="form-horizontal group-border-dashed">
+                <form method="POST"  action="{{ url('/modificar-obra/'.$idopcion.'/'.$activofijo->id) }}" style="border-radius: 0px;" class="form-horizontal group-border-dashed">
                     {{ csrf_field() }}
 
-                    @include('logistica.form.obra')
+                    @include('logistica.form.modobra')
 
                 </form>
           </div>
@@ -99,6 +99,6 @@
       });
     </script> 
 
-    <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/logistica/obra.js?v='.$version) }}" type="text/javascript"></script>
 
 @stop

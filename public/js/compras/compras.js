@@ -50,7 +50,7 @@ $(document).ready(function(){
 
         var _token                  =   $('#token').val();
         var anio                    =   $('#anio').val();
-        var periodo_id              =   $('#periodo_id').val();        
+        var periodo_id              =   $('#periodo_id').val();
         var idopcion                =   $('#idopcion').val();
         if(anio ==''){ alerterrorajax("Seleccione un anio."); return false;}
         if(periodo_id ==''){ alerterrorajax("Seleccione un periodo."); return false;}
@@ -92,7 +92,7 @@ $(document).ready(function(){
             partida                     =   'COP0000000000001';
             if(parseFloat(data_haber_mn)>0){
                 partida                     =   'COP0000000000002';
-            }            
+            }
         }else{
             partida                     =   '';
         }
@@ -179,7 +179,7 @@ $(document).ready(function(){
 
         //         //$('#modal-detalle-asiento-confirmar').niftyModal('hide');
         //         $('.modal-close').click();
-                
+
         //         cerrarcargando();
         //         actualizarmodal(ruta,asiento_id_editar)
 
@@ -197,21 +197,27 @@ $(document).ready(function(){
 
     $(".compras").on('click','.generarasiento', function() {
 
-        var fechaemision                =   $('#fechaemision').val();
-        var igv                         = $('#igv').val();
+        let fechaemision                =   $('#fechaemision').val();
+        let igv                         = $('#igv').val();
 
-        if(igv == '' || igv == '0.0000'){alerterrorajax("Ingrese un igv");return false;}
-        if(fechaemision ==''){ alerterrorajax("Seleccione una fecha de emision."); return false;}
+        if(igv == '' || igv == '0.0000'){
+            alerterrorajax("Ingrese un igv");
+            return false;
+        }
+        if(fechaemision ==''){
+            alerterrorajax("Seleccione una fecha de emision.");
+            return false;
+        }
 
-        var asiento_id                  =   $('#asiento_id_configuracion').val();
-        var idopcion                    =   $('#opcion_configuracion').val();
-        var anio                        =   $('#anio_configuracion').val();
-        var periodo_id                  =   $('#periodo_id_configuracion').val();
-        var serie                       =   $('#serie_configuracion').val();
-        var documento                   =   $('#documento_configuracion').val();
-        var _token                      =   $('#token').val();
+        let asiento_id                  =   $('#asiento_id_configuracion').val();
+        let idopcion                    =   $('#opcion_configuracion').val();
+        let anio                        =   $('#anio_configuracion').val();
+        let periodo_id                  =   $('#periodo_id_configuracion').val();
+        let serie                       =   $('#serie_configuracion').val();
+        let documento                   =   $('#documento_configuracion').val();
+        let _token                      =   $('#token').val();
 
-        var ruta                        =   '/ajax-modal-detalle-asiento-confirmar';
+        let ruta                        =   '/ajax-modal-detalle-asiento-confirmar';
 
         $('#modal-detalle-asiento-confirmar').niftyModal('hide');
 
@@ -277,7 +283,7 @@ $(document).ready(function(){
         var _token                  =   $('#token').val();
 
         //validacioones
-        
+
         if(anio ==''){ alerterrorajax("Seleccione un año."); return false;}
         if(periodo_id ==''){ alerterrorajax("Seleccione un periodo."); return false;}
         data            =   {
@@ -335,7 +341,7 @@ $(document).ready(function(){
                                 anio        : anio
                             };
 
-        ajax_normal_combo(data,"/ajax-combo-periodo-xanio-xempresa","ajax_anio")                    
+        ajax_normal_combo(data,"/ajax-combo-periodo-xanio-xempresa","ajax_anio")
 
     });
 
@@ -351,7 +357,7 @@ $(document).ready(function(){
                                 anio        : anio
                             };
 
-        ajax_normal_combo(data,"/ajax-combo-periodo-xanio-xempresa-gc","ajax_anio_asiento")                    
+        ajax_normal_combo(data,"/ajax-combo-periodo-xanio-xempresa-gc","ajax_anio_asiento")
 
     });
 
@@ -359,7 +365,7 @@ $(document).ready(function(){
 
         event.preventDefault();
         var tipo_descuento   =   $(this).val();
-                    
+
         if(tipo_descuento==''){
             $('#porcentaje_detraccion').val("0.00");
             $('#total_detraccion').val("0.00");
@@ -391,7 +397,7 @@ $(document).ready(function(){
 
         if(anio_asiento ==''){ alerterrorajax("Seleccione un año."); return false;}
         if(periodo_asiento_id ==''){ alerterrorajax("Seleccione un periodo."); return false;}
-        if(tipo_descuento =='DCT0000000000002'){ 
+        if(tipo_descuento =='DCT0000000000002'){
                 if(parseFloat(porcentaje_detraccion) <= 0){ alerterrorajax("Porcentaje de la detraccion debe ser mayor a 0."); return false;}
                 if(parseFloat(total_detraccion) <= 0){ alerterrorajax("Total de la detraccion debe ser mayor a 0."); return false;}
         }
@@ -606,7 +612,7 @@ function dataenviar(){
                 data.push({
                     asiento_id        : asiento_id
                 });
-            }               
+            }
         }
     });
     return data;

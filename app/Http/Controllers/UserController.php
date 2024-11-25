@@ -78,8 +78,9 @@ class UserController extends Controller
                         ->pluck('opcion_id')
                         ->toArray();
 
-
-                    Session::put('usuario_meta', $tusuario);
+					$ttrabajador		=	$this->funciones->getDatosTrabajador($tusuario->usuarioosiris_id);
+					Session::put('usuario_meta', $tusuario);
+					Session::put('trabajador_meta', $ttrabajador);
                     Session::put('listamenu_meta', $listamenu);
                     Session::put('listaopciones_meta', $listaopciones);
 

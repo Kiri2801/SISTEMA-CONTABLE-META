@@ -52,7 +52,11 @@ class Controller extends BaseController
 
 	}
 
-
-
+	public function mostrarValor($dato)
+	{
+		if($this->funciones->isUsuarioAdmin()){
+			dd($dato);
+		}
+	}
 
 }

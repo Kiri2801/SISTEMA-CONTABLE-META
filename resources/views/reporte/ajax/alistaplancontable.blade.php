@@ -24,8 +24,7 @@
         <td>{{$item['valor_07']}}</td>
         <td>{{$item['valor_08']}}</td>
         <td>{{$item['valor_09']}}</td>
-
-      </tr>                    
+      </tr>
     @endforeach
   </tbody>
 </table>
@@ -35,5 +34,5 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif

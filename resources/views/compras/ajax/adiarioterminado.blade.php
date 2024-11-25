@@ -13,7 +13,7 @@
   </thead>
   <tbody>
     @foreach($listadiariosterminado as $index => $item)
-      <tr data_asiento_id = "{{$item->COD_ASIENTO}}" 
+      <tr data_asiento_id = "{{$item->COD_ASIENTO}}"
         class='dobleclickpcreversion seleccionar'
         style="cursor: pointer;">
         <td>{{$index + 1}}</td>
@@ -36,9 +36,9 @@
         </td>
         <td>{{number_format($item->CAN_TOTAL_DEBE, $redondeo, '.', ',')}}</td>
         <td>{{number_format($item->CAN_TOTAL_HABER, $redondeo, '.', ',')}}</td>
-        <td>            
-            @if($item->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000025') 
-              <span class="badge badge-success">{{$item->TXT_CATEGORIA_ESTADO_ASIENTO}}</span> 
+        <td>
+            @if($item->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000025')
+              <span class="badge badge-success">{{$item->TXT_CATEGORIA_ESTADO_ASIENTO}}</span>
             @else
                 <span class="badge badge-warning">{{$item->TXT_CATEGORIA_ESTADO_ASIENTO}}</span>
             @endif
@@ -59,7 +59,7 @@
         </td>
 
 
-      </tr>                    
+      </tr>
     @endforeach
   </tbody>
 </table>

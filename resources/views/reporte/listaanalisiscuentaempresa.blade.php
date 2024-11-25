@@ -50,6 +50,10 @@
                         <div class="panel-heading">Análisis por Referencia y Documento
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
+                                    <a href="#" class="tooltipcss opciones buscaranalisiscuenta">
+                                        <span class="tooltiptext">GENERAR ANALISIS CUENTA</span>
+                                        <span class="icon mdi mdi-search"></span>
+                                    </a>
                                     <a href="#" class="tooltipcss opciones buscaranalisiscuentaempresa">
                                         <span class="tooltiptext">DESCARGAR FORMATO</span>
                                         <span class="icon mdi mdi-download"></span>
@@ -183,7 +187,7 @@
                                 </div>
                             </div>
                             <div class='listajax'>
-
+                                @include('reporte.ajax.alistaanalisiscuenta')
                             </div>
                         </div>
                     </div>

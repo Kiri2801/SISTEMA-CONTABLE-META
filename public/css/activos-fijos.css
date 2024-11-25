@@ -1,3 +1,21 @@
+.nav-item .errortab{ 
+    position: absolute;
+    top: 2px;
+    right: 10px;
+    color: #d82739;
+    font-size: 1.2em;
+    display: none;
+}
+.nav-item .bientab{ 
+    position: absolute;
+    top: 2px;
+    right: 47px;
+    color: #34a853;
+    font-size: 1.2em;
+    display: none;
+}
+
+
 #activos-fijos .card, #activos-fijos label{
     color: #333333;
 }

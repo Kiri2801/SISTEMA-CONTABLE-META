@@ -432,9 +432,8 @@ trait PlanContableTraits
         return $background;
     }
 
-    private function generar_balance_general($cod_anio, $cod_empresa, $cod_periodo_ini, $cod_periodo_fin, $envio)
+    private function generar_balance_general($cod_anio, $cod_empresa, $cod_periodo_ini, $cod_periodo_fin, $envio, $nivel)
     {
-
         $lista_balance = array();
 
         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_BALANCE_GENERAL 
@@ -451,11 +450,33 @@ trait PlanContableTraits
         $stmt->bindParam(5, $envio, PDO::PARAM_STR);
         $stmt->execute();
 
-        while ($row = $stmt->fetch()){
-            array_push($lista_balance, $row);
+        if($envio === 'F'){
+            return $stmt->fetchAll();
+        } else {
+            if ($nivel != 1) {
+                while ($row = $stmt->fetch()) {
+                    if (strlen(trim($row[0])) == intval($nivel)) {
+                        array_push($lista_balance, $row);
+                    }
+                }
+                return $lista_balance;
+            } else {
+                return $stmt->fetchAll();
+            }
         }
+    }
 
-        return $lista_balance;
+    private function reordenar_plan_contable($cod_anio, $cod_empresa)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.REORDENAR_PLAN_CONTABLE 
+											@COD_ANIO = ?,
+											@COD_EMPRESA = ?');
+
+        $stmt->bindParam(1, $cod_anio, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return 1;
     }
 
 
