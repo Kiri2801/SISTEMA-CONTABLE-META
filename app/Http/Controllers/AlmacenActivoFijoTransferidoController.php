@@ -13,25 +13,46 @@ use Hashids;
 class AlmacenActivoFijoTransferidoController extends Controller
 {
     //
-    public function actionListarActivosFijosTransferidos()
+    public function actionListarActivosFijosTransferidos($idopcion)
     {
+        
+             /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion,'Anadir');
+        if($validarurl <> 'true'){return $validarurl;}
+        /******************************************************/
+        // dd(Session::all());
+
+        $COD_EMPR   =   Session::get('empresas_meta')->COD_EMPR;
+        // $COD_ASIGNA   =   Session::get('empresas_meta')->;
+        View::share('titulo','Entrega de Activos Fijos');
+
         //$centro_id 	= Session::get('centros')->COD_CENTRO;
 		$empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $COD_TRABAJADOR=Session::get('trabajador_meta')['NRO_DOCUMENTO'];
+
         $id_almacen = DB::table('ALM.ALMACEN')->select('COD_ALMACEN')
                                               ->where('COD_EMPR','=',$empresa_id)
                                               //->where('COD_CENTRO','=',$centro_id)
                                               ->where('COD_ESTADO','=','1')
                                               ->where('COD_ACTIVO','=','1')
                                               ->where('NOM_ALMACEN','LIKE','%FIJO%')
-                                              ->first();        
-        //$productos = DB::select('EXEC WEB.LISTAR_ACTIVOS_FIJOS_TRANSFERIDOS " ","'.$id_almacen->COD_ALMACEN.'"');        
+                                              ->first();
 
-        $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
+        if($this->funciones->isUsuarioAdmin()){
+            $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
                                     //->where('cod_centro','=',$centro_id)
                                     ->where('modalidad_adquisicion','=','COMPRA')
                                     ->get();
+        }
+        else{
+            $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
+                                    ->where('COD_RECIBE','=',$COD_TRABAJADOR)
+                                    ->where('modalidad_adquisicion','=','COMPRA')
+                                    ->get();
+        }
+       
         $obras = $this->listarObras();
-        return view('logistica/almacenactivosfijostransferidos')->with(['productos' => $productos, 'obras' => $obras]);
+        return view('logistica/almacenactivosfijostransferidos')->with(['idopcion'=>$idopcion,'productos' => $productos, 'obras' => $obras]);
     }
 
     public function listarObras()

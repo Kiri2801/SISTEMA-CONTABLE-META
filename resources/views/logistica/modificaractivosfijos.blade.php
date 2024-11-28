@@ -5,14 +5,16 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/bootsnipp.css') }} "/>
-    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css') }} "/>
+    {{-- <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css') }} "/> --}}
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css?v='.$version) }} "/>
 
+    {{-- <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css') }} "/> --}}
 
 @stop
 @section('section')
 
 
-<div class="be-content crearcupon">
+<div class="be-content crearcupon #activos-fijos">
   <div class="main-content container-fluid">
 
     <!--Basic forms-->
@@ -25,17 +27,18 @@
           <div  id="activos-fijos" class="panel-body">
             @if (isset($mensaje) && $mensaje != '') 
             <div class="alert {{ isset($alerta) ? $alerta : '' }} alert-dismissible">                          
-              {{ $mensaje }}
+              {{ $mensaje }} hhhh
               <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                 <span aria-hidden="true">&times;</span>
               </button>
             </div>
             @endif                      
 
-                <form method="POST"  action="{{ url('/modificar-activo-fijo/'.$activofijo->id) }}" style="border-radius: 0px;" class="form-horizontal group-border-dashed">
+                <form method="POST"  action="{{ url('/modificar-activo-fijo/'.$idopcion.'/'.$activofijo->id) }}" style="border-radius: 0px;" class="form-horizontal group-border-dashed">
                     {{ csrf_field() }}
 
-                    @include('logistica.form.registro')
+                    {{-- @include('logistica.form.registro') --}}
+                    @include('logistica.form.modregistro')
 
                 </form>
           </div>
@@ -78,59 +81,12 @@
         'prefix': '', 
         'placeholder': '0'});
 
-        $("#acompra").click(function() {
-          $("#tab-compra").click();
-        });
-        
-        $("#adepreciacion").click(function() {
-          $("#tab-depreciacion").click();
-        });
-        
-        if($("#tipoactivo option:selected").text()=='COMPUESTO'){
-            $("#activoprincipal").prop('disabled', false);
-        } else {
-            $("#activoprincipal").prop('disabled', true);
-        }
-        
-        //$("#activoprincipal").prop('disabled', true);
-        
-        $("#tipoactivo").change(function() {
-          if($("#tipoactivo option:selected").text()=='COMPUESTO'){
-            $("#activoprincipal").prop('disabled', false);
-          } else {
-            $("#activoprincipal").prop('disabled', true);
-          }
-        });
-
-        if($(".info-depreciacion").text() != "SIN DEPRECIAR"){
-            $("#tipoactivo").prop('disabled', true);
-            $("#activoprincipal").prop('disabled', true);    
-        }
-        
-        if($("#estado option:selected").text()=='BAJA'){
-            $("#tipoactivo").prop('disabled', true);
-            $("#activoprincipal").prop('disabled', true);
-        }
-
-        $("#estado").change(function() {
-          if($("#estado option:selected").text()=='OPERATIVO'){
-            if($(".info-depreciacion").text() == "SIN DEPRECIAR"){
-              $("#tipoactivo").prop('disabled', false);            
-              if($("#tipoactivo option:selected").text()=='COMPUESTO'){
-                $("#activoprincipal").prop('disabled', false);            
-              } else {
-                $("#activoprincipal").prop('disabled', true);            
-              }
-            }
-          } else {
-            $("#activoprincipal").prop('disabled', true);
-            $("#tipoactivo").prop('disabled', true);
-          }
-        });
+       
         
       });
     </script> 
 
-    <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script>
+    {{-- <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script> --}}
+    <script src="{{ asset('public/js/logistica/activofijo.js?v='.$version) }}" type="text/javascript"></script>
 
 @stop

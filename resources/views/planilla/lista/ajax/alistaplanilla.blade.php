@@ -50,6 +50,14 @@
 
 
                     <li>
+                      <a  href="#" class="crearcuentacontablevacaciones" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
+                        Crear Asiento Vacaciones
+                      </a>
+                    </li>
+
+
+
+                    <li>
                       <a href="{{ url('/descargar-declaracion-plame/'.$idopcion.'/'.$item->COD_PERIODO) }}">
                         Descargar Plame
                       </a>  

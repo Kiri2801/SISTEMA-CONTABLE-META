@@ -9,7 +9,7 @@
                     <div class="col-sm-4">
                         <div class="form-group">
                             <label class="control-label">
-                                <div class="tooltipfr">Mes
+                                <div class="tooltipcss">Mes
                                     <span class="tooltiptext">Mes</span>
                                 </div>
                             </label>
@@ -24,7 +24,7 @@
                     <div class="col-sm-4">
                         <div class="form-group">
                             <label class="control-label">
-                                <div class="tooltipfr">C&aacute;lculo de Depreciaci&oacute;n
+                                <div class="tooltipcss">C&aacute;lculo de Depreciaci&oacute;n
                                     <span class="tooltiptext">C&aacute;lculo de Depreciaci&oacute;n</span>
                                 </div>
                             </label>
@@ -44,7 +44,7 @@
                     <div class="col-sm-4">
                         <div class="form-group">
                             <label class="control-label">
-                                <div class="tooltipfr">Condici&oacute;n del Proceso
+                                <div class="tooltipcss">Condici&oacute;n del Proceso
                                     <span class="tooltiptext">Condici&oacute;n del Proceso</span>
                                 </div>
                             </label>
@@ -68,7 +68,7 @@
                     <div class="col-sm-2" style="display: none;">
                         <div class="form-group">
                             <label class="control-label">
-                                <div class="tooltipfr">Fecha
+                                <div class="tooltipcss">Fecha
                                     <span class="tooltiptext">Fecha</span>
                                 </div>
                             </label>
@@ -90,7 +90,7 @@
                     <div class="col-sm-4">
                         <div class="form-group">
                             <label class="control-label">
-                                <div class="tooltipfr">Depreciar
+                                <div class="tooltipcss">Depreciar
                                     <span class="tooltiptext">Elegir objeto de depreciaci&oacute;n</span>
                                 </div>
                             </label>
@@ -106,7 +106,7 @@
                     <div class="col-sm-2">
                         <div class="form-group">
                             <label class="control-label">
-                                <div class="tooltipfr">
+                                <div class="tooltipcss">
                                     <span class="tooltiptext"></span>
                                 </div>
                             </label>
@@ -118,7 +118,7 @@
                     <div class="col-sm-2">
                         <div class="form-group">
                             <label class="control-label">
-                                <div class="tooltipfr">
+                                <div class="tooltipcss">
                                     <span class="tooltiptext"></span>
                                 </div>
                             </label>

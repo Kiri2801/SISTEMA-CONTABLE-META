@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+  <link rel="icon" type="image/x-icon" href="{{ asset('public/favicon.ico') }}"> 
+</head>
+<body>
+    <section>
+        <article>
+        <table id="tablereporte" class="table table-striped table-hover table-fw-widget">         
+            <tbody>            
+            <tr>
+                <th></th>
+                <th></th> 
+                <th></th>
+                <th></th> 
+                <th colspan=7 style="text-align: center;"> RESUMEN DE CONTROL DE ARROZ CASCARA EN {{ $tip_rep }} </th>
+            </tr>
+            <tr></tr>
+            <tr></tr>
+
+            @foreach($lsData as $index => $item)       
+                @php    
+                    $stck_ini       =  0;     
+                    $pre_cos        =  0;                     
+                    $nombre         = '';   
+
+                    $tot_can        =  0;
+                    $cos_prom       =  0;
+
+                    $tot_saldo      =  0;
+
+                    foreach ($item as $centros) {            
+                        foreach ($centros as $det) {
+                            if($tip_rep == 'KG'){
+                                $stck_ini += (float) $det['CAN_FIN_MAT']; 
+                            }else{
+                                $stck_ini += (float) $det['CAN_FIN_MAT'] *  (float) $det['CAN_COSTO'];
+                                $tot_can += (float) $det['CAN_FIN_MAT'];
+                            }
+                            $nombre = $det['NOM_PRODUCTO'];
+                        }
+                    }
+
+                    if($tip_rep == 'SOLES'){
+                        $cos_prom = $stck_ini / $tot_can;
+                        $tot_saldo = $stck_ini;
+                    }
+                                        
+                    $sumaPorMes = [];
+                    $can_producto = 0;
+
+                    $ls_producto = array_filter($lsMov, function ($obj) use ($index) {
+                        return $obj['COD_PRODUCTO'] === $index;
+                    });
+
+
+                    foreach ($ls_producto as $item) {
+                        $nro_mes = $item["NRO_MES"];
+                        $tipo = $item["TIP_MOV"];
+                 
+                        if($tip_rep == 'KG'){
+                            $can_producto = (float) $item['CAN_PRODUCTO']; 
+                        }else{              
+                            if($item["TIPO"] == "E"){
+                              
+                                $can_producto   = (float) $item['CAN_PRODUCTO'] * (float) $item['CAN_PRECIO_COSTO'];                                
+                                $tot_can        += (float) $item['CAN_PRODUCTO'];
+                                $tot_saldo      += $can_producto;
+                                $cos_prom       = $tot_saldo / $tot_can;
+                            }else{                                                                
+                                $can_producto = (float) $item['CAN_PRODUCTO'] * $cos_prom;
+                                $tot_saldo      -= $can_producto;
+                                $tot_can        -= (float) $item['CAN_PRODUCTO'];
+                            }  
+                        }
+
+                        // Sumar los valores de CAN_PRODUCTO por NRO_MES
+                        if (!isset($sumaPorMes[$nro_mes][$tipo])) {
+                            $sumaPorMes[$nro_mes][$tipo] = 0;
+                        }
+
+                        $sumaPorMes[$nro_mes][$tipo] += $can_producto;
+                    }
+
+                    // colocamos el saldo inicial
+                    $tot_ini = $stck_ini;
+
+                    for($i = 1; $i <= 12; $i++){
+                        if($i == $mes ){
+                            $sumaPorMes[$i]['INI'] = $tot_ini;
+                            $sumaPorMes[$i]['FIN'] = $tot_ini + ($sumaPorMes[$i]['CLQ'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0);
+                        }elseif($i > $mes ){
+                            $sumaPorMes[$i]['INI'] = $tot_ini + ($sumaPorMes[$i-1]['CLQ'] ?? 0) - ($sumaPorMes[$i-1]['VCS'] ?? 0) -( $sumaPorMes[$i-1]['SPR'] ?? 0);
+                            $sumaPorMes[$i]['FIN'] = $sumaPorMes[$i]['INI'] + ($sumaPorMes[$i]['CLQ'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0);
+                        }
+                    }
+
+                @endphp
+                
+                <thead>
+                    <tr>
+                        <th></th>
+                        <th></th> 
+                        <th colspan=12 style="text-align: center;">ARROZ CASCARA HUMEDO {{$tip_rep}}</th>
+                    </tr>
+                    <tr>
+                        <th></th>
+                        <th style="text-align: center;">Variedad</th>             
+                        <th style="text-align: center;">Enero</th> 
+                        <th style="text-align: center;">Febrero</th>
+                        <th style="text-align: center;">Marzo</th>
+                        <th style="text-align: center;">Abril</th>
+                        <th style="text-align: center;">Mayo</th>
+                        <th style="text-align: center;">Junio</th>
+                        <th style="text-align: center;">Julio</th>
+                        <th style="text-align: center;">Agosto</th>
+                        <th style="text-align: center;">Septiembre</th>
+                        <th style="text-align: center;">Octubre</th>
+                        <th style="text-align: center;">Noviembre</th>
+                        <th style="text-align: center;">Diciembre</th>
+                    </tr>
+                </thead>
+
+                <tr>
+                    <td>IoH</td>
+                    <td>{{$nombre}}</td>
+                    @for ($i = 1; $i <= 12; $i++)                
+                        <td>{{ isset($sumaPorMes[$i]["INI"]) ? number_format($sumaPorMes[$i]["INI"], 2, '.', ',') : '-' }}</td>
+                    @endfor
+                </tr>
+                <tr>
+                    <td>(+) Compras de A Cascara LQ</td>
+                    <td>{{$nombre}}</td>                 
+                    @for ($i = 1; $i <= 12; $i++)                
+                        <td>{{ isset($sumaPorMes[$i]["CLQ"]) ? number_format($sumaPorMes[$i]["CLQ"], 2, '.', ',') : '-' }}</td>                    
+                    @endfor
+                </tr>
+                <tr>
+                    <td>(+) Entregas de A cascara</td>
+                    <td>{{$nombre}}</td>                 
+                    @for ($i = 1; $i <= 12; $i++)                
+                        <td>{{ '-' }}</td>                    
+                    @endfor
+                </tr>
+                <tr>
+                    <td>(-) Ventas</td>
+                    <td>{{$nombre}}</td>
+                    @for ($i = 1; $i <= 12; $i++)  
+                        <td>{{ isset($sumaPorMes[$i]["VCS"]) ? number_format($sumaPorMes[$i]["VCS"], 2, '.', ',') : '-' }}</td>
+                    @endfor
+                </tr>
+                <tr>
+                    <td>(-) Salida Produccion</td>
+                    <td>{{$nombre}}</td>
+                    @for ($i = 1; $i <= 12; $i++)  
+                        <td>{{ isset($sumaPorMes[$i]["SPR"]) ? number_format($sumaPorMes[$i]["SPR"], 2, '.', ',') : '-' }}</td>
+                    @endfor                 
+                </tr>
+                <tr>
+                    <td>(-) Devoluciones</td>
+                    <td>{{$nombre}}</td>                 
+                    @for ($i = 1; $i <= 12; $i++)                
+                        <td>{{ '-' }}</td>                    
+                    @endfor
+                </tr>
+                <tr>
+                    <th>IF HUMEDO  Cascara</th>
+                    <td></td>
+                    @for ($i = 1; $i <= 12; $i++)                
+                        <td>{{ isset($sumaPorMes[$i]["FIN"]) ? number_format($sumaPorMes[$i]["FIN"], 2, '.', ',') : '-' }}</td>
+                    @endfor
+
+                </tr>
+                <tr></tr>
+            @endforeach       
+
+            </tbody>
+        </table>
+        </article>
+    </section>
+</body>
+</html>
