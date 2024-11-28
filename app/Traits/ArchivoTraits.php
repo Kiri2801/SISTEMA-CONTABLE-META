@@ -91,6 +91,53 @@ trait ArchivoTraits
         return $nombre_archivo;
     }
 
+    public function ar_crear_nombre_diario($anio,$mes){
+
+        $identificador 					=       $this->ar_identificador_fijo();
+        $ruc 							=       Session::get('empresas_meta')->NRO_DOCUMENTO;
+        $dd 							= 		'00';
+        $identificador_libro 			= 		'000501';
+        $cc 							= 		'00';
+        $identificador_operaciones 		= 		'1';
+        $i 								= 		'1';
+        $m 								= 		'1';
+        $g 								= 		'1';
+        $nombre_archivo  		    	= 		$identificador.$ruc.$anio.$mes.$dd.$identificador_libro.$cc.$identificador_operaciones.$i.$m.$g;
+
+        return $nombre_archivo;
+    }
+
+    public function ar_crear_nombre_mayor($anio,$mes){
+
+        $identificador 					=       $this->ar_identificador_fijo();
+        $ruc 							=       Session::get('empresas_meta')->NRO_DOCUMENTO;
+        $dd 							= 		'00';
+        $identificador_libro 			= 		'000601';
+        $cc 							= 		'00';
+        $identificador_operaciones 		= 		'1';
+        $i 								= 		'1';
+        $m 								= 		'1';
+        $g 								= 		'1';
+        $nombre_archivo  		    	= 		$identificador.$ruc.$anio.$mes.$dd.$identificador_libro.$cc.$identificador_operaciones.$i.$m.$g;
+
+        return $nombre_archivo;
+    }
+
+    public function ar_crear_nombre_plan_contable($anio,$mes){
+
+        $identificador 					=       $this->ar_identificador_fijo();
+        $ruc 							=       Session::get('empresas_meta')->NRO_DOCUMENTO;
+        $dd 							= 		'00';
+        $identificador_libro 			= 		'000503';
+        $cc 							= 		'00';
+        $identificador_operaciones 		= 		'1';
+        $i 								= 		'1';
+        $m 								= 		'1';
+        $g 								= 		'1';
+        $nombre_archivo  		    	= 		$identificador.$ruc.$anio.$mes.$dd.$identificador_libro.$cc.$identificador_operaciones.$i.$m.$g;
+
+        return $nombre_archivo;
+    }
 
     public function ar_suma_subtotal_7($asiento, $tipo_documento_06)
     {
@@ -115,6 +162,110 @@ trait ArchivoTraits
 
 
         return $suma;
+    }
+
+    public function ar_archivo_ple_diario_nuevo($anio,$mes,$listaasiento,$nombre,$path){
+
+        if (file_exists($path)) {
+            unlink("storage/diario/ple/".$nombre);
+        }
+        $datos = fopen("storage/diario/ple/".$nombre, "a");
+
+        foreach($listaasiento as $index => $item){
+            fwrite($datos, $item['periodo_01']."|");
+            fwrite($datos, $item['correlativo_02']."|");
+            fwrite($datos, $item['codigo_03']."|");
+            fwrite($datos, $item['cuenta_04']."|");
+            fwrite($datos, $item['codigo_unidad_05']."|");
+            fwrite($datos, $item['centro_costo_06']."|");
+            fwrite($datos, $item['moneda_07']."|");
+            fwrite($datos, $item['identidad_cliente_08']."|");
+            fwrite($datos, $item['documento_cliente_09']."|");
+            fwrite($datos, $item['tipo_documento_10']."|");
+            fwrite($datos, $item['nro_serie_11']."|");
+            fwrite($datos, $item['nro_correlativo_12']."|");
+            fwrite($datos, $item['fecha_emision_13']."|");
+            fwrite($datos, $item['fecha_vencimiento_14']."|");
+            fwrite($datos, $item['fecha_emision_15']."|");
+            fwrite($datos, $item['glosa_16']."|");
+            fwrite($datos, $item['referencia_glosa_17']."|");
+            fwrite($datos, number_format($item['debe_18'], 2, '.', '')."|");
+            fwrite($datos, number_format($item['haber_19'], 2, '.', '')."|");
+            fwrite($datos, $item['datoestructurado_20']."|");
+            fwrite($datos, $item['campo_21']."|");
+            fwrite($datos, $item['campo_22'].PHP_EOL);
+        }
+
+        fclose($datos);
+
+        //dd("dd");
+        return $listaasiento;
+
+    }
+
+    public function ar_archivo_ple_mayor_nuevo($anio,$mes,$listaasiento,$nombre,$path){
+
+        if (file_exists($path)) {
+            unlink("storage/mayor/ple/".$nombre);
+        }
+        $datos = fopen("storage/mayor/ple/".$nombre, "a");
+
+        foreach($listaasiento as $index => $item){
+            fwrite($datos, $item['periodo_01']."|");
+            fwrite($datos, $item['correlativo_02']."|");
+            fwrite($datos, $item['codigo_03']."|");
+            fwrite($datos, $item['cuenta_04']."|");
+            fwrite($datos, $item['codigo_unidad_05']."|");
+            fwrite($datos, $item['centro_costo_06']."|");
+            fwrite($datos, $item['moneda_07']."|");
+            fwrite($datos, $item['identidad_cliente_08']."|");
+            fwrite($datos, $item['documento_cliente_09']."|");
+            fwrite($datos, $item['tipo_documento_10']."|");
+            fwrite($datos, $item['nro_serie_11']."|");
+            fwrite($datos, $item['nro_correlativo_12']."|");
+            fwrite($datos, $item['fecha_emision_13']."|");
+            fwrite($datos, $item['fecha_vencimiento_14']."|");
+            fwrite($datos, $item['fecha_emision_15']."|");
+            fwrite($datos, $item['glosa_16']."|");
+            fwrite($datos, $item['referencia_glosa_17']."|");
+            fwrite($datos, number_format($item['debe_18'], 2, '.', '')."|");
+            fwrite($datos, number_format($item['haber_19'], 2, '.', '')."|");
+            fwrite($datos, $item['datoestructurado_20']."|");
+            fwrite($datos, $item['campo_21']."|");
+            fwrite($datos, $item['campo_22'].PHP_EOL);
+        }
+
+        fclose($datos);
+
+        //dd("dd");
+        return $listaasiento;
+
+    }
+
+    public function ar_archivo_ple_plan_contable_nuevo($anio,$mes,$listaasiento,$nombre,$path,$periodo){
+
+        if (file_exists($path)) {
+            unlink("storage/plancontable/ple/".$nombre);
+        }
+        $datos = fopen("storage/plancontable/ple/".$nombre, "a");
+
+        foreach($listaasiento as $index => $item){
+            fwrite($datos, $item['periodo_01']."|");
+            fwrite($datos, $item['cuenta_02']."|");
+            fwrite($datos, $item['nombre_cuenta_03']."|");
+            fwrite($datos, $item['valor_04']."|");
+            fwrite($datos, $item['valor_05']."|");
+            fwrite($datos, $item['valor_06']."|");
+            fwrite($datos, $item['valor_07']."|");
+            fwrite($datos, $item['valor_08']."|");
+            fwrite($datos, $item['valor_09'].PHP_EOL);
+        }
+
+        fclose($datos);
+
+        //dd("dd");
+        return $listaasiento;
+
     }
 
     public function ar_suma_igv_40($asiento, $indicador_afecto, $tipo_documento_06)

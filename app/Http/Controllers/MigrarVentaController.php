@@ -128,12 +128,8 @@ class MigrarVentaController extends Controller
 	    $listadetalleproducto 	= 	$this->gn_detalle_producto_xcoddocumento($cod_documento_id);
 		$funcion 				= 	$this;
 
-
-
 		$historialmigrar 		=   WEBHistorialMigrar::where('COD_REFERENCIA','=',$cod_documento_id)
 									->where('COD_CATEGORIA_TIPO_ASIENTO','=',$tipo_asiento)->first();
-
-
 
 		$indclienterelter 		= 	$this->gn_ind_relacionado_tercero_xempresa($historialmigrar->documento_ctble->COD_EMPR_RECEPTOR);
 
@@ -195,7 +191,7 @@ class MigrarVentaController extends Controller
 		$periodo_id 			=   $request['periodo_id'];
 
 		$lista_ventas 			= 	$this->mv_lista_ventas_observadas_xperiodo($tipo_asiento_id,Session::get('empresas_meta')->COD_EMPR,$periodo_id);
-
+        //dd($lista_ventas[0]['documento_ctble']);
 		$funcion 				= 	$this;
 
 		return View::make('migracion/ajax/alistaobservacionventas',
@@ -267,8 +263,8 @@ class MigrarVentaController extends Controller
         $fecha_fin = date('Y-m-d', $year_end);
 
         $this->ejecutar_asientos_ventas_noemitidas($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
-        $this->ejecutar_asientos_ventas_emitidas($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
         $this->ejecutar_asientos_ventas_nci($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+        $this->ejecutar_asientos_ventas_emitidas($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
         $this->ejecutar_asientos_ventas_nc($fecha_ini, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
 
         return Redirect::to('/bienvenido');

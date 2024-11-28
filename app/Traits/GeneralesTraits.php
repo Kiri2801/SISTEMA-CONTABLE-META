@@ -34,11 +34,11 @@ trait GeneralesTraits
     {
         $empresa_id = '';
         //COMERCIAL
-        if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086'){
+        if (Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') {
             $empresa_id = 'PRMAECEN000000000004';
         }
         //INTERNACIOANL
-        if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394'){
+        if (Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') {
             $empresa_id = 'PRMAECEN000000000003';
         }
         return $empresa_id;
@@ -695,9 +695,9 @@ trait GeneralesTraits
 
     private function gn_generacion_combo_categoria_destino_costo($cod_empresa, $txt_grupo, $cod_cuenta, $cod_centro, $anio)
     {
-        return CMPCATEGORIA::select('WEB.cuentacontables.id as TXT_TIPO_REFERENCIA')
-        ->join('WEB.cuentacontables', function ($join) use ($cod_empresa, $anio) {
-                $join->on('WEB.cuentacontables.nro_cuenta', '=', 'CMP.CATEGORIA.NOM_CATEGORIA')
+        return CMPCATEGORIA::select('WEB.cuentacontables.id AS TXT_TIPO_REFERENCIA', 'CMP.CATEGORIA.NRO_ORDEN')
+            ->join('WEB.cuentacontables', function ($join) use ($cod_empresa, $anio) {
+                $join->on('WEB.cuentacontables.nro_cuenta', '=', 'CMP.CATEGORIA.COD_CTBLE')
                     ->where('WEB.cuentacontables.activo', '=', 1)
                     ->where('WEB.cuentacontables.empresa_id', '=', $cod_empresa)
                     ->where('WEB.cuentacontables.anio', '=', $anio);
@@ -705,8 +705,56 @@ trait GeneralesTraits
             ->where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
             ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
             ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', $txt_grupo)
-            ->where('CMP.CATEGORIA.COD_CATEGORIA_SUP', '=', $cod_centro)
-            ->where('CMP.CATEGORIA.COD_CTBLE', '=', $cod_cuenta)
+            ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', $cod_centro)
+            ->where('CMP.CATEGORIA.COD_CATEGORIA_SUP', '=', $cod_cuenta)
+            ->first();
+    }
+
+    private function gn_generacion_combo_categoria_destino_costo_energia($cod_empresa, $txt_grupo, $cod_centro, $anio)
+    {
+        return CMPCATEGORIA::select('WEB.cuentacontables.id AS TXT_TIPO_REFERENCIA', 'CMP.CATEGORIA.NRO_ORDEN')
+            ->join('WEB.cuentacontables', function ($join) use ($cod_empresa, $anio) {
+                $join->on('WEB.cuentacontables.nro_cuenta', '=', 'CMP.CATEGORIA.COD_CTBLE')
+                    ->where('WEB.cuentacontables.activo', '=', 1)
+                    ->where('WEB.cuentacontables.empresa_id', '=', $cod_empresa)
+                    ->where('WEB.cuentacontables.anio', '=', $anio);
+            })
+            ->where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+            ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+            ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', $txt_grupo)
+            ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', $cod_centro)
+            ->first();
+    }
+
+    private function gn_generacion_combo_categoria_destino_costo_estiba_transporte($cod_empresa, $txt_grupo, $cod_centro, $anio)
+    {
+        return CMPCATEGORIA::select('WEB.cuentacontables.id AS TXT_TIPO_REFERENCIA', 'CMP.CATEGORIA.NRO_ORDEN')
+            ->join('WEB.cuentacontables', function ($join) use ($cod_empresa, $anio) {
+                $join->on('WEB.cuentacontables.nro_cuenta', '=', 'CMP.CATEGORIA.COD_CTBLE')
+                    ->where('WEB.cuentacontables.activo', '=', 1)
+                    ->where('WEB.cuentacontables.empresa_id', '=', $cod_empresa)
+                    ->where('WEB.cuentacontables.anio', '=', $anio);
+            })
+            ->where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+            ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+            ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', $txt_grupo)
+            ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', $cod_centro)
+            ->first();
+    }
+
+    private function gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne($cod_empresa, $txt_grupo, $cod_centro, $anio)
+    {
+        return CMPCATEGORIA::select('WEB.cuentacontables.id AS TXT_TIPO_REFERENCIA', 'CMP.CATEGORIA.NRO_ORDEN')
+            ->join('WEB.cuentacontables', function ($join) use ($cod_empresa, $anio) {
+                $join->on('WEB.cuentacontables.nro_cuenta', '=', 'CMP.CATEGORIA.COD_CATEGORIA_SUP')
+                    ->where('WEB.cuentacontables.activo', '=', 1)
+                    ->where('WEB.cuentacontables.empresa_id', '=', $cod_empresa)
+                    ->where('WEB.cuentacontables.anio', '=', $anio);
+            })
+            ->where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+            ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+            ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', $txt_grupo)
+            ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', $cod_centro)
             ->first();
     }
 
@@ -770,7 +818,7 @@ trait GeneralesTraits
     private function gn_generacion_combo_libro($titulo)
     {
 
-        $combo = array('' => $titulo, 'LD' => 'LIBRO DIARIO', 'LM' => 'LIBRO MAYOR', 'PC' => 'PLAN CONTABLE');
+        $combo = array('' => $titulo, 'LV' => 'LIBRO VENTAS', 'LC' => 'LIBRO COMPRAS', 'LD' => 'LIBRO DIARIO', 'LM' => 'LIBRO MAYOR', 'PC' => 'PLAN CONTABLE');
 
         return $combo;
     }

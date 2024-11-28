@@ -13,7 +13,7 @@ class WEBHistorialMigrar extends Model
     public $incrementing = false;
     public $keyType = 'string';
 
-   
+
     public function periodo()
     {
         return $this->belongsTo('App\Modelos\CONPeriodo', 'COD_PERIODO', 'COD_PERIODO');
@@ -22,6 +22,11 @@ class WEBHistorialMigrar extends Model
     public function documento_ctble()
     {
         return $this->belongsTo('App\Modelos\CMPDocumentoCtble', 'COD_REFERENCIA', 'COD_DOCUMENTO_CTBLE');
+    }
+
+    public function orden_salida()
+    {
+        return $this->belongsTo('App\Modelos\CMPOrden', 'COD_REFERENCIA', 'COD_ORDEN');
     }
 
 }

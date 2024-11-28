@@ -256,40 +256,32 @@ trait MigrarVentaTraits
 
     private function mv_lista_ventas_observadas($tipo_asiento, $empresa_id, $anio)
     {
-
-
         $array_empresas = $this->mv_array_empresa_venta();
-
         $lista_ventas = WEBHistorialMigrar::join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.historialmigrar.COD_PERIODO')
             ->lock('WITH(NOLOCK)')
             ->where('WEB.historialmigrar.COD_EMPR', '=', $empresa_id)
             ->where('CON.PERIODO.COD_ANIO', '=', $anio)
-            ->where('IND_ASIENTO_MODELO', '=', -1)
+            //->where('IND_ASIENTO_MODELO', '=', -1)
             ->where('IND_ERROR', '=', 1)
             ->where('COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento)
             ->orderby('COD_REFERENCIA', 'asc')
             ->get();
-
-
         return $lista_ventas;
-
     }
 
     private function mv_lista_ventas_observadas_xperiodo($tipo_asiento, $empresa_id, $periodo_id)
     {
-
-
         $array_empresas = $this->mv_array_empresa_venta();
-        $lista_ventas = WEBHistorialMigrar::whereIn('COD_EMPR', $array_empresas)
-            ->where('IND_ASIENTO_MODELO', '=', -1)
-            ->where('IND_ERROR', '=', 1)
+        $lista_ventas = WEBHistorialMigrar:://whereIn('COD_EMPR', $array_empresas)
+            //->where('IND_ASIENTO_MODELO', '=', -1)
+            //->
+            where('IND_ERROR', '=', 1)
             ->where('COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento)
             ->where('COD_PERIODO', '=', $periodo_id)
             ->where('COD_EMPR', '=', $empresa_id)
             ->orderby('COD_REFERENCIA', 'asc')
             ->get();
         return $lista_ventas;
-
     }
 
 
@@ -590,8 +582,8 @@ trait MigrarVentaTraits
                                                             @FECHA_FIN = ?');
 
         $stmt->bindParam(1, $COD_EMPR, PDO::PARAM_STR);
-        $stmt->bindParam(2, $FECHA_INI, PDO::PARAM_STR);
-        $stmt->bindParam(3, $FECHA_FIN, PDO::PARAM_STR);
+        $stmt->bindParam(2, '1901-01-01', PDO::PARAM_STR);
+        $stmt->bindParam(3, '1901-01-01', PDO::PARAM_STR);
         $stmt->execute();
     }
 
@@ -603,8 +595,8 @@ trait MigrarVentaTraits
                                                             @FECHA_FIN = ?');
 
         $stmt->bindParam(1, $COD_EMPR, PDO::PARAM_STR);
-        $stmt->bindParam(2, $FECHA_INI, PDO::PARAM_STR);
-        $stmt->bindParam(3, $FECHA_FIN, PDO::PARAM_STR);
+        $stmt->bindParam(2, '1901-01-01', PDO::PARAM_STR);
+        $stmt->bindParam(3, '1901-01-01', PDO::PARAM_STR);
         $stmt->execute();
     }
 
@@ -616,8 +608,8 @@ trait MigrarVentaTraits
                                                             @FECHA_FIN = ?');
 
         $stmt->bindParam(1, $COD_EMPR, PDO::PARAM_STR);
-        $stmt->bindParam(2, $FECHA_INI, PDO::PARAM_STR);
-        $stmt->bindParam(3, $FECHA_FIN, PDO::PARAM_STR);
+        $stmt->bindParam(2, '1901-01-01', PDO::PARAM_STR);
+        $stmt->bindParam(3, '1901-01-01', PDO::PARAM_STR);
         $stmt->execute();
     }
 
@@ -629,8 +621,8 @@ trait MigrarVentaTraits
                                                             @FECHA_FIN = ?');
 
         $stmt->bindParam(1, $COD_EMPR, PDO::PARAM_STR);
-        $stmt->bindParam(2, $FECHA_INI, PDO::PARAM_STR);
-        $stmt->bindParam(3, $FECHA_FIN, PDO::PARAM_STR);
+        $stmt->bindParam(2, '1901-01-01', PDO::PARAM_STR);
+        $stmt->bindParam(3, '1901-01-01', PDO::PARAM_STR);
         $stmt->execute();
     }
 }

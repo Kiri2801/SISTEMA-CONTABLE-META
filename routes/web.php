@@ -169,6 +169,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/registro-ventas-txt', 'ArchivoController@actionRegistroVentasTxt');
     Route::any('/archivo-ple-excel/{anio}/{tipo_asiento_id}/{periodo_id}/{documento}', 'ArchivoController@actionDescargarArchivoPleExcel');
     Route::any('/ajax-buscar-lista-ple', 'ArchivoController@actionAjaxBuscarListaPle');
+    Route::any('/ajax-buscar-lista-ple-data', 'ArchivoController@actionAjaxBuscarListaPleData');
 
     Route::any('/gestion-ple-kardex-envases/{idopcion}', 'KardexController@actionGestionKardexEnvasesPle');
     Route::any('/ajax-buscar-lista-ple-kardex', 'KardexController@actionAjaxBuscarListaPleKardex');

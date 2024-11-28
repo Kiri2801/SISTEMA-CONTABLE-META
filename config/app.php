@@ -1,7 +1,7 @@
 <?php
 return [
 
-    
+
     /*
     |--------------------------------------------------------------------------
     | Application Name
@@ -141,7 +141,7 @@ return [
          * Laravel Framework Service Providers...
          */
 
-        Barryvdh\Cors\ServiceProvider::class, 
+        Barryvdh\Cors\ServiceProvider::class,
         Illuminate\Auth\AuthServiceProvider::class,
         Illuminate\Broadcasting\BroadcastServiceProvider::class,
         Illuminate\Bus\BusServiceProvider::class,
@@ -164,7 +164,7 @@ return [
         Illuminate\Translation\TranslationServiceProvider::class,
         Illuminate\Validation\ValidationServiceProvider::class,
         Illuminate\View\ViewServiceProvider::class,
-       
+
         /*
          * Package Service Providers...
          */
@@ -181,10 +181,11 @@ return [
         Torann\Hashids\HashidsServiceProvider::class,
         Collective\Html\HtmlServiceProvider::class,
         Barryvdh\DomPDF\ServiceProvider::class,
-        
+
         //SimpleSoftwareIO\QrCode\QrCodeServiceProvider::class,
-        Maatwebsite\Excel\ExcelServiceProvider::class,        
-        Elibyy\TCPDF\ServiceProvider::class
+        Maatwebsite\Excel\ExcelServiceProvider::class,
+        Elibyy\TCPDF\ServiceProvider::class,
+        Yajra\Datatables\DatatablesServiceProvider::class
     ],
 
     /*
@@ -235,12 +236,12 @@ return [
         'View' => Illuminate\Support\Facades\View::class,
         'Hashids' => Torann\Hashids\Facades\Hashids::class,
         'Form' => Collective\Html\FormFacade::class,
-        'Html' => Collective\Html\HtmlFacade::class, 
-        'PDF' => Barryvdh\DomPDF\Facade::class,    
-        //'QrCode' => SimpleSoftwareIO\QrCode\Facades\QrCode::class, 
+        'Html' => Collective\Html\HtmlFacade::class,
+        'PDF' => Barryvdh\DomPDF\Facade::class,
+        //'QrCode' => SimpleSoftwareIO\QrCode\Facades\QrCode::class,
         'Excel' => Maatwebsite\Excel\Facades\Excel::class,
         'TPDF' => Elibyy\TCPDF\Facades\TCPDF::class,
-        'Keygen' => Keygen\Keygen::class,        
+        'Keygen' => Keygen\Keygen::class,
     ],
 
 ];

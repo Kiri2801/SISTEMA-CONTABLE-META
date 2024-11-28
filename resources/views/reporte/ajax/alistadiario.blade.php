@@ -1,3 +1,19 @@
+<div class="row" style="margin-bottom: 10px; margin-top: 10px">
+<div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+    <div class="form-group">
+        <label class="col-sm-12 control-label labelleft">Rango de Registros por pagina :</label>
+        <div class="col-sm-12 abajocaja">
+            {!! Form::select( 'paginacion', $combo_stack, $stack,
+                              [
+                                'class'       => 'select4 form-control control input-xs' ,
+                                'id'          => 'paginacion',
+                                'required'    => '',
+                                'data-aw'     => '1',
+                              ]) !!}
+        </div>
+    </div>
+</div>
+</div>
 <table id="ple" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
     <thead>
     <tr>
@@ -60,36 +76,6 @@
         $(document).ready(function () {
             App.dataTables();
         });
-
-        /*
-        $(document).ready(function() {
-            $('#ple').DataTable( {
-                serverSide: true,
-                ordering: false,
-                searching: false,
-                ajax: function ( data, callback, settings ) {
-                    let out = [];
-
-                    for ( let i=data.start, ien=data.start+data.length ; i<ien ; i++ ) {
-                        out.push( [ i+'-1', i+'-2', i+'-3', i+'-4', i+'-5' ] );
-                    }
-
-                    setTimeout( function () {
-                        callback( {
-                            draw: data.draw,
-                            data: out,
-                            recordsTotal: 5000000,
-                            recordsFiltered: 5000000
-                        } );
-                    }, 50 );
-                },
-                scrollY: 200,
-                scroller: {
-                    loadingIndicator: true
-                },
-                stateSave: true
-            } );
-        } );
-         */
+        $(".select4").select2(); //reasignacion de estilos de clase
     </script>
 @endif

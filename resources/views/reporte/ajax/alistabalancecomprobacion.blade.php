@@ -79,7 +79,7 @@
     }
 </style>
 
-<table id="tran" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
+<table id="balance" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
     <thead>
 
     <tr>

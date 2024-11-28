@@ -1,6 +1,6 @@
 $(document).ready(function () {
 
-    var carpeta = $("#carpeta").val();
+    let carpeta = $("#carpeta").val();
 
 
     $(".archivople").on('change', '#anio', function () {
@@ -24,7 +24,7 @@ $(document).ready(function () {
 
     });
 
-
+/*
     $(".archivople").on('change', '#tipo_asiento_id', function () {
         let tipo_asiento_id = $(this).val();
 
@@ -35,7 +35,7 @@ $(document).ready(function () {
         }
 
     });
-
+*/
 
     $(".archivople").on('click', '.descargararchivo', function () {
 
@@ -68,6 +68,7 @@ $(document).ready(function () {
 
     });
 
+    /*
     $(".archivople").on('click', '.descargararchivoexcel', function () {
 
         let anio = $('#anio').val();
@@ -96,7 +97,7 @@ $(document).ready(function () {
         return true;
 
     });
-
+    */
 
     $(".archivople").on('click', '.buscarple', function () {
 

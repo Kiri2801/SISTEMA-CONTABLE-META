@@ -88,7 +88,19 @@ trait ConfiguracionServicioContabilidadTraits
                                            $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                                            $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
                                            $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id, $cuenta_contable_gasto_no_emitido_id,
-                                           $cuenta_contable_costo_no_emitido_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id, $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id)
+                                           $cuenta_contable_costo_no_emitido_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id,
+                                           $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id,
+                                           $cuenta_contable_energia_prod_id, $porcentaje_producccion, $cuenta_contable_energia_admi_id,
+                                           $porcentaje_administracion, $cuenta_contable_costo_transporte_ne_id, $cuenta_contable_gasto_transporte_ne_id,
+                                           $cuenta_contable_costo_transporte_cascara_id, $cuenta_contable_gasto_transporte_cascara_id, $cuenta_contable_costo_transporte_pt_id,
+                                           $cuenta_contable_gasto_transporte_pt_id, $cuenta_contable_costo_transporte_pacas_id, $cuenta_contable_gasto_transporte_pacas_id,
+                                           $cuenta_contable_costo_transporte_envases_id, $cuenta_contable_gasto_transporte_envases_id, $cuenta_contable_costo_transporte_fertilizantes_id,
+                                           $cuenta_contable_gasto_transporte_fertilizantes_id, $cuenta_contable_costo_transporte_suministros_id, $cuenta_contable_gasto_transporte_suministros_id,
+                                           $cuenta_contable_costo_est_ne_id, $cuenta_contable_gasto_est_ne_id, $cuenta_contable_costo_cascara_id,
+                                           $cuenta_contable_gasto_cascara_id, $cuenta_contable_costo_pt_id, $cuenta_contable_gasto_pt_id,
+                                           $cuenta_contable_costo_pacas_id, $cuenta_contable_gasto_pacas_id, $cuenta_contable_costo_envases_id,
+                                           $cuenta_contable_gasto_envases_id, $cuenta_contable_costo_fertilizantes_id, $cuenta_contable_gasto_fertilizantes_id,
+                                           $cuenta_contable_costo_suministros_id, $cuenta_contable_gasto_suministros_id)
     {
         $serv_cont_osiris = WEBServContServOsiris::where('COD_SERV_CONT_SERV_OSIRIS', '=', $cod_serv_cont_serv_osiris)->first();
         $producto = ALMProducto::where('COD_PRODUCTO', '=', $cod_producto)->first();
@@ -103,43 +115,251 @@ trait ConfiguracionServicioContabilidadTraits
                 $indicador_estiba = 1;
                 $indicador_transporte = 0;
                 $indicador_centro_costo = 0;
+                $indicador_energia = 0;
                 $cuenta_contable_compra_gasto_admin_id = "";
                 $cuenta_contable_compra_gasto_venta_id = "";
                 $cuenta_contable_compra_gasto_prod_id = "";
-                if($cuenta_contable_costo_id <> ''){
-                    $cuenta_contable_compra_id = $cuenta_contable_costo_id;
-                } else if($cuenta_contable_gasto_id <> ''){
-                    $cuenta_contable_compra_id = $cuenta_contable_gasto_id;
+
+                $cuenta_contable_energia_prod_id = "";
+                $porcentaje_producccion = 0;
+                $cuenta_contable_energia_admi_id = "";
+                $porcentaje_administracion = 0;
+
+                $cuenta_contable_costo_transporte_ne_id = "";
+                $cuenta_contable_gasto_transporte_ne_id = "";
+                $cuenta_contable_costo_transporte_cascara_id = "";
+                $cuenta_contable_gasto_transporte_cascara_id = "";
+                $cuenta_contable_costo_transporte_pt_id = "";
+                $cuenta_contable_gasto_transporte_pt_id = "";
+                $cuenta_contable_costo_transporte_pacas_id = "";
+                $cuenta_contable_gasto_transporte_pacas_id = "";
+                $cuenta_contable_costo_transporte_envases_id = "";
+                $cuenta_contable_gasto_transporte_envases_id = "";
+                $cuenta_contable_costo_transporte_fertilizantes_id = "";
+                $cuenta_contable_gasto_transporte_fertilizantes_id = "";
+                $cuenta_contable_costo_transporte_suministros_id = "";
+                $cuenta_contable_gasto_transporte_suministros_id = "";
+
+                $cuenta_contable_costo_est_ne_id = is_null($cuenta_contable_costo_est_ne_id) ? "" : $cuenta_contable_costo_est_ne_id;
+                $cuenta_contable_gasto_est_ne_id = is_null($cuenta_contable_gasto_est_ne_id) ? "" : $cuenta_contable_gasto_est_ne_id;
+                $cuenta_contable_costo_cascara_id = is_null($cuenta_contable_costo_cascara_id) ? "" : $cuenta_contable_costo_cascara_id;
+                $cuenta_contable_gasto_cascara_id = is_null($cuenta_contable_gasto_cascara_id) ? "" : $cuenta_contable_gasto_cascara_id;
+                $cuenta_contable_costo_pt_id = is_null($cuenta_contable_costo_pt_id) ? "" : $cuenta_contable_costo_pt_id;
+                $cuenta_contable_gasto_pt_id = is_null($cuenta_contable_gasto_pt_id) ? "" : $cuenta_contable_gasto_pt_id;
+                $cuenta_contable_costo_pacas_id = is_null($cuenta_contable_costo_pacas_id) ? "" : $cuenta_contable_costo_pacas_id;
+                $cuenta_contable_gasto_pacas_id = is_null($cuenta_contable_gasto_pacas_id) ? "" : $cuenta_contable_gasto_pacas_id;
+                $cuenta_contable_costo_envases_id = is_null($cuenta_contable_costo_envases_id) ? "" : $cuenta_contable_costo_envases_id;
+                $cuenta_contable_gasto_envases_id = is_null($cuenta_contable_gasto_envases_id) ? "" : $cuenta_contable_gasto_envases_id;
+                $cuenta_contable_costo_fertilizantes_id = is_null($cuenta_contable_costo_fertilizantes_id) ? "" : $cuenta_contable_costo_fertilizantes_id;
+                $cuenta_contable_gasto_fertilizantes_id = is_null($cuenta_contable_gasto_fertilizantes_id) ? "" : $cuenta_contable_gasto_fertilizantes_id;
+                $cuenta_contable_costo_suministros_id = is_null($cuenta_contable_costo_suministros_id) ? "" : $cuenta_contable_costo_suministros_id;
+                $cuenta_contable_gasto_suministros_id = is_null($cuenta_contable_gasto_suministros_id) ? "" : $cuenta_contable_gasto_suministros_id;
+
+
+                $cuenta_contable_costo_no_emitido_id = $cuenta_contable_costo_est_ne_id;
+                $cuenta_contable_gasto_no_emitido_id = $cuenta_contable_gasto_est_ne_id;
+
+                if ($cuenta_contable_costo_cascara_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_cascara_id;
+                } else if ($cuenta_contable_gasto_cascara_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_cascara_id;
+                } else if ($cuenta_contable_costo_pt_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_pt_id;
+                } else if ($cuenta_contable_gasto_pt_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_pt_id;
+                } else if ($cuenta_contable_costo_pacas_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_pacas_id;
+                } else if ($cuenta_contable_gasto_pacas_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_pacas_id;
+                } else if ($cuenta_contable_costo_envases_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_envases_id;
+                } else if ($cuenta_contable_gasto_envases_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_envases_id;
+                } else if ($cuenta_contable_costo_fertilizantes_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_fertilizantes_id;
+                } else if ($cuenta_contable_gasto_fertilizantes_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_fertilizantes_id;
+                } else if ($cuenta_contable_costo_suministros_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_suministros_id;
+                } else if ($cuenta_contable_gasto_suministros_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_suministros_id;
                 }
                 break;
             case 1:
                 $indicador_estiba = 0;
                 $indicador_transporte = 1;
                 $indicador_centro_costo = 0;
+                $indicador_energia = 0;
                 $cuenta_contable_compra_gasto_admin_id = "";
                 $cuenta_contable_compra_gasto_venta_id = "";
                 $cuenta_contable_compra_gasto_prod_id = "";
-                if($cuenta_contable_costo_id <> ''){
-                    $cuenta_contable_compra_id = $cuenta_contable_costo_id;
-                } else if($cuenta_contable_gasto_id <> ''){
-                    $cuenta_contable_compra_id = $cuenta_contable_gasto_id;
+
+                $cuenta_contable_energia_prod_id = "";
+                $porcentaje_producccion = 0;
+                $cuenta_contable_energia_admi_id = "";
+                $porcentaje_administracion = 0;
+
+                $cuenta_contable_costo_est_ne_id = "";
+                $cuenta_contable_gasto_est_ne_id = "";
+                $cuenta_contable_costo_cascara_id = "";
+                $cuenta_contable_gasto_cascara_id = "";
+                $cuenta_contable_costo_pt_id = "";
+                $cuenta_contable_gasto_pt_id = "";
+                $cuenta_contable_costo_pacas_id = "";
+                $cuenta_contable_gasto_pacas_id = "";
+                $cuenta_contable_costo_envases_id = "";
+                $cuenta_contable_gasto_envases_id = "";
+                $cuenta_contable_costo_fertilizantes_id = "";
+                $cuenta_contable_gasto_fertilizantes_id = "";
+                $cuenta_contable_costo_suministros_id = "";
+                $cuenta_contable_gasto_suministros_id = "";
+
+                $cuenta_contable_costo_transporte_ne_id = is_null($cuenta_contable_costo_transporte_ne_id) ? "" : $cuenta_contable_costo_transporte_ne_id;
+                $cuenta_contable_gasto_transporte_ne_id = is_null($cuenta_contable_gasto_transporte_ne_id) ? "" : $cuenta_contable_gasto_transporte_ne_id;
+                $cuenta_contable_costo_transporte_cascara_id = is_null($cuenta_contable_costo_transporte_cascara_id) ? "" : $cuenta_contable_costo_transporte_cascara_id;
+                $cuenta_contable_gasto_transporte_cascara_id = is_null($cuenta_contable_gasto_transporte_cascara_id) ? "" : $cuenta_contable_gasto_transporte_cascara_id;
+                $cuenta_contable_costo_transporte_pt_id = is_null($cuenta_contable_costo_transporte_pt_id) ? "" : $cuenta_contable_costo_transporte_pt_id;
+                $cuenta_contable_gasto_transporte_pt_id = is_null($cuenta_contable_gasto_transporte_pt_id) ? "" : $cuenta_contable_gasto_transporte_pt_id;
+                $cuenta_contable_costo_transporte_pacas_id = is_null($cuenta_contable_costo_transporte_pacas_id) ? "" : $cuenta_contable_costo_transporte_pacas_id;
+                $cuenta_contable_gasto_transporte_pacas_id = is_null($cuenta_contable_gasto_transporte_pacas_id) ? "" : $cuenta_contable_gasto_transporte_pacas_id;
+                $cuenta_contable_costo_transporte_envases_id = is_null($cuenta_contable_costo_transporte_envases_id) ? "" : $cuenta_contable_costo_transporte_envases_id;
+                $cuenta_contable_gasto_transporte_envases_id = is_null($cuenta_contable_gasto_transporte_envases_id) ? "" : $cuenta_contable_gasto_transporte_envases_id;
+                $cuenta_contable_costo_transporte_fertilizantes_id = is_null($cuenta_contable_costo_transporte_fertilizantes_id) ? "" : $cuenta_contable_costo_transporte_fertilizantes_id;
+                $cuenta_contable_gasto_transporte_fertilizantes_id = is_null($cuenta_contable_gasto_transporte_fertilizantes_id) ? "" : $cuenta_contable_gasto_transporte_fertilizantes_id;
+                $cuenta_contable_costo_transporte_suministros_id = is_null($cuenta_contable_costo_transporte_suministros_id) ? "" : $cuenta_contable_costo_transporte_suministros_id;
+                $cuenta_contable_gasto_transporte_suministros_id = is_null($cuenta_contable_gasto_transporte_suministros_id) ? "" : $cuenta_contable_gasto_transporte_suministros_id;
+
+                $cuenta_contable_costo_no_emitido_id = $cuenta_contable_costo_transporte_ne_id;
+                $cuenta_contable_gasto_no_emitido_id = $cuenta_contable_gasto_transporte_ne_id;
+
+                if ($cuenta_contable_costo_transporte_cascara_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_transporte_cascara_id;
+                } else if ($cuenta_contable_gasto_transporte_cascara_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_transporte_cascara_id;
+                } else if ($cuenta_contable_costo_transporte_pt_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_transporte_pt_id;
+                } else if ($cuenta_contable_gasto_transporte_pt_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_transporte_pt_id;
+                } else if ($cuenta_contable_costo_transporte_pacas_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_transporte_pacas_id;
+                } else if ($cuenta_contable_gasto_transporte_pacas_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_transporte_pacas_id;
+                } else if ($cuenta_contable_costo_transporte_envases_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_transporte_envases_id;
+                } else if ($cuenta_contable_gasto_transporte_envases_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_transporte_envases_id;
+                } else if ($cuenta_contable_costo_transporte_fertilizantes_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_transporte_fertilizantes_id;
+                } else if ($cuenta_contable_gasto_transporte_fertilizantes_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_transporte_fertilizantes_id;
+                } else if ($cuenta_contable_costo_transporte_suministros_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_costo_transporte_suministros_id;
+                } else if ($cuenta_contable_gasto_transporte_suministros_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_gasto_transporte_suministros_id;
                 }
                 break;
             case 2:
                 $indicador_estiba = 0;
                 $indicador_transporte = 0;
                 $indicador_centro_costo = 1;
-
+                $indicador_energia = 0;
                 $cuenta_contable_compra_gasto_admin_id = is_null($cuenta_contable_compra_gasto_admin_id) ? "" : $cuenta_contable_compra_gasto_admin_id;
                 $cuenta_contable_compra_gasto_venta_id = is_null($cuenta_contable_compra_gasto_venta_id) ? "" : $cuenta_contable_compra_gasto_venta_id;
                 $cuenta_contable_compra_gasto_prod_id = is_null($cuenta_contable_compra_gasto_prod_id) ? "" : $cuenta_contable_compra_gasto_prod_id;
 
-                if($cuenta_contable_compra_gasto_admin_id <> ''){
+                $cuenta_contable_energia_prod_id = "";
+                $porcentaje_producccion = 0;
+                $cuenta_contable_energia_admi_id = "";
+                $porcentaje_administracion = 0;
+
+                $cuenta_contable_costo_est_ne_id = "";
+                $cuenta_contable_gasto_est_ne_id = "";
+                $cuenta_contable_costo_cascara_id = "";
+                $cuenta_contable_gasto_cascara_id = "";
+                $cuenta_contable_costo_pt_id = "";
+                $cuenta_contable_gasto_pt_id = "";
+                $cuenta_contable_costo_pacas_id = "";
+                $cuenta_contable_gasto_pacas_id = "";
+                $cuenta_contable_costo_envases_id = "";
+                $cuenta_contable_gasto_envases_id = "";
+                $cuenta_contable_costo_fertilizantes_id = "";
+                $cuenta_contable_gasto_fertilizantes_id = "";
+                $cuenta_contable_costo_suministros_id = "";
+                $cuenta_contable_gasto_suministros_id = "";
+
+                $cuenta_contable_costo_transporte_ne_id = "";
+                $cuenta_contable_gasto_transporte_ne_id = "";
+                $cuenta_contable_costo_transporte_cascara_id = "";
+                $cuenta_contable_gasto_transporte_cascara_id = "";
+                $cuenta_contable_costo_transporte_pt_id = "";
+                $cuenta_contable_gasto_transporte_pt_id = "";
+                $cuenta_contable_costo_transporte_pacas_id = "";
+                $cuenta_contable_gasto_transporte_pacas_id = "";
+                $cuenta_contable_costo_transporte_envases_id = "";
+                $cuenta_contable_gasto_transporte_envases_id = "";
+                $cuenta_contable_costo_transporte_fertilizantes_id = "";
+                $cuenta_contable_gasto_transporte_fertilizantes_id = "";
+                $cuenta_contable_costo_transporte_suministros_id = "";
+                $cuenta_contable_gasto_transporte_suministros_id = "";
+
+                if ($cuenta_contable_compra_gasto_admin_id <> '') {
                     $cuenta_contable_compra_id = $cuenta_contable_compra_gasto_admin_id;
-                } else if($cuenta_contable_compra_gasto_venta_id <> ''){
+                } else if ($cuenta_contable_compra_gasto_venta_id <> '') {
                     $cuenta_contable_compra_id = $cuenta_contable_compra_gasto_venta_id;
-                } else if($cuenta_contable_compra_gasto_prod_id <> ''){
+                } else if ($cuenta_contable_compra_gasto_prod_id <> '') {
                     $cuenta_contable_compra_id = $cuenta_contable_compra_gasto_prod_id;
+                }
+
+                break;
+            case 3:
+                $indicador_estiba = 0;
+                $indicador_transporte = 0;
+                $indicador_centro_costo = 0;
+                $indicador_energia = 1;
+
+                $cuenta_contable_energia_prod_id = is_null($cuenta_contable_energia_prod_id) ? "" : $cuenta_contable_energia_prod_id;
+                $porcentaje_producccion = is_null($porcentaje_producccion) ? 0 : $porcentaje_producccion;
+                $cuenta_contable_energia_admi_id = is_null($cuenta_contable_energia_admi_id) ? "" : $cuenta_contable_energia_admi_id;
+                $porcentaje_administracion = is_null($porcentaje_administracion) ? 0 : $porcentaje_administracion;
+
+                $cuenta_contable_compra_gasto_admin_id = "";
+                $cuenta_contable_compra_gasto_venta_id = "";
+                $cuenta_contable_compra_gasto_prod_id = "";
+
+                $cuenta_contable_costo_est_ne_id = "";
+                $cuenta_contable_gasto_est_ne_id = "";
+                $cuenta_contable_costo_cascara_id = "";
+                $cuenta_contable_gasto_cascara_id = "";
+                $cuenta_contable_costo_pt_id = "";
+                $cuenta_contable_gasto_pt_id = "";
+                $cuenta_contable_costo_pacas_id = "";
+                $cuenta_contable_gasto_pacas_id = "";
+                $cuenta_contable_costo_envases_id = "";
+                $cuenta_contable_gasto_envases_id = "";
+                $cuenta_contable_costo_fertilizantes_id = "";
+                $cuenta_contable_gasto_fertilizantes_id = "";
+                $cuenta_contable_costo_suministros_id = "";
+                $cuenta_contable_gasto_suministros_id = "";
+
+                $cuenta_contable_costo_transporte_ne_id = "";
+                $cuenta_contable_gasto_transporte_ne_id = "";
+                $cuenta_contable_costo_transporte_cascara_id = "";
+                $cuenta_contable_gasto_transporte_cascara_id = "";
+                $cuenta_contable_costo_transporte_pt_id = "";
+                $cuenta_contable_gasto_transporte_pt_id = "";
+                $cuenta_contable_costo_transporte_pacas_id = "";
+                $cuenta_contable_gasto_transporte_pacas_id = "";
+                $cuenta_contable_costo_transporte_envases_id = "";
+                $cuenta_contable_gasto_transporte_envases_id = "";
+                $cuenta_contable_costo_transporte_fertilizantes_id = "";
+                $cuenta_contable_gasto_transporte_fertilizantes_id = "";
+                $cuenta_contable_costo_transporte_suministros_id = "";
+                $cuenta_contable_gasto_transporte_suministros_id = "";
+
+                if ($cuenta_contable_energia_prod_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_energia_prod_id;
+                } else if ($cuenta_contable_energia_admi_id <> '') {
+                    $cuenta_contable_compra_id = $cuenta_contable_energia_admi_id;
                 }
 
                 break;
@@ -147,9 +367,45 @@ trait ConfiguracionServicioContabilidadTraits
                 $indicador_estiba = 0;
                 $indicador_transporte = 0;
                 $indicador_centro_costo = 0;
+                $indicador_energia = 0;
                 $cuenta_contable_compra_gasto_admin_id = "";
                 $cuenta_contable_compra_gasto_venta_id = "";
                 $cuenta_contable_compra_gasto_prod_id = "";
+
+                $cuenta_contable_energia_prod_id = "";
+                $porcentaje_producccion = 0;
+                $cuenta_contable_energia_admi_id = "";
+                $porcentaje_administracion = 0;
+
+                $cuenta_contable_costo_est_ne_id = "";
+                $cuenta_contable_gasto_est_ne_id = "";
+                $cuenta_contable_costo_cascara_id = "";
+                $cuenta_contable_gasto_cascara_id = "";
+                $cuenta_contable_costo_pt_id = "";
+                $cuenta_contable_gasto_pt_id = "";
+                $cuenta_contable_costo_pacas_id = "";
+                $cuenta_contable_gasto_pacas_id = "";
+                $cuenta_contable_costo_envases_id = "";
+                $cuenta_contable_gasto_envases_id = "";
+                $cuenta_contable_costo_fertilizantes_id = "";
+                $cuenta_contable_gasto_fertilizantes_id = "";
+                $cuenta_contable_costo_suministros_id = "";
+                $cuenta_contable_gasto_suministros_id = "";
+
+                $cuenta_contable_costo_transporte_ne_id = "";
+                $cuenta_contable_gasto_transporte_ne_id = "";
+                $cuenta_contable_costo_transporte_cascara_id = "";
+                $cuenta_contable_gasto_transporte_cascara_id = "";
+                $cuenta_contable_costo_transporte_pt_id = "";
+                $cuenta_contable_gasto_transporte_pt_id = "";
+                $cuenta_contable_costo_transporte_pacas_id = "";
+                $cuenta_contable_gasto_transporte_pacas_id = "";
+                $cuenta_contable_costo_transporte_envases_id = "";
+                $cuenta_contable_gasto_transporte_envases_id = "";
+                $cuenta_contable_costo_transporte_fertilizantes_id = "";
+                $cuenta_contable_gasto_transporte_fertilizantes_id = "";
+                $cuenta_contable_costo_transporte_suministros_id = "";
+                $cuenta_contable_gasto_transporte_suministros_id = "";
                 break;
         }
 
@@ -202,7 +458,40 @@ trait ConfiguracionServicioContabilidadTraits
         $conf_cuenta_contable_costo_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_ne_id)->first();
         $conf_cuenta_contable_compra_gasto_admin_id = WEBCuentaContable::where('id', '=', $cuenta_contable_compra_gasto_admin_id)->first();
         $conf_ccuenta_contable_compra_gasto_venta_id = WEBCuentaContable::where('id', '=', $cuenta_contable_compra_gasto_venta_id)->first();
-        $conf_cuenta_contable_compra_gasto_prod_id= WEBCuentaContable::where('id', '=', $cuenta_contable_compra_gasto_prod_id)->first();
+        $conf_cuenta_contable_compra_gasto_prod_id = WEBCuentaContable::where('id', '=', $cuenta_contable_compra_gasto_prod_id)->first();
+
+        $conf_cuenta_contable_energia_prod_id = WEBCuentaContable::where('id', '=', $cuenta_contable_energia_prod_id)->first();
+        $conf_cuenta_contable_energia_admi_id = WEBCuentaContable::where('id', '=', $cuenta_contable_energia_admi_id)->first();
+
+        $conf_cuenta_contable_costo_est_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_est_ne_id)->first();
+        $conf_cuenta_contable_gasto_est_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_est_ne_id)->first();
+        $conf_cuenta_contable_costo_cascara_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_cascara_id)->first();
+        $conf_cuenta_contable_gasto_cascara_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_cascara_id)->first();
+        $conf_cuenta_contable_costo_pt_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_pt_id)->first();
+        $conf_cuenta_contable_gasto_pt_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_pt_id)->first();
+        $conf_cuenta_contable_costo_pacas_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_pacas_id)->first();
+        $conf_cuenta_contable_gasto_pacas_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_pacas_id)->first();
+        $conf_cuenta_contable_costo_envases_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_envases_id)->first();
+        $conf_cuenta_contable_gasto_envases_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_envases_id)->first();
+        $conf_cuenta_contable_costo_fertilizantes_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_fertilizantes_id)->first();
+        $conf_cuenta_contable_gasto_fertilizantes_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_fertilizantes_id)->first();
+        $conf_cuenta_contable_costo_suministros_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_suministros_id)->first();
+        $conf_cuenta_contable_gasto_suministros_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_suministros_id)->first();
+
+        $conf_cuenta_contable_costo_transporte_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_transporte_ne_id)->first();
+        $conf_cuenta_contable_gasto_transporte_ne_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_transporte_ne_id)->first();
+        $conf_cuenta_contable_costo_transporte_cascara_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_transporte_cascara_id)->first();
+        $conf_cuenta_contable_gasto_transporte_cascara_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_transporte_cascara_id)->first();
+        $conf_cuenta_contable_costo_transporte_pt_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_transporte_pt_id)->first();
+        $conf_cuenta_contable_gasto_transporte_pt_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_transporte_pt_id)->first();
+        $conf_cuenta_contable_costo_transporte_pacas_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_transporte_pacas_id)->first();
+        $conf_cuenta_contable_gasto_transporte_pacas_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_transporte_pacas_id)->first();
+        $conf_cuenta_contable_costo_transporte_envases_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_transporte_envases_id)->first();
+        $conf_cuenta_contable_gasto_transporte_envases_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_transporte_envases_id)->first();
+        $conf_cuenta_contable_costo_transporte_fertilizantes_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_transporte_fertilizantes_id)->first();
+        $conf_cuenta_contable_gasto_transporte_fertilizantes_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_transporte_fertilizantes_id)->first();
+        $conf_cuenta_contable_costo_transporte_suministros_id = WEBCuentaContable::where('id', '=', $cuenta_contable_costo_transporte_suministros_id)->first();
+        $conf_cuenta_contable_gasto_transporte_suministros_id = WEBCuentaContable::where('id', '=', $cuenta_contable_gasto_transporte_suministros_id)->first();
 
         $nro_cuenta_contable_rel_id = is_null($conf_cuenta_contable_rel_id) ? "" : $conf_cuenta_contable_rel_id->nro_cuenta;
         $nro_cuenta_contable_ter_id = is_null($conf_cuenta_contable_ter_id) ? "" : $conf_cuenta_contable_ter_id->nro_cuenta;
@@ -222,143 +511,553 @@ trait ConfiguracionServicioContabilidadTraits
         $nro_cuenta_contable_compra_gasto_venta_id = is_null($conf_ccuenta_contable_compra_gasto_venta_id) ? "" : $conf_ccuenta_contable_compra_gasto_venta_id->nro_cuenta;
         $nro_cuenta_contable_compra_gasto_prod_id = is_null($conf_cuenta_contable_compra_gasto_prod_id) ? "" : $conf_cuenta_contable_compra_gasto_prod_id->nro_cuenta;
 
-        $nro_cuenta_principal = "";
-        $lista_categorias = CMPCATEGORIA::where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
-            ->get();
-        $contador_categorias = count($lista_categorias);
+        $nro_cuenta_contable_energia_prod_id = is_null($conf_cuenta_contable_energia_prod_id) ? "" : $conf_cuenta_contable_energia_prod_id->nro_cuenta;
+        $nro_cuenta_contable_energia_admi_id = is_null($conf_cuenta_contable_energia_admi_id) ? "" : $conf_cuenta_contable_energia_admi_id->nro_cuenta;
 
-        if($nro_cuenta_contable_compra_gasto_admin_id <> ''){
-            $nro_cuenta_principal = $nro_cuenta_contable_compra_gasto_admin_id;
-        } else if($nro_cuenta_contable_compra_gasto_venta_id <> ''){
-            $nro_cuenta_principal = $nro_cuenta_contable_compra_gasto_venta_id;
-        }
+        $nro_cuenta_contable_costo_est_ne_id = is_null($conf_cuenta_contable_costo_est_ne_id) ? "" : $conf_cuenta_contable_costo_est_ne_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_est_ne_id = is_null($conf_cuenta_contable_gasto_est_ne_id) ? "" : $conf_cuenta_contable_gasto_est_ne_id->nro_cuenta;
+        $nro_cuenta_contable_costo_cascara_id = is_null($conf_cuenta_contable_costo_cascara_id) ? "" : $conf_cuenta_contable_costo_cascara_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_cascara_id = is_null($conf_cuenta_contable_gasto_cascara_id) ? "" : $conf_cuenta_contable_gasto_cascara_id->nro_cuenta;
+        $nro_cuenta_contable_costo_pt_id = is_null($conf_cuenta_contable_costo_pt_id) ? "" : $conf_cuenta_contable_costo_pt_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_pt_id = is_null($conf_cuenta_contable_gasto_pt_id) ? "" : $conf_cuenta_contable_gasto_pt_id->nro_cuenta;
+        $nro_cuenta_contable_costo_pacas_id = is_null($conf_cuenta_contable_costo_pacas_id) ? "" : $conf_cuenta_contable_costo_pacas_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_pacas_id = is_null($conf_cuenta_contable_gasto_pacas_id) ? "" : $conf_cuenta_contable_gasto_pacas_id->nro_cuenta;
+        $nro_cuenta_contable_costo_envases_id = is_null($conf_cuenta_contable_costo_envases_id) ? "" : $conf_cuenta_contable_costo_envases_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_envases_id = is_null($conf_cuenta_contable_gasto_envases_id) ? "" : $conf_cuenta_contable_gasto_envases_id->nro_cuenta;
+        $nro_cuenta_contable_costo_fertilizantes_id = is_null($conf_cuenta_contable_costo_fertilizantes_id) ? "" : $conf_cuenta_contable_costo_fertilizantes_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_fertilizantes_id = is_null($conf_cuenta_contable_gasto_fertilizantes_id) ? "" : $conf_cuenta_contable_gasto_fertilizantes_id->nro_cuenta;
+        $nro_cuenta_contable_costo_suministros_id = is_null($conf_cuenta_contable_costo_suministros_id) ? "" : $conf_cuenta_contable_costo_suministros_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_suministros_id = is_null($conf_cuenta_contable_gasto_suministros_id) ? "" : $conf_cuenta_contable_gasto_suministros_id->nro_cuenta;
 
-        if($nro_cuenta_contable_compra_gasto_admin_id <> ''){
-            $nombre_cuenta = is_null($conf_cuenta_contable_compra_gasto_admin_id) ? "" : $conf_cuenta_contable_compra_gasto_admin_id->nombre;
-            $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
-                ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
-                ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
-                ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_principal)
-                ->where('CMP.CATEGORIA.NOM_CATEGORIA', '=', $nro_cuenta_contable_compra_gasto_admin_id)
-                ->first();
-            if ($categoria_administracion == null) {
-                $contador_categorias = $contador_categorias + 1;
-                $categoria_administracion = new CMPCATEGORIA();
-                $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);
-                $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
-                $categoria_administracion->TXT_PREFIJO = 'CCC';
-                $categoria_administracion->COD_CATEGORIA_SUP = 'ADMINISTRACION';
-                $categoria_administracion->NOM_CATEGORIA = $nro_cuenta_contable_compra_gasto_admin_id;
-                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
-                $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
-                $categoria_administracion->COD_CTBLE = $nro_cuenta_principal;
-                //$categoria_administracion->CODIGO_SUNAT;
-                //$categoria_administracion->TXT_TIPO_REFERENCIA;
-                $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
-                //$categoria_administracion->NRO_ORDEN;
-                $categoria_administracion->IND_GEN_ASIENTO = 0;
-                $categoria_administracion->IND_DOCUMENTO_VAL = 1;
-                //$categoria_administracion->IND_DOCUMENTO_AUTO;
-                //$categoria_administracion->COD_TIPO_DOCUMENTO;
-                $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
-                $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
-                //$categoria_administracion->COD_USUARIO_MODIF_AUD;
-                //$categoria_administracion->FEC_USUARIO_MODIF_AUD;
-                $categoria_administracion->COD_ESTADO = 1;
-                //$categoria_administracion->IND_OPERACION_AUTO;
-                $categoria_administracion->IND_ACTIVO = 1;
-                dd($categoria_administracion);
-            } else {
-                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
-                $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
-                $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-            }
-            $categoria_administracion->save();
-        }
+        $nro_cuenta_contable_costo_transporte_ne_id = is_null($conf_cuenta_contable_costo_transporte_ne_id) ? "" : $conf_cuenta_contable_costo_transporte_ne_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_transporte_ne_id = is_null($conf_cuenta_contable_gasto_transporte_ne_id) ? "" : $conf_cuenta_contable_gasto_transporte_ne_id->nro_cuenta;
+        $nro_cuenta_contable_costo_transporte_cascara_id = is_null($conf_cuenta_contable_costo_transporte_cascara_id) ? "" : $conf_cuenta_contable_costo_transporte_cascara_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_transporte_cascara_id = is_null($conf_cuenta_contable_gasto_transporte_cascara_id) ? "" : $conf_cuenta_contable_gasto_transporte_cascara_id->nro_cuenta;
+        $nro_cuenta_contable_costo_transporte_pt_id = is_null($conf_cuenta_contable_costo_transporte_pt_id) ? "" : $conf_cuenta_contable_costo_transporte_pt_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_transporte_pt_id = is_null($conf_cuenta_contable_gasto_transporte_pt_id) ? "" : $conf_cuenta_contable_gasto_transporte_pt_id->nro_cuenta;
+        $nro_cuenta_contable_costo_transporte_pacas_id = is_null($conf_cuenta_contable_costo_transporte_pacas_id) ? "" : $conf_cuenta_contable_costo_transporte_pacas_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_transporte_pacas_id = is_null($conf_cuenta_contable_gasto_transporte_pacas_id) ? "" : $conf_cuenta_contable_gasto_transporte_pacas_id->nro_cuenta;
+        $nro_cuenta_contable_costo_transporte_envases_id = is_null($conf_cuenta_contable_costo_transporte_envases_id) ? "" : $conf_cuenta_contable_costo_transporte_envases_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_transporte_envases_id = is_null($conf_cuenta_contable_gasto_transporte_envases_id) ? "" : $conf_cuenta_contable_gasto_transporte_envases_id->nro_cuenta;
+        $nro_cuenta_contable_costo_transporte_fertilizantes_id = is_null($conf_cuenta_contable_costo_transporte_fertilizantes_id) ? "" : $conf_cuenta_contable_costo_transporte_fertilizantes_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_transporte_fertilizantes_id = is_null($conf_cuenta_contable_gasto_transporte_fertilizantes_id) ? "" : $conf_cuenta_contable_gasto_transporte_fertilizantes_id->nro_cuenta;
+        $nro_cuenta_contable_costo_transporte_suministros_id = is_null($conf_cuenta_contable_costo_transporte_suministros_id) ? "" : $conf_cuenta_contable_costo_transporte_suministros_id->nro_cuenta;
+        $nro_cuenta_contable_gasto_transporte_suministros_id = is_null($conf_cuenta_contable_gasto_transporte_suministros_id) ? "" : $conf_cuenta_contable_gasto_transporte_suministros_id->nro_cuenta;
 
-        if($nro_cuenta_contable_compra_gasto_venta_id <> ''){
-            $nombre_cuenta = is_null($conf_ccuenta_contable_compra_gasto_venta_id) ? "" : $conf_ccuenta_contable_compra_gasto_venta_id->nombre;
-            $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
-                ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
-                ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
-                ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_principal)
-                ->where('CMP.CATEGORIA.NOM_CATEGORIA', '=', $nro_cuenta_contable_compra_gasto_venta_id)
-                ->first();
-            if ($categoria_administracion == null) {
-                $contador_categorias = $contador_categorias + 1;
-                $categoria_administracion = new CMPCATEGORIA();
-                $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);;
-                $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
-                $categoria_administracion->TXT_PREFIJO = 'CCC';
-                $categoria_administracion->COD_CATEGORIA_SUP = 'VENTA';
-                $categoria_administracion->NOM_CATEGORIA = $nro_cuenta_contable_compra_gasto_venta_id;
-                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
-                $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
-                $categoria_administracion->COD_CTBLE = $nro_cuenta_principal;
-                //$categoria_administracion->CODIGO_SUNAT;
-                //$categoria_administracion->TXT_TIPO_REFERENCIA;
-                $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
-                //$categoria_administracion->NRO_ORDEN;
-                $categoria_administracion->IND_GEN_ASIENTO = 0;
-                $categoria_administracion->IND_DOCUMENTO_VAL = 1;
-                //$categoria_administracion->IND_DOCUMENTO_AUTO;
-                //$categoria_administracion->COD_TIPO_DOCUMENTO;
-                $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
-                $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
-                //$categoria_administracion->COD_USUARIO_MODIF_AUD;
-                //$categoria_administracion->FEC_USUARIO_MODIF_AUD;
-                $categoria_administracion->COD_ESTADO = 1;
-                //$categoria_administracion->IND_OPERACION_AUTO;
-                $categoria_administracion->IND_ACTIVO = 1;
+        switch ($cod_indicador) {
+            case 0:
+                if ($nro_cuenta_contable_costo_est_ne_id <> '' AND $nro_cuenta_contable_costo_cascara_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_cascara_id) ? "" : $conf_cuenta_contable_costo_cascara_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CCA')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_cascara_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
 
-            } else {
-                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
-                $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
-                $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-            }
-            $categoria_administracion->save();
-        }
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_est_ne_id <> '' AND $nro_cuenta_contable_costo_pt_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_pt_id) ? "" : $conf_cuenta_contable_costo_pt_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CPT')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_pt_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
 
-        if($nro_cuenta_contable_compra_gasto_prod_id <> ''){
-            $nombre_cuenta = is_null($conf_cuenta_contable_compra_gasto_prod_id) ? "" : $conf_cuenta_contable_compra_gasto_prod_id->nombre;
-            $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
-                ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
-                ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
-                ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_principal)
-                ->where('CMP.CATEGORIA.NOM_CATEGORIA', '=', $nro_cuenta_contable_compra_gasto_prod_id)
-                ->first();
-            if ($categoria_administracion == null) {
-                $contador_categorias = $contador_categorias + 1;
-                $categoria_administracion = new CMPCATEGORIA();
-                $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);;
-                $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
-                $categoria_administracion->TXT_PREFIJO = 'CCC';
-                $categoria_administracion->COD_CATEGORIA_SUP = 'PRODUCCION';
-                $categoria_administracion->NOM_CATEGORIA = $nro_cuenta_contable_compra_gasto_prod_id;
-                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
-                $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
-                $categoria_administracion->COD_CTBLE = $nro_cuenta_principal;
-                //$categoria_administracion->CODIGO_SUNAT;
-                //$categoria_administracion->TXT_TIPO_REFERENCIA;
-                $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
-                //$categoria_administracion->NRO_ORDEN;
-                $categoria_administracion->IND_GEN_ASIENTO = 0;
-                $categoria_administracion->IND_DOCUMENTO_VAL = 1;
-                //$categoria_administracion->IND_DOCUMENTO_AUTO;
-                //$categoria_administracion->COD_TIPO_DOCUMENTO;
-                $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
-                $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
-                //$categoria_administracion->COD_USUARIO_MODIF_AUD;
-                //$categoria_administracion->FEC_USUARIO_MODIF_AUD;
-                $categoria_administracion->COD_ESTADO = 1;
-                //$categoria_administracion->IND_OPERACION_AUTO;
-                $categoria_administracion->IND_ACTIVO = 1;
-            } else {
-                $categoria_administracion->TXT_ABREVIATURA = substr(strtoupper($nombre_cuenta),0,63);
-                $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
-                $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-            }
-            $categoria_administracion->save();
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_est_ne_id <> '' AND $nro_cuenta_contable_costo_pacas_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_pacas_id) ? "" : $conf_cuenta_contable_costo_pacas_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CCP')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_pacas_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_est_ne_id <> '' AND $nro_cuenta_contable_costo_envases_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_envases_id) ? "" : $conf_cuenta_contable_costo_envases_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CEE')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_envases_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_est_ne_id <> '' AND $nro_cuenta_contable_costo_fertilizantes_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_fertilizantes_id) ? "" : $conf_cuenta_contable_costo_fertilizantes_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CFA')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_fertilizantes_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_est_ne_id <> '' AND $nro_cuenta_contable_costo_suministros_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_suministros_id) ? "" : $conf_cuenta_contable_costo_suministros_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CMS')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_suministros_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+
+                if ($nro_cuenta_contable_gasto_est_ne_id <> '' AND $nro_cuenta_contable_gasto_cascara_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_cascara_id) ? "" : $conf_cuenta_contable_gasto_cascara_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GCA')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_cascara_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_est_ne_id <> '' AND $nro_cuenta_contable_gasto_pt_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_pt_id) ? "" : $conf_cuenta_contable_gasto_pt_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GPT')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_pt_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_est_ne_id <> '' AND $nro_cuenta_contable_gasto_pacas_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_pacas_id) ? "" : $conf_cuenta_contable_gasto_pacas_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GCP')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_pacas_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_est_ne_id <> '' AND $nro_cuenta_contable_gasto_envases_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_envases_id) ? "" : $conf_cuenta_contable_gasto_envases_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GEE')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_envases_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_est_ne_id <> '' AND $nro_cuenta_contable_gasto_fertilizantes_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_fertilizantes_id) ? "" : $conf_cuenta_contable_gasto_fertilizantes_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GFA')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_fertilizantes_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_est_ne_id <> '' AND $nro_cuenta_contable_gasto_suministros_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_suministros_id) ? "" : $conf_cuenta_contable_gasto_suministros_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GMS')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_suministros_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                break;
+            case 1:
+                if ($nro_cuenta_contable_costo_transporte_ne_id <> '' AND $nro_cuenta_contable_costo_transporte_cascara_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_transporte_cascara_id) ? "" : $conf_cuenta_contable_costo_transporte_cascara_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CCA')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_transporte_cascara_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_transporte_ne_id <> '' AND $nro_cuenta_contable_costo_transporte_pt_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_transporte_pt_id) ? "" : $conf_cuenta_contable_costo_transporte_pt_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CPT')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_transporte_pt_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_transporte_ne_id <> '' AND $nro_cuenta_contable_costo_transporte_pacas_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_transporte_pacas_id) ? "" : $conf_cuenta_contable_costo_transporte_pacas_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CCP')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_transporte_pacas_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_transporte_ne_id <> '' AND $nro_cuenta_contable_costo_transporte_envases_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_transporte_envases_id) ? "" : $conf_cuenta_contable_costo_transporte_envases_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CEE')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_transporte_envases_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_transporte_ne_id <> '' AND $nro_cuenta_contable_costo_transporte_fertilizantes_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_transporte_fertilizantes_id) ? "" : $conf_cuenta_contable_costo_transporte_fertilizantes_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CFA')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_transporte_fertilizantes_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_costo_transporte_ne_id <> '' AND $nro_cuenta_contable_costo_transporte_suministros_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_costo_transporte_suministros_id) ? "" : $conf_cuenta_contable_costo_transporte_suministros_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'CMS')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_costo_transporte_suministros_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_costo_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+
+                if ($nro_cuenta_contable_gasto_transporte_ne_id <> '' AND $nro_cuenta_contable_gasto_transporte_cascara_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_transporte_cascara_id) ? "" : $conf_cuenta_contable_gasto_transporte_cascara_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GCA')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_transporte_cascara_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_transporte_ne_id <> '' AND $nro_cuenta_contable_gasto_transporte_pt_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_transporte_pt_id) ? "" : $conf_cuenta_contable_gasto_transporte_pt_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GPT')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_transporte_pt_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_transporte_ne_id <> '' AND $nro_cuenta_contable_gasto_transporte_pacas_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_transporte_pacas_id) ? "" : $conf_cuenta_contable_gasto_transporte_pacas_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GCP')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_transporte_pacas_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_transporte_ne_id <> '' AND $nro_cuenta_contable_gasto_transporte_envases_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_transporte_envases_id) ? "" : $conf_cuenta_contable_gasto_transporte_envases_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GEE')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_transporte_envases_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_transporte_ne_id <> '' AND $nro_cuenta_contable_gasto_transporte_fertilizantes_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_transporte_fertilizantes_id) ? "" : $conf_cuenta_contable_gasto_transporte_fertilizantes_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GFA')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_transporte_fertilizantes_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                if ($nro_cuenta_contable_gasto_transporte_ne_id <> '' AND $nro_cuenta_contable_gasto_transporte_suministros_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_gasto_transporte_suministros_id) ? "" : $conf_cuenta_contable_gasto_transporte_suministros_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CGT')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'GMS')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_gasto_transporte_suministros_id;
+                    $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_contable_gasto_transporte_ne_id;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                break;
+            case 2:
+                $lista_categorias = CMPCATEGORIA::where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
+                    ->get();
+                $contador_categorias = count($lista_categorias);
+
+                if ($nro_cuenta_contable_compra_gasto_admin_id <> '') {
+                    $nro_cuenta_principal = $nro_cuenta_contable_compra_gasto_admin_id;
+                } else if ($nro_cuenta_contable_compra_gasto_venta_id <> '') {
+                    $nro_cuenta_principal = $nro_cuenta_contable_compra_gasto_venta_id;
+                }
+
+                if ($nro_cuenta_contable_compra_gasto_admin_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_compra_gasto_admin_id) ? "" : $conf_cuenta_contable_compra_gasto_admin_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
+                        ->where('CMP.CATEGORIA.COD_CATEGORIA_SUP', '=', $nro_cuenta_principal)
+                        ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_contable_compra_gasto_admin_id)
+                        ->first();
+                    if ($categoria_administracion == null) {
+                        $contador_categorias = $contador_categorias + 1;
+                        $categoria_administracion = new CMPCATEGORIA();
+                        $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);
+                        $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
+                        $categoria_administracion->TXT_PREFIJO = 'CCC';
+                        $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_principal;
+                        $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                        $categoria_administracion->TXT_ABREVIATURA = 'ADMINISTRACION';
+                        $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
+                        $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_compra_gasto_admin_id;
+                        $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
+                        $categoria_administracion->IND_GEN_ASIENTO = 0;
+                        $categoria_administracion->IND_DOCUMENTO_VAL = 1;
+                        $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
+                        $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                        $categoria_administracion->COD_ESTADO = 1;
+                        $categoria_administracion->IND_ACTIVO = 1;
+                    } else {
+                        $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                        $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                        $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                    }
+                    $categoria_administracion->save();
+                }
+
+                if ($nro_cuenta_contable_compra_gasto_venta_id <> '') {
+                    $nombre_cuenta = is_null($conf_ccuenta_contable_compra_gasto_venta_id) ? "" : $conf_ccuenta_contable_compra_gasto_venta_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
+                        ->where('CMP.CATEGORIA.COD_CATEGORIA_SUP', '=', $nro_cuenta_principal)
+                        ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_contable_compra_gasto_venta_id)
+                        ->first();
+                    if ($categoria_administracion == null) {
+                        $contador_categorias = $contador_categorias + 1;
+                        $categoria_administracion = new CMPCATEGORIA();
+                        $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);;
+                        $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
+                        $categoria_administracion->TXT_PREFIJO = 'CCC';
+                        $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_principal;
+                        $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                        $categoria_administracion->TXT_ABREVIATURA = 'VENTA';
+                        $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
+                        $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_compra_gasto_venta_id;
+                        $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
+                        $categoria_administracion->IND_GEN_ASIENTO = 0;
+                        $categoria_administracion->IND_DOCUMENTO_VAL = 1;
+                        $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
+                        $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                        $categoria_administracion->COD_ESTADO = 1;
+                        $categoria_administracion->IND_ACTIVO = 1;
+
+                    } else {
+                        $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                        $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                        $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                    }
+                    $categoria_administracion->save();
+                }
+
+                if ($nro_cuenta_contable_compra_gasto_prod_id <> '') {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_compra_gasto_prod_id) ? "" : $conf_cuenta_contable_compra_gasto_prod_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CCC')
+                        ->where('CMP.CATEGORIA.COD_CATEGORIA_SUP', '=', $nro_cuenta_principal)
+                        ->where('CMP.CATEGORIA.COD_CTBLE', '=', $nro_cuenta_contable_compra_gasto_prod_id)
+                        ->first();
+                    if ($categoria_administracion == null) {
+                        $contador_categorias = $contador_categorias + 1;
+                        $categoria_administracion = new CMPCATEGORIA();
+                        $categoria_administracion->COD_CATEGORIA = 'CCC' . str_pad($contador_categorias, 13, "0", STR_PAD_LEFT);;
+                        $categoria_administracion->TXT_GRUPO = 'CUENTA_CENTRO_COSTO_ASIENTO';
+                        $categoria_administracion->TXT_PREFIJO = 'CCC';
+                        $categoria_administracion->COD_CATEGORIA_SUP = $nro_cuenta_principal;
+                        $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                        $categoria_administracion->TXT_ABREVIATURA = 'PRODUCCION';
+                        $categoria_administracion->TXT_GLOSA = 'REGISTRO AUTOMATICO';
+                        $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_compra_gasto_prod_id;
+                        $categoria_administracion->TXT_REFERENCIA = $cod_empresa;
+                        $categoria_administracion->IND_GEN_ASIENTO = 0;
+                        $categoria_administracion->IND_DOCUMENTO_VAL = 1;
+                        $categoria_administracion->COD_USUARIO_CREA_AUD = $cod_usuario;
+                        $categoria_administracion->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                        $categoria_administracion->COD_ESTADO = 1;
+                        $categoria_administracion->IND_ACTIVO = 1;
+                    } else {
+                        $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                        $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                        $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                    }
+                    $categoria_administracion->save();
+                }
+                break;
+            case 3:
+                if ($nro_cuenta_contable_energia_prod_id <> '' AND $porcentaje_producccion > 0) {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_energia_prod_id) ? "" : $conf_cuenta_contable_energia_prod_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CEE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'PRODUCCION')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_energia_prod_id;
+                    $categoria_administracion->NRO_ORDEN = $porcentaje_producccion;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+
+                if ($nro_cuenta_contable_energia_admi_id <> '' AND $porcentaje_administracion > 0) {
+                    $nombre_cuenta = is_null($conf_cuenta_contable_energia_admi_id) ? "" : $conf_cuenta_contable_energia_admi_id->nombre;
+                    $categoria_administracion = CMPCATEGORIA::where('CMP.CATEGORIA.COD_ESTADO', '=', 1)
+                        ->where('CMP.CATEGORIA.TXT_REFERENCIA', '=', $cod_empresa)
+                        ->where('CMP.CATEGORIA.TXT_PREFIJO', '=', 'CEE')
+                        ->where('CMP.CATEGORIA.TXT_ABREVIATURA', '=', 'ADMINISTRACION')
+                        ->first();
+                    $categoria_administracion->NOM_CATEGORIA = strtoupper($nombre_cuenta);
+                    $categoria_administracion->COD_CTBLE = $nro_cuenta_contable_energia_admi_id;
+                    $categoria_administracion->NRO_ORDEN = $porcentaje_administracion;
+                    $categoria_administracion->COD_USUARIO_MODIF_AUD = $cod_usuario;
+                    $categoria_administracion->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+
+                    $categoria_administracion->save();
+                }
+                break;
         }
 
         switch ($ind_generar) {
