@@ -255,6 +255,45 @@ $(document).ready(function () {
         let cuenta_contable_compra_gasto_admin_id = $('#cuenta_contable_compra_gasto_admin_id').val();
         let cuenta_contable_compra_gasto_venta_id = $('#cuenta_contable_compra_gasto_venta_id').val();
         let cuenta_contable_compra_gasto_prod_id = $('#cuenta_contable_compra_gasto_prod_id').val();
+
+        //energia
+        let cuenta_contable_energia_prod_id = $('#cuenta_contable_energia_prod_id').val();
+        let porcentaje_producccion = $('#porcentaje_producccion').val();
+        let cuenta_contable_energia_admi_id = $('#cuenta_contable_energia_admi_id').val();
+        let porcentaje_administracion = $('#porcentaje_administracion').val();
+
+        //transporte
+        let cuenta_contable_costo_transporte_ne_id = $('#cuenta_contable_costo_transporte_cascara_id').val();
+        let cuenta_contable_gasto_transporte_ne_id = $('#cuenta_contable_gasto_transporte_cascara_id').val();
+        let cuenta_contable_costo_transporte_cascara_id = $('#cuenta_contable_costo_transporte_cascara_id').val();
+        let cuenta_contable_gasto_transporte_cascara_id = $('#cuenta_contable_gasto_transporte_cascara_id').val();
+        let cuenta_contable_costo_transporte_pt_id = $('#cuenta_contable_costo_transporte_pt_id').val();
+        let cuenta_contable_gasto_transporte_pt_id = $('#cuenta_contable_gasto_transporte_pt_id').val();
+        let cuenta_contable_costo_transporte_pacas_id = $('#cuenta_contable_costo_transporte_pacas_id').val();
+        let cuenta_contable_gasto_transporte_pacas_id = $('#cuenta_contable_gasto_transporte_pacas_id').val();
+        let cuenta_contable_costo_transporte_envases_id = $('#cuenta_contable_costo_transporte_envases_id').val();
+        let cuenta_contable_gasto_transporte_envases_id = $('#cuenta_contable_gasto_transporte_envases_id').val();
+        let cuenta_contable_costo_transporte_fertilizantes_id = $('#cuenta_contable_costo_transporte_fertilizantes_id').val();
+        let cuenta_contable_gasto_transporte_fertilizantes_id = $('#cuenta_contable_gasto_transporte_fertilizantes_id').val();
+        let cuenta_contable_costo_transporte_suministros_id = $('#cuenta_contable_costo_transporte_suministros_id').val();
+        let cuenta_contable_gasto_transporte_suministros_id = $('#cuenta_contable_gasto_transporte_suministros_id').val();
+
+        //estiba
+        let cuenta_contable_costo_ne_id = $('#cuenta_contable_costo_cascara_id').val();
+        let cuenta_contable_gasto_ne_id = $('#cuenta_contable_gasto_cascara_id').val();
+        let cuenta_contable_costo_cascara_id = $('#cuenta_contable_costo_cascara_id').val();
+        let cuenta_contable_gasto_cascara_id = $('#cuenta_contable_gasto_cascara_id').val();
+        let cuenta_contable_costo_pt_id = $('#cuenta_contable_costo_pt_id').val();
+        let cuenta_contable_gasto_pt_id = $('#cuenta_contable_gasto_pt_id').val();
+        let cuenta_contable_costo_pacas_id = $('#cuenta_contable_costo_pacas_id').val();
+        let cuenta_contable_gasto_pacas_id = $('#cuenta_contable_gasto_pacas_id').val();
+        let cuenta_contable_costo_envases_id = $('#cuenta_contable_costo_envases_id').val();
+        let cuenta_contable_gasto_envases_id = $('#cuenta_contable_gasto_envases_id').val();
+        let cuenta_contable_costo_fertilizantes_id = $('#cuenta_contable_costo_fertilizantes_id').val();
+        let cuenta_contable_gasto_fertilizantes_id = $('#cuenta_contable_gasto_fertilizantes_id').val();
+        let cuenta_contable_costo_suministros_id = $('#cuenta_contable_costo_suministros_id').val();
+        let cuenta_contable_gasto_suministros_id = $('#cuenta_contable_gasto_suministros_id').val();
+
         let elementoIndicador = document.querySelector('input[name="indicadores"]:checked');
         let indicador_elemento = elementoIndicador.getAttribute("value");
         let array_productos = $('#array_productos').val();
@@ -287,17 +326,126 @@ $(document).ready(function () {
 
         let marcador_costo = 0;
         let marcador_gasto = 0;
+        let marcador_costo_ne = 0;
+        let marcador_gasto_ne = 0;
         let marcador_centro = 0;
+        let marcador_energia = 0;
+        let procentaje_energia = 0;
 
-        if(indicador_elemento == 0 || indicador_elemento == 1) {
-            if((cuenta_contable_costo_id == null && cuenta_contable_costo_id === undefined) || (cuenta_contable_costo_no_emitido_id == null && cuenta_contable_costo_no_emitido_id === undefined)) {
-                marcador_costo = 1;
+        if(indicador_elemento == 0) {
+
+            if((cuenta_contable_costo_ne_id == null && cuenta_contable_costo_ne_id === undefined)) {
+                marcador_costo_ne = 1;
             }
-            if((cuenta_contable_gasto_id == null && cuenta_contable_gasto_id === undefined) || (cuenta_contable_gasto_no_emitido_id == null && cuenta_contable_gasto_no_emitido_id === undefined)) {
-                marcador_gasto = 1;
+            if((cuenta_contable_gasto_ne_id == null && cuenta_contable_gasto_ne_id === undefined)) {
+                marcador_gasto_ne = 1;
             }
-            if(marcador_costo == 1 && marcador_gasto == 1) {
-                alerterrorajax("Seleccione alguna cuenta contable costos emitida y no emitida / gastos emitida y no emitida.");
+
+            if(marcador_costo_ne == 1 && marcador_gasto_ne == 1) {
+                alerterrorajax("Seleccione alguna cuenta contable costos no emitida / gastos no emitida para Estiba.");
+                return false;
+            }
+
+            if((cuenta_contable_costo_cascara_id == null && cuenta_contable_costo_cascara_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_cascara_id == null && cuenta_contable_gasto_cascara_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_pt_id == null && cuenta_contable_costo_pt_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_pt_id == null && cuenta_contable_gasto_pt_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_pacas_id == null && cuenta_contable_costo_pacas_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_pacas_id == null && cuenta_contable_gasto_pacas_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_envases_id == null && cuenta_contable_costo_envases_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_envases_id == null && cuenta_contable_gasto_envases_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_fertilizantes_id == null && cuenta_contable_costo_fertilizantes_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_fertilizantes_id == null && cuenta_contable_gasto_fertilizantes_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_suministros_id == null && cuenta_contable_costo_suministros_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_suministros_id == null && cuenta_contable_gasto_suministros_id === undefined)) {
+                marcador_gasto++;
+            }
+
+            if(marcador_costo == 5 && marcador_gasto == 5) {
+                alerterrorajax("Seleccione alguna cuenta contable costos emitida / gastos emitida para Estiba.");
+                return false;
+            }
+        }
+
+        marcador_costo = 0;
+        marcador_gasto = 0;
+        marcador_costo_ne = 0;
+        marcador_gasto_ne = 0;
+
+        if(indicador_elemento == 1) {
+            if((cuenta_contable_costo_transporte_ne_id == null && cuenta_contable_costo_transporte_ne_id === undefined)) {
+                marcador_costo_ne = 1;
+            }
+            if((cuenta_contable_gasto_transporte_ne_id == null && cuenta_contable_gasto_transporte_ne_id === undefined)) {
+                marcador_gasto_ne = 1;
+            }
+
+            if(marcador_costo_ne == 1 && marcador_gasto_ne == 1) {
+                alerterrorajax("Seleccione alguna cuenta contable costos no emitida / gastos no emitida para Estiba.");
+                return false;
+            }
+
+            if((cuenta_contable_costo_transporte_cascara_id == null && cuenta_contable_costo_transporte_cascara_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_transporte_cascara_id == null && cuenta_contable_gasto_transporte_cascara_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_transporte_pt_id == null && cuenta_contable_costo_transporte_pt_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_transporte_pt_id == null && cuenta_contable_gasto_transporte_pt_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_transporte_pacas_id == null && cuenta_contable_costo_transporte_pacas_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_transporte_pacas_id == null && cuenta_contable_gasto_transporte_pacas_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_transporte_envases_id == null && cuenta_contable_costo_transporte_envases_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_transporte_envases_id == null && cuenta_contable_gasto_transporte_envases_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_transporte_fertilizantes_id == null && cuenta_contable_costo_transporte_fertilizantes_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_transporte_fertilizantes_id == null && cuenta_contable_gasto_transporte_fertilizantes_id === undefined)) {
+                marcador_gasto++;
+            }
+            if((cuenta_contable_costo_transporte_suministros_id == null && cuenta_contable_costo_transporte_suministros_id === undefined)) {
+                marcador_costo++;
+            }
+            if((cuenta_contable_gasto_transporte_suministros_id == null && cuenta_contable_gasto_transporte_suministros_id === undefined)) {
+                marcador_gasto++;
+            }
+
+            if(marcador_costo == 5 && marcador_gasto == 5) {
+                alerterrorajax("Seleccione alguna cuenta contable costos emitida / gastos emitida para Estiba.");
                 return false;
             }
         }
@@ -314,6 +462,27 @@ $(document).ready(function () {
             }
             if(marcador_centro>=2) {
                 alerterrorajax("Seleccione dos o mas cuentas de destino costo / gasto");
+                return false;
+            }
+        }
+
+        if(indicador_elemento == 3) {
+            if(cuenta_contable_energia_prod_id == null && cuenta_contable_energia_prod_id === undefined) {
+                marcador_energia++;
+            }
+            if(cuenta_contable_energia_admi_id == null && cuenta_contable_energia_admi_id === undefined) {
+                marcador_energia++;
+            }
+
+            procentaje_energia = porcentaje_producccion + porcentaje_administracion;
+
+            if(procentaje_energia){
+                alerterrorajax("El % de energía para Producción y Administrativos de sumar 100%");
+                return false;
+            }
+
+            if(marcador_energia>=1) {
+                alerterrorajax("Seleccione la cuenta energía para Producción y Administrativos");
                 return false;
             }
         }
@@ -350,7 +519,39 @@ $(document).ready(function () {
             cuenta_contable_compra_gasto_venta_id: cuenta_contable_compra_gasto_venta_id,
             cuenta_contable_compra_gasto_prod_id: cuenta_contable_compra_gasto_prod_id,
             indicador_elemento: indicador_elemento,
-            array_productos: array_productos
+            array_productos: array_productos,
+            cuenta_contable_energia_prod_id: cuenta_contable_energia_prod_id,
+            porcentaje_producccion: porcentaje_producccion,
+            cuenta_contable_energia_admi_id: cuenta_contable_energia_admi_id,
+            porcentaje_administracion: porcentaje_administracion,
+            cuenta_contable_costo_transporte_ne_id: cuenta_contable_costo_transporte_cascara_id,
+            cuenta_contable_gasto_transporte_ne_id: cuenta_contable_gasto_transporte_cascara_id,
+            cuenta_contable_costo_transporte_cascara_id: cuenta_contable_costo_transporte_cascara_id,
+            cuenta_contable_gasto_transporte_cascara_id: cuenta_contable_gasto_transporte_cascara_id,
+            cuenta_contable_costo_transporte_pt_id: cuenta_contable_costo_transporte_pt_id,
+            cuenta_contable_gasto_transporte_pt_id: cuenta_contable_gasto_transporte_pt_id,
+            cuenta_contable_costo_transporte_pacas_id: cuenta_contable_costo_transporte_pacas_id,
+            cuenta_contable_gasto_transporte_pacas_id: cuenta_contable_gasto_transporte_pacas_id,
+            cuenta_contable_costo_transporte_envases_id: cuenta_contable_costo_transporte_envases_id,
+            cuenta_contable_gasto_transporte_envases_id: cuenta_contable_gasto_transporte_envases_id,
+            cuenta_contable_costo_transporte_fertilizantes_id: cuenta_contable_costo_transporte_fertilizantes_id,
+            cuenta_contable_gasto_transporte_fertilizantes_id: cuenta_contable_gasto_transporte_fertilizantes_id,
+            cuenta_contable_costo_transporte_suministros_id: cuenta_contable_costo_transporte_suministros_id,
+            cuenta_contable_gasto_transporte_suministros_id: cuenta_contable_gasto_transporte_suministros_id,
+            cuenta_contable_costo_ne_id: cuenta_contable_costo_cascara_id,
+            cuenta_contable_gasto_ne_id: cuenta_contable_gasto_cascara_id,
+            cuenta_contable_costo_cascara_id: cuenta_contable_costo_cascara_id,
+            cuenta_contable_gasto_cascara_id: cuenta_contable_gasto_cascara_id,
+            cuenta_contable_costo_pt_id: cuenta_contable_costo_pt_id,
+            cuenta_contable_gasto_pt_id: cuenta_contable_gasto_pt_id,
+            cuenta_contable_costo_pacas_id: cuenta_contable_costo_pacas_id,
+            cuenta_contable_gasto_pacas_id: cuenta_contable_gasto_pacas_id,
+            cuenta_contable_costo_envases_id: cuenta_contable_costo_envases_id,
+            cuenta_contable_gasto_envases_id: cuenta_contable_gasto_envases_id,
+            cuenta_contable_costo_fertilizantes_id: cuenta_contable_costo_fertilizantes_id,
+            cuenta_contable_gasto_fertilizantes_id: cuenta_contable_gasto_fertilizantes_id,
+            cuenta_contable_costo_suministros_id: cuenta_contable_costo_suministros_id,
+            cuenta_contable_gasto_suministros_id: cuenta_contable_gasto_suministros_id
         };
 
         //console.log(data);

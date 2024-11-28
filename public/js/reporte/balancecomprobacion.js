@@ -1,28 +1,21 @@
 $(document).ready(function () {
-
-    var carpeta = $("#carpeta").val();
-
-
     $(".balancecomprobacion").on('click', '.descargararchivo', function () {
 
         event.preventDefault();
         let anio = $('#anio').val();
         let periodo_inicio_id = $('#periodo_inicio_id').val();
         let periodo_fin_id = $('#periodo_fin_id').val();
-        let digitos = $('#digitos').val();
-        let idopcion = $('#idopcion').val();
-        let _token = $('#token').val();
 
         //validacioones
-        if (anio == '') {
+        if (anio === '') {
             alerterrorajax("Seleccione un año.");
             return false;
         }
-        if (periodo_inicio_id == '') {
+        if (periodo_inicio_id === '') {
             alerterrorajax("Seleccione un periodo inicio.");
             return false;
         }
-        if (periodo_fin_id == '') {
+        if (periodo_fin_id === '') {
             alerterrorajax("Seleccione un periodo fin.");
             return false;
         }
@@ -40,20 +33,30 @@ $(document).ready(function () {
         let periodo_inicio_id = $('#periodo_inicio_id').val();
         let periodo_fin_id = $('#periodo_fin_id').val();
         let digitos = $('#digitos').val();
+        let nivelg = ''
+        if ($("#nivelg").attr("checked") !== undefined) {
+            nivelg = $('#nivelg').val();
+        } else {
+            nivelg = '';
+        }
         let idopcion = $('#idopcion').val();
         let _token = $('#token').val();
 
         //validacioones
-        if (anio == '') {
+        if (anio === '') {
             alerterrorajax("Seleccione un año.");
             return false;
         }
-        if (periodo_inicio_id == '') {
+        if (periodo_inicio_id === '') {
             alerterrorajax("Seleccione un periodo inicio.");
             return false;
         }
-        if (periodo_fin_id == '') {
+        if (periodo_fin_id === '') {
             alerterrorajax("Seleccione un periodo fin.");
+            return false;
+        }
+        if (nivelg === '1' && (digitos < 2 || digitos > 6)) {
+            alerterrorajax("El nivel de la cuenta debe ser mayor igual a 2 y menor igual a 6");
             return false;
         }
 
@@ -63,7 +66,8 @@ $(document).ready(function () {
             periodo_inicio_id: periodo_inicio_id,
             periodo_fin_id: periodo_fin_id,
             idopcion: idopcion,
-            digitos: digitos
+            digitos: digitos,
+            nivelg: nivelg
         };
         ajax_normal(data, "/ajax-buscar-balance-comprobacion");
 
@@ -76,7 +80,7 @@ $(document).ready(function () {
         let anio = $('#anio').val();
         let _token = $('#token').val();
         //validacioones
-        if (anio == '') {
+        if (anio === '') {
             alerterrorajax("Seleccione un anio.");
             return false;
         }
@@ -86,6 +90,22 @@ $(document).ready(function () {
         };
 
         ajax_normal_combo(data, "/ajax-combo-periodo-xanio-titulo", "ajax_anio")
+
+    });
+
+    $(".balancecomprobacion").on('click', '#nivelg', function () {
+
+        if ($("#nivelg").attr("checked") !== undefined) {
+            $("#nivelg").removeAttr('checked');
+            $('#digitos').val(2);
+            $("#digitos").removeAttr('enabled');
+            $('#digitos').attr('disabled','disabled');
+        } else {
+            $("#nivelg").attr('checked','checked');
+            $('#digitos').val(2);
+            $("#digitos").removeAttr('disabled');
+            $('#digitos').attr('enabled','enabled');
+        }
 
     });
 

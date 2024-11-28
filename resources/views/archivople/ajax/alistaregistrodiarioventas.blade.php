@@ -1,4 +1,4 @@
-<table id="ple" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
+<table id="pleventas" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
     <thead>
     <tr>
         <th>PERIODO</th>
@@ -40,53 +40,201 @@
     </tr>
     </thead>
     <tbody>
-    @foreach($lista_asiento as $index => $item)
-        <tr>
-            <td>{{$item['periodo']}}</td>
-            <td>{{$item['codigo_unico_operacion']}}</td>
-            <td>{{$item['correlativo_asiento']}}</td>
-            <td>{{$item['fecha_emision']}}</td>
-            <td>{{$item['fecha_vencimiento']}}</td>
-            <td>{{$item['tipo_comprobante']}}</td>
-            <td>{{$item['nro_serie']}}</td>
-            <td>{{$item['nro_documento']}}</td>
-            <td>{{$item['registro_tickets']}}</td>
-            <td>{{$item['tipo_documento_identidad']}}</td>
-            <td>{{$item['documento_identidad']}}</td>
-            <td>{{$item['nombre_cliente']}}</td>
-            <td>{{number_format($item['valor_facturado_exportacion'], 2, '.', '') }}</td>
-            <td>{{number_format($item['base_imponible_gravada'], 2, '.', '') }}</td>
-            <td>{{number_format($item['descuento_base_imponible'], 2, '.', '') }}</td>
-            <td>{{number_format($item['impuesto_generl_ventas'], 2, '.', '') }}</td>
-            <td>{{number_format($item['descuento_impuesto_generl_ventas'], 2, '.', '') }}</td>
-            <td>{{number_format($item['importe_total_operacion_exonerada'], 2, '.', '') }}</td>
-            <td>{{number_format($item['importe_total_operacion_inafecta'], 2, '.', '') }}</td>
-            <td>{{number_format($item['impuesto_selectivo_consumo'], 2, '.', '') }}</td>
-            <td>{{number_format($item['base_imponible_operacion_gravada_impuesto_operacion_gravada'], 2, '.', '') }}</td>
-            <td>{{number_format($item['impuesto_venta_arroz_pilado'], 2, '.', '') }}</td>
-            <td>{{number_format($item['impuesto_consumo_bolsa_plastico'], 2, '.', '') }}</td>
-            <td>{{number_format($item['otros_conceptos'], 2, '.', '') }}</td>
-            <td>{{number_format($item['importe_total_comprobnte_pago'], 2, '.', '') }}</td>
-            <td>{{$item['codigo_moneda']}}</td>
-            <td>{{number_format($item['tipo_cambio'], 3, '.', '') }}</td>
-            <td>{{$item['fecha_emision_comprobante_pago_modifica']}}</td>
-            <td>{{$item['tipo_comprobante_pago_modifica']}}</td>
-            <td>{{$item['nro_serie_modifica']}}</td>
-            <td>{{$item['nro_documento_modifica']}}</td>
-            <td>{{$item['identificacion_contrato']}}</td>
-            <td>{{$item['inconsistencia_tipo_cambio']}}</td>
-            <td>{{$item['indicador_comprobante_pago']}}</td>
-            <td>{{$item['estado_indica_oportunidad_anotacion']}}</td>
-            <td>{{$item['campo_libre_utilizacion']}}</td>
-        </tr>
-    @endforeach
     </tbody>
 </table>
 
 @if(isset($ajax))
     <script type="text/javascript">
         $(document).ready(function () {
-            App.dataTables();
+            let anio = $('#anio').val();
+            let tipo_asiento_id = $('#tipo_asiento_id').val();
+            let periodo_id = $('#periodo_id').val();
+            let documento = $('#documento').val();
+            let idopcion = $('#idopcion').val();
+            let _token = $('#token').val();
+            let carpeta = $("#carpeta").val();
+            data = {
+                _token: _token,
+                anio: anio,
+                tipo_asiento_id: tipo_asiento_id,
+                periodo_id: periodo_id,
+                documento: documento,
+                idopcion: idopcion,
+            };
+            console.log(data);
+            //App.dataTables();
+            $("#pleventas").DataTable({
+                //dom: 'Bfrtip',
+                processing: true,
+                serverSide: true,
+                responsive: true,
+                //"scrollX": true,
+                "lengthMenu": [[5000, 7500, 10000], [5000, 7500, 10000]],
+                "autoWidth": true,
+                scrollX: "400px",
+                scrollY: "390px",
+                //buttons: [
+                //    'csv', 'excel', 'pdf'
+                //],
+                ajax: {
+                    type:   "POST",
+                    data: data,
+                    url: carpeta + '/ajax-buscar-lista-ple-data'
+                },
+                dataType: 'json',
+                columns: [
+                    {
+                        data: 'periodo',
+                        name: 'periodo'
+                    },
+                    {
+                        data: 'codigo_unico_operacion',
+                        name: 'codigo_unico_operacion'
+                    },
+                    {
+                        data: 'correlativo_asiento',
+                        name: 'correlativo_asiento'
+                    },
+                    {
+                        data: 'fecha_emision',
+                        name: 'fecha_emision'
+                    },
+                    {
+                        data: 'fecha_vencimiento',
+                        name: 'fecha_vencimiento'
+                    },
+
+                    {
+                        data: 'tipo_comprobante',
+                        name: 'tipo_comprobante'
+                    },
+                    {
+                        data: 'nro_serie',
+                        name: 'nro_serie'
+                    },
+                    {
+                        data: 'nro_documento',
+                        name: 'nro_documento'
+                    },
+                    {
+                        data: 'registro_tickets',
+                        name: 'registro_tickets'
+                    },
+                    {
+                        data: 'tipo_documento_identidad',
+                        name: 'tipo_documento_identidad'
+                    },
+                    {
+                        data: 'documento_identidad',
+                        name: 'documento_identidad'
+                    },
+                    {
+                        data: 'nombre_cliente',
+                        name: 'nombre_cliente'
+                    },
+                    {
+                        data: 'valor_facturado_exportacion',
+                        name: 'valor_facturado_exportacion'
+                    },
+                    {
+                        data: 'base_imponible_gravada',
+                        name: 'base_imponible_gravada'
+                    },
+                    {
+                        data: 'descuento_base_imponible',
+                        name: 'descuento_base_imponible'
+                    },
+                    {
+                        data: 'impuesto_generl_ventas',
+                        name: 'impuesto_generl_ventas'
+                    },
+                    {
+                        data: 'descuento_impuesto_generl_ventas',
+                        name: 'descuento_impuesto_generl_ventas'
+                    },
+                    {
+                        data: 'importe_total_operacion_exonerada',
+                        name: 'importe_total_operacion_exonerada'
+                    },
+                    {
+                        data: 'importe_total_operacion_inafecta',
+                        name: 'importe_total_operacion_inafecta'
+                    },
+                    {
+                        data: 'impuesto_selectivo_consumo',
+                        name: 'impuesto_selectivo_consumo'
+                    },
+                    {
+                        data: 'base_imponible_operacion_gravada_impuesto_operacion_gravada',
+                        name: 'base_imponible_operacion_gravada_impuesto_operacion_gravada'
+                    },
+                    {
+                        data: 'impuesto_venta_arroz_pilado',
+                        name: 'impuesto_venta_arroz_pilado'
+                    },
+                    {
+                        data: 'impuesto_consumo_bolsa_plastico',
+                        name: 'impuesto_consumo_bolsa_plastico'
+                    },
+                    {
+                        data: 'otros_conceptos',
+                        name: 'otros_conceptos'
+                    },
+                    {
+                        data: 'importe_total_comprobnte_pago',
+                        name: 'importe_total_comprobnte_pago'
+                    },
+                    {
+                        data: 'codigo_moneda',
+                        name: 'codigo_moneda'
+                    },
+                    {
+                        data: 'tipo_cambio',
+                        name: 'tipo_cambio'
+                    },
+                    {
+                        data: 'fecha_emision_comprobante_pago_modifica',
+                        name: 'fecha_emision_comprobante_pago_modifica'
+                    },
+                    {
+                        data: 'tipo_comprobante_pago_modifica',
+                        name: 'tipo_comprobante_pago_modifica'
+                    },
+                    {
+                        data: 'nro_serie_modifica',
+                        name: 'nro_serie_modifica'
+                    },
+                    {
+                        data: 'nro_documento_modifica',
+                        name: 'nro_documento_modifica'
+                    },
+                    {
+                        data: 'identificacion_contrato',
+                        name: 'identificacion_contrato'
+                    },
+                    {
+                        data: 'inconsistencia_tipo_cambio',
+                        name: 'inconsistencia_tipo_cambio'
+                    },
+                    {
+                        data: 'indicador_comprobante_pago',
+                        name: 'indicador_comprobante_pago'
+                    },
+                    {
+                        data: 'estado_indica_oportunidad_anotacion',
+                        name: 'estado_indica_oportunidad_anotacion'
+                    },
+                    {
+                        data: 'campo_libre_utilizacion',
+                        name: 'campo_libre_utilizacion'
+                    }
+
+                ],
+                columnDefs: [{
+                    targets: "_all",
+                    sortable: false
+                }]
+            });
         });
     </script>
 @endif

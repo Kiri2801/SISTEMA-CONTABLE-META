@@ -1,4 +1,4 @@
-<table id="ple" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
+<table id="plecompras" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
     <thead>
     <tr>
         <th>PERIODO</th>
@@ -6,11 +6,11 @@
         <th>NUMERO CORRELATIVO DEL ASIENTO CONTABLE</th>
         <th>FECHA DE EMISIÓN DEL COMPROBANTE DE PAGO O DOCUMENTO</th>
         <th>FECHA DE VENCIMIENTO O FECHA DE PAGO</th>
-        <th>TIPO COMPROBANTE DE PAGO O DOCUMENTO<</th>
-        <th>SERIE/CÓDIGO ADUANA COMPROBANTE DE PAGO O DOCUMENTO<</th>
-        <th>VALOR 08 COMPROBANTE DE PAGO O DOCUMENTO<</th>
-        <th>NUMERO COMPROBANTE DE PAGO O DOCUMENTO<</th>
-        <th>VALOR 10 COMPROBANTE DE PAGO O DOCUMENTO<</th>
+        <th>TIPO COMPROBANTE DE PAGO O DOCUMENTO</th>
+        <th>SERIE/CÓDIGO ADUANA COMPROBANTE DE PAGO O DOCUMENTO</th>
+        <th>VALOR 08 COMPROBANTE DE PAGO O DOCUMENTO</th>
+        <th>NUMERO COMPROBANTE DE PAGO O DOCUMENTO</th>
+        <th>VALOR 10 COMPROBANTE DE PAGO O DOCUMENTO</th>
         <th>TIPO PROVEEDOR</th>
         <th>NUMERO PROVEEDOR</th>
         <th>APELLIDOS Y NOMBRES, DENOMINACIÓN O RAZÓN SOCIAL PROVEEDOR</th>
@@ -48,61 +48,234 @@
     </tr>
     </thead>
     <tbody>
-    @foreach($lista_asiento as $index => $item)
-        <tr>
-            <td>{{$item['periodo']}}</td>
-            <td>{{$item['codigo_unico_operacion']}}</td>
-            <td>{{$item['correlativo_asiento']}}</td>
-            <td>{{$item['fecha_emision']}}</td>
-            <td>{{$item['fecha_vencimiento']}}</td>
-            <td>{{$item['tipo_comprobante']}}</td>
-            <td>{{$item['nro_serie']}}</td>
-            <td>{{$item['anio_emision_dua']}}</td>
-            <td>{{$item['nro_documento']}}</td>
-            <td>{{$item['campo_10']}}</td>
-            <td>{{$item['tipo_documento_identidad']}}</td>
-            <td>{{$item['documento_identidad']}}</td>
-            <td>{{$item['nombre_cliente']}}</td>
-            <td>{{number_format($item['valor_14'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_15'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_16'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_17'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_18'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_19'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_20'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_21'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_22'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_23'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_24'], 2, '.', '') }}</td>
-            <td>{{number_format($item['valor_25'], 2, '.', '') }}</td>
-            <td>{{$item['valor_26']}}</td>
-            <td>{{number_format($item['valor_27'], 3, '.', '')}}</td>
-            <td>{{$item['valor_28']}}</td>
-            <td>{{$item['valor_29']}}</td>
-            <td>{{$item['valor_30']}}</td>
-            <td>{{$item['valor_31']}}</td>
-            <td>{{$item['valor_32']}}</td>
-            <td>{{$item['valor_33']}}</td>
-            <td>{{$item['valor_34']}}</td>
-            <td>{{$item['valor_35']}}</td>
-            <td>{{$item['valor_36']}}</td>
-            <td>{{$item['valor_37']}}</td>
-            <td>{{$item['valor_38']}}</td>
-            <td>{{$item['valor_39']}}</td>
-            <td>{{$item['valor_40']}}</td>
-            <td>{{$item['valor_41']}}</td>
-            <td>{{$item['valor_42']}}</td>
-            <td>{{$item['valor_43']}}</td>
-            <td>{{$item['valor_44']}}</td>
-        </tr>
-    @endforeach
     </tbody>
 </table>
 
 @if(isset($ajax))
     <script type="text/javascript">
         $(document).ready(function () {
-            App.dataTables();
+            let anio = $('#anio').val();
+            let tipo_asiento_id = $('#tipo_asiento_id').val();
+            let periodo_id = $('#periodo_id').val();
+            let documento = $('#documento').val();
+            let idopcion = $('#idopcion').val();
+            let _token = $('#token').val();
+            let carpeta = $("#carpeta").val();
+            data = {
+                _token: _token,
+                anio: anio,
+                tipo_asiento_id: tipo_asiento_id,
+                periodo_id: periodo_id,
+                documento: documento,
+                idopcion: idopcion,
+            };
+            console.log(data);
+            //App.dataTables();
+            $("#plecompras").DataTable({
+                //dom: 'Bfrtip',
+                processing: true,
+                serverSide: true,
+                responsive: true,
+                //"scrollX": true,
+                "lengthMenu": [[5000, 7500, 10000], [5000, 7500, 10000]],
+                "autoWidth": true,
+                scrollX: "400px",
+                scrollY: "350px",
+                //buttons: [
+                //    'csv', 'excel', 'pdf'
+                //],
+                ajax: {
+                    type: "POST",
+                    data: data,
+                    url: carpeta + '/ajax-buscar-lista-ple-data'
+                },
+                dataType: 'json',
+                columns: [
+                    {
+                        data: 'periodo',
+                        name: 'periodo'
+                    },
+                    {
+                        data: 'codigo_unico_operacion',
+                        name: 'codigo_unico_operacion'
+                    },
+                    {
+                        data: 'correlativo_asiento',
+                        name: 'correlativo_asiento'
+                    },
+                    {
+                        data: 'fecha_emision',
+                        name: 'fecha_emision'
+                    },
+                    {
+                        data: 'fecha_vencimiento',
+                        name: 'fecha_vencimiento'
+                    },
+
+                    {
+                        data: 'tipo_comprobante',
+                        name: 'tipo_comprobante'
+                    },
+                    {
+                        data: 'nro_serie',
+                        name: 'nro_serie'
+                    },
+                    {
+                        data: 'anio_emision_dua',
+                        name: 'anio_emision_dua'
+                    },
+                    {
+                        data: 'nro_documento',
+                        name: 'nro_documento'
+                    },
+                    {
+                        data: 'campo_10',
+                        name: 'campo_10'
+                    },
+                    {
+                        data: 'tipo_documento_identidad',
+                        name: 'tipo_documento_identidad'
+                    },
+                    {
+                        data: 'documento_identidad',
+                        name: 'documento_identidad'
+                    },
+                    {
+                        data: 'nombre_cliente',
+                        name: 'nombre_cliente'
+                    },
+                    {
+                        data: 'valor_14',
+                        name: 'valor_14'
+                    },
+                    {
+                        data: 'valor_15',
+                        name: 'valor_15'
+                    },
+                    {
+                        data: 'valor_16',
+                        name: 'valor_16'
+                    },
+                    {
+                        data: 'valor_17',
+                        name: 'valor_17'
+                    },
+                    {
+                        data: 'valor_18',
+                        name: 'valor_18'
+                    },
+                    {
+                        data: 'valor_19',
+                        name: 'valor_19'
+                    },
+                    {
+                        data: 'valor_20',
+                        name: 'valor_20'
+                    },
+                    {
+                        data: 'valor_21',
+                        name: 'valor_21'
+                    },
+                    {
+                        data: 'valor_22',
+                        name: 'valor_22'
+                    },
+                    {
+                        data: 'valor_23',
+                        name: 'valor_23'
+                    },
+                    {
+                        data: 'valor_24',
+                        name: 'valor_24'
+                    },
+                    {
+                        data: 'valor_25',
+                        name: 'valor_25'
+                    },
+                    {
+                        data: 'valor_26',
+                        name: 'valor_26'
+                    },
+                    {
+                        data: 'valor_27',
+                        name: 'valor_27'
+                    },
+                    {
+                        data: 'valor_28',
+                        name: 'valor_28'
+                    },
+                    {
+                        data: 'valor_29',
+                        name: 'valor_29'
+                    },
+                    {
+                        data: 'valor_30',
+                        name: 'valor_30'
+                    },
+                    {
+                        data: 'valor_31',
+                        name: 'valor_31'
+                    },
+                    {
+                        data: 'valor_32',
+                        name: 'valor_32'
+                    },
+                    {
+                        data: 'valor_33',
+                        name: 'valor_33'
+                    },
+                    {
+                        data: 'valor_34',
+                        name: 'valor_34'
+                    },
+                    {
+                        data: 'valor_35',
+                        name: 'valor_35'
+                    },
+                    {
+                        data: 'valor_36',
+                        name: 'valor_36'
+                    },
+                    {
+                        data: 'valor_37',
+                        name: 'valor_37'
+                    },
+                    {
+                        data: 'valor_38',
+                        name: 'valor_38'
+                    },
+                    {
+                        data: 'valor_39',
+                        name: 'valor_39'
+                    },
+                    {
+                        data: 'valor_40',
+                        name: 'valor_40'
+                    },
+                    {
+                        data: 'valor_41',
+                        name: 'valor_41'
+                    },
+                    {
+                        data: 'valor_42',
+                        name: 'valor_42'
+                    },
+                    {
+                        data: 'valor_43',
+                        name: 'valor_43'
+                    },
+                    {
+                        data: 'valor_44',
+                        name: 'valor_44'
+                    }
+                ],
+
+                //"lengthMenu": [[100, 2000, 3000, -1], [1000, 2000, 3000, "All"]],
+                columnDefs: [{
+                    targets: "_all",
+                    sortable: false
+                }]
+            });
         });
     </script>
 @endif

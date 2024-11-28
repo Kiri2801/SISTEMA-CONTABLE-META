@@ -1,5 +1,5 @@
 <div class="form-group">
-<label class="col-sm-12 control-label labelleft" >Periodo :</label>
+<label class="col-sm-12 control-label labelleft negrita" >Periodo :</label>
 <div class="col-sm-12 abajocaja" >
   {!! Form::select( 'periodo_id', $combo_periodo, $sel_periodo,
                     [
@@ -18,5 +18,5 @@
 	$(".select2").select2({
       width: '100%'
     });
-</script> 
+</script>
 @endif

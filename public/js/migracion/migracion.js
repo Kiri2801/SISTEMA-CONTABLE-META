@@ -15,7 +15,7 @@ $(document).ready(function(){
                                 anio        : anio
                             };
 
-        ajax_normal_combo(data,"/ajax-combo-periodo-xanio-xempresa","ajax_anio")                    
+        ajax_normal_combo(data,"/ajax-combo-periodo-xanio-xempresa","ajax_anio")
 
     });
 
@@ -30,7 +30,7 @@ $(document).ready(function(){
         var _token                  =   $('#token').val();
 
         //validacioones
-        
+
         if(anio ==''){ alerterrorajax("Seleccione un año."); return false;}
         if(periodo_id ==''){ alerterrorajax("Seleccione un periodo."); return false;}
         if(tipo_asiento_id ==''){ alerterrorajax("Seleccione un tipo de asiento."); return false;}
@@ -45,7 +45,7 @@ $(document).ready(function(){
 
     });
 
-
+/*
     $(".migracion").on('dblclick','.dobleclickpc', function(e) {
 
         var _token                  =   $('#token').val();
@@ -65,7 +65,7 @@ $(document).ready(function(){
 
     });
 
- 
+
     $(".migracion").on('click','#generarasientos', function(e) {
         e.preventDefault();
         data = dataenviar();
@@ -75,7 +75,7 @@ $(document).ready(function(){
         abrircargando();
         $( "#formgenerarasiento" ).submit();
     });
-
+*/
 });
 
 function dataenviar(){
@@ -96,7 +96,7 @@ function dataenviar(){
                     cod_documento     : cod_documento,
                     cod_tipo_asiento     : cod_tipo_asiento
                 });
-            }               
+            }
         }
     });
     return data;

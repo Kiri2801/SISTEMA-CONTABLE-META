@@ -1,4 +1,4 @@
-<table id="item1" class="table table-striped table-borderless table-hover td-color-borde td-padding-7 listatabla">
+<table id="sincompras" class="table table-striped table-borderless table-hover td-color-borde td-padding-7 listatabla">
     <thead>
     <tr>
         <th class='background-th-celeste'>
@@ -37,7 +37,7 @@
         </th>
         <th class='center background-th-celeste'>SUB FAMILIA O SERVICIO CONTABILIDAD</th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO EMPRESA</th>
-        <th class='center background-th-celeste'>EJERCICIO</th>
+        <th class='center background-th-celeste'>ACCIONES</th>
         <th class='center background-th-celeste'>COMENTARIO</th>
 
         <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO</th>
@@ -93,9 +93,12 @@
     </thead>
     <tbody>
     @foreach($listaservicio as $index => $item)
-        <tr data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}"
+        <!--tr data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}"
             class="dobleclickpc seleccionar"
-            style="cursor: pointer; background: @if($item->COD_ESTADO == 0) #ce8483 @else white @endif"
+            style="cursor: pointer; background: @--if($item->COD_ESTADO == 0) #ce8483 @--else white @--endif"
+        -->
+        <tr
+            style="background: @if($item->COD_ESTADO == 0) #ce8483 @else white @endif"
         >
             <td>
 
@@ -125,7 +128,28 @@
             <td style="visibility:collapse; display:none;">{{$item->COD_SERV_CONT}}</td>
             <td>{{$item->TXT_SERV_CONT}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_EMPR}}</td>
-            <td>{{$item->EJERCICIO}}</td>
+            <!--td>{{--$item->EJERCICIO--}}</td-->
+            <td class="rigth">
+                <div class="btn-group btn-hspace">
+                    <button type="button" data-toggle="dropdown" class="btn btn-default dropdown-toggle">
+                        Acción <span class="icon-dropdown mdi mdi-chevron-down"></span>
+                    </button>
+                    <ul role="menu" class="dropdown-menu pull-right">
+                        <li>
+                            <a href="#" class="dobleclickpc" data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}">
+                                CONFIGURAR CUENTAS
+                            </a>
+                        </li>
+                        @if($item->GLOSA <> '')
+                            <li>
+                                <a href="#" class="clickdocasociados">
+                                    VER DOCUMENTOS ASOCIADOS
+                                </a>
+                            </li>
+                        @endif
+                    </ul>
+                </div>
+            </td>
             <td>{{$item->GLOSA}}</td>
 
             <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_VENTA_TERCERO}}</td>

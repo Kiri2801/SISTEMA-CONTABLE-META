@@ -716,15 +716,21 @@ class ReporteController extends Controller
     {
 
         set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
 
         $anio = $request['anio'];
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
-        $idopcion = $request['idopcion'];
+        //$idopcion = $request['idopcion'];
         $nivel = $request['digitos'];
-
+        $ind_nivel= $request['groupn'];
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        if($ind_nivel == null or $ind_nivel == ''){
+            $nivel = 1;
+        }
 
         /*
                 $periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
@@ -969,7 +975,7 @@ class ReporteController extends Controller
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
                 'lista_balance' => $lista_balance,
-                'digitos' => 1
+                'digitos' => 2
             ]);
     }
 
@@ -977,14 +983,22 @@ class ReporteController extends Controller
     public function actionAjaxBuscarBalanceComprobacion(Request $request)
     {
 
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
         $anio = $request['anio'];
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
         $idopcion = $request['idopcion'];
         $nivel = $request['digitos'];
-
+        $ind_nivel= $request['groupn'];
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        if($ind_nivel == null or $ind_nivel == ''){
+            $nivel = 1;
+        }
 
         /*
 		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)
@@ -1337,6 +1351,8 @@ class ReporteController extends Controller
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
                 'lista_asiento' => $lista_asiento,
+                'combo_stack' => [],
+                'stack' => ''
             ]);
     }
 
@@ -1566,7 +1582,7 @@ class ReporteController extends Controller
                     //$titulo = 'REGISTRO-DIARIO-' . Session::get('empresas_meta')->NOM_EMPR;
 
                     $nombre = $this->rp_crear_nombre_diario($anio, $mes) . '.xlsx';
-                    $path = storage_path('diario/ple/' . $nombre);
+                    $path = storage_path('diario/folder/' . $nombre);
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
@@ -1640,7 +1656,7 @@ class ReporteController extends Controller
                 if ($data_archivo == 'excel') {
 
                     $nombre = $this->rp_crear_nombre_mayor($anio, $mes) . '.xlsx';
-                    $path = storage_path('mayor/ple/' . $nombre);
+                    $path = storage_path('mayor/folder/' . $nombre);
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
@@ -1708,7 +1724,7 @@ class ReporteController extends Controller
                 if ($data_archivo == 'excel') {
 
                     $nombre = $this->rp_crear_nombre_plan_contable($anio, $mes) . '.xlsx';
-                    $path = storage_path('plancontable/ple/' . $nombre);
+                    $path = storage_path('plancontable/folder/' . $nombre);
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
@@ -1753,11 +1769,25 @@ class ReporteController extends Controller
         $libro_id = $request['libro_id'];
         $periodo_id = $request['periodo_id'];
         $idopcion = $request['idopcion'];
+        $paginacion_envio = $request['paginacion'];
+
+        $inicio = 0;
+        $fin = 0;
+
+        if($paginacion_envio === null or $paginacion_envio === ''){
+            $paginacion_envio = 0;
+            $fin = 9999;
+        } else if($paginacion_envio === 0){
+            $fin = 9999;
+        } else {
+            $inicio = 10000 * $paginacion_envio;
+            $fin = $inicio + 9999;
+        }
 
         $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
         $mes = str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
 
-        //compras
+        //DIARIO
         if ($libro_id == 'LD') {
 
             /*
@@ -1787,13 +1817,19 @@ class ReporteController extends Controller
 
             $lista_asiento = $this->rp_archivo_ple_diario_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
-            $paginacion_manual = count($listaasiento) / 10000;
+            $total_paginacion = count($listaasiento) / 10000;
+            $paginacion_manual = intval($total_paginacion);
 
-            if (count($listaasiento) > 10000) {
-                $lista_asiento = array_splice($listaasiento, 0, 10000);
+            $lista_asiento = array_splice($listaasiento, $inicio, $fin);
+
+            $stack = array('0 - 9999');
+
+            for ($i = 1; $i <= $paginacion_manual; $i++) {
+                $inicio = 10000 * $i;
+                $fin = $inicio + 9999;
+                $cadena = $inicio. ' - ' . $fin;
+                array_push($stack, $cadena);
             }
-
-//            $listaasiento->paginate(10000);
 
             $funcion = $this;
 
@@ -1803,6 +1839,8 @@ class ReporteController extends Controller
                     'idopcion' => $idopcion,
                     'funcion' => $funcion,
                     'ajax' => true,
+                    'combo_stack' => $stack,
+                    'stack' => $paginacion_envio
                 ]);
         }
 
@@ -1835,8 +1873,18 @@ class ReporteController extends Controller
 
             $lista_asiento = $this->rp_archivo_ple_mayor_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
-            if (count($listaasiento) > 10000) {
-                $lista_asiento = array_splice($listaasiento, 0, 10000);
+            $total_paginacion = count($listaasiento) / 10000;
+            $paginacion_manual = intval($total_paginacion);
+
+            $lista_asiento = array_splice($listaasiento, $inicio, $fin);
+
+            $stack = array('0 - 9999');
+
+            for ($i = 1; $i <= $paginacion_manual; $i++) {
+                $inicio = 10000 * $i;
+                $fin = $inicio + 9999;
+                $cadena = $inicio. ' - ' . $fin;
+                array_push($stack, $cadena);
             }
 
             $funcion = $this;
@@ -1847,6 +1895,8 @@ class ReporteController extends Controller
                     'idopcion' => $idopcion,
                     'funcion' => $funcion,
                     'ajax' => true,
+                    'combo_stack' => $stack,
+                    'stack' => $paginacion_envio
                 ]);
 
 
@@ -1874,7 +1924,21 @@ class ReporteController extends Controller
             $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
             $lista_asiento = $this->rp_archivo_ple_plan_contable_nuevo($anio, $mes, $listaasiento, $nombre, $path, $periodo);
-            //dd($lista_asiento);
+
+            $total_paginacion = count($listaasiento) / 10000;
+            $paginacion_manual = intval($total_paginacion);
+
+            $lista_asiento = array_splice($listaasiento, $inicio, $fin);
+
+            $stack = array('0 - 9999');
+
+            for ($i = 1; $i <= $paginacion_manual; $i++) {
+                $inicio = 10000 * $i;
+                $fin = $inicio + 9999;
+                $cadena = $inicio. ' - ' . $fin;
+                array_push($stack, $cadena);
+            }
+
             $funcion = $this;
 
             return View::make('reporte/ajax/alistaplancontable',
@@ -1883,6 +1947,8 @@ class ReporteController extends Controller
                     'idopcion' => $idopcion,
                     'funcion' => $funcion,
                     'ajax' => true,
+                    'combo_stack' => $stack,
+                    'stack' => $paginacion_envio
                 ]);
 
 
