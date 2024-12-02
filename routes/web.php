@@ -317,13 +317,14 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/gestion-almacen-activos-transferidos/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarActivosFijosTransferidos');
 	Route::any('/modificar-activo-fijo/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarActivoFijo');
 	Route::any('/modificar-obra/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarObra');
-	Route::any('/depreciacion-activo-fijo/{idopcion}', 'DepreciacionActivoFijoController@index');
+	Route::any('/depreciacion-activo-fijo/{idopcion}', 'DepreciacionActivoFijoController@DepreciarActivosFijos');
 	Route::any('/catalogo-activos-fijos/{idopcion}', 'ActivoFijoController@catalogoActivosFijos');
 	Route::any('/registrar-obra-activo-fijo/{idopcion}', 'ActivoFijoController@registrarObraActivoFijo');
 	Route::any('/reporte-formato-contable/{idopcion}', 'ExportarFormatoIatrController@reporteFormatoIATR');
 	Route::any('/reporte-formato-iach/{idopcion}', 'ExportarFormatoIachController@reporteFormatoIACH');
 	Route::any('/exportar-formato-iatr', 'ExportarFormatoIatrController@exportarFormatoIATR');
-	Route::any('/exportar-formato-iach', 'ExportarFormatoIachController@exportarFormatoIACH');
+    Route::any('/exportar-formato-iach', 'ExportarFormatoIachController@exportarFormatoIACH');
+	Route::any('/ajax-consultar-recibe-obra-activo', 'AlmacenActivoFijoController@actionAjaxConsultaRecibeObra');
 
     Route::any('/importar-asientos-activos-fijos', 'ImportadorAsientosActivosFijos@index');
 
@@ -406,6 +407,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-modal-asiento-liquidacion-crear', 'PlanillaController@actionAjaxModalListarCrearLiquidacion');
     Route::any('/ajax-modal-asiento-gratificacion-crear', 'PlanillaController@actionAjaxModalListarCrearGratificacion');
     Route::any('/ajax-modal-asiento-cts-crear', 'PlanillaController@actionAjaxModalListarCts');
+
+
+    Route::any('/planilla-guardar-data/{idopcion}', 'PlanillaController@actionGuardarPlanillaCuentaContable');
+
 
 
     Route::any('/ajax-modal-asiento-vacaciones-crear', 'PlanillaController@actionAjaxModalListarVacaciones');

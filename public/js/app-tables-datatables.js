@@ -244,6 +244,17 @@ var App = (function () {
                 "<'row be-datatable-footer'<'col-sm-5'i><'col-sm-7'p>>"
         });
 
+    $("#nso_check").dataTable({
+        dom: 'Bfrtip',
+        buttons: [
+            'csv', 'excel', 'pdf'
+        ],
+        "lengthMenu": [[2000, 3000, -1], [2000, 3000, "All"]],
+        columnDefs:[{
+            targets: "_all",
+            sortable: false
+        }]
+    });
 
     };
 

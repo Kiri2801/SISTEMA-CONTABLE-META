@@ -24,6 +24,11 @@ trait PlanillasTraits
 {
 
 
+
+
+
+
+
     private function buscar_planilla_curl($urlxml) {
 
         $curl = curl_init();
@@ -741,7 +746,7 @@ trait PlanillasTraits
 
 
 
-    public function gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera){
+    public function gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa){
 
 
         $totaldebeMN = collect($array_detalle)
@@ -770,7 +775,7 @@ trait PlanillasTraits
             "nombre_periodo"            => $periodo->TXT_NOMBRE,
             "fecha"                     => substr($periodo->FEC_FIN, 0, 10),
             "empresa_id"                => Session::get('empresas_meta')->COD_EMPR,
-            "glosa"                     => 'ASIENTO DE PLANILLA',
+            "glosa"                     => $glosa,
             "tipo_referencia"           => '',
             "tipo_cambio"               => $tipo_cambio_cp->CAN_COMPRA_SBS,
             "moneda_id"                 => 'MON0000000000001',

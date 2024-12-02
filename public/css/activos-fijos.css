@@ -1,3 +1,37 @@
+.borderojo{
+    border: red solid 3px;
+}
+.bordeazul{
+    border: blue solid 3px;
+}
+.bordeverde{
+    border: green solid 3px;
+}
+.borderedondo20px{
+    border-radius: 20px;
+}
+.altura50{    
+    height: 50px !important;
+/*    margin-top: 0px !important;*/
+}
+.sinmargintop{
+    margin-top: 0px !important;
+}
+
+.leftcontrol{
+    text-align: left !important;
+}
+
+.dtdimporte{
+    text-align: right !important;
+    padding-right: 5px;
+/*    tdimporte;*/
+    style-position: relative;"
+    style-position: relative;"
+
+}
+
+
 .nav-item .errortab{ 
     position: absolute;
     top: 2px;
