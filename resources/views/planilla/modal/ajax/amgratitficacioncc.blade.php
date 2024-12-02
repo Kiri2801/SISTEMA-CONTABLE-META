@@ -91,19 +91,17 @@
 
 <form method="POST"
 id="formguardar"
-action="{{ url('/mobilidad-guardar-data/'.$idopcion) }}" 
+action="{{ url('/planilla-guardar-data/'.$idopcion) }}" 
 style="border-radius: 0px;" 
 >
-
 	{{ csrf_field() }}
 	<input type="hidden" name="array_cabecera" id='array_cabecera' value='{{json_encode($array_cabecera)}}'>
 	<input type="hidden" name="array_detalle" id='array_detalle' value='{{json_encode($array_detalle)}}'>
 	<input type="hidden" name="periodog_id" id='periodog_id' value='{{$periodo->COD_PERIODO}}'>
 	<div class="modal-footer">
 			<button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button>
-			<!-- <button type="submit" data-dismiss="modal" class="btn btn-success btn-guardar-configuracion">Guardar</button> -->
+			<button type="submit" data-dismiss="modal" class="btn btn-success btn-guardar-configuracion">Guardar Y</button>
 	</div>
-
 </form>
 
 @if(isset($ajax))

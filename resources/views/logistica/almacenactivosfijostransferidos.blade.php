@@ -107,7 +107,7 @@
 														<tr>
 															<th>ITEM PLE</th>                              
 															<th>PRODUCTO</th>
-															{{-- <th>TRAB RECIBIO</th>                               --}}
+															<th>TRAB RECIBIO</th>                              
 															<th>FEC. INICIO DEPRECIACI&Oacute;N</th>
 															<th>DEPRECIACI&Oacute;N</th>
 															<th class='columna-success-titulo'>COSTO</th>
@@ -121,7 +121,7 @@
 																	data-pref ="{{substr($item->id,0,3)}}">
 																<td>{{$item->item_ple}} </td>
 																<td>{{strlen($item->nombre)>60 ? substr($item->nombre,0,60).'...' : $item->nombre}} </td>
-																{{-- <td>{{strlen($item->CAD_RECIBE)>60 ? substr($item->CAD_RECIBE,0,60).'...' : $item->CAD_RECIBE}} </td> --}}
+																<td>{{strlen($item->CAD_RECIBE)>60 ? substr($item->CAD_RECIBE,0,60).'...' : $item->CAD_RECIBE}} </td>
 																<td>{{ date("d/m/Y",strtotime($item->fecha_inicio_depreciacion))}}</td>
 																<td>{{ $item->estado_depreciacion }}</td>
 																<td class='columna-precio @if(is_null($item->base_de_calculo)) columna-default @else columna-success @endif'>

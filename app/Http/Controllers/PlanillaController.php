@@ -57,6 +57,226 @@ class PlanillaController extends Controller
 	use CtsTraits;
 	use VacacionTraits;
 
+
+	public function actionGuardarPlanillaCuentaContable($idopcion,Request $request)
+	{
+
+		$cabecera 				=   json_decode($request['array_cabecera'],false);
+		$detalle 				=   json_decode($request['array_detalle'],false);
+		$periodo_id 			=   $request['periodog_id'];
+
+		$empresa_id 			=	Session::get('empresas_meta')->COD_EMPR;
+		$centro_id 				=	'CEN0000000000001';
+		$periodo 				= 	CONPeriodo::where('COD_PERIODO','=',$periodo_id)->first();
+		$tipo_asiento_id		=	'TAS0000000000006';
+		$tipo_referencia		=	'TAS0000000000006';
+		$cuenta_txt 			=	'';
+
+        try{    
+           
+	        DB::beginTransaction();
+			//CABECERA
+			foreach($cabecera as $index => $item){
+
+
+				$cuenta_txt = $item->glosa;
+
+
+				$IND_TIPO_OPERACION = 'I';
+				$COD_ASIENTO = '';
+				$COD_EMPR = $empresa_id;
+				$COD_CENTRO = $centro_id;
+				$COD_PERIODO = $periodo->COD_PERIODO;
+				$COD_CATEGORIA_TIPO_ASIENTO = $tipo_asiento_id;
+				$TXT_CATEGORIA_TIPO_ASIENTO = 'PLANILLAS';
+				$NRO_ASIENTO = '';
+				$FEC_ASIENTO = substr($periodo->FEC_FIN, 0, 10);
+				$TXT_GLOSA = $item->glosa;
+
+				$COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000025';
+				$TXT_CATEGORIA_ESTADO_ASIENTO = 'CONFIRMADO';
+				$COD_CATEGORIA_MONEDA = $item->moneda_id;
+				$TXT_CATEGORIA_MONEDA = $item->moneda;
+				$CAN_TIPO_CAMBIO = $item->tipo_cambio;
+				$CAN_TOTAL_DEBE = $item->total_debe;
+				$CAN_TOTAL_HABER = $item->total_haber;
+				$COD_ASIENTO_EXTORNO = '';
+				$COD_ASIENTO_EXTORNADO = '';
+				$IND_EXTORNO = '0';
+
+				$COD_ASIENTO_MODELO = '';
+				$TXT_TIPO_REFERENCIA = $item->tipo_referencia;
+				$TXT_REFERENCIA = '';
+				$COD_ESTADO = '1';
+				$COD_USUARIO_REGISTRO = Session::get('usuario_meta')->id;
+				$COD_MOTIVO_EXTORNO = '';
+				$GLOSA_EXTORNO = '';
+				$COD_EMPR_CLI = '';
+				$TXT_EMPR_CLI = '';
+				$COD_CATEGORIA_TIPO_DOCUMENTO = '';
+
+				$TXT_CATEGORIA_TIPO_DOCUMENTO = '';
+				$NRO_SERIE = '';
+				$NRO_DOC = '';
+				$FEC_DETRACCION = '';
+				$NRO_DETRACCION = '';
+				$CAN_DESCUENTO_DETRACCION = '0';
+				$CAN_TOTAL_DETRACCION = '0';
+				$COD_CATEGORIA_TIPO_DOCUMENTO_REF = '';
+				$TXT_CATEGORIA_TIPO_DOCUMENTO_REF = '';
+				$NRO_SERIE_REF = '';
+				$NRO_DOC_REF = '';
+				$FEC_VENCIMIENTO = '';
+				$IND_AFECTO = '0';
+				$PREFIJO = 'ASIPLA';
+
+				$asiento_id				=   $this->gn_encontrar_cod_asiento_nuevo($empresa_id, $centro_id, 
+				 											$periodo_id, $tipo_asiento_id,$item->tipo_referencia,$item->glosa);
+				$anular_asiento 		=   $this->gn_anular_asiento($asiento_id,
+																			Session::get('usuario_meta')->name,$this->fechaactual);
+	    		$asientocontable     	= 	$this->gn_crear_asiento_contable_nuevo($IND_TIPO_OPERACION,
+													$COD_ASIENTO,
+													$COD_EMPR,
+													$COD_CENTRO,
+													$COD_PERIODO,
+													$COD_CATEGORIA_TIPO_ASIENTO,
+													$TXT_CATEGORIA_TIPO_ASIENTO,
+													$NRO_ASIENTO,
+													$FEC_ASIENTO,
+													$TXT_GLOSA,
+													
+													$COD_CATEGORIA_ESTADO_ASIENTO,
+													$TXT_CATEGORIA_ESTADO_ASIENTO,
+													$COD_CATEGORIA_MONEDA,
+													$TXT_CATEGORIA_MONEDA,
+													$CAN_TIPO_CAMBIO,
+													$CAN_TOTAL_DEBE,
+													$CAN_TOTAL_HABER,
+													$COD_ASIENTO_EXTORNO,
+													$COD_ASIENTO_EXTORNADO,
+													$IND_EXTORNO,
+
+													$COD_ASIENTO_MODELO,
+													$TXT_TIPO_REFERENCIA,
+													$TXT_REFERENCIA,
+													$COD_ESTADO,
+													$COD_USUARIO_REGISTRO,
+													$COD_MOTIVO_EXTORNO,
+													$GLOSA_EXTORNO,
+													$COD_EMPR_CLI,
+													$TXT_EMPR_CLI,
+													$COD_CATEGORIA_TIPO_DOCUMENTO,
+
+													$TXT_CATEGORIA_TIPO_DOCUMENTO,
+													$NRO_SERIE,
+													$NRO_DOC,
+													$FEC_DETRACCION,
+													$NRO_DETRACCION,
+													$CAN_DESCUENTO_DETRACCION,
+													$CAN_TOTAL_DETRACCION,
+													$COD_CATEGORIA_TIPO_DOCUMENTO_REF,
+													$TXT_CATEGORIA_TIPO_DOCUMENTO_REF,
+													$NRO_SERIE_REF,
+
+													$NRO_DOC_REF,
+													$FEC_VENCIMIENTO,
+													$IND_AFECTO,
+													$PREFIJO
+												);
+
+			}
+
+
+			//DETALLE
+			foreach($detalle as $index => $item){
+
+				$IND_TIPO_OPERACION = 'I';
+				$COD_ASIENTO_MOVIMIENTO = '';
+				$COD_EMPR = $empresa_id;
+				$COD_CENTRO = $centro_id;
+				$COD_ASIENTO = $asientocontable;
+				$COD_CUENTA_CONTABLE = $item->COD_CUENTA_CONTABLE;
+				$TXT_CUENTA_CONTABLE = $item->TXT_CUENTA_CONTABLE;
+				$TXT_GLOSA = $item->TXT_GLOSA;
+				$CAN_DEBE_MN = $item->CAN_DEBE_MN;
+				$CAN_HABER_MN = $item->CAN_HABER_MN;
+
+				$CAN_DEBE_ME = $item->CAN_DEBE_ME;
+				$CAN_HABER_ME = $item->CAN_HABER_ME;
+				$NRO_LINEA = $item->NRO_LINEA;
+				$COD_CUO = '';
+				$IND_EXTORNO = '0';
+				$TXT_TIPO_REFERENCIA = '';
+				$TXT_REFERENCIA = '';
+				$COD_ESTADO = '1';
+				$COD_USUARIO_REGISTRO = Session::get('usuario_meta')->id;
+				$COD_DOC_CTBLE_REF = '';
+
+				$COD_ORDEN_REF = '';
+				$IND_PRODUCTO = '0';
+				$COD_PRODUCTO = '';
+				$TXT_NOMBRE_PRODUCTO = '';
+				$COD_LOTE='';
+
+				$NRO_LINEA_PRODUCTO = '';
+				$COD_EMPR_CLI_REF='';
+				$TXT_EMPR_CLI_REF='';
+				$DOCUMENTO_REF= '';
+				$PREFIJO = 'ASPLCS';
+
+
+	    		$detalle     	= 	$this->gn_crear_detalle_asiento_contable_nuevo(	
+	    													$IND_TIPO_OPERACION,
+															$COD_ASIENTO_MOVIMIENTO,
+															$COD_EMPR,
+															$COD_CENTRO,
+															$COD_ASIENTO,
+
+															$COD_CUENTA_CONTABLE,
+															$TXT_CUENTA_CONTABLE,
+															$TXT_GLOSA,
+															$CAN_DEBE_MN,
+															$CAN_HABER_MN,
+
+															$CAN_DEBE_ME,
+															$CAN_HABER_ME,
+															$NRO_LINEA,
+															$COD_CUO,
+															$IND_EXTORNO,
+
+															$TXT_TIPO_REFERENCIA,
+															$TXT_REFERENCIA,
+															$COD_ESTADO,
+															$COD_USUARIO_REGISTRO,
+															$COD_DOC_CTBLE_REF,
+
+
+															$COD_ORDEN_REF,
+															$IND_PRODUCTO,
+															$COD_PRODUCTO,
+															$TXT_NOMBRE_PRODUCTO,
+															$COD_LOTE,
+
+
+															$NRO_LINEA_PRODUCTO,
+															$COD_EMPR_CLI_REF,
+															$TXT_EMPR_CLI_REF,
+															$DOCUMENTO_REF,
+															$PREFIJO
+														);
+
+			}	
+            DB::commit();
+        }catch(\Exception $ex){
+            DB::rollback(); 
+            return Redirect::to('/gestion-asiento-planilla/'.$idopcion)->with('errorbd', $ex.' Ocurrio un error inesperado');
+        }
+		return Redirect::to('/gestion-asiento-planilla/'.$idopcion)->with('bienhecho', 'Registro cuenta '.$cuenta_txt.' exitoso');
+
+	}
+
+
+
 	public function actionAjaxModalListarVacaciones(Request $request)
 	{
 
@@ -105,7 +325,7 @@ class PlanillaController extends Controller
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        // //crear CABECERA
-			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
 
         }
 
@@ -179,9 +399,12 @@ class PlanillaController extends Controller
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        // //crear CABECERA
-			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
 
         }
+
+        //dd($array_detalle);
+
 
 		return View::make('planilla/modal/ajax/amgratitficacioncc',
 						 [		 	
@@ -245,7 +468,7 @@ class PlanillaController extends Controller
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        // //crear CABECERA
-			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
 
         }
 
@@ -317,7 +540,7 @@ class PlanillaController extends Controller
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        //crear CABECERA
-			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
 
         }
 
@@ -382,7 +605,7 @@ class PlanillaController extends Controller
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        //crear CABECERA
-			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera);
+			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
 
         }
 

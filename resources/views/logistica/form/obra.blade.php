@@ -43,7 +43,7 @@
 		<div class="tab-content">
 			<div class="tab-pane fade active in" id="general">
 				<div class="row" style="margin-top: 20px; margin-bottom: 32px;">
-					<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+					<div class="col-xs-12 col-sm-6 col-md-6 col-lg-9">
 						<div class="form-group" style="padding-top:0px;">
 							<label class="control-label" style="padding-top: 0px;">
 								<div class="tooltipcss">Nombre <span class='requerido'>*</span>
@@ -61,6 +61,26 @@
 							'data' => '1'])
 						</div>
 					</div>
+
+					<div class="col-xs-12 col-sm-6 col-md-6 col-lg-3">
+						<div class="form-group" style="padding-top:0px;">
+							<label class="control-label">
+								<div class="tooltipcss">Asignado A :
+									<span class="tooltiptext">Asignado A</span>
+								</div>
+							</label>
+							{!! Form::select( 'trab_asigna_bien', $combo_trabajadores_asignar, $select_combo_trabajadores_asignar,
+							[
+							'class' => 'form-control control select2' ,
+							'id' => 'trab_asigna_bien',
+							'required'=>'true',
+							'data-aw' => '1',
+							]) !!}
+							<input type="hidden" id='cad_trab_asigna_bien' name="cad_trab_asigna_bien" value="@if(isset($activofijo)){{ $activofijo->CAD_RECIBE }}@else {{ '' }}@endif">
+
+						</div>
+					</div>
+
 					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
 						<div class="card border-primary mb-3">
 							<div class="card-icon"><i class="icon mdi mdi-present-to-all info-card"></i></div>

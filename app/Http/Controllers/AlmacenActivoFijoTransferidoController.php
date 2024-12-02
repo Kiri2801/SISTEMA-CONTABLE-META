@@ -43,27 +43,37 @@ class AlmacenActivoFijoTransferidoController extends Controller
                                     //->where('cod_centro','=',$centro_id)
                                     ->where('modalidad_adquisicion','=','COMPRA')
                                     ->get();
+            $obras = $this->listarObras();
         }
         else{
             $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
                                     ->where('COD_RECIBE','=',$COD_TRABAJADOR)
                                     ->where('modalidad_adquisicion','=','COMPRA')
                                     ->get();
+            $obras = $this->listarObras($COD_TRABAJADOR);
+
         }
        
-        $obras = $this->listarObras();
         return view('logistica/almacenactivosfijostransferidos')->with(['idopcion'=>$idopcion,'productos' => $productos, 'obras' => $obras]);
     }
 
-    public function listarObras()
+    public function listarObras($COD_TRABAJADOR = NULL)
     {
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
 	    $centro_id = 'CEN0000000000001';//Session::get('centros')->COD_CENTRO;
-        
-        $activos_obras = WEBActivoFijo::where('modalidad_adquisicion','=','OBRA')
-                                        ->where('cod_empresa','=',$empresa_id)
-                                        ->where('cod_centro','=',$centro_id)
-                                        ->get();
+        if(!is_null($COD_TRABAJADOR)){
+            $activos_obras = WEBActivoFijo::where('modalidad_adquisicion','=','OBRA')
+                                            ->where('cod_empresa','=',$empresa_id)
+                                            ->where('cod_centro','=',$centro_id)
+                                            ->where('COD_RECIBE','=',$COD_TRABAJADOR)
+                                            ->get();
+        }
+        else{
+            $activos_obras = WEBActivoFijo::where('modalidad_adquisicion','=','OBRA')
+                                            ->where('cod_empresa','=',$empresa_id)
+                                            ->where('cod_centro','=',$centro_id)
+                                            ->get();
+        }
         return $activos_obras;
     }
 }
