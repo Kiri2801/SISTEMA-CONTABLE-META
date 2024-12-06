@@ -1,3 +1,6 @@
+.labelleft{
+    text-align: left !important;
+}
 .borderojo{
     border: red solid 3px;
 }

@@ -319,7 +319,9 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/modificar-activo-fijo/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarActivoFijo');
 	Route::any('/modificar-obra/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarObra');
 	Route::any('/depreciacion-activo-fijo/{idopcion}', 'DepreciacionActivoFijoController@DepreciarActivosFijos');
-	Route::any('/catalogo-activos-fijos/{idopcion}', 'ActivoFijoController@catalogoActivosFijos');
+    Route::any('/catalogo-activos-fijos/{idopcion}', 'ActivoFijoController@catalogoActivosFijos');
+	Route::any('/ajaxbuscarcatalogo', 'ActivoFijoController@AjaxCatalogoActivosFijos');
+
 	Route::any('/registrar-obra-activo-fijo/{idopcion}', 'ActivoFijoController@registrarObraActivoFijo');
 	Route::any('/reporte-formato-contable/{idopcion}', 'ExportarFormatoIatrController@reporteFormatoIATR');
 	Route::any('/reporte-formato-iach/{idopcion}', 'ExportarFormatoIachController@reporteFormatoIACH');

@@ -48,6 +48,19 @@ $(document).ready(function(){
 	// 		$('#periodo_id').attr('disabled',true)
 	// 	}
 	// });
+	function marcarTodosActivos(){
+		debugger;
+		$(".listatabla tr").each(function(){
+			nombre          = $(this).find('.input_asignar').attr('id');
+			// if(nombre != 'todo_asignar'){
+			check  = $(this).find('.input_asignar');
+			if(!$(check).is(':checked')){
+				$(check).prop('checked', true);
+				$(check).trigger('change');
+			}
+			// }
+		});
+	}
 
 	function selecionarElemento(idselectcombo,posicion){
 		debugger;
@@ -95,9 +108,11 @@ $(document).ready(function(){
 			$('#mes').val(mes);
 			$('#mes').trigger('change');
 			$('#periodo_id').attr('disabled',true);
+			marcarTodosActivos();
 			debugger;
 			selecionarElemento('periodo_id',2);
-						//$('#mes').prop('disabled', true);
+			$('.listatabla').prop('disabled',true);
+			//$('#mes').prop('disabled', true);
 		} else {
 			//$("#todos").prop('checked', false);
 			$("#activofijo").prop('disabled', false);
@@ -105,7 +120,7 @@ $(document).ready(function(){
 			$("#ultimo").prop('disabled', false);
 			$("#simulado").prop('disabled', false);
 			$('#periodo_id').attr('disabled',false);
-
+			$('.listatabla').prop('disabled',false);
 			//$('#mes').prop('disabled', false);
 		}
 	});
@@ -132,6 +147,24 @@ $(document).ready(function(){
 		return data;
 		// return datos;
 	}
+
+	function dataenviaractivosasientos(){
+		var data = [];
+		// var datos = '';
+		$(".listatabla tr").each(function(){
+			nombre          = $(this).find('.input_asignar').attr('id');
+			if(nombre != 'todo_asignar'){
+				data_cod_activo     = $(this).attr('data_cod_activo').trim();
+				data.push({
+					data_cod_activo     : data_cod_activo
+				});
+			}
+		});
+		return data;
+		// return datos;
+	}
+
+
 
 	// function actualizar_producto_masivas(datastring){
 
@@ -176,7 +209,16 @@ $(document).ready(function(){
 		debugger;
 		event.preventDefault();
 		var data = dataenviaractivos();
-		 if(data.length<=0){alerterrorajax('Seleccione por lo menos una fila'); return false;}
+		
+		if($("#asientos").prop('checked')){
+			marcarTodosActivos();
+			var data = dataenviaractivosasientos();
+		}
+		else{
+			var data = dataenviaractivos();
+		}
+
+		if(data.length<=0){alerterrorajax('Seleccione por lo menos una fila'); return false;}
 	   
 		var datastring = JSON.stringify(data);
 		$('#hactivosfijos').val(datastring);

@@ -11,6 +11,23 @@ var App = (function () {
                 "<'row be-datatable-footer'<'col-sm-5'i><'col-sm-7'p>>"
         });
 
+        $("#tcatalogoaf").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            "lengthMenu": [[500, 1000, -1], [500, 1000, "All"]],
+            // "autoWidth": true,
+            "scrollX": true,
+            scrollX: "300px",
+            scrollY: "400px",
+
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }]
+        });
+        
         $("#tnso").dataTable({
             dom: 'Bfrtip',
             buttons: [
