@@ -15,14 +15,19 @@ class ExportarFormatoIatrController extends Controller
 {
     //
 
-    public function reporteFormatoIATR(){
+    public function reporteFormatoIATR($idopcion){
 
         /******************* validar url **********************/
 		/* $validarurl = $this->funciones->getUrl($idopcion,'Ver');
 	    if($validarurl <> 'true'){return $validarurl;} */
 	    /******************************************************/
 
-        
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion,'Ver');
+        if($validarurl <> 'true'){return $validarurl;}
+        /******************************************************/
+        View::share('titulo','Reporte Activos Fijos');
+
         
 		$combo_anios = DB::table('WEB.depreciacionesactivosfijos')->select("anio")->distinct("anio")->orderByDesc("anio")->pluck("anio","anio");
 	 

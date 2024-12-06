@@ -5,6 +5,7 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/css/activos-fijos.css?v='.$version) }} "/>
 @stop
 @section('section')
 
@@ -32,7 +33,7 @@
                         <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
 
                             <div class="form-group">
-                                <label class="col-sm-12 control-label labelleft" >Año :</label>
+                                <label class="col-sm-12 control-label labelleft" ><b>Año :</b></label>
                                 <div class="col-sm-12 abajocaja" >
                                 {!! Form::select( 'anio', $combo_anios, array(),
                                                     [
@@ -48,18 +49,18 @@
                         <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 cajareporte">
 
                             <div class="form-group">
-                                <label class="col-sm-12 control-label labelleft" >Formato :</label>
+                                <label class="col-sm-12 control-label labelleft" ><b>Formato :</b></label>
                                 <div class="col-sm-12 abajocaja" >
                                     <div class="be-radio inline">
                                         <input type="radio" 
                                         class='documentorb' 
                                         name="formato" id="iatr"  value='iatr' checked="checked">
-                                        <label for="iatr">Formato Contable IATR</label>
+                                        <label for="iatr">Formato Contable IAIS</label>
         
                                         <input type="radio" 
                                         class='documentorb'
                                         name="formato" id="iach"  value='iach'>
-                                        <label for="iach">Formato Contable IACH</label>
+                                        <label for="iach">Formato Contable IAII</label>
 
                                         <input type="radio" 
                                         class='documentorb'
@@ -78,7 +79,7 @@
                         <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
 
                           <div class="form-group">
-                              <label class="col-sm-12 control-label labelleft" >Tipo :</label>
+                              <label class="col-sm-12 control-label labelleft" ><b>Tipo :</b></label>
                               <div class="col-sm-12 abajocaja" >
                                   <div class="be-radio inline">
                                       <input type="radio" 
@@ -103,7 +104,7 @@
                                 id="iatr" 
                                 title="Descargar Formato Contable IATR"
                                 style="padding: 4px;">
-                                <span class="tooltiptext">Descargar Formato Contable IATR</span>
+                                <span class="tooltiptext">Descargar Formato Contable</span>
                                 <i class="fa fa-file-excel-o" style="font-size: 36px;"></i>
                                 </button>
                             </div>

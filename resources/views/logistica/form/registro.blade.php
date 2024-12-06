@@ -476,7 +476,7 @@
 								data-date-format="dd-mm-yyyy"  
 								class="input-group date datetimepicker">
 								<input size="16" type="text" 
-								value="@if(isset($activofijo)){{old('fechainiciodepreciacion',$activofijo->fecha_inicio_depreciacion)}}@elseif(isset($producto)){{old('fechainiciodepreciacion',date_format(date_create($producto->FEC_EMISION), 'd/m/Y'))}}@else{{old('fechainiciodepreciacion',date('d/m/Y'))}}@endif"
+								value="{{ date_format(date_create($producto->FEC_EMISION), 'd-m-Y') }}"
 								id='fechainiciodepreciacion' name='fechainiciodepreciacion' required = ""
 								placeholder="Fecha Inicio" class="form-control input-sm" {{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'disabled' : '' }}>
 								<span class="input-group-addon btn btn-primary">

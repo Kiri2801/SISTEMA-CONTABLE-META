@@ -119,13 +119,13 @@ class Funcion{
         return $valor;
   }
 
-  public function getCreateIdActivoFijo($tabla) {
+  public function getCreateIdActivoFijo($tabla,$ceros=12) {
 	$id="";
 	$id = DB::table($tabla)
-			  ->select(DB::raw('max(SUBSTRING(id,5,8)) as id'))
+			  ->select(DB::raw('max(SUBSTRING(id,5,'.$ceros.')) as id'))
 			  ->get();
 	$idsuma = (int)$id[0]->id + 1;
-	$idopcioncompleta = str_pad($idsuma, 8, "0", STR_PAD_LEFT);
+	$idopcioncompleta = str_pad($idsuma, $ceros, "0", STR_PAD_LEFT);
 	$prefijo = 'ACTF';
 	$idopcioncompleta = $prefijo.$idopcioncompleta;
 	return $idopcioncompleta;	

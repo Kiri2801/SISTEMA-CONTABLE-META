@@ -70,6 +70,7 @@ class ActivoFijoController extends Controller
 
 				$categoria_id = $request['categoria'];
 				$categoria = WEBCategoriaActivoFijo::where('id',$categoria_id)->first();
+				// dd($categoria);
 				if($request['tipoactivo']=='INDIVIDUAL')
 				if($categoria->inddatoscompra==1){
 					if(($request['marca']=='') || (is_null($request['marca']))){
@@ -102,10 +103,10 @@ class ActivoFijoController extends Controller
 						$cabecera->tipo_activo 							=	$request['tipoactivo'];
 						$cabecera->estado_conservacion 					=	trim($request['estadoconservacion']);
 						$cabecera->base_de_calculo 						=	(float)($request['basedecalculo']);
-						$cabecera->saldo_inicio_depreciacion_acumulada 	=(float)	$request['saldoiniciodepreciacionacumulada']; // > 0 ? trim($request['saldoiniciodepreciacionacumulada']) : trim($request['basedecalculo']);        
+						$cabecera->saldo_inicio_depreciacion_acumulada 	=	(float)	$request['saldoiniciodepreciacionacumulada']; // > 0 ? trim($request['saldoiniciodepreciacionacumulada']) : trim($request['basedecalculo']);        
 						$cabecera->depreciacion_acumulada 				=	((float)$request['saldoiniciodepreciacionacumulada'] > 0) ? (float)($request['saldoiniciodepreciacionacumulada']) : 0.0; //trim($request['basedecalculo']);        
 						$fecha_inicio_depreciacion						=	is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
-						$cabecera->fecha_inicio_depreciacion 			=	($categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
+						$cabecera->fecha_inicio_depreciacion 			=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
 						$cabecera->categoria_activo_fijo_id 			=	trim($request['categoria']);
 						$cabecera->usuario_id 							=	Session::get('usuario_meta')->id;
 						$cabecera->fecha_registro 						=	date("d-m-Y H:i:s");
@@ -168,9 +169,11 @@ class ActivoFijoController extends Controller
 					$cabecera->estado_conservacion = trim($request['estadoconservacion']);
 					$cabecera->depreciacion_acumulada = trim($request['saldoiniciodepreciacionacumulada']);        
 					// $cabecera->fecha_inicio_depreciacion = trim($request['fechainiciodepreciacion']);
-					// $cabecera->fecha_inicio_depreciacion =	($categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
-					$fecha_inicio_depreciacion					=	is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
-					$cabecera->fecha_inicio_depreciacion 		=	($categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
+					// $cabecera->fecha_inicio_depreciacion =	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+					$fecha_inicio_depreciacion					=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;//is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
+					// dd($fecha_inicio_depreciacion);
+					// $cabecera->fecha_inicio_depreciacion 		=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
+					$cabecera->fecha_inicio_depreciacion 		=	$fecha_inicio_depreciacion;//(int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
 					$cabecera->categoria_activo_fijo_id = trim($request['categoria']);
 					$cabecera->usuario_id = Session::get('usuario_meta')->id;
 					$cabecera->fecha_registro = date("d-m-Y H:i:s");
@@ -294,7 +297,7 @@ class ActivoFijoController extends Controller
 				if ($activofijo->estado_depreciacion == 'SIN DEPRECIAR') {           
 					// $activofijo->fecha_inicio_depreciacion = trim($request['fechainiciodepreciacion']);
 					$fecha_inicio_depreciacion						=	is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
-					$activofijo->fecha_inicio_depreciacion 			=	($categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
+					$activofijo->fecha_inicio_depreciacion 			=	date('d-m-Y',strtotime($fecha_inicio_depreciacion));
 				}
 				if(trim($request['estado']) == 'BAJA') {
 					$activofijo->fecha_baja = date("d-m-Y H:i:s");                   
@@ -444,8 +447,18 @@ class ActivoFijoController extends Controller
 
 	public function catalogoActivosFijos($idopcion, Request $request)
 	{
+		/******************* validar url **********************/
+		$validarurl = $this->funciones->getUrl($idopcion,'Ver');
+		if($validarurl <> 'true'){return $validarurl;}
+		/******************************************************/
+		View::share('titulo','Catalogo Depreciacion Activos Fijos');
 
-		$anio = isset($request['anio']) ? $request['anio'] : date("Y");
+		if($_POST){
+			$anio = $request['anio'];
+		}	
+		else{
+			$anio = date("Y");
+		}
 
 		$activosfijos =  DB::table('WEB.depreciacionesactivosfijos')
 							 ->join('WEB.activosfijos', function($join) use ($anio){
@@ -476,6 +489,47 @@ class ActivoFijoController extends Controller
 		$combo_anios = DB::table('WEB.depreciacionesactivosfijos')->select("anio")->distinct("anio")->orderByDesc("anio")->pluck("anio","anio");
 	 
 		return view('logistica.catalogodepreciacionactivofijo', ['catalogo'=>$catalogo, 'combo_anios' => $combo_anios, 'idopcion' => $idopcion]);
+	
+	}
+
+
+	public function AjaxCatalogoActivosFijos( Request $request)
+	{
+	
+
+		$anio = $request['anio'];
+		$activosfijos =  DB::table('WEB.depreciacionesactivosfijos')
+							 ->join('WEB.activosfijos', function($join) use ($anio){
+									$empresa_id = Session::get('empresas_meta')->COD_EMPR;
+									$join->on('WEB.depreciacionesactivosfijos.activo_fijo_id', '=', 'WEB.activosfijos.id')   
+									->where('WEB.depreciacionesactivosfijos.anio','=', $anio)
+									->where('WEB.activosfijos.cod_empresa','=',$empresa_id);
+									})
+							 ->select('WEB.activosfijos.id', 'WEB.activosfijos.item_ple', 'WEB.activosfijos.nombre', 'WEB.activosfijos.fecha_inicio_depreciacion', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto')
+							 ->get();
+		$catalogo = array();
+		foreach ($activosfijos as $item) {
+			$catalogo[$item->id]["fecha_inicio_depreciacion"] = $item->fecha_inicio_depreciacion;
+			$catalogo[$item->id]["item_ple"] = $item->item_ple;
+			$catalogo[$item->id]["nombre"] = $item->nombre;
+			$catalogo[$item->id][$item->mes] = $item->monto;
+			$catalogo[$item->id]["anio"] = $item->anio;
+			$catalogo[$item->id]["tasa_depreciacion"] = $item->tasa_depreciacion;
+			$catalogo[$item->id]["monto"] = $item->monto;            
+			$catalogo[$item->id]["monto_acumulado"] = DB::table('WEB.depreciacionesactivosfijos')
+														  ->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
+														  ->where('activo_fijo_id','=', $item->id)                                                          
+														  ->where('anio','<', date("Y"))
+														  ->first()
+														  ->monto;
+		}
+		
+		$ajax=true;
+		return view('logistica.ajax.ajaxlistacatalogo', [
+																'catalogo'=>$catalogo, 
+																'ajax' => $ajax, 
+																// 'idopcion' => $idopcion
+															]);
 	
 	}
 
@@ -513,7 +567,7 @@ class ActivoFijoController extends Controller
 						$cabecera->base_de_calculo 						=	(float)($request['basedecalculo']);
 						$cabecera->saldo_inicio_depreciacion_acumulada 	=	(float)$request['saldoiniciodepreciacionacumulada']; // > 0 ? trim($request['saldoiniciodepreciacionacumulada']) : trim($request['basedecalculo']);        
 						$cabecera->depreciacion_acumulada 				=	((float)$request['saldoiniciodepreciacionacumulada'] > 0) ? (float)($request['saldoiniciodepreciacionacumulada']) : 0.0; //trim($request['basedecalculo']);        
-						$cabecera->fecha_inicio_depreciacion 			=	($categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+						$cabecera->fecha_inicio_depreciacion 			=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
 						// $cabecera->fecha_inicio_depreciacion 			=	trim($fecha_inicio_depreciacion);
 
 						$cabecera->categoria_activo_fijo_id 			=	trim($request['categoria']);
@@ -561,7 +615,7 @@ class ActivoFijoController extends Controller
 					$cabecera->cod_centro = 'CEN0000000000001';//Session::get('centros')->COD_CENTRO;
 					$cabecera->estado_conservacion = $request['estadoconservacion'];
 					$cabecera->depreciacion_acumulada = (float)trim($request['saldoiniciodepreciacionacumulada']);        
-					$cabecera->fecha_inicio_depreciacion = ($categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+					$cabecera->fecha_inicio_depreciacion = ((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
 					$cabecera->categoria_activo_fijo_id = trim($request['categoria']);
 					$cabecera->usuario_id = Session::get('usuario_meta')->id;
 					$cabecera->fecha_registro = date("d-m-Y H:i:s");

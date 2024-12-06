@@ -93,7 +93,7 @@
 									<input type="radio" 
 									class='documentorb'
 									name="calculo" id="ultimo"  value='ultimo' checked="checked">
-									<label for="ultimo">Desde la &uacute;ltima depreciaci&oacute;n</label>
+									<label for="ultimo">Hasta el Periodo elegido</label>
 								  </div>
 							</div>
 						</div>

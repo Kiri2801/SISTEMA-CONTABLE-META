@@ -17,7 +17,7 @@
               <div class="panel panel-default panel-table">
 
 
-                <div class="panel-heading">Reporte Formato Contable IACH
+                <div class="panel-heading">Reporte Formato Contable IAII
                   <div class="tools tooltiptop">
                   </div>
                 </div>
@@ -51,7 +51,7 @@
                                 <button type="submit"
                                 class='tooltipcss'
                                 id="iatr" 
-                                title="Descargar Formato Contable IATR"
+                                title="Descargar Formato Contable IAIS"
                                 style="padding: 4px;">
                                 <span class="tooltiptext">Descargar Formato Contable IACH</span>
                                 <i class="fa fa-file-excel-o" style="font-size: 36px;"></i>

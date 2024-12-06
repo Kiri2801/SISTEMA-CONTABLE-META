@@ -19,7 +19,8 @@ use App\Modelos\WEBViewMigrarVentaCabecera;
 use App\Modelos\WEBRol;
 use App\Modelos\WEBRolOpcion;
 use App\Modelos\WEBOpcion;
-
+use App\Modelos\WEBAsiento;
+use App\Modelos\WEBAsientoMovimiento;
 
 use View;
 use Session;
@@ -90,7 +91,57 @@ trait ActivoFijoTraits
 
 
 
+	public function obtenerTipoCambio(){
+		$tipo_cambio = DB::table('CMP.TIPO_CAMBIO')
+						->select('CAN_VENTA')
+						//->where('CMP.TIPO_CAMBIO.FEC_CAMBIO','=', $fec_creacion) // TEST 
+						->where('CMP.TIPO_CAMBIO.COD_CATEGORIA_MONEDA_ORIG','=', 'MON0000000000001')
+						->where('CMP.TIPO_CAMBIO.COD_CATEGORIA_MONEDA_DEST','=', 'MON0000000000002')
+						->first();                          
+		return $tipo_cambio->CAN_VENTA;
+	}
 
 
+
+    private function gn_encontrar_cod_asiento_af($empresa_id, $centro_id, $periodo_id, $tipo_asiento_id, $tipo_referencia)
+    {
+        $asiento = '';
+
+        $asiento = WEBAsiento::where('COD_EMPR', '=', $empresa_id)
+            ->where('COD_CENTRO', '=', $centro_id)
+            ->where('COD_PERIODO', '=', $periodo_id)
+            ->where('COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
+            ->where('TXT_TIPO_REFERENCIA', '=', $tipo_referencia)
+            ->where('COD_ESTADO', '=', 1)
+            // ->orderBy('FEC_USUARIO_CREA_AUD', 'DESC')
+            ->pluck('COD_ASIENTO')
+            ->toArray('COD_ASIENTO');
+
+        // if (count($asiento) > 0) {
+        //     $cod_asiento = $asiento->COD_ASIENTO;
+        // }
+
+        return $asiento;
+    }
+
+
+    private function gn_anular_asiento_af($asientos_id,$usuario_id,$fecha)
+    {
+        WEBAsiento::whereIn('COD_ASIENTO',$asientos_id)
+	                    ->update([  'COD_CATEGORIA_ESTADO_ASIENTO' => 'IACHTE0000000024',
+	                                'TXT_CATEGORIA_ESTADO_ASIENTO' => 'EXTORNADO',
+	                                'COD_USUARIO_MODIF_AUD' => $usuario_id,
+	                                'FEC_USUARIO_MODIF_AUD' => $fecha,
+	                                'COD_ESTADO' => '0'
+	                             ]);
+
+        WEBAsientoMovimiento::whereIn('COD_ASIENTO',$asientos_id)
+	                    ->update([  'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                                'FEC_USUARIO_MODIF_AUD' => $fecha,
+                                'COD_ESTADO' => '0'
+                             ]);
+        return true;
+
+    }
 
 }
