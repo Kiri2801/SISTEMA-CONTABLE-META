@@ -405,6 +405,10 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/descargar-declaracion-plame/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarDeclaracionPlame');
     Route::any('/descargar-planilla/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarPlanilla');
+    Route::any('/descargar-vacaciones/{idopcion}/{periodo_id}/{empresa_id}', 'PlanillaController@actionDescargarVacaciones');
+
+
+
 
     Route::any('/ajax-modal-asiento-planilla-crear', 'PlanillaController@actionAjaxModalListarCrearPlanilla');
     Route::any('/ajax-modal-asiento-liquidacion-crear', 'PlanillaController@actionAjaxModalListarCrearLiquidacion');

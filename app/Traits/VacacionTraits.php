@@ -42,6 +42,9 @@ trait VacacionTraits
 {
 
 
+
+
+
     private function gn_generar_vacacion_pagar($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
     {
 

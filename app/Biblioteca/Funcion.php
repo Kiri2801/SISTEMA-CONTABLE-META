@@ -15,6 +15,26 @@ use stdClass;
 class Funcion{
 
 
+    public function ordenmesanioreporte($fechames, $orden)
+    {
+        $subcadena ='-';
+        $mes_reporte    =   date ( 'Y-m-d' , strtotime ('-'.$orden.' month', strtotime ($fechames)));
+        $anio_reporte   =   date('Y',strtotime($mes_reporte));
+        $nombre_mes     =   ucwords($this->nombremes(date('m',strtotime($mes_reporte))));
+        $subcadena      =   substr ( $nombre_mes, 0, 3).'-'.substr ( $anio_reporte, 2, 2);
+
+        return $subcadena;
+    }
+
+
+	public function nombremes($mes){
+			setlocale(LC_TIME, 'spanish');  
+		$nombre=strftime("%B",mktime(0, 0, 0, $mes, 1, 2000)); 
+			return $nombre;
+	}
+
+
+
   public function getCreateIdAsientoContable($tabla)
   {
 	$id="";
