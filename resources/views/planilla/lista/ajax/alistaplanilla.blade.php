@@ -69,6 +69,14 @@
                       </a>  
                     </li>
 
+                    <li>
+                      <a href="{{ url('/descargar-vacaciones/'.$idopcion.'/'.$item->COD_PERIODO.'/'.$empresa_id) }}">
+                        Descargar Vacaciones
+                      </a>  
+                    </li>
+
+
+
                   </ul>
                 </div>
               </td>

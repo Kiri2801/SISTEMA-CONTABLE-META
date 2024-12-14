@@ -681,11 +681,13 @@ class PlanillaController extends Controller
 								->orderBy('COD_ANIO','desc')
 								->orderBy('COD_MES','desc')
 								->get();
-
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
 		return View::make('planilla/lista/listaasientoplanilla',
 						 [
 						 	'idopcion' 			=> $idopcion,
 						 	'listaperiodo' => $listaperiodo,
+						 	'empresa_id' => $empresa_id,
+
 						 ]);
 	}
 
@@ -1652,6 +1654,332 @@ class PlanillaController extends Controller
 
         //dd($listatrabajadores);
 
+	}
+
+
+	public function actionDescargarVacaciones($idopcion,$idperiodo,$empresaid)
+	{
+
+
+        View::share('titulo', 'Descargar Vacaciones');
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+		$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+		$periodoid 			=   $periodo_p->id;
+        $values      		=   [$periodoid,$empresa_id];
+        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+        						->where('importe','>', 0)
+        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+        						->where('importe','>', 0)
+        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
+
+        if($objplanilla == 0 ){
+            return Redirect::back()->with('errorurl', 'No se puede exportar reportes en este periodo, porque la Planilla no ha sido consolidada y enviada.');
+        }
+
+
+        $urlxml = 'http://10.1.0.12:8080/plaindumol/api/descargar-excel-reporte-remuneracion-vacaciones-excel-api/Ev/'.$periodoid.'/'.$empresa_id;
+
+        $valores_planilla = $this->buscar_planilla_curl($urlxml);
+		//dd($valores_planilla);
+
+        $datos_trabajadores 			=  collect($valores_planilla['datos_trabajadores']);
+        $planillaH 						=  collect($valores_planilla['planillaH']);
+        $periodo 						=  $valores_planilla['periodo'];
+		$funcion 					  	=	$this;
+
+		$periodo_codigo					= 	$planillaH['periodocodigo'];
+		$periodo_anio					= 	$planillaH['periodoanio'];
+		$titulo 	 					=  'Reporte REMUN VAC';
+		$descripcion_empresa 			=  Session::get('empresas_meta')->NOM_EMPR;;  
+
+
+		$parm_modulo ='RP02 REMUN. COMPT. VAC. - RRHH';
+
+
+		Excel::create($titulo.' ('.$periodo_codigo.')', function($excel) use (
+																				$datos_trabajadores
+																				,$planillaH
+																				,$periodo
+																				,$periodo_codigo
+																				,$periodo_anio
+																				,$descripcion_empresa
+																				,$funcion
+																			) {
+			// Set the file properties
+			$excel->setTitle('RPT REMUN. VAC.')
+				->setCreator('Induamerica')
+				->setCompany('Induamerica Arroceras')
+				->setDescription('Excel RPT REMUN VAC');
+
+
+			$excel->sheet('RP02 - '.$planillaH['periodocodigo'], function($sheet) use (
+																		$datos_trabajadores
+																		,$planillaH
+																		,$periodo
+																		,$periodo_codigo
+																		,$periodo_anio
+																		,$descripcion_empresa
+																		,$funcion
+																		) {
+
+				$sheet->loadView('reporterecursos/R02reporteremunvacaciones/excel/reporteremunvacacionesexcel')
+						->with('datos_trabajadores',$datos_trabajadores)
+						->with('planillaH',$planillaH)
+						->with('periodo',$periodo)
+						->with('periodo_codigo',$periodo_codigo)
+						->with('periodo_anio',$periodo_anio)
+						->with('descripcion_empresa',$descripcion_empresa)
+						->with('funcion',$funcion);
+
+				$sheet->cells('A1:AY3', function($cells) {
+					$cells->setBackground('#FFFFFF;');
+					$cells->setFontColor('#000000');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+					$cells->setFont(array(
+						'name'     =>  'Arial',
+						'size'     =>  9,
+						'bold'     =>  true
+					));
+				});
+
+				//Llena el contenido de cada celda
+				$sheet->cells('F1:K2', function($cells) {
+					$cells->setBackground('#0C447C;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+
+					$cells->setFont(array(
+						'name'     => 'Arial',
+						'size'     => 10,
+						'bold'     => true
+					));
+				});
+
+				//AJUSTE DE TEXTO
+				$sheet->getStyle('A1:AY3', $sheet->getHighestRow())->getAlignment()->setWrapText(true);
+				$sheet->getStyle('A4:AY4', $sheet->getHighestRow())->getAlignment()->setWrapText(true);
+				$sheet->getStyle('A5:AY5', $sheet->getHighestRow())->getAlignment()->setWrapText(true);
+
+				//TITULO EXCEL
+				$sheet->cells('A4:AY4', function($cells) {
+					$cells->setBackground('#0C447C;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+					$cells->setFont(array(
+						'name'     => 'Arial',
+						'size'     => 9,
+						'bold'     => true
+					));
+				});
+
+				$sheet->cells('A5:AY5', function($cells) {
+					$cells->setBackground('#0C447C;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+					$cells->setFont(array(
+						'name'     => 'Arial',
+						'size'     => 9,
+						'bold'     => true
+					));
+				});
+
+				// NARANJA
+				$sheet->cells('F4:M5', function($cells) {
+					$cells->setBackground('#F9AA38;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'     => 8,
+							'bold'     => true
+						));
+					});
+
+				// azul, enfasis 5, 25%
+				$sheet->cells('M4:S5', function($cells) {
+					$cells->setBackground('#6677F0;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'     => 8,
+							'bold'     => true
+						));
+					});
+
+				$sheet->cells('T4:Z5', function($cells) {
+					$cells->setBackground('#2C3E50;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'     => 8,
+							'bold'     => true
+						));
+					});
+
+
+				$sheet->cells('AA4:AG5', function($cells) {
+					$cells->setBackground('#7D3C98;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'     => 8,
+							'bold'     => true
+						));
+					});
+
+				/*GRIS CLARO */
+				$sheet->cells('AH4:AN5', function($cells) {
+					$cells->setBackground('#607D8B;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'     => 8,
+							'bold'     => true
+						));
+					});
+				
+				/*AZUL CLARO */
+				$sheet->cells('AO4:AU5', function($cells) {
+					$cells->setBackground('#2471A3;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'     => 8,
+							'bold'     => true
+						));
+					});
+
+
+				// NARANJA - TOTALES FINAL
+				$sheet->cells('AV4:AY5', function($cells) {
+					$cells->setBackground('#F9AA38;');
+					$cells->setFontColor('#FFFFFF;');
+					$cells->setAlignment('center');
+					$cells->setValignment('center');
+						$cells->setFont(array(
+							'name'     => 'Tahoma',
+							'size'     => 8,
+							'bold'     => true
+						));
+					});
+
+
+				$sheet->setWidth(array(
+					'A'     =>  '10',
+					'B'     =>  '40',
+					'C'     =>  '15',
+					'D'     =>  '15',
+					'E'     =>  '15',
+					'F'     =>  '15',
+					'G'     =>  '15',
+					'H'     =>  '15',
+					'I'     =>  '15',
+					'J'     =>  '15',
+					'K'     =>  '15',
+					'L'     =>  '15',
+					'M'     =>  '15',
+					'N'     =>  '15',
+					'O'     =>  '15',
+					'P'     =>  '15',
+					'Q'     =>  '15',
+					'R'     =>  '15',
+					'S'     =>  '15',
+					'T'     =>  '15',
+					'U'     =>  '15',
+					'V'     =>  '15',
+					'W'     =>  '15',
+					'X'     =>  '15',
+					'Y'     =>  '15',
+					'Z'     =>  '15',
+					
+					'AA'     =>  '15',
+					'AB'     =>  '15',
+					'AC'     =>  '15',
+					'AD'     =>  '15',
+					'AE'     =>  '15',
+					'AF'     =>  '15',
+					'AG'     =>  '15',
+					'AH'     =>  '15',
+					'AI'     =>  '15',
+					'AJ'     =>  '15',
+					'AK'     =>  '15',
+					'AL'     =>  '15',
+					'AM'     =>  '15',
+					'AN'     =>  '17',
+					'AO'     =>  '15',
+					'AP'     =>  '15',
+					'AQ'     =>  '15',
+					'AR'     =>  '15',
+					'AS'     =>  '15',
+					'AT'     =>  '15',
+					'AU'     =>  '15',
+					'AV'     =>  '22',
+					'AW'     =>  '22',
+					'AX'     =>  '22',
+					'AY'     =>  '22',
+					'AZ'     =>  '22',
+
+					'BA'     =>  '18',
+					'BB'     =>  '18',
+					'BC'     =>  '18',
+					'BD'     =>  '18',
+					'BE'     =>  '18',
+					'BF'     =>  '18',
+					'BG'     =>  '18',
+					'BH'     =>  '18',
+					'BI'     =>  '18',
+					'BJ'     =>  '18',
+					'BK'     =>  '18',
+					'BL'     =>  '18',
+					'BM'     =>  '18',
+					'BN'     =>  '18',
+					'BO'     =>  '18',
+					'BP'     =>  '18',
+					'BQ'     =>  '18',
+					'BR'     =>  '18',
+					'BS'     =>  '18',
+					'BT'     =>  '18',
+					'BU'     =>  '18',
+					'BV'     =>  '18',
+					'BW'     =>  '18',
+					'BX'     =>  '18',
+					'BY'     =>  '18',
+					'BZ'     =>  '18'					
+				));
+
+				//set general font style
+				$sheet->setStyle(array(
+					'font' => array(
+						'name'      =>  'Calibri',
+						'size'      =>  9,
+						'bold'      =>  false
+					)
+				));
+
+
+			});
+		})->export('xls');
+
+
+
+
 
 
 
@@ -1661,6 +1989,466 @@ class PlanillaController extends Controller
 
 
 
+	// public function actionDescargarPlanilla($idopcion,$idperiodo)
+	// {
+
+
+    //     View::share('titulo', 'Descargar PLAME');
+	// 	$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+	//     $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+	// 	$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+	// 	$periodoid 			=   $periodo_p->id;
+    //     $values      		=   [$periodoid,$empresa_id];
+    //     $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+    //     						->where('importe','>', 0)
+    //     						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+    //     $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+    //     						->where('importe','>', 0)
+    //     						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
+
+    //     if($objplanilla == 0 ){
+    //         return Redirect::back()->with('errorurl', 'No se puede exportar reportes en este periodo, porque la Planilla no ha sido consolidada y enviada.');
+    //     }
+
+
+    //     $urlxml = 'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+
+    //     $valores_planilla = $this->buscar_planilla_curl($urlxml);
+	// 	//dd($valores_planilla);
+
+    //     $listatrabajadores 				=  collect($valores_planilla['listatrabajadores']);
+    //     $datosListaTrabPla 				=  $valores_planilla['datosListaTrabPla'];
+    //     $l_ingresos 					=  $valores_planilla['l_ingresos'];
+
+    //     //dd($l_ingresos);
+
+    //     $l_aporte_tra 					=  $valores_planilla['l_aporte_tra'];
+    //     $l_tr_descuento 				=  $valores_planilla['l_tr_descuento'];
+
+    //     $l_aporte_emp 					=  $valores_planilla['l_aporte_emp'];
+    //     $periodo_codigo 				=  $valores_planilla['periodo_codigo'];
+    //     $datosListaResumTrab 			=  $valores_planilla['datosListaResumTrab'];
+    //     $datosListaHExtrasTrab 			=  $valores_planilla['datosListaHExtrasTrab'];
+    //     $abreviatura_empresa 			=  $valores_planilla['abreviatura_empresa'];
+
+    //     $planillaH 						=  $valores_planilla['planillaH'];
+    //     $periodo 						=  $valores_planilla['periodo'];
+    //     $datosListaTrabPlaSumTotal 		=  $valores_planilla['datosListaTrabPlaSumTotal'];
+    //     $datosSumTotalHExtrasTrab 		=  $valores_planilla['datosSumTotalHExtrasTrab'];
+    //     $l_ingrBaseAFP 					=  $valores_planilla['l_ingrBaseAFP'];
+    //     $VALOR_PORC_SENT 				=  $valores_planilla['VALOR_PORC_SENT'];
+
+	// 	$periodo_codigo	= $planillaH['periodocodigo'];
+	// 	$titulo 	 	=   'Reporte de planilla -'.$periodo_codigo;
+	// 	$ruta_imagen =	'img/empresa/logo.png';
+
+
+
+
+	// 	$parm_modulo ='PLANILLA MENSUAL RPTV02';
+	// 			Excel::create($titulo.' ('.$planillaH['codigo'].')', function($excel) use (
+	// 																			$listatrabajadores
+	// 																			,$datosListaTrabPla
+	// 																			,$l_ingresos
+	// 																			,$l_aporte_tra
+	// 																			,$l_tr_descuento
+	// 																			,$l_aporte_emp
+	// 																			,$periodo_codigo
+	// 																			,$datosListaResumTrab
+	// 																			,$datosListaHExtrasTrab
+	// 																			,$abreviatura_empresa
+	// 																			,$ruta_imagen
+	// 																			,$planillaH
+	// 																			,$periodo
+	// 																			,$datosListaTrabPlaSumTotal
+	// 																			,$datosSumTotalHExtrasTrab
+	// 																			,$l_ingrBaseAFP
+	// 																			,$VALOR_PORC_SENT
+	// 																		) {
+	// 		// Set the file properties
+	// 		$excel->setTitle('Reporte de planilla')
+	// 			->setCreator('Induamerica')
+	// 			->setCompany('Induamerica Servicios Logísticos')
+	// 			->setDescription('Excel Reporte de planilla');
+
+
+	// 		$excel->sheet('Reporte Planilla '.$planillaH['periodocodigo'], function($sheet) use (
+	// 																	$listatrabajadores
+	// 																	,$datosListaTrabPla
+	// 																	,$l_ingresos
+	// 																	,$l_aporte_tra
+	// 																	,$l_tr_descuento
+	// 																	,$l_aporte_emp
+	// 																	,$periodo_codigo
+	// 																	,$datosListaResumTrab
+	// 																	,$datosListaHExtrasTrab
+	// 																	,$abreviatura_empresa
+	// 																	,$ruta_imagen
+	// 																	,$planillaH
+	// 																	,$periodo
+	// 																	,$datosListaTrabPlaSumTotal
+	// 																	,$datosSumTotalHExtrasTrab
+	// 																	,$l_ingrBaseAFP
+	// 																	,$VALOR_PORC_SENT
+	// 																	) {
+
+	// 			$sheet->loadView('boletapago/excel/reporteplanillasplantilla02excel')
+	// 					->with('listatrabajadores',$listatrabajadores)
+	// 					->with('datosListaTrabPla',$datosListaTrabPla)
+	// 					->with('l_ingresos',$l_ingresos)
+	// 					->with('l_aporte_tra',$l_aporte_tra)
+	// 					->with('l_tr_descuento',$l_tr_descuento)
+	// 					->with('l_aporte_emp',$l_aporte_emp)
+	// 					->with('periodo_codigo',$periodo_codigo)
+	// 					->with('datosListaResumTrab',$datosListaResumTrab)
+	// 					->with('datosListaHExtrasTrab',$datosListaHExtrasTrab)
+	// 					->with('abreviatura_empresa',$abreviatura_empresa)
+	// 					->with('planillaH',$planillaH)
+	// 					->with('periodo',$periodo)
+	// 					->with('datosListaTrabPlaSumTotal',$datosListaTrabPlaSumTotal)
+	// 					->with('datosSumTotalHExtrasTrab',$datosSumTotalHExtrasTrab)
+	// 					->with('l_ingrBaseAFP',$l_ingrBaseAFP)
+	// 					->with('VALOR_PORC_SENT',$VALOR_PORC_SENT);
+
+
+	// 				$sheet->cells('A1:CB1', function($cells) {
+	// 				$cells->setBackground('#FFFFFF;');
+	// 				$cells->setFontColor('#000000');
+	// 				$cells->setAlignment('center');
+	// 				$cells->setValignment('center');
+	// 				$cells->setFont(array(
+	// 					'name'     =>  'Arial',
+	// 					'size'     =>  9,
+	// 					'bold'     =>  true
+	// 				));
+	// 			});
+
+	// 			$sheet->cells('A2:CB3', function($cells) {
+	// 				$cells->setBackground('#FFFFFF;');
+	// 				$cells->setFontColor('#000000');
+	// 				$cells->setAlignment('center');
+	// 				$cells->setValignment('center');
+	// 					$cells->setFont(array(
+	// 						'name'     =>  'Arial',
+	// 						'size'     =>  9,
+	// 						'bold'     =>  true
+	// 					));
+	// 				});
+
+	// 			//CABECERA DEL EXCEL
+
+	// 			//Llena el contenido de cada celda
+	// 				$sheet->cells('D2:I2', function($cells) {
+	// 				$cells->setBackground('#0C447C;');
+	// 					$cells->setFontColor('#FFFFFF;');
+	// 					$cells->setAlignment('center');
+	// 					$cells->setValignment('center');
+
+	// 				$cells->setFont(array(
+	// 					'name'     =>  'Arial',
+	// 					'size'     =>  10,
+	// 					'bold'     =>  true
+	// 				));
+	// 			});
+
+	// 			//AJUSTE DE TEXTO
+	// 			$sheet->getStyle('A1:CB1', $sheet->getHighestRow())->getAlignment()->setWrapText(true);
+	// 			$sheet->getStyle('A4:CB4', $sheet->getHighestRow())->getAlignment()->setWrapText(true);
+
+	// 			//TITULO EXCEL
+	// 			$sheet->cells('A4:CB4', function($cells) {
+	// 				$cells->setBackground('#0C447C;');
+	// 				$cells->setFontColor('#FFFFFF;');
+	// 				$cells->setAlignment('center');
+	// 				$cells->setValignment('center');
+	// 				$cells->setFont(array(
+	// 					'name'     => 'Arial',
+	// 					'size'     => 9,
+	// 					'bold'     =>  true
+	// 				));
+	// 			});
+
+	// 			// NARANJA
+	// 			$sheet->cells('AP4', function($cells) {
+	// 				$cells->setBackground('#F9AA38;');
+	// 				$cells->setFontColor('#FFFFFF;');
+	// 				$cells->setAlignment('center');
+	// 				$cells->setValignment('center');
+	// 					$cells->setFont(array(
+	// 						'name'     => 'Tahoma',
+	// 						'size'       => 8,
+	// 						'bold'       =>  true
+	// 					));
+	// 				});
+
+	// 			//VERDE
+	// 			$sheet->cells('AQ4:AS4', function($cells) {
+	// 				$cells->setBackground('#026C19;');
+	// 				$cells->setFontColor('#FFFFFF;');
+	// 				$cells->setAlignment('center');
+	// 				$cells->setValignment('center');
+	// 				 $cells->setFont(array(
+	// 					 'name'     => 'Tahoma',
+	// 					 'size'       => 10,
+	// 					 'bold'       =>  true
+	// 				 ));
+	// 			 });
+
+	// 			// MORADO
+	// 			$sheet->cells('CA4', function($cells) {
+	// 				$cells->setBackground('#CC99CC;');
+	// 				$cells->setFontColor('#FFFFFF;');
+	// 				$cells->setAlignment('center');
+	// 				$cells->setValignment('center');
+	// 					$cells->setFont(array(
+	// 						'name'     => 'Tahoma',
+	// 						'size'       => 8,
+	// 						'bold'       =>  true
+	// 					));
+	// 				});
+
+	// 			// NARANJA
+	// 			$sheet->cells('CB4', function($cells) {
+	// 				$cells->setBackground('#FF9933;');
+	// 				$cells->setFontColor('#FFFFFF;');
+	// 				$cells->setAlignment('center');
+	// 				$cells->setValignment('center');
+	// 					$cells->setFont(array(
+	// 						'name'     => 'Tahoma',
+	// 						'size'       => 8,
+	// 						'bold'       =>  true
+	// 					));
+	// 				});
+
+	// 			 $sheet->cells('BG4:BK4', function($cells) {
+	// 				$cells->setBackground('#8B0000;');
+	// 				$cells->setFontColor('#FFFFFF;');
+	// 				$cells->setAlignment('center');
+	// 				$cells->setValignment('center');
+	// 				 $cells->setFont(array(
+	// 					 'name'     => 'Tahoma',
+	// 					 'size'       => 10,
+	// 					 'bold'       =>  true
+	// 				 ));
+	// 			 });
+
+	// 				$sheet->setWidth(array(
+	// 				'A'     =>  '5',
+	// 				'B'     =>  '40',
+	// 				'C'     =>  '15',
+	// 				'D'     =>  '20',
+	// 				'E'     =>  '20',
+	// 				'F'     =>  '20',
+	// 				'G'     =>  '20',
+	// 				'H'     =>  '20',
+	// 				'I'     =>  '20',
+	// 				'J'     =>  '20',
+	// 				'K'     =>  '20',
+	// 				'L'     =>  '20',
+	// 				'M'     =>  '20',
+	// 				'N'     =>  '20',
+	// 				'O'     =>  '20',
+	// 				'P'     =>  '22',
+	// 				'Q'     =>  '20',
+	// 				'R'     =>  '20',
+	// 				'S'     =>  '20',
+	// 				'T'     =>  '20',
+	// 				'U'     =>  '20',
+	// 				'V'     =>  '20',
+	// 				'W'     =>  '20',
+	// 				'X'     =>  '20',
+	// 				'Y'     =>  '20',
+	// 				'Z'     =>  '20',
+					
+	// 				'AA'     =>  '20',
+	// 				'AB'     =>  '20',
+	// 				'AC'     =>  '20',
+	// 				'AD'     =>  '20',
+	// 				'AE'     =>  '20',
+	// 				'AF'     =>  '20',
+	// 				'AG'     =>  '20',
+	// 				'AH'     =>  '20',
+	// 				'AI'     =>  '20',
+	// 				'AJ'     =>  '20',
+	// 				'AK'     =>  '20',
+	// 				'AL'     =>  '20',
+	// 				'AM'     =>  '20',
+	// 				'AN'     =>  '20',
+	// 				'AO'     =>  '20',
+	// 				'AP'     =>  '20',
+	// 				'AQ'     =>  '20',
+	// 				'AR'     =>  '20',
+	// 				'AS'     =>  '20',
+	// 				'AT'     =>  '20',
+	// 				'AU'     =>  '20',
+	// 				'AV'     =>  '20',
+	// 				'AW'     =>  '20',
+	// 				'AX'     =>  '20',
+	// 				'AY'     =>  '20',
+	// 				'AZ'     =>  '20',
+
+	// 				'BA'     =>  '20',
+	// 				'BB'     =>  '20',
+	// 				'BC'     =>  '20',
+	// 				'BD'     =>  '20',
+	// 				'BE'     =>  '20',
+	// 				'BF'     =>  '20',
+	// 				'BG'     =>  '20',
+	// 				'BH'     =>  '20',
+	// 				'BI'     =>  '20',
+	// 				'BJ'     =>  '20',
+	// 				'BK'     =>  '20',
+	// 				'BL'     =>  '20',
+	// 				'BM'     =>  '20',
+	// 				'BN'     =>  '20',
+	// 				'BO'     =>  '20',
+	// 				'BP'     =>  '20',
+	// 				'BQ'     =>  '20',
+	// 				'BR'     =>  '20',
+	// 				'BS'     =>  '20',
+	// 				'BT'     =>  '20',
+	// 				'BU'     =>  '20',
+	// 				'BV'     =>  '20',
+	// 				'BW'     =>  '20',
+	// 				'BX'     =>  '20',
+	// 				'BY'     =>  '20',
+	// 				'BZ'     =>  '20',
+
+	// 				'CA'     =>  '20',
+	// 				'CB'     =>  '20',
+	// 				'CC'     =>  '20',
+	// 				'CD'     =>  '20',
+	// 				'CE'     =>  '20',
+	// 				'CF'     =>  '20',
+	// 				'CG'     =>  '20',
+	// 				'CH'     =>  '20',
+	// 				'CI'     =>  '20',
+	// 				'CJ'     =>  '20',
+	// 				'CK'     =>  '20',
+	// 				'CL'     =>  '20',
+	// 				'CM'     =>  '20',
+	// 				'CN'     =>  '20',
+	// 				'CO'     =>  '20',
+	// 				'CP'     =>  '20',
+	// 				'CQ'     =>  '20',
+	// 				'CR'     =>  '20',
+	// 				'CS'     =>  '20',
+	// 				'CT'     =>  '20',
+	// 				'CU'     =>  '20',
+	// 				'CV'     =>  '20',
+	// 				'CW'     =>  '20',
+	// 				'CX'     =>  '20',
+	// 				'CY'     =>  '20',
+	// 				'CZ'     =>  '20',
+
+	// 				'DA'     =>  '20',
+	// 				'DB'     =>  '20',
+	// 				'DC'     =>  '20',
+	// 				'DD'     =>  '20',
+	// 				'DE'     =>  '20',
+	// 				'DF'     =>  '20',
+	// 				'DG'     =>  '20',
+	// 				'DH'     =>  '20',
+	// 				'DI'     =>  '20',
+	// 				'DJ'     =>  '20',
+	// 				'DK'     =>  '20',
+	// 				'DL'     =>  '20',
+	// 				'DM'     =>  '20',
+	// 				'DN'     =>  '20',
+	// 				'DO'     =>  '20',
+	// 				'DP'     =>  '20',
+	// 				'DQ'     =>  '20',
+	// 				'DR'     =>  '20',
+	// 				'DS'     =>  '20',
+	// 				'DT'     =>  '20',
+	// 				'DU'     =>  '20',
+	// 				'DV'     =>  '20',
+	// 				'DW'     =>  '20',
+	// 				'DX'     =>  '20',
+	// 				'DY'     =>  '20',
+	// 				'DZ'     =>  '20',
+
+	// 				'EA'     =>  '20',
+	// 				'EB'     =>  '20',
+	// 				'EC'     =>  '20',
+	// 				'ED'     =>  '20',
+	// 				'EE'     =>  '20',
+	// 				'EF'     =>  '20',
+	// 				'EG'     =>  '20',
+	// 				'EH'     =>  '20',
+	// 				'EI'     =>  '20',
+	// 				'EJ'     =>  '20',
+	// 				'EK'     =>  '20',
+	// 				'EL'     =>  '20',
+	// 				'EM'     =>  '20',
+	// 				'EN'     =>  '20',
+	// 				'EO'     =>  '20',
+	// 				'EP'     =>  '20',
+	// 				'EQ'     =>  '20',
+	// 				'ER'     =>  '20',
+	// 				'ES'     =>  '20',
+	// 				'ET'     =>  '20',
+	// 				'EU'     =>  '20',
+	// 				'EV'     =>  '20',
+	// 				'EW'     =>  '20',
+	// 				'EX'     =>  '20',
+	// 				'EY'     =>  '20',
+	// 				'EZ'     =>  '20',
+
+	// 				'FA'     =>  '20',
+	// 				'FB'     =>  '20',
+	// 				'FC'     =>  '20',
+	// 				'FD'     =>  '20',
+	// 				'FE'     =>  '20',
+	// 				'FF'     =>  '20',
+	// 				'FG'     =>  '20',
+	// 				'FH'     =>  '20',
+	// 				'FI'     =>  '20',
+	// 				'FJ'     =>  '20',
+	// 				'FK'     =>  '20',
+	// 				'FL'     =>  '20',
+	// 				'FM'     =>  '20',
+	// 				'FN'     =>  '20',
+	// 				'FO'     =>  '20',
+	// 				'FP'     =>  '20',
+	// 				'FQ'     =>  '20',
+	// 				'FR'     =>  '20',
+	// 				'FS'     =>  '20',
+	// 				'FT'     =>  '20',
+	// 				'FU'     =>  '20',
+	// 				'FV'     =>  '20',
+	// 				'FW'     =>  '20',
+	// 				'FX'     =>  '20',
+	// 				'FY'     =>  '20',
+	// 				'FZ'     =>  '20'
+					
+	// 			));
+
+	// 			//set general font style
+	// 			$sheet->setStyle(array(
+	// 				'font' => array(
+	// 					'name'      =>  'Calibri',
+	// 					'size'      =>  9,
+	// 					'bold'      =>  false
+	// 				)
+	// 			));
+
+
+	// 			//// imagen de logo
+	// 			$objDrawing = new PHPExcel_Worksheet_Drawing;
+	// 			$objDrawing->setPath(public_path($ruta_imagen)); //your image path
+	// 			$objDrawing->setCoordinates('A1');
+	// 			$objDrawing->setHeight(40);
+	// 			$objDrawing->setWorksheet($sheet);
+
+	// 		});
+	// 	})->export('xls');
+
+
+
+    //     //dd($listatrabajadores);
+
+	// }
 
 
 
