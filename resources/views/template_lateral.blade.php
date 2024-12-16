@@ -6,8 +6,8 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="Sistemas de Ventas">
     <meta name="author" content="Jorge Francelli Saldaña Reyes">
-    <link rel="icon" href="{{ asset('public/img/icono/metayy.ico') }}">
-    <title>Meta - {{$titulo}}</title>
+    <link rel="icon" href="{{ asset('public/img/indulogo_menu.png') }}">
+    <title>SIC - {{$titulo}}</title>
 
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/perfect-scrollbar/css/perfect-scrollbar.min.css') }}" />
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/material-design-icons/css/material-design-iconic-font.min.css') }} "/>
@@ -23,7 +23,7 @@
     @yield('style')
 
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/jquery-confirm.min.css') }} "/>
-    
+
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/style.css?v='.$version) }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/meta.css?v='.$version) }} "/>
 
@@ -46,7 +46,7 @@
         @yield('section')
 
          <input type='hidden' id='carpeta' value="{{$capeta}}"/>
-         <input type="hidden" id="token" name="_token"  value="{{ csrf_token() }}"> 
+         <input type="hidden" id="token" name="_token"  value="{{ csrf_token() }}">
     </div>
 
 
@@ -56,7 +56,7 @@
     <script src="{{ asset('public/lib/bootstrap/dist/js/bootstrap.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/scroll/js/jquery.mousewheel.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/scroll/js/jquery-scrollpanel-0.7.0.js') }}" type="text/javascript"></script>
-    <script src="{{ asset('public/lib/scroll/js/scroll.js') }}" type="text/javascript"></script>   
+    <script src="{{ asset('public/lib/scroll/js/scroll.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/general/general.js?v='.$version) }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/general/gmeta.js?v='.$version) }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/general/jquery-confirm.min.js?v='.$version) }}" type="text/javascript"></script>

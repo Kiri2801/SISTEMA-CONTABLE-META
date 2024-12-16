@@ -18,4 +18,9 @@ class WEBAsientoMovimiento extends Model
         return $this->belongsTo('App\Modelos\WEBAsiento', 'COD_ASIENTO', 'COD_ASIENTO');
     }
 
+    public function cuentacontable()
+    {
+        return $this->belongsTo('App\Modelos\WEBCuentaContable', 'COD_CUENTA_CONTABLE', 'id');
+    }
+
 }

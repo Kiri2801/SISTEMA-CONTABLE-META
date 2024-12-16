@@ -59,6 +59,7 @@ class UserController extends Controller
 
                     $listamenu = WEBGrupoopcion::join('web.opciones', 'web.opciones.grupoopcion_id', '=', 'web.grupoopciones.id')
                         ->join('web.rolopciones', 'web.rolopciones.opcion_id', '=', 'web.opciones.id')
+                        ->where('web.opciones.activo', '=', 1)
                         ->where('web.grupoopciones.activo', '=', 1)
                         ->where('web.rolopciones.rol_id', '=', $tusuario->rol_id)
                         ->where('web.rolopciones.ver', '=', 1)
@@ -72,20 +73,21 @@ class UserController extends Controller
                         ->get();
 
 
-                    $listaopciones = WEBRolOpcion::where('rol_id', '=', $tusuario->rol_id)
-                        ->where('ver', '=', 1)
-                        ->orderBy('orden', 'asc')
-                        ->pluck('opcion_id')
+                    $listaopciones = WEBRolOpcion::join('web.opciones', 'web.opciones.id', '=', 'web.rolopciones.opcion_id')
+                        ->where('web.rolopciones.rol_id', '=', $tusuario->rol_id)
+                        ->where('web.opciones.activo', '=', 1)
+                        ->where('web.rolopciones.ver', '=', 1)
+                        ->orderBy('web.rolopciones.orden', 'asc')
+                        ->pluck('web.rolopciones.opcion_id')
                         ->toArray();
 
-					$ttrabajador		=	$this->funciones->getDatosTrabajador($tusuario->usuarioosiris_id);
-					Session::put('usuario_meta', $tusuario);
-					Session::put('trabajador_meta', $ttrabajador);
+                    $ttrabajador = $this->funciones->getDatosTrabajador($tusuario->usuarioosiris_id);
+                    Session::put('usuario_meta', $tusuario);
+                    Session::put('trabajador_meta', $ttrabajador);
                     Session::put('listamenu_meta', $listamenu);
                     Session::put('listaopciones_meta', $listaopciones);
 
                     return Redirect::to('acceso');
-
 
                 } else {
                     return Redirect::back()->withInput()->with('errorbd', 'Usuario o clave incorrecto');
@@ -131,7 +133,6 @@ class UserController extends Controller
 
         Session::put('color_meta', $color);
         Session::put('empresas_meta', $empresas);
-
 
         return Redirect::to('bienvenido');
 

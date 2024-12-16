@@ -57,7 +57,7 @@ $(document).ready(function(){
                                 nivel       : nivel
                             };
 
-        ajax_normal_combo(data,"/ajax-combo-cuentacontable-xnivel","ajax_nivel")                    
+        ajax_normal_combo(data,"/ajax-combo-cuentacontable-xnivel","ajax_nivel")
 
     });
 
@@ -99,6 +99,6 @@ $(document).ready(function(){
 
 
 
- 
+
 
 });

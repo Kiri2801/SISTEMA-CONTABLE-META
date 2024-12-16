@@ -61,9 +61,9 @@ class CajaBancoController extends Controller
 
 		return View::make('cajaybanco/listabancocaja',
 						 [
-						 	'listacajabanco' 		=> $listacajabanco,					 	
+						 	'listacajabanco' 		=> $listacajabanco,
 						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,						 	
+						 	'funcion' 				=> $funcion,
 						 ]);
 	}
 
@@ -74,17 +74,18 @@ class CajaBancoController extends Controller
 		$idopcion 				=   $request['idopcion'];
 		$anio  					=   $this->anio;
 		$cajabanco 				= 	TESCajaBanco::where('COD_CAJA_BANCO','=',$banco_caja_id)->first();
-		$combo_cuenta_contable 	= 	$this->gn_genecombo_cuenta_contable_xnrocuentapadre('1041',$anio);
+		//$combo_cuenta_contable 	= 	$this->gn_genecombo_cuenta_contable_xnrocuentapadre('1041',$anio);
+        $combo_cuenta_contable 	= 	$this->gn_genecombo_cuenta_contable_xnrocuentapadre_cajabanco('1041',$anio);
 		$funcion 				= 	$this;
 
 		return View::make('cajaybanco/modal/ajax/maasociarbancocaja',
-						 [		 	
+						 [
 						 	'idopcion' 				=> $idopcion,
 						 	'funcion' 				=> $funcion,
 						 	'banco_caja_id' 		=> $banco_caja_id,
 						 	'cajabanco' 			=> $cajabanco,
 						 	'combo_cuenta_contable'	=> $combo_cuenta_contable,
-						 	'ajax' 					=> true,						 	
+						 	'ajax' 					=> true,
 						 ]);
 	}
 
@@ -172,7 +173,7 @@ class CajaBancoController extends Controller
 												$cabecera->NRO_ASIENTO,
 												$cabecera->FEC_ASIENTO,
 												$cabecera->TXT_GLOSA,
-												
+
 												$cabecera->COD_CATEGORIA_ESTADO_ASIENTO,
 												$cabecera->TXT_CATEGORIA_ESTADO_ASIENTO,
 												$cabecera->COD_CATEGORIA_MONEDA,
@@ -240,7 +241,7 @@ class CajaBancoController extends Controller
 
 														$item->COD_ORDEN_REF);
 
-		}	
+		}
 
 
 		foreach($listadetallemovimientos as $index => $item){
@@ -275,7 +276,7 @@ class CajaBancoController extends Controller
 
 	public function actionAjaxModalListaMovimientoCajaBanco(Request $request)
 	{
-		
+
 		$cuenta_referencia 			=   $request['cuenta_referencia'];
 		$nrooperacion 				=   $request['nrooperacion'];
 		$idopcion 					=   $request['idopcion'];
@@ -284,19 +285,19 @@ class CajaBancoController extends Controller
 
 
 		return View::make('cajaybanco/modal/ajax/mlistamovimientos',
-						 [		 	
+						 [
 						 	'listamovimientos' 		=> $listamovimientos,
 						 	'cuenta_referencia' 	=> $cuenta_referencia,
 						 	'nrooperacion' 			=> $nrooperacion,
 						 	'idopcion' 				=> $idopcion,
-						 	'ajax' 					=> true,						 	
+						 	'ajax' 					=> true,
 						 ]);
 
 	}
 
 	public function actionAjaxListaMovimientoCajaBanco(Request $request)
 	{
-		
+
 		$nro_operacion 				=   $request['nro_operacion'];
 		$cod_caja_banco 			=   $request['cod_caja_banco'];
 		$nro_referencia 			=   $request['nro_referencia'];
@@ -340,10 +341,10 @@ class CajaBancoController extends Controller
 	    	$asientomodelo 			= 	WEBAsientoModelo::where('id','=',$buscar_modelo_asiento['msg'])->first();
 	    }
 
-	    
+
 
 		return View::make('cajaybanco/ajax/alistadetallemovimientos',
-						 [		 	
+						 [
 						 	'listadetallemovimientos' 		=> $listadetallemovimientos,
 						 	'movimiento' 					=> $movimiento,
 
@@ -359,7 +360,7 @@ class CajaBancoController extends Controller
 						 	'detalle_asiento_array' 		=> $detalle_asiento_array,
 						 	'idopcion' 						=> $idopcion,
 						 	'funcion' 						=> $funcion,
-						 	'ajax' 							=> true,						 	
+						 	'ajax' 							=> true,
 						 ]);
 
 	}

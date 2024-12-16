@@ -85,9 +85,9 @@
         <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. CONSUMO</th>
         <th class='center background-th-verde'>CC. CONSUMO</th>
 
-        <th class='center background-th-celeste'>CÓDIGO USUARIO CREACIÓN</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">>CÓDIGO USUARIO CREACIÓN</th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">FECHA CREACIÓN</th>
-        <th class='center background-th-celeste'>CÓDIGO USUARIO MODIFICACIÓN</th>
+        <th class='center background-th-celeste' style="visibility:collapse; display:none;">>CÓDIGO USUARIO MODIFICACIÓN</th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">FECHA MODIFICACIÓN</th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO ESTADO</th>
     </thead>
@@ -97,7 +97,7 @@
             class="dobleclickpc seleccionar"
             style="cursor: pointer; background: @--if($item->COD_ESTADO == 0) #ce8483 @--else white @--endif"
         -->
-        <tr
+        <tr data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}"
             style="background: @if($item->COD_ESTADO == 0) #ce8483 @else white @endif"
         >
             <td>
@@ -137,12 +137,12 @@
                     <ul role="menu" class="dropdown-menu pull-right">
                         <li>
                             <a href="#" class="dobleclickpc" data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}">
-                                CONFIGURAR CUENTAS
+                                CONFIGURAR CUENTA
                             </a>
                         </li>
                         @if($item->GLOSA <> '')
                             <li>
-                                <a href="#" class="clickdocasociados">
+                                <a href="#" class="clickdocasociados" data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}" data_servicio_osiris_id="{{$item->COD_PRODUCTO}}">
                                     VER DOCUMENTOS ASOCIADOS
                                 </a>
                             </li>
@@ -188,9 +188,9 @@
             <td style="visibility:collapse; display:none;">{{$item->COD_CUENTA_CONSUMO}}</td>
             <td>{{$item->NRO_CUENTA_CONSUMO}}</td>
 
-            <td>{{$item->COD_USUARIO_CREA_AUD}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_USUARIO_CREA_AUD}}</td>
             <td style="visibility:collapse; display:none;">{{$item->FEC_USUARIO_CREA_AUD}}</td>
-            <td>{{$item->COD_USUARIO_MODIF_AUD}}</td>
+            <td style="visibility:collapse; display:none;">{{$item->COD_USUARIO_MODIF_AUD}}</td>
             <td style="visibility:collapse; display:none;">{{$item->FEC_USUARIO_MODIF_AUD}}</td>
             <td style="visibility:collapse; display:none;">{{$item->COD_ESTADO}}</td>
         </tr>

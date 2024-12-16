@@ -445,6 +445,37 @@ $(document).ready(function () {
 
     });
 
+    $(".serviciometaosiris").on('click', '.clickdocasociados', function (e) {
+
+        let _token = $('#token').val();
+        let data_servicio_meta_osiris_id = $(this).attr('data_servicio_meta_osiris_id');
+        let data_servicio_osiris_id = $(this).attr('data_servicio_osiris_id');
+        let data_estado_id = $(this).attr('data_estado_id');
+        let id_opcion = $('#idopcion').val();
+        let periodo = $('#periodo_id').val();
+        let ind_compra_venta = '';
+
+        data = {
+            _token: _token,
+            data_servicio_meta_osiris_id: data_servicio_meta_osiris_id,
+            id_opcion: id_opcion,
+            periodo: periodo,
+            data_servicio_osiris_id: data_servicio_osiris_id,
+            ind_compra_venta: ind_compra_venta
+        };
+
+        console.log(data);
+
+        if (data_estado_id == 0) {
+            alerterrorajax("LOS REGISTROS ELIMINADOS YA NO PUEDEN SER MODIFICADOS");
+            return false;
+        }
+
+        ajax_modal(data, "/ajax-listar-detalle-documentos-asociados",
+            "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+
+    });
+
     $(".serviciometaosiris").on('change', '#categoria_enviar_id', function () {
 
         event.preventDefault();
@@ -482,6 +513,8 @@ $(document).ready(function () {
             indicador: indicador,
             data_servicio_meta_osiris_id: data_servicio_meta_osiris_id,
         };
+
+        console.log(data);
 
         ajax_modal(data, "/ajax-listar-detalle-servicio-contabilidad-osiris",
             "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
@@ -598,8 +631,8 @@ $(document).ready(function () {
         let porcentaje_administracion = $('#porcentaje_administracion').val();
 
         //transporte
-        let cuenta_contable_costo_transporte_ne_id = $('#cuenta_contable_costo_transporte_cascara_id').val();
-        let cuenta_contable_gasto_transporte_ne_id = $('#cuenta_contable_gasto_transporte_cascara_id').val();
+        let cuenta_contable_costo_transporte_ne_id = $('#cuenta_contable_costo_transporte_ne_id').val();
+        let cuenta_contable_gasto_transporte_ne_id = $('#cuenta_contable_gasto_transporte_ne_id').val();
         let cuenta_contable_costo_transporte_cascara_id = $('#cuenta_contable_costo_transporte_cascara_id').val();
         let cuenta_contable_gasto_transporte_cascara_id = $('#cuenta_contable_gasto_transporte_cascara_id').val();
         let cuenta_contable_costo_transporte_pt_id = $('#cuenta_contable_costo_transporte_pt_id').val();
@@ -614,8 +647,8 @@ $(document).ready(function () {
         let cuenta_contable_gasto_transporte_suministros_id = $('#cuenta_contable_gasto_transporte_suministros_id').val();
 
         //estiba
-        let cuenta_contable_costo_ne_id = $('#cuenta_contable_costo_cascara_id').val();
-        let cuenta_contable_gasto_ne_id = $('#cuenta_contable_gasto_cascara_id').val();
+        let cuenta_contable_costo_ne_id = $('#cuenta_contable_costo_ne_id').val();
+        let cuenta_contable_gasto_ne_id = $('#cuenta_contable_gasto_ne_id').val();
         let cuenta_contable_costo_cascara_id = $('#cuenta_contable_costo_cascara_id').val();
         let cuenta_contable_gasto_cascara_id = $('#cuenta_contable_gasto_cascara_id').val();
         let cuenta_contable_costo_pt_id = $('#cuenta_contable_costo_pt_id').val();
@@ -858,8 +891,8 @@ $(document).ready(function () {
             porcentaje_producccion: porcentaje_producccion,
             cuenta_contable_energia_admi_id: cuenta_contable_energia_admi_id,
             porcentaje_administracion: porcentaje_administracion,
-            cuenta_contable_costo_transporte_ne_id: cuenta_contable_costo_transporte_cascara_id,
-            cuenta_contable_gasto_transporte_ne_id: cuenta_contable_gasto_transporte_cascara_id,
+            cuenta_contable_costo_transporte_ne_id: cuenta_contable_costo_transporte_ne_id,
+            cuenta_contable_gasto_transporte_ne_id: cuenta_contable_gasto_transporte_ne_id,
             cuenta_contable_costo_transporte_cascara_id: cuenta_contable_costo_transporte_cascara_id,
             cuenta_contable_gasto_transporte_cascara_id: cuenta_contable_gasto_transporte_cascara_id,
             cuenta_contable_costo_transporte_pt_id: cuenta_contable_costo_transporte_pt_id,
@@ -872,8 +905,8 @@ $(document).ready(function () {
             cuenta_contable_gasto_transporte_fertilizantes_id: cuenta_contable_gasto_transporte_fertilizantes_id,
             cuenta_contable_costo_transporte_suministros_id: cuenta_contable_costo_transporte_suministros_id,
             cuenta_contable_gasto_transporte_suministros_id: cuenta_contable_gasto_transporte_suministros_id,
-            cuenta_contable_costo_ne_id: cuenta_contable_costo_cascara_id,
-            cuenta_contable_gasto_ne_id: cuenta_contable_gasto_cascara_id,
+            cuenta_contable_costo_ne_id: cuenta_contable_costo_ne_id,
+            cuenta_contable_gasto_ne_id: cuenta_contable_gasto_ne_id,
             cuenta_contable_costo_cascara_id: cuenta_contable_costo_cascara_id,
             cuenta_contable_gasto_cascara_id: cuenta_contable_gasto_cascara_id,
             cuenta_contable_costo_pt_id: cuenta_contable_costo_pt_id,

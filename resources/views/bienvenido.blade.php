@@ -4,6 +4,7 @@
     <link rel="stylesheet" type="text/css"
           href="{{ asset('public/lib/jquery.vectormap/jquery-jvectormap-1.2.2.css') }}"/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/jqvmap/jqvmap.min.css') }} "/>
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css"
           href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }}"/>
 @stop
@@ -28,7 +29,7 @@
 
                                 {!! Form::select( 'anio', $combo_anio_pc, $anio,
                                                   [
-                                                    'class'       => 'form-control control input-xs' ,
+                                                    'class'       => 'select2 form-control control input-xs' ,
                                                     'id'          => 'anio',
                                                     'required'    => '',
                                                     'data-aw'     => '1',
@@ -43,7 +44,7 @@
                     <div class="col-md-6">
                         <div class="panel panel-default panel-table">
                             <div class="panel-heading">
-                                <div class="title">Documentos sin enviar a sunat</div>
+                                <div class="title">Documentos sin enviar a SUNAT</div>
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
@@ -66,6 +67,18 @@
                                             </td>
                                         </tr>
                                     @endforeach
+
+                                    @if(count($lista_documento_sin_enviar)<=0)
+                                        <tr>
+                                            <td>{{Session::get('empresas_meta')->NOM_EMPR}}</td>
+                                            <td class="actions">
+                                                <a href="#"
+                                                   class='btndetallesunat'
+                                                   data_empresa="{{Session::get('empresas_meta')->COD_EMPR}}"><span
+                                                            class="badge badge-primary">0</span></a>
+                                            </td>
+                                        </tr>
+                                    @endif
 
                                     </tbody>
                                 </table>
@@ -166,7 +179,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-6">
+                    <!--div class="col-md-6">
                         <div class="panel panel-default panel-table">
                             <div class="panel-heading">
                                 <div class="title">Correlativos Faltantes</div>
@@ -179,13 +192,13 @@
                                     </tr>
                                     </thead>
                                     <tbody class="no-border-x">
-                                    @foreach($lista_documento_correlativo as $index => $item)
-                                        @if($item->DIFERENCIA > 0)
+                                    @--foreach($lista_documento_correlativo as $index => $item)
+                                        @--if($item->DIFERENCIA > 0)
                                             <tr>
                                                 <td class="actions">
                                                     <a href="#"
                                                        class='btndetallecorrelativo'
-                                                       data_empresa="{{$item->COD_EMPR}}"
+                                                       data_empresa="{{--$item->COD_EMPR}}"
                                                        data_empresa_txt="{{$item->TXT_EMPR_EMISOR}}"
                                                        data_categoria="{{$item->COD_CATEGORIA}}"
                                                        data_categoria_txt="{{$item->NOM_CATEGORIA}}"
@@ -193,16 +206,16 @@
                                                        data_min_doc="{{$item->MINDOC}}"
                                                        data_max_doc="{{$item->MANDOC}}"
                                                     >{{$item->TXT_EMPR_EMISOR}} - {{$item->NOM_CATEGORIA}}
-                                                        - {{$item->NRO_SERIE}} ({{$item->DIFERENCIA}})</a>
+                                                        - {{$item->NRO_SERIE}} ({{$item->DIFERENCIA--}})</a>
                                                 </td>
                                             </tr>
-                                        @endif
-                                    @endforeach
+                                        @--endif
+                                    @--endforeach
                                     </tbody>
                                 </table>
                             </div>
                         </div>
-                    </div>
+                    </div-->
                 </div>
 
 

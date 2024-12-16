@@ -6,7 +6,7 @@
 			Documento : {{$historialmigrar->documento_ctble->NRO_SERIE}}-{{$historialmigrar->documento_ctble->NRO_DOC}}
 		</h5>
 		<h5 class="modal-title" style="font-size: 1.2em;">
-			Fecha Emision : {{date_format(date_create($historialmigrar->documento_ctble->FEC_EMISION), 'd-m-Y')}}
+			Fecha Emisión : {{date_format(date_create($historialmigrar->documento_ctble->FEC_EMISION), 'd-m-Y')}}
 		</h5>
 		<h5 class="modal-title" style="font-size: 1.2em;">
 			Cliente : {{$historialmigrar->documento_ctble->TXT_EMPR_RECEPTOR}} - {{$funcion->gn_cliente_relacionado_tercero_xempresa($historialmigrar->documento_ctble->COD_EMPR_RECEPTOR)}}
@@ -71,7 +71,7 @@
 
 
 
-	      	</tr>                  
+	      	</tr>
 	    @endforeach
 	    </tbody>
 

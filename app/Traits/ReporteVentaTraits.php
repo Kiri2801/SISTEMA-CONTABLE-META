@@ -41,7 +41,7 @@ use PDO;
 
 trait ReporteVentaTraits
 {
-	
+
 	public function rv_reporte_registro_venta($anio,$mes,$listaasiento,$detallelistaasiento){
 
 		//llenado de datalle
@@ -56,7 +56,7 @@ trait ReporteVentaTraits
 	    	//1->afecto ; 0->no afecto
 	    	$indicador_afecto 		=   $this->rv_ind_afecta_infecta($item);
 
-	    	$mes_01 				= 	str_pad($item->periodo->COD_MES, 2, "0", STR_PAD_LEFT); 
+	    	$mes_01 				= 	str_pad($item->periodo->COD_MES, 2, "0", STR_PAD_LEFT);
 	    	$periodo_01  			= 	$item->periodo->COD_ANIO.$mes_01."00";
 	    	$correlativo_02  		= 	str_pad($index+1, 9, "0", STR_PAD_LEFT);
 	    	$codigo_03  			= 	'M'.$correlativo_02;
@@ -89,7 +89,7 @@ trait ReporteVentaTraits
 			$importe_total_21       		= 	number_format($importe_total_21, 2, '.', '');
 			if($tipo_documento_06=='07'){
 				$importe_total_21 = $importe_total_21 * -1;
-			}	
+			}
 
 
 			if($item->COD_EMPR == 'EMP0000000000007'){
@@ -112,7 +112,7 @@ trait ReporteVentaTraits
 
 					if($tipo_documento_06=='07'){
 						$codigo_17 = $codigo_17 * -1;
-					}	
+					}
 
 				}
 				if($item->tipo_ivap_id == 'CTV0000000000002'){
@@ -121,7 +121,7 @@ trait ReporteVentaTraits
 					if($tipo_documento_06=='07'){
 						$codigo_18 = $codigo_18 * -1;
 					}
-					
+
 				}
 
 				if($item->tipo_ivap_id == 'CTV0000000000001'){
@@ -139,7 +139,7 @@ trait ReporteVentaTraits
 					if($tipo_documento_06=='07'){
 						$codigo_19 = $codigo_19 * -1;
 						$codigo_20 = $codigo_20 * -1;
-					}	
+					}
 
 
 				}
@@ -251,7 +251,7 @@ trait ReporteVentaTraits
 
 			if($tipo_documento_06=='07'){
 				$suma = $suma * -1;
-			}	
+			}
 		}
 
 
@@ -287,9 +287,9 @@ trait ReporteVentaTraits
 
 			if($tipo_documento_06=='07'){
 				$suma = $suma * -1;
-			}	
+			}
 
-		}		
+		}
         return $suma;
     }
 
@@ -305,7 +305,7 @@ trait ReporteVentaTraits
 			$suma = $asiento_movimiento;
 			if($tipo_documento_06=='07'){
 				$suma = $suma * -1;
-			}	
+			}
 		}
 
         return $suma;
@@ -326,9 +326,9 @@ trait ReporteVentaTraits
 
 			if($tipo_documento_06=='07'){
 				$suma = $suma * -1;
-			}	
+			}
 
-		}		
+		}
         return $suma;
     }
 
@@ -344,7 +344,7 @@ trait ReporteVentaTraits
 												->first();
 		if(count($asiento_movimiento)>0){
 			$suma = $asiento_movimiento->TOTAL;
-		}		
+		}
         return $suma;
     }
 
@@ -362,7 +362,7 @@ trait ReporteVentaTraits
 
 			if($tipo_documento_06=='07'){
 				$suma = $suma * -1;
-			}	
+			}
 
 		}
 
@@ -389,7 +389,7 @@ trait ReporteVentaTraits
 
 				if($tipo_documento_06=='07'){
 					$suma = $suma * -1;
-				}	
+				}
 
 			}
 		}
@@ -441,6 +441,39 @@ trait ReporteVentaTraits
         }
 
         return $array_lista_reporte;
+    }
+
+    public function obtener_tabla_integridad_ventas($fecha_inicio, $fecha_fin, $cod_empresa)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.REPORTE_INTEGRIDAD_VENTAS
+                                                            @COD_EMPR = ?,
+                                                            @FEC_INI = ?,
+                                                            @FEC_FIN = ?');
+
+        $stmt->bindParam(1, $cod_empresa  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $fecha_inicio , PDO::PARAM_STR);
+        $stmt->bindParam(3, $fecha_fin ,PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function obtener_tabla_integridad_liquidacion($fecha_inicio, $fecha_fin, $cod_empresa)
+    {
+        $styl = ',';
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.REPORTE_INTEGRIDAD_LIQUIDACION_COMPRA
+                                                            @COD_EMPR = ?,
+                                                            @FEC_INI = ?,
+                                                            @FEC_FIN = ?,
+                                                            @COD_TIPO_DOC = ?');
+
+        $stmt->bindParam(1, $cod_empresa  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $fecha_inicio , PDO::PARAM_STR);
+        $stmt->bindParam(3, $fecha_fin ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $styl ,PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
 }

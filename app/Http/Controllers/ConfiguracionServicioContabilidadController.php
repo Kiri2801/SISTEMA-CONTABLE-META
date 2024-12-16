@@ -638,6 +638,7 @@ class ConfiguracionServicioContabilidadController extends Controller
 
         $string_value = is_array($array_productos) ? json_encode($array_productos) : (string)$array_productos;
 
+        //dd($request);
         //$servicio_contabilidad_osiris = null;
 
         //$servicio_osiris_enviar_id = '';
@@ -839,6 +840,36 @@ class ConfiguracionServicioContabilidadController extends Controller
             ]);
     }
 
+    public function actionAjaxListarDocumentosAsociados(Request $request)
+    {
+        $id_opcion = $request->input('id_opcion');
+        $ind_compra_venta = $request->input('ind_compra_venta');
+        $periodo = is_null($request->input('periodo')) ? '': $request->input('periodo');
+        $data_servicio_contabilidad_osiris_id = $request->input('data_servicio_meta_osiris_id');
+        $data_servicio_osiris_id = $request->input('data_servicio_osiris_id');
+
+        //dd($data_servicio_contabilidad_osiris_id);
+
+        $servicio_contabilidad_osiris = $this->servcontservosirisobtener($data_servicio_contabilidad_osiris_id);
+
+        $listadetalledocumentos = $this->obtener_tabla_lista_documentos($ind_compra_venta, 'D', $periodo, $data_servicio_osiris_id);
+
+        //dd($listadetalledocumentos);
+
+        View::share('titulo', 'Documentos Asociados');
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/modal/ajax/adetalleproductodocumento',
+            [
+                'idopcion' => $id_opcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'serviciometa' => $servicio_contabilidad_osiris,
+                'listadetalledocumentos' => $listadetalledocumentos
+            ]);
+    }
+
     public function actionAjaxGuardarServicioContabilidadOsiris(Request $request)
     {
         $data_servicio_contabilidad_osiris_id = $request->input('data_servicio_contabilidad_osiris_id');
@@ -875,8 +906,8 @@ class ConfiguracionServicioContabilidadController extends Controller
         $porcentaje_producccion = $request['porcentaje_producccion'];
         $cuenta_contable_energia_admi_id = $request['cuenta_contable_energia_admi_id'];
         $porcentaje_administracion = $request['porcentaje_administracion'];
-        $cuenta_contable_costo_transporte_ne_id = $request['cuenta_contable_costo_transporte_cascara_id'];
-        $cuenta_contable_gasto_transporte_ne_id = $request['cuenta_contable_gasto_transporte_cascara_id'];
+        $cuenta_contable_costo_transporte_ne_id = $request['cuenta_contable_costo_transporte_ne_id'];
+        $cuenta_contable_gasto_transporte_ne_id = $request['cuenta_contable_gasto_transporte_ne_id'];
         $cuenta_contable_costo_transporte_cascara_id = $request['cuenta_contable_costo_transporte_cascara_id'];
         $cuenta_contable_gasto_transporte_cascara_id = $request['cuenta_contable_gasto_transporte_cascara_id'];
         $cuenta_contable_costo_transporte_pt_id = $request['cuenta_contable_costo_transporte_pt_id'];
@@ -889,8 +920,8 @@ class ConfiguracionServicioContabilidadController extends Controller
         $cuenta_contable_gasto_transporte_fertilizantes_id = $request['cuenta_contable_gasto_transporte_fertilizantes_id'];
         $cuenta_contable_costo_transporte_suministros_id = $request['cuenta_contable_costo_transporte_suministros_id'];
         $cuenta_contable_gasto_transporte_suministros_id = $request['cuenta_contable_gasto_transporte_suministros_id'];
-        $cuenta_contable_costo_est_ne_id = $request['cuenta_contable_costo_cascara_id'];
-        $cuenta_contable_gasto_est_ne_id = $request['cuenta_contable_gasto_cascara_id'];
+        $cuenta_contable_costo_est_ne_id = $request['cuenta_contable_costo_ne_id'];
+        $cuenta_contable_gasto_est_ne_id = $request['cuenta_contable_gasto_ne_id'];
         $cuenta_contable_costo_cascara_id = $request['cuenta_contable_costo_cascara_id'];
         $cuenta_contable_gasto_cascara_id = $request['cuenta_contable_gasto_cascara_id'];
         $cuenta_contable_costo_pt_id = $request['cuenta_contable_costo_pt_id'];

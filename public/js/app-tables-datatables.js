@@ -78,6 +78,24 @@ var App = (function () {
 
         });
 
+        $("#reporteintegridad").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollX: true,
+            scrollY:"450px",
+            ordering: false,
+        });
+
+        $("#asientoslista").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollX: true,
+            scrollY:"200px",
+            ordering: false,
+        });
+
         $("#item1").dataTable({
             dom: 'Bfrtip',
             buttons: [
@@ -315,6 +333,21 @@ var App = (function () {
             ],
             lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
             scrollY: "350px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+        });
+
+        $("#tablareporte").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "200px",
             columnDefs: [{
                 targets: "_all",
                 sortable: false

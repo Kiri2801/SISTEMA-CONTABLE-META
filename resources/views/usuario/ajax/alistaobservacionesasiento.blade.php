@@ -23,7 +23,7 @@
 
         <td class="actions">
             <a href="{{ url('/migrar-ventas-empresas') }}" class='cargando'>
-                <span class="badge badge-primary">migrar</span>
+                <span class="badge badge-primary">Migrar</span>
             </a>
         </td>
 
@@ -55,7 +55,7 @@
 
         <td class="actions">
             <a href="{{ url('/migrar-compras') }}" class='cargando'>
-                <span class="badge badge-primary">migrar</span>
+                <span class="badge badge-primary">Migrar</span>
             </a>
         </td>
 
