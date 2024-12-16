@@ -1,62 +1,133 @@
-<table id="nso" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-  <thead>
+<table id="asientoslistanuevo"
+       class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <thead class="background-th-azul">
     <tr>
-      <th>Item</th>
-      <th>Codigo</th>
-
-      <th>Periodo</th>
-      <th>Fecha</th>
-      <th>Glosa</th>
-      <th>Moneda</th>      
-      <th>T.C.</th>
-      <th>Total Debe</th>
-      <th>Total Haber</th>
-      <th>Opcion</th>      
+        <th>TIPO OPERACIÓN</th>
+        <th>FECHA</th>
+        <th>N° REGISTRO</th>
+        <th>DOCUMENTO</th>
+        <th>ID REFERENCIA</th>
+        <th>RAZÓN SOCIAL</th>
+        <th>N° REFERENCIA</th>
+        <th>NC / ND (REF. FACT.)</th>
+        <th>N° DUA</th>
+        <th>FECHA PAGO</th>
     </tr>
-  </thead>
-  <tbody>
-    @foreach($listaasiento as $index => $item)
-      <tr data_asiento_id = "{{$item->COD_ASIENTO}}" 
-        class='dobleclickpc seleccionar {{$funcion->gn_background_fila_ind_extorno($item->IND_EXTORNO)}}'
-        style="cursor: pointer;">
-        <td>{{$index + 1}}</td>
-        <td>{{$item->CODIGO_CONTABLE}}</td>
-        
-        <td>{{$item->TXT_NOMBRE}}</td>
-        <td>{{date_format(date_create($item->FEC_ASIENTO), 'd-m-Y')}}</td>
-        <td>{{$item->TXT_GLOSA}}</td>
-        <td>
-            <span class="cell-detail-description"><b>MONEDA : </b> {{$item->TXT_CATEGORIA_MONEDA}}</span>
-          @if($item->COD_CATEGORIA_MONEDA_CONVERSION == 'MON0000000000002') 
-            <span class="cell-detail-description"><b>MONEDA CONVERSION : </b> {{$item->TXT_CATEGORIA_MONEDA_CONVERSION}}</span>
-          @endif
-        </td>
-
-
-        <td>{{number_format($item->CAN_TIPO_CAMBIO, $redondeo, '.', ',')}}</td>
-        <td>{{number_format($item->CAN_TOTAL_DEBE, $redondeo, '.', ',')}}</td>
-        <td>{{number_format($item->CAN_TOTAL_HABER, $redondeo, '.', ',')}}</td>
-        <td class="rigth">
-          <div class="btn-group btn-hspace">
-            <button type="button" data-toggle="dropdown" class="btn btn-default dropdown-toggle">Acción <span class="icon-dropdown mdi mdi-chevron-down"></span></button>
-            <ul role="menu" class="dropdown-menu pull-right">
-              <li>
-                <a href="{{ url('/asiento-contable-excel-xasiento/'.$item->COD_ASIENTO) }}" target="_blank">
-                  Exportar excel
-                </a>
-              </li>
-            </ul>
-          </div>
-        </td>
-      </tr>                    
-    @endforeach
-  </tbody>
+    </thead>
+    <tbody>
+    {{--
+      @foreach($listaasiento as $index => $item)
+        <tr data_asiento_id = "{{$item->COD_ASIENTO}}"
+          class='dobleclickpc seleccionar {{$funcion->gn_background_fila_ind_extorno($item->IND_EXTORNO)}} {{$funcion->gn_background_fila_ind_extorno($item->IND_ANULADO)}}'
+          style="cursor: pointer;">
+          <td>{{$item->TXT_CATEGORIA_TIPO_ASIENTO}}</td>
+          <td>{{date_format(date_create($item->FEC_ASIENTO), 'd-m-Y')}}</td>
+          <td>{{$item->NRO_ASIENTO}}</td>
+          <td>{{$item->TXT_GLOSA}}</td>
+          <td>{{$item->COD_ASIENTO}}</td>
+          <td>{{$item->TXT_EMPR_CLI}}</td>
+          <td>{{$item->TXT_GLOSA}}</td>
+          <td>-</td>
+          <td>-</td>
+          <td>-</td>
+        </tr>
+      @endforeach
+      --}}
+    </tbody>
 </table>
 
 @if(isset($ajax))
-  <script type="text/javascript">
-    $(document).ready(function(){
-       App.dataTables();
-    });
-  </script> 
+    <script type="text/javascript">
+        $(document).ready(function () {
+            //App.dataTables();
+            let anio = $('#anio').val();
+            let tipo_asiento_id = $('#tipo_asiento_id').val();
+            let periodo_id = $('#periodo_id').val();
+            let idopcion = $('#idopcion').val();
+            let _token = $('#token').val();
+            let carpeta = $("#carpeta").val();
+            data = {
+                _token: _token,
+                tipo_asiento_id: tipo_asiento_id,
+                anio: anio,
+                periodo_id: periodo_id,
+                idopcion: idopcion,
+            };
+            console.log(data);
+            let table = $("#asientoslistanuevo").DataTable({
+                responsive: true,
+                select: {
+                    style: 'os',
+                    className: 'focusedRow',
+                    selector: 'td:last-child a'
+                },
+                autoWidth: true,
+                lengthMenu: [[5000, 8000, 10000], [5000, 8000, 10000]],
+                scrollX: true,
+                scrollY: "180px",
+                ordering: false,
+                ajax: {
+                    type: "POST",
+                    data: data,
+                    url: carpeta + '/ajax-registro-diario'
+                },
+                dataType: 'json',
+                columns: [
+                    {
+                        data: 'TXT_CATEGORIA_TIPO_ASIENTO',
+                        name: 'TXT_CATEGORIA_TIPO_ASIENTO'
+                    },
+                    {
+                        data: 'FEC_ASIENTO',
+                        name: 'FEC_ASIENTO'
+                    },
+                    {
+                        data: 'NRO_ASIENTO',
+                        name: 'NRO_ASIENTO'
+                    },
+                    {
+                        data: 'DOCUMENTO',
+                        name: 'DOCUMENTO'
+                    },
+                    {
+                        data: 'COD_ASIENTO',
+                        name: 'COD_ASIENTO'
+                    },
+
+                    {
+                        data: 'TXT_EMPR_CLI',
+                        name: 'TXT_EMPR_CLI'
+                    },
+                    {
+                        data: 'NRO_REFERENCIA',
+                        name: 'NRO_REFERENCIA'
+                    },
+                    {
+                        data: 'REF_FACTURA',
+                        name: 'REF_FACTURA'
+                    },
+                    {
+                        data: 'NRO_DUA',
+                        name: 'NRO_DUA'
+                    },
+                    {
+                        data: 'FEC_PAGO',
+                        name: 'FEC_PAGO'
+                    }
+                ]
+            });
+            $("#asientoslistanuevo").on('click', 'tbody tr', (e) => {
+                let classList = e.currentTarget.classList;
+
+                if (classList.contains('selected')) {
+                    classList.remove('selected');
+                }
+                else {
+                    table.rows('.selected').nodes().each((row) => row.classList.remove('selected'));
+                    classList.add('selected');
+                }
+            });
+        });
+    </script>
 @endif

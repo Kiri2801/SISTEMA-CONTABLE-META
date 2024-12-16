@@ -45,7 +45,6 @@ $(document).ready(function(){
 
     });
 
-/*
     $(".migracion").on('dblclick','.dobleclickpc', function(e) {
 
         var _token                  =   $('#token').val();
@@ -65,17 +64,17 @@ $(document).ready(function(){
 
     });
 
-
-    $(".migracion").on('click','#generarasientos', function(e) {
-        e.preventDefault();
-        data = dataenviar();
-        if(data.length<=0){alerterrorajax('Seleccione por lo menos un documento'); return false;}
-        var datastring = JSON.stringify(data);
-        $('#documentos').val(datastring);
-        abrircargando();
-        $( "#formgenerarasiento" ).submit();
-    });
-*/
+    /*
+        $(".migracion").on('click','#generarasientos', function(e) {
+            e.preventDefault();
+            data = dataenviar();
+            if(data.length<=0){alerterrorajax('Seleccione por lo menos un documento'); return false;}
+            var datastring = JSON.stringify(data);
+            $('#documentos').val(datastring);
+            abrircargando();
+            $( "#formgenerarasiento" ).submit();
+        });
+    */
 });
 
 function dataenviar(){

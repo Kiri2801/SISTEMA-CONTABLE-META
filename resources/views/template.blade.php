@@ -8,8 +8,8 @@
   <meta name="description" content="Sistemas de Ventas">
   <meta name="author" content="Jorge Francelli Saldaña Reyes">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <link rel="icon" href="{{ asset('public/img/icono/icoriza.ico') }}">
-  <title>Induamerica - Sistema de Ventas</title>
+  <link rel="icon" href="{{ asset('public/img/indulogo_menu.png') }}">
+  <title>SIC - {{$titulo}}</title>
 
 
   <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/perfect-scrollbar/css/perfect-scrollbar.min.css') }}" />
@@ -51,32 +51,28 @@
     <input type='hidden' id='carpeta' value="{{$capeta}}" />
     <input type="hidden" id="token" name="_token" value="{{ csrf_token() }}">
   </div>
- 
+
 
   <script src="{{ asset('public/lib/jquery/jquery-2.1.3.min.js') }}" type="text/javascript"></script>
-  
+
   <script src="{{ asset('public/lib/perfect-scrollbar/js/perfect-scrollbar.jquery.min.js') }}" type="text/javascript"></script>
-<!--  
+<!--
   <script src="{{ asset('public/js/app.js') }}" type="text/javascript"></script> -->
-  
+
   <script src="{{ asset('public/js/main.js') }}" type="text/javascript"></script>
   <script src="{{ asset('public/lib/bootstrap/dist/js/bootstrap.min.js') }}" type="text/javascript"></script>
   <script src="{{ asset('public/lib/scroll/js/jquery.mousewheel.js') }}" type="text/javascript"></script>
   <script src="{{ asset('public/lib/scroll/js/jquery-scrollpanel-0.7.0.js') }}" type="text/javascript"></script>
   <script src="{{ asset('public/lib/scroll/js/scroll.js') }}" type="text/javascript"></script>
-  
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery-confirm/3.3.2/jquery-confirm.min.js"></script>
   <script src="{{ asset('public/lib/jquery.gritter/js/jquery.gritter.js?v='.$version) }}" type="text/javascript"></script>
   <script src="{{ asset('public/js/app-ui-notifications.js?v='.$version) }}" type="text/javascript"></script>
 
   <script src="{{ asset('public/js/general/general.js?v='.$version) }}" type="text/javascript"></script>
 
- 
- 
-
-
   @yield('script')
- 
+
 </body>
 
 </html>

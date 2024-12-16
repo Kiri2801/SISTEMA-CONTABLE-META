@@ -62,6 +62,27 @@ trait MigrarVentaTraits
 
     }
 
+    public function obtener_tabla_lista_documentos_servicio($IND_COMPRA_VENTA, $IND_PRODUCTO_MODELO, $COD_PERIODO, $COD_DOCUMENTO_CTBLE)
+    {
+        $COD_EMPRESA = Session::get('empresas_meta')->COD_EMPR;
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTA_SUBFAMILIA_SERVICIO_MODELO_SIN_CONFIGURAR
+                                                            @IND_COMPRA_VENTA = ?,
+                                                            @IND_PRODUCTO_MODELO = ?,
+                                                            @COD_PERIODO = ?,
+                                                            @COD_EMPR = ?,
+                                                            @COD_CONTABLE = ?');
+
+        $stmt->bindParam(1, $IND_COMPRA_VENTA, PDO::PARAM_STR);
+        $stmt->bindParam(2, $IND_PRODUCTO_MODELO, PDO::PARAM_STR);
+        $stmt->bindParam(3, $COD_PERIODO, PDO::PARAM_STR);
+        $stmt->bindParam(4, $COD_EMPRESA, PDO::PARAM_STR);
+        $stmt->bindParam(5, $COD_DOCUMENTO_CTBLE, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_CLASS);
+    }
+
     private function mv_lista_ventas_migrar_agrupado_emitido()
     {
 

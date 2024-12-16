@@ -615,6 +615,32 @@ trait GeneralesTraits
         return $combo_meses;
     }
 
+    private function gn_genecombo_cuenta_contable_xnrocuentapadre_cajabanco($nro_cuenta, $anio)
+    {
+/*
+        $cuentacontable = WEBCuentaContable::where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('nro_cuenta', '=', $nro_cuenta)
+            ->where('anio', '=', $anio)
+            ->where('activo', '=', 1)
+            ->first();
+*/
+        //dd($cuentacontable->id);
+
+        $array = DB::table('WEB.cuentacontables')
+            ->where('activo', '=', 1)
+            ->where('nivel', '=', 6)
+            ->where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('anio', '=', $anio)
+            //->where('cuenta_contable_superior_id', '=', $cuentacontable->id)
+            ->whereRaw("(nro_cuenta like '101%' or nro_cuenta like '104%')")
+            ->select(DB::raw(" (nro_cuenta+'-'+nombre) as nro_cuenta,id "))
+            ->pluck('nro_cuenta', 'id')
+            ->toArray();
+
+        $combo = array('' => 'Seleccione una cuenta') + $array;
+
+        return $combo;
+    }
 
     private function gn_genecombo_cuenta_contable_xnrocuentapadre($nro_cuenta, $anio)
     {
@@ -727,6 +753,7 @@ trait GeneralesTraits
         $array = DB::table('CMP.CATEGORIA')
             ->where('COD_ESTADO', '=', 1)
             ->where('TXT_GRUPO', '=', $txt_grupo)
+            //->whereIn('NOM_CATEGORIA', array('COMPRAS','VENTAS','DIARIO','CAJA','BANCOS','APERTURA','CIERRE','AJUSTE DIFERENCIA TIPO CAMBIO','COSTO Y GASTO'))
             ->pluck('NOM_CATEGORIA', 'COD_CATEGORIA')
             ->toArray();
 

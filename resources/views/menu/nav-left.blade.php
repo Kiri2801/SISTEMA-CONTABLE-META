@@ -1,4 +1,4 @@
-<div class="be-left-sidebar">
+<div class="be-left-sidebar {{--Session::get('color_meta')--}}">
     <div class="left-sidebar-wrapper"><a href="#" class="left-sidebar-toggle">Inicio</a>
         <div class="left-sidebar-spacer">
             <div class="left-sidebar-scroll">
@@ -32,6 +32,10 @@
                     </ul>
                 </div>
             </div>
+        </div>
+        <div class="progress-widget {{Session::get('color_meta')}}" style="text-align: center; font-style: oblique;">
+            <b>{{Session::get('empresas_meta')->NOM_EMPR}}</b>
+            <!--img src="{{ asset('public/img/indulogo.png') }}" style="height: 40px"-->
         </div>
     </div>
 </div>

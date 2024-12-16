@@ -83,7 +83,8 @@ $(document).ready(function () {
 
     });
 
-    $(".serviciometaosiris").on('dblclick', '.dobleclickpc', function (e) {
+    //$(".serviciometaosiris").on('dblclick', '.dobleclickpc', function (e) {
+    $(".serviciometaosiris").on('click', '.dobleclickpc', function (e) {
 
         let _token = $('#token').val();
         let data_servicio_meta_osiris_id = $(this).attr('data_servicio_meta_osiris_id');
@@ -100,12 +101,45 @@ $(document).ready(function () {
             array_productos: array_productos
         };
 
+        console.log(data);
+
         if (data_estado_id == 0) {
             alerterrorajax("LOS REGISTROS ELIMINADOS YA NO PUEDEN SER MODIFICADOS");
             return false;
         }
 
         ajax_modal(data, "/ajax-listar-detalle-servicio-contabilidad-osiris",
+            "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
+
+    });
+
+    $(".serviciometaosiris").on('click', '.clickdocasociados', function (e) {
+
+        let _token = $('#token').val();
+        let data_servicio_meta_osiris_id = $(this).attr('data_servicio_meta_osiris_id');
+        let data_servicio_osiris_id = $(this).attr('data_servicio_osiris_id');
+        let data_estado_id = $(this).attr('data_estado_id');
+        let id_opcion = $('#idopcion').val();
+        let periodo = $('#periodo_id').val();
+        let ind_compra_venta = 'V';
+
+        data = {
+            _token: _token,
+            data_servicio_meta_osiris_id: data_servicio_meta_osiris_id,
+            id_opcion: id_opcion,
+            periodo: periodo,
+            data_servicio_osiris_id: data_servicio_osiris_id,
+            ind_compra_venta: ind_compra_venta
+        };
+
+        console.log(data);
+
+        if (data_estado_id == 0) {
+            alerterrorajax("LOS REGISTROS ELIMINADOS YA NO PUEDEN SER MODIFICADOS");
+            return false;
+        }
+
+        ajax_modal(data, "/ajax-listar-detalle-documentos-asociados",
             "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
 
     });
@@ -263,8 +297,8 @@ $(document).ready(function () {
         let porcentaje_administracion = $('#porcentaje_administracion').val();
 
         //transporte
-        let cuenta_contable_costo_transporte_ne_id = $('#cuenta_contable_costo_transporte_cascara_id').val();
-        let cuenta_contable_gasto_transporte_ne_id = $('#cuenta_contable_gasto_transporte_cascara_id').val();
+        let cuenta_contable_costo_transporte_ne_id = $('#cuenta_contable_costo_transporte_ne_id').val();
+        let cuenta_contable_gasto_transporte_ne_id = $('#cuenta_contable_gasto_transporte_ne_id').val();
         let cuenta_contable_costo_transporte_cascara_id = $('#cuenta_contable_costo_transporte_cascara_id').val();
         let cuenta_contable_gasto_transporte_cascara_id = $('#cuenta_contable_gasto_transporte_cascara_id').val();
         let cuenta_contable_costo_transporte_pt_id = $('#cuenta_contable_costo_transporte_pt_id').val();
@@ -279,8 +313,8 @@ $(document).ready(function () {
         let cuenta_contable_gasto_transporte_suministros_id = $('#cuenta_contable_gasto_transporte_suministros_id').val();
 
         //estiba
-        let cuenta_contable_costo_ne_id = $('#cuenta_contable_costo_cascara_id').val();
-        let cuenta_contable_gasto_ne_id = $('#cuenta_contable_gasto_cascara_id').val();
+        let cuenta_contable_costo_ne_id = $('#cuenta_contable_costo_ne_id').val();
+        let cuenta_contable_gasto_ne_id = $('#cuenta_contable_gasto_ne_id').val();
         let cuenta_contable_costo_cascara_id = $('#cuenta_contable_costo_cascara_id').val();
         let cuenta_contable_gasto_cascara_id = $('#cuenta_contable_gasto_cascara_id').val();
         let cuenta_contable_costo_pt_id = $('#cuenta_contable_costo_pt_id').val();
@@ -332,58 +366,58 @@ $(document).ready(function () {
         let marcador_energia = 0;
         let procentaje_energia = 0;
 
-        if(indicador_elemento == 0) {
+        if (indicador_elemento == 0) {
 
-            if((cuenta_contable_costo_ne_id == null && cuenta_contable_costo_ne_id === undefined)) {
+            if ((cuenta_contable_costo_ne_id == null && cuenta_contable_costo_ne_id === undefined)) {
                 marcador_costo_ne = 1;
             }
-            if((cuenta_contable_gasto_ne_id == null && cuenta_contable_gasto_ne_id === undefined)) {
+            if ((cuenta_contable_gasto_ne_id == null && cuenta_contable_gasto_ne_id === undefined)) {
                 marcador_gasto_ne = 1;
             }
 
-            if(marcador_costo_ne == 1 && marcador_gasto_ne == 1) {
+            if (marcador_costo_ne == 1 && marcador_gasto_ne == 1) {
                 alerterrorajax("Seleccione alguna cuenta contable costos no emitida / gastos no emitida para Estiba.");
                 return false;
             }
 
-            if((cuenta_contable_costo_cascara_id == null && cuenta_contable_costo_cascara_id === undefined)) {
+            if ((cuenta_contable_costo_cascara_id == null && cuenta_contable_costo_cascara_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_cascara_id == null && cuenta_contable_gasto_cascara_id === undefined)) {
+            if ((cuenta_contable_gasto_cascara_id == null && cuenta_contable_gasto_cascara_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_pt_id == null && cuenta_contable_costo_pt_id === undefined)) {
+            if ((cuenta_contable_costo_pt_id == null && cuenta_contable_costo_pt_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_pt_id == null && cuenta_contable_gasto_pt_id === undefined)) {
+            if ((cuenta_contable_gasto_pt_id == null && cuenta_contable_gasto_pt_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_pacas_id == null && cuenta_contable_costo_pacas_id === undefined)) {
+            if ((cuenta_contable_costo_pacas_id == null && cuenta_contable_costo_pacas_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_pacas_id == null && cuenta_contable_gasto_pacas_id === undefined)) {
+            if ((cuenta_contable_gasto_pacas_id == null && cuenta_contable_gasto_pacas_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_envases_id == null && cuenta_contable_costo_envases_id === undefined)) {
+            if ((cuenta_contable_costo_envases_id == null && cuenta_contable_costo_envases_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_envases_id == null && cuenta_contable_gasto_envases_id === undefined)) {
+            if ((cuenta_contable_gasto_envases_id == null && cuenta_contable_gasto_envases_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_fertilizantes_id == null && cuenta_contable_costo_fertilizantes_id === undefined)) {
+            if ((cuenta_contable_costo_fertilizantes_id == null && cuenta_contable_costo_fertilizantes_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_fertilizantes_id == null && cuenta_contable_gasto_fertilizantes_id === undefined)) {
+            if ((cuenta_contable_gasto_fertilizantes_id == null && cuenta_contable_gasto_fertilizantes_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_suministros_id == null && cuenta_contable_costo_suministros_id === undefined)) {
+            if ((cuenta_contable_costo_suministros_id == null && cuenta_contable_costo_suministros_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_suministros_id == null && cuenta_contable_gasto_suministros_id === undefined)) {
+            if ((cuenta_contable_gasto_suministros_id == null && cuenta_contable_gasto_suministros_id === undefined)) {
                 marcador_gasto++;
             }
 
-            if(marcador_costo == 5 && marcador_gasto == 5) {
+            if (marcador_costo == 5 && marcador_gasto == 5) {
                 alerterrorajax("Seleccione alguna cuenta contable costos emitida / gastos emitida para Estiba.");
                 return false;
             }
@@ -394,94 +428,94 @@ $(document).ready(function () {
         marcador_costo_ne = 0;
         marcador_gasto_ne = 0;
 
-        if(indicador_elemento == 1) {
-            if((cuenta_contable_costo_transporte_ne_id == null && cuenta_contable_costo_transporte_ne_id === undefined)) {
+        if (indicador_elemento == 1) {
+            if ((cuenta_contable_costo_transporte_ne_id == null && cuenta_contable_costo_transporte_ne_id === undefined)) {
                 marcador_costo_ne = 1;
             }
-            if((cuenta_contable_gasto_transporte_ne_id == null && cuenta_contable_gasto_transporte_ne_id === undefined)) {
+            if ((cuenta_contable_gasto_transporte_ne_id == null && cuenta_contable_gasto_transporte_ne_id === undefined)) {
                 marcador_gasto_ne = 1;
             }
 
-            if(marcador_costo_ne == 1 && marcador_gasto_ne == 1) {
+            if (marcador_costo_ne == 1 && marcador_gasto_ne == 1) {
                 alerterrorajax("Seleccione alguna cuenta contable costos no emitida / gastos no emitida para Estiba.");
                 return false;
             }
 
-            if((cuenta_contable_costo_transporte_cascara_id == null && cuenta_contable_costo_transporte_cascara_id === undefined)) {
+            if ((cuenta_contable_costo_transporte_cascara_id == null && cuenta_contable_costo_transporte_cascara_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_transporte_cascara_id == null && cuenta_contable_gasto_transporte_cascara_id === undefined)) {
+            if ((cuenta_contable_gasto_transporte_cascara_id == null && cuenta_contable_gasto_transporte_cascara_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_transporte_pt_id == null && cuenta_contable_costo_transporte_pt_id === undefined)) {
+            if ((cuenta_contable_costo_transporte_pt_id == null && cuenta_contable_costo_transporte_pt_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_transporte_pt_id == null && cuenta_contable_gasto_transporte_pt_id === undefined)) {
+            if ((cuenta_contable_gasto_transporte_pt_id == null && cuenta_contable_gasto_transporte_pt_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_transporte_pacas_id == null && cuenta_contable_costo_transporte_pacas_id === undefined)) {
+            if ((cuenta_contable_costo_transporte_pacas_id == null && cuenta_contable_costo_transporte_pacas_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_transporte_pacas_id == null && cuenta_contable_gasto_transporte_pacas_id === undefined)) {
+            if ((cuenta_contable_gasto_transporte_pacas_id == null && cuenta_contable_gasto_transporte_pacas_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_transporte_envases_id == null && cuenta_contable_costo_transporte_envases_id === undefined)) {
+            if ((cuenta_contable_costo_transporte_envases_id == null && cuenta_contable_costo_transporte_envases_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_transporte_envases_id == null && cuenta_contable_gasto_transporte_envases_id === undefined)) {
+            if ((cuenta_contable_gasto_transporte_envases_id == null && cuenta_contable_gasto_transporte_envases_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_transporte_fertilizantes_id == null && cuenta_contable_costo_transporte_fertilizantes_id === undefined)) {
+            if ((cuenta_contable_costo_transporte_fertilizantes_id == null && cuenta_contable_costo_transporte_fertilizantes_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_transporte_fertilizantes_id == null && cuenta_contable_gasto_transporte_fertilizantes_id === undefined)) {
+            if ((cuenta_contable_gasto_transporte_fertilizantes_id == null && cuenta_contable_gasto_transporte_fertilizantes_id === undefined)) {
                 marcador_gasto++;
             }
-            if((cuenta_contable_costo_transporte_suministros_id == null && cuenta_contable_costo_transporte_suministros_id === undefined)) {
+            if ((cuenta_contable_costo_transporte_suministros_id == null && cuenta_contable_costo_transporte_suministros_id === undefined)) {
                 marcador_costo++;
             }
-            if((cuenta_contable_gasto_transporte_suministros_id == null && cuenta_contable_gasto_transporte_suministros_id === undefined)) {
+            if ((cuenta_contable_gasto_transporte_suministros_id == null && cuenta_contable_gasto_transporte_suministros_id === undefined)) {
                 marcador_gasto++;
             }
 
-            if(marcador_costo == 5 && marcador_gasto == 5) {
+            if (marcador_costo == 5 && marcador_gasto == 5) {
                 alerterrorajax("Seleccione alguna cuenta contable costos emitida / gastos emitida para Estiba.");
                 return false;
             }
         }
 
-        if(indicador_elemento == 2) {
-            if(cuenta_contable_compra_gasto_admin_id == null && cuenta_contable_compra_gasto_admin_id === undefined) {
+        if (indicador_elemento == 2) {
+            if (cuenta_contable_compra_gasto_admin_id == null && cuenta_contable_compra_gasto_admin_id === undefined) {
                 marcador_centro++;
             }
-            if(cuenta_contable_compra_gasto_venta_id == null && cuenta_contable_compra_gasto_venta_id === undefined) {
+            if (cuenta_contable_compra_gasto_venta_id == null && cuenta_contable_compra_gasto_venta_id === undefined) {
                 marcador_centro++;
             }
-            if(cuenta_contable_compra_gasto_prod_id == null && cuenta_contable_compra_gasto_prod_id === undefined) {
+            if (cuenta_contable_compra_gasto_prod_id == null && cuenta_contable_compra_gasto_prod_id === undefined) {
                 marcador_centro++;
             }
-            if(marcador_centro>=2) {
+            if (marcador_centro >= 2) {
                 alerterrorajax("Seleccione dos o mas cuentas de destino costo / gasto");
                 return false;
             }
         }
 
-        if(indicador_elemento == 3) {
-            if(cuenta_contable_energia_prod_id == null && cuenta_contable_energia_prod_id === undefined) {
+        if (indicador_elemento == 3) {
+            if (cuenta_contable_energia_prod_id == null && cuenta_contable_energia_prod_id === undefined) {
                 marcador_energia++;
             }
-            if(cuenta_contable_energia_admi_id == null && cuenta_contable_energia_admi_id === undefined) {
+            if (cuenta_contable_energia_admi_id == null && cuenta_contable_energia_admi_id === undefined) {
                 marcador_energia++;
             }
 
             procentaje_energia = porcentaje_producccion + porcentaje_administracion;
 
-            if(procentaje_energia){
+            if (procentaje_energia) {
                 alerterrorajax("El % de energía para Producción y Administrativos de sumar 100%");
                 return false;
             }
 
-            if(marcador_energia>=1) {
+            if (marcador_energia >= 1) {
                 alerterrorajax("Seleccione la cuenta energía para Producción y Administrativos");
                 return false;
             }
@@ -524,8 +558,8 @@ $(document).ready(function () {
             porcentaje_producccion: porcentaje_producccion,
             cuenta_contable_energia_admi_id: cuenta_contable_energia_admi_id,
             porcentaje_administracion: porcentaje_administracion,
-            cuenta_contable_costo_transporte_ne_id: cuenta_contable_costo_transporte_cascara_id,
-            cuenta_contable_gasto_transporte_ne_id: cuenta_contable_gasto_transporte_cascara_id,
+            cuenta_contable_costo_transporte_ne_id: cuenta_contable_costo_transporte_ne_id,
+            cuenta_contable_gasto_transporte_ne_id: cuenta_contable_gasto_transporte_ne_id,
             cuenta_contable_costo_transporte_cascara_id: cuenta_contable_costo_transporte_cascara_id,
             cuenta_contable_gasto_transporte_cascara_id: cuenta_contable_gasto_transporte_cascara_id,
             cuenta_contable_costo_transporte_pt_id: cuenta_contable_costo_transporte_pt_id,
@@ -538,8 +572,8 @@ $(document).ready(function () {
             cuenta_contable_gasto_transporte_fertilizantes_id: cuenta_contable_gasto_transporte_fertilizantes_id,
             cuenta_contable_costo_transporte_suministros_id: cuenta_contable_costo_transporte_suministros_id,
             cuenta_contable_gasto_transporte_suministros_id: cuenta_contable_gasto_transporte_suministros_id,
-            cuenta_contable_costo_ne_id: cuenta_contable_costo_cascara_id,
-            cuenta_contable_gasto_ne_id: cuenta_contable_gasto_cascara_id,
+            cuenta_contable_costo_ne_id: cuenta_contable_costo_ne_id,
+            cuenta_contable_gasto_ne_id: cuenta_contable_gasto_ne_id,
             cuenta_contable_costo_cascara_id: cuenta_contable_costo_cascara_id,
             cuenta_contable_gasto_cascara_id: cuenta_contable_gasto_cascara_id,
             cuenta_contable_costo_pt_id: cuenta_contable_costo_pt_id,

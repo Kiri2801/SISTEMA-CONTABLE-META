@@ -43,7 +43,7 @@
 		        </div>
 
 		        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 ajax_nivel">
-		        	@include('plancontable.combo.cnrocuentanombre', ['defecto_cuenta' => $defecto_cuenta])
+		        	@include('plancontable.combo.cnrocuentanombre', ['combo_cuenta' => $combo_cuenta,'defecto_cuenta' => $defecto_cuenta])
 		        </div>
 
 		        <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
@@ -52,8 +52,8 @@
 					  <div class="col-sm-12">
 
 					      <input  type="text"
-					              id="orden" name='orden' 
-					              value="@if(isset($asientomodelodetalle)){{old('orden' ,$asientomodelodetalle->orden)}}@else{{old('orden' ,$max_nro_asientomodelo)}}@endif" 
+					              id="orden" name='orden'
+					              value="@if(isset($asientomodelodetalle)){{old('orden' ,$asientomodelodetalle->orden)}}@else{{old('orden' ,$max_nro_asientomodelo)}}@endif"
 					              placeholder="Orden"
 					              autocomplete="off" class="form-control input-sm importe" data-aw="1"/>
 
@@ -68,8 +68,8 @@
 					    <div class="be-radio has-success inline">
 					      <input type="radio" value='1' name="activo" id="rad6"
 					      	@if(isset($asientomodelodetalle))
-						      @if($asientomodelodetalle->activo == 1) 
-						      	checked 
+						      @if($asientomodelodetalle->activo == 1)
+						      	checked
 						      @endif
 						    @endif
 					      >
@@ -78,15 +78,15 @@
 					    <div class="be-radio has-danger inline">
 					      <input type="radio" value='0' name="activo" id="rad8" @
 					     	@if(isset($asientomodelodetalle))
-						      @if($asientomodelodetalle->activo == 0) 
-						      	checked 
+						      @if($asientomodelodetalle->activo == 0)
+						      	checked
 						      @endif
 						    @endif
 					      >
 					      <label for="rad8">Desactivado</label>
 					    </div>
 					  </div>
-					</div> 
+					</div>
 				</div>
 
 		    </div>
@@ -106,10 +106,10 @@
     $(document).ready(function(){
 
       App.formElements();
-      $('.importe').inputmask({ 'alias': 'numeric', 
-      'groupSeparator': ',', 'autoGroup': true, 'digits': 0, 
-      'digitsOptional': false, 
-      'prefix': '', 
+      $('.importe').inputmask({ 'alias': 'numeric',
+      'groupSeparator': ',', 'autoGroup': true, 'digits': 0,
+      'digitsOptional': false,
+      'prefix': '',
       'placeholder': '0'});
 
     });

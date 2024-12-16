@@ -14,24 +14,24 @@
         data_banco_caja_id = "{{$item->COD_CAJA_BANCO}}"
         >
         <td>
-          @if($item->IND_CAJA == '1') 
+          @if($item->IND_CAJA == '1')
             {{$item->TXT_CAJA_BANCO}}
           @else
             {{$item->TXT_BANCO}}
           @endif
         </td>
-        <td>{{$item->TXT_NRO_CCI}}</td>
+        <td>{{'CCI: '.$item->TXT_NRO_CCI.' CUENTA:'.$item->TXT_CAJA_BANCO}}</td>
         <td>{{$item->IND_CAJA}}</td>
         <td>{{$item->IND_BANCO}}</td>
 
         <td>
-          @if($item->TXT_TIPO_REFERENCIA != '') 
+          @if($item->TXT_TIPO_REFERENCIA != '')
             {{$item->cuentacontable->nro_cuenta}} - {{$item->cuentacontable->nombre}}
           @endif
 
-          
+
         </td>
-      </tr>                    
+      </tr>
     @endforeach
   </tbody>
 </table>
@@ -41,5 +41,5 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif

@@ -125,7 +125,7 @@ class ArchivoController extends Controller
 
         $style_number = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFormat('0.00')
+            ->setFormat('0.000000')
             ->setFontSize(8)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
@@ -209,18 +209,18 @@ class ArchivoController extends Controller
                 WriterEntityFactory::createCell($item['tipo_documento_identidad'], $style_general),
                 WriterEntityFactory::createCell($item['documento_identidad'], $style_general),
                 WriterEntityFactory::createCell($item['nombre_cliente'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['valor_14'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_15'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_16'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_17'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_18'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_19'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_20'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_21'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_22'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_23'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_24'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_25'], 2, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_14'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_15'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_16'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_17'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_18'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_19'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_20'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_21'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_22'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_23'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_24'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_25'], 6, '.', ''), $style_number),
                 WriterEntityFactory::createCell($item['valor_26'], $style_general),
                 WriterEntityFactory::createCell(number_format($item['valor_27'], 3, '.', ''), $style_number_3),
                 WriterEntityFactory::createCell($item['valor_28'], $style_fecha),
@@ -274,7 +274,7 @@ class ArchivoController extends Controller
 
         $style_number = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFormat('0.00')
+            ->setFormat('0.000000')
             ->setFontSize(8)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
@@ -354,19 +354,19 @@ class ArchivoController extends Controller
                 WriterEntityFactory::createCell($item['tipo_documento_identidad'], $style_general),
                 WriterEntityFactory::createCell($item['documento_identidad'], $style_general),
                 WriterEntityFactory::createCell($item['nombre_cliente'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['valor_facturado_exportacion'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['base_imponible_gravada'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['descuento_base_imponible'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['impuesto_generl_ventas'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['descuento_impuesto_generl_ventas'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['importe_total_operacion_exonerada'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['importe_total_operacion_inafecta'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['impuesto_selectivo_consumo'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['base_imponible_operacion_gravada_impuesto_operacion_gravada'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['impuesto_venta_arroz_pilado'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['impuesto_consumo_bolsa_plastico'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['otros_conceptos'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['importe_total_comprobnte_pago'], 2, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['valor_facturado_exportacion'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['base_imponible_gravada'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['descuento_base_imponible'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['impuesto_generl_ventas'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['descuento_impuesto_generl_ventas'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['importe_total_operacion_exonerada'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['importe_total_operacion_inafecta'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['impuesto_selectivo_consumo'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['base_imponible_operacion_gravada_impuesto_operacion_gravada'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['impuesto_venta_arroz_pilado'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['impuesto_consumo_bolsa_plastico'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['otros_conceptos'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['importe_total_comprobnte_pago'], 6, '.', ''), $style_number),
                 WriterEntityFactory::createCell($item['codigo_moneda'], $style_general),
                 WriterEntityFactory::createCell(number_format($item['tipo_cambio'], 3, '.', ''), $style_number_3),
                 WriterEntityFactory::createCell($item['fecha_emision_comprobante_pago_modifica'], $style_fecha),
@@ -417,7 +417,7 @@ class ArchivoController extends Controller
 
         $style_number = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFormat('0.00')
+            ->setFormat('0.000000')
             ->setFontSize(8)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
@@ -481,8 +481,8 @@ class ArchivoController extends Controller
                 WriterEntityFactory::createCell($item['fecha_emision_15'], $style_fecha),
                 WriterEntityFactory::createCell($item['glosa_16'], $style_general),
                 WriterEntityFactory::createCell($item['referencia_glosa_17'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['debe_18'], 2, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['haber_19'], 2, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['debe_18'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['haber_19'], 6, '.', ''), $style_number),
                 WriterEntityFactory::createCell($item['datoestructurado_20'], $style_general),
                 WriterEntityFactory::createCell($item['campo_21'], $style_general)
             ];

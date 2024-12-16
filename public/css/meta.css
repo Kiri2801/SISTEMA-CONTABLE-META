@@ -75,6 +75,22 @@
   background: #6dc982;
 }
 
+.background-th-azul{
+    background: #1d3a6d;
+    color: white
+}
+
+.align-left-tb{
+    text-align: left !important;
+}
+
+.align-right-tb{
+    text-align: right !important;
+}
+
+.align-center-tb{
+    text-align: center !important;
+}
 
 .scroll_text{
   height:300px;

@@ -144,7 +144,9 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-registro-diario/{idopcion}', 'RegistroDiarioController@actionListarRegistroDiario');
     Route::any('/ajax-combo-periodo-xanio-xempresa', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresa');
     Route::any('/ajax-registro-diario', 'RegistroDiarioController@actionAjaxRegistroDiario');
+    Route::any('/ajax-registro-diario-buscar', 'RegistroDiarioController@actionAjaxRegistroDiarioBuscar');
     Route::any('/ajax-modal-detalle-asiento-rd', 'RegistroDiarioController@actionAjaxModalDetalleAsiento');
+    Route::any('/ajax-modal-detalle-asiento-fijo', 'RegistroDiarioController@actionAjaxModalDetalleAsientoFijo');
     Route::any('/descargar-asientos-contable-excel', 'RegistroDiarioController@actionAjaxDescargarAsientoContable');
     Route::any('/descargar-asientos-contable-excel-rd', 'RegistroDiarioController@actionAjaxDescargarAsientoContableRD');
 
@@ -174,6 +176,13 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-ple-kardex-envases/{idopcion}', 'KardexController@actionGestionKardexEnvasesPle');
     Route::any('/ajax-buscar-lista-ple-kardex', 'KardexController@actionAjaxBuscarListaPleKardex');
     Route::any('/descargar-archivo-ple-kardex', 'KardexController@actionDescargarArchivoPle');
+
+    Route::any('/gestion-reporte-integridad-ventas/{idopcion}', 'ReporteIntegridadController@actionListarReporteIntegridadVenta');
+    Route::any('/ajax-lista-reporte-integridad-ventas', 'ReporteIntegridadController@actionAjaxListarReporteIntegridadVenta');
+    Route::any('/descargar-archivo-reporte-integridad-ventas', 'ReporteIntegridadController@actionAjaxListarReporteIntegridadVentaExcel');
+    Route::any('/gestion-reporte-integridad-liquidacion/{idopcion}', 'ReporteIntegridadController@actionListarReporteIntegridadLiquidacion');
+    Route::any('/ajax-lista-reporte-integridad-liquidacion', 'ReporteIntegridadController@actionAjaxListarReporteIntegridadLiquidacion');
+    Route::any('/descargar-archivo-reporte-integridad-liquidacion', 'ReporteIntegridadController@actionAjaxListarReporteIntegridadLiquidacionExcel');
 
     Route::any('/gestion-reporte-registro-ventas/{idopcion}', 'ReporteVentasController@actionGestionReporteRegistroVenta');
     Route::any('/ajax-buscar-reporte-registro-venta', 'ReporteVentasController@actionAjaxBuscarReporteRegistroVenta');
@@ -362,6 +371,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-listar-servicio-categoria', 'ConfiguracionServicioContabilidadController@actionAjaxListarServicioCombo');
     Route::any('/ajax-listar-servicio-categoria-modal', 'ConfiguracionServicioContabilidadController@actionAjaxListarServicioComboModal');
     Route::any('/ajax-listar-detalle-servicio-contabilidad-osiris', 'ConfiguracionServicioContabilidadController@actionAjaxListarDetalleServicioContabilidadOsiris');
+    Route::any('/ajax-listar-detalle-documentos-asociados', 'ConfiguracionServicioContabilidadController@actionAjaxListarDocumentosAsociados');
     Route::any('/ajax-guardar-servicio-contabilidad-osiris', 'ConfiguracionServicioContabilidadController@actionAjaxGuardarServicioContabilidadOsiris');
     Route::any('/ajax-familia-subfamilia-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxListarFamiliaSubFamilia');
     Route::any('/ajax-subfamilia-xfamilia-contabilidad', 'ConfiguracionServicioContabilidadController@actionAjaxListarSubFamiliaxFamilia');

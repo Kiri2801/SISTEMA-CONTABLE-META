@@ -387,7 +387,9 @@ class AsientoModeloController extends Controller
 		$funcion 				= 	$this;
 
 		$defecto_nivel 			= 	$asientomodelodetalle->cuentacontable->nivel;
-		$defecto_cuenta			= 	trim($asientomodelodetalle->cuenta_contable_id);
+		//$defecto_cuenta			= 	trim($asientomodelodetalle->cuentacontable->nro_cuenta . ' ' . $asientomodelodetalle->cuentacontable->nombre);
+        $defecto_cuenta			= 	trim($asientomodelodetalle->cuentacontable->id);
+        //dd($combo_cuenta);
 		$defecto_partida		= 	$asientomodelodetalle->partida_id;
 		$max_nro_asientomodelo 	=   $asientomodelodetalle->orden;
 
