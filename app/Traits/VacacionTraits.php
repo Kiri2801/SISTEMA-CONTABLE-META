@@ -244,7 +244,7 @@ trait VacacionTraits
 
                         $mes_enterior       =   (int)$periodo_p->mes-1;
                         $fechaincioante     =   $periodo_p->anio.'-'.$mes_enterior.'-'.'01';
-                        $trabajador         =   Trabajador::where('codempresa','=',$empresa_id)->where('dni','=','45023387')->first();
+                        $trabajador         =   Trabajador::where('codempresa','=',$empresa_id)->where('dni','=',$itemno->C)->first();
                         $Remuneracion       =   Remuneracion::where('codempresa','=',$empresa_id)->where('trabajador_id','=',$trabajador->id)->first();
                         $urlxml             =   'http://10.1.0.12:8080/plaindumol/api/obetener-remuneracion-computable-api/'.$trabajador->id.'/'.$Remuneracion->importe.'/'.$itemno->D.'/'.$fechaincioante.'/'.$empresa_id;
                         $remuncomputable    =   $this->buscar_planilla_curl($urlxml);
@@ -408,7 +408,7 @@ trait VacacionTraits
 
                         $mes_enterior       =   (int)$periodo_p->mes-1;
                         $fechaincioante     =   $periodo_p->anio.'-'.$mes_enterior.'-'.'01';
-                        $trabajador         =   Trabajador::where('codempresa','=',$empresa_id)->where('dni','=','45023387')->first();
+                        $trabajador         =   Trabajador::where('codempresa','=',$empresa_id)->where('dni','=',$itemno->C)->first();
                         $Remuneracion       =   Remuneracion::where('codempresa','=',$empresa_id)->where('trabajador_id','=',$trabajador->id)->first();
                         $urlxml             =   'http://10.1.0.12:8080/plaindumol/api/obetener-remuneracion-computable-api/'.$trabajador->id.'/'.$Remuneracion->importe.'/'.$itemno->D.'/'.$fechaincioante.'/'.$empresa_id;
                         $remuncomputable    =   $this->buscar_planilla_curl($urlxml);

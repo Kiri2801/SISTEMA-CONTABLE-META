@@ -316,12 +316,18 @@ class PlanillaController extends Controller
 			    return !in_array($item->C, $dnitrab_array02);
 			});
 
+			//dd($noEnArray02);
+
 	        $linea 						 =	 1;
 	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 
 			//SUELDOS
 			list($linea, $array_detalle) =   $this->gn_generar_vacacion_nuevo($valores_planilla_va,$noEnArray02,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$periodo_p,$empresa_id);
+			
+
 			list($linea, $array_detalle) =   $this->gn_generar_vacacion_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        // //crear CABECERA
@@ -387,15 +393,11 @@ class PlanillaController extends Controller
 
 	        $linea 						 =	 1;
 	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
-
-
 			//SUELDOS
         	//dd($cuentacontable);
 			list($linea, $array_detalle) =   $this->gn_generar_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$planillaGratificacion);
 			list($linea, $array_detalle) =   $this->gn_generar_cts_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-
 			//dd($array_detalle);
-
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        // //crear CABECERA
@@ -454,21 +456,21 @@ class PlanillaController extends Controller
 	        $datosplanilla   			 	=  $this->gn_array_calculo($valores_planilla);
 
 
-	        $linea 						 =	 1;
-	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
+	        $linea 						 	=	 1;
+	        $tipo_cambio_cp   			 	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
 
-        	//dd($cuentacontable);
-			list($linea, $array_detalle) =   $this->gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) =   $this->gn_generar_gratificacion_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+        	//dd($datosplanilla);
+			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) 	=   $this->gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 
 			//dd($array_detalle);
 
 	        //crear destinos de los asientos
-			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) 	=   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 	        // //crear CABECERA
-			$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
+			$array_cabecera 			 	=   $this->gr_cabecera_asiento_planilla($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
 
         }
 

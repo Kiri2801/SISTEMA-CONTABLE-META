@@ -343,16 +343,26 @@ trait GratificacionTraits
 
             if($cc != 'PRODUCCION'){
 
-                $total = collect($datosplanilla)
-                    ->filter(function ($datosplanilla) use($cc) {
-                        return $datosplanilla['CentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
-                    })
-                    ->reduce(function ($carry, $datosplanilla) {
-                        return $carry + (  
-                                            ((float)$datosplanilla['AT']/180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                                            + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])   
-                                        );
-                    }, 0);
+                
+                $total = 0.00;
+                foreach ($datosplanilla as $indexpla => $itempla) {
+                    if($itempla['CentroCosto'] == $cc){
+                        $total  =   $total  + ((float)$itempla['AT']/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
+                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                    }
+                }
+
+
+                // $total = collect($datosplanilla)
+                //     ->filter(function ($datosplanilla) use($cc) {
+                //         return $datosplanilla['CentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
+                //     })
+                //     ->reduce(function ($carry, $datosplanilla) {
+                //         return $carry + (  
+                //                             ((float)$datosplanilla['AT']/180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
+                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])   
+                //                         );
+                //     }, 0);
 
 
                 if($total>0){
@@ -421,20 +431,25 @@ trait GratificacionTraits
 
 
                 $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
+                $total = 0.00;
+                foreach ($datosplanilla as $indexpla => $itempla) {
+                    if (!in_array($itempla['CentroCosto'], $excluirCentros)) {
+                        $total  =   $total  + ((float)$itempla['AT']/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
+                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                    }
+                }
 
-                //dd($datosplanilla);
-                $total = collect($datosplanilla)
-                    ->filter(function ($datosplanilla) use($excluirCentros) {
-                        return !in_array($datosplanilla['CentroCosto'], $excluirCentros);
-                    })
-                    ->reduce(function ($carry, $datosplanilla) {
-                        return $carry + (  
-                                            ((float)$datosplanilla['AT']/180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                                            + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])   
-                                        );
-                    }, 0);
-
-
+                // //dd($datosplanilla);
+                // $total = collect($datosplanilla)
+                //     ->filter(function ($datosplanilla) use($excluirCentros) {
+                //         return !in_array($datosplanilla['CentroCosto'], $excluirCentros);
+                //     })
+                //     ->reduce(function ($carry, $datosplanilla) {
+                //         return $carry + (  
+                //                             ((float)$datosplanilla['AT']/180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
+                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])   
+                //                         );
+                //     }, 0);
 
                 if($total>0){
 
