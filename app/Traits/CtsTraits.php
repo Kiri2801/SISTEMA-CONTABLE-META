@@ -148,18 +148,17 @@ trait CtsTraits
                                             ->get()
                                             ->toArray();
 
-
-
         foreach ($datosplanilla as &$persona) {
-            // Iteramos sobre el segundo array
+            $encontrado = false; // Bandera para comprobar coincidencias
             foreach ($lgratificaciones as $valorNeto) {
-                // Comparamos los DNIs
                 if ($persona["C"] === $valorNeto->dni) {
-                    // Si coinciden, añadimos el campo netototal al primer array
-                    $persona["netototal"] = $valorNeto->netototal;
-                }else{
-                    $persona["netototal"] = 0;
+                    $persona["netototal"] = $valorNeto->netototal; // Guardamos el valor
+                    $encontrado = true; // Coincidencia encontrada
+                    break; // Salimos del bucle
                 }
+            }
+            if (!$encontrado) {
+                $persona["netototal"] = 0; // Si no se encontró coincidencia
             }
         }
 
@@ -179,18 +178,27 @@ trait CtsTraits
 
             if($cc != 'PRODUCCION'){
 
-                $total = collect($datosplanilla)
-                    ->filter(function ($datosplanilla) use($cc) {
-                        return $datosplanilla['CentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
-                    })
-                    ->reduce(function ($carry, $datosplanilla) {
-                        return $carry + (  
-                                            (((float)$datosplanilla['AT'] + (float)$datosplanilla['netototal']/6)/360)*
-                                            ((float)$datosplanilla['K'] + (float)$datosplanilla['N'] + (float)$datosplanilla['P'] + (float)$datosplanilla['Q'] + (float)$datosplanilla['S']
-                                            + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])
+                $total = 0.00;
+                foreach ($datosplanilla as $indexpla => $itempla) {
+                    if($itempla['CentroCosto'] == $cc){
+                        $total  =   $total  +  (((float)$itempla['AT'] + (float)$itempla['netototal']/6)/360)*
+                                            ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
+                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                    }
+                }
+
+                // $total = collect($datosplanilla)
+                //     ->filter(function ($datosplanilla) use($cc) {
+                //         return $datosplanilla['CentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
+                //     })
+                //     ->reduce(function ($carry, $datosplanilla) {
+                //         return $carry + (  
+                //                             (((float)$datosplanilla['AT'] + (float)$datosplanilla['netototal']/6)/360)*
+                //                             ((float)$datosplanilla['K'] + (float)$datosplanilla['N'] + (float)$datosplanilla['P'] + (float)$datosplanilla['Q'] + (float)$datosplanilla['S']
+                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])
                                            
-                                        );
-                    }, 0);
+                //                         );
+                //     }, 0);
 
 
                 if($total>0){
@@ -260,21 +268,26 @@ trait CtsTraits
 
                 $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
 
-
-                $total = collect($datosplanilla)
-                    ->filter(function ($datosplanilla) use($excluirCentros) {
-                        return !in_array($datosplanilla['CentroCosto'], $excluirCentros);
-                    })
-                    ->reduce(function ($carry, $datosplanilla) {
-                        return $carry + (  
-                                            (((float)$datosplanilla['AT'] + (float)$datosplanilla['netototal']/6)/360)*
-                                            ((float)$datosplanilla['K'] + (float)$datosplanilla['N'] + (float)$datosplanilla['P'] + (float)$datosplanilla['Q'] + (float)$datosplanilla['S']
-                                            + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])
+                $total = 0.00;
+                foreach ($datosplanilla as $indexpla => $itempla) {
+                    if (!in_array($itempla['CentroCosto'], $excluirCentros)) {
+                        $total  =   $total  +  (((float)$itempla['AT'] + (float)$itempla['netototal']/6)/360)*
+                                            ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
+                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                    }
+                }
+                // $total = collect($datosplanilla)
+                //     ->filter(function ($datosplanilla) use($excluirCentros) {
+                //         return !in_array($datosplanilla['CentroCosto'], $excluirCentros);
+                //     })
+                //     ->reduce(function ($carry, $datosplanilla) {
+                //         return $carry + (  
+                //                             (((float)$datosplanilla['AT'] + (float)$datosplanilla['netototal']/6)/360)*
+                //                             ((float)$datosplanilla['K'] + (float)$datosplanilla['N'] + (float)$datosplanilla['P'] + (float)$datosplanilla['Q'] + (float)$datosplanilla['S']
+                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])
                                            
-                                        );
-                    }, 0);
-
-
+                //                         );
+                //     }, 0);
 
                 if($total>0){
 
