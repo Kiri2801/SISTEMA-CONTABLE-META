@@ -48,7 +48,7 @@
 <div id="modeldetalled" class="modal-body">
     {{--<div class="scroll_text scroll_text_heigth_aler" style="padding: 0px !important;">--}}
         <table id="asientoslista"
-               class="table table-striped table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+               class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
                cellspacing="0" width="100%">
             <thead class="background-th-azul">
             <tr>

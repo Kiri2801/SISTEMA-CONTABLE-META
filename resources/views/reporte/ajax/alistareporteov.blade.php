@@ -1,10 +1,11 @@
 <div class="panel panel-default">
   <div class="tab-container">
     <ul class="nav nav-tabs">
-      <li class="active"><a href="#ccomp" data-toggle="tab">Orden Venta con Comprobante sin Orden Salida</a></li>
-      <li><a href="#cpago" data-toggle="tab">Orden Venta con Pago sin Orden Salida</a></li>
-      <li><a href="#cpagocmp" data-toggle="tab">Orden Venta con Pago y Comprobante sin Orden Salida</a></li>
-      <li><a href="#cgrr" data-toggle="tab">Orden Venta con Guia Remisión sin Orden Salida</a></li>
+      <li class="active"><a href="#ccomp" data-toggle="tab">Con Comprobante sin Orden Salida</a></li>
+      <li><a href="#cpago" data-toggle="tab">Con Pago sin Orden Salida</a></li>
+      <li><a href="#cpagocmp" data-toggle="tab">Con Pago y Comprobante sin Orden Salida</a></li>
+      <li><a href="#cgrr" data-toggle="tab">Con Guia Remisión sin Orden Salida</a></li>
+      <li><a href="#cos" data-toggle="tab">Con Orden Salida Sin Comprobante y Pago </a></li>
     </ul>
 
     <div class="tab-content">
@@ -24,8 +25,12 @@
         @include('reporte.ajax.alistaovgrrnos')
       </div>
 
+      <div id="cos" class="tab-pane cont">
+        @include('reporte.ajax.alistaovossincmppago')
+      </div>
+
     </div>
-    
+
   </div>
 </div>
 
@@ -34,7 +39,7 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif
 
 

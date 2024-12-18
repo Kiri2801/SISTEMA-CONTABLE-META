@@ -8,14 +8,22 @@
           href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+    <style>
+        .selected {
+            background-color: #00ffff !important;
+            color: #000000;
+            vertical-align: middle;
+            padding: 1.5em;
+        }
+    </style>
 @stop
 @section('section')
     <div class="be-content contenido compras">
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Listado de compras
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Estado de Operaciones Compras
                             <div class="tools tooltiptop">
                                 <a href="#" class="tooltipcss opciones buscarcompras">
                                     <span class="tooltiptext">Buscar Compras</span>
@@ -23,7 +31,7 @@
                                 </a>
 
                                 <!--                     <form method="POST" id='formgenerarasiento' action="{{ url('/asiento-contables-confirmado-xdocumentos') }}" style="display: inline-block;" >
-                      {{ csrf_field() }}
+                      {{-- csrf_field() --}}
                                 <input type="hidden" id='documentos' name='documentos' >
                                 <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
                       <input type="hidden" id='periodo_id_confirmar' name='periodo_id_confirmar' >
@@ -39,15 +47,15 @@
                     </form>
  -->
                             </div>
-                            <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}}</span>
+                            <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}}</span>
                         </div>
 
                         <div class="panel-body">
                             <div class='filtrotabla row'>
                                 <div class="col-xs-12">
-                                    <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                    <div class="col-xs-12 col-sm-4 col-md-4 col-lg-3 cajareporte">
                                         <div class="form-group">
-                                            <label class="col-sm-12 control-label labelleft">Año :</label>
+                                            <label class="col-sm-12 control-label labelleft negrita">AÑO :</label>
                                             <div class="col-sm-12 abajocaja">
                                                 {!! Form::select( 'anio', $combo_anio_pc, $anio,
                                                                   [
@@ -60,27 +68,28 @@
                                         </div>
                                     </div>
 
-                                    <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte ajax_anio">
+                                    <div class="col-xs-12 col-sm-4 col-md-4 col-lg-3 cajareporte ajax_anio">
                                         @include('general.combo.cperiodo', ['sel_periodo' => $sel_periodo])
                                     </div>
 
                                     <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
                                     <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                         <div class="form-group">
-                                            <label class="col-sm-12 control-label labelleft">Nro Serie</label>
+                                            <label class="col-sm-12 control-label labelleft negrita">NUMERO DOCUMENTO :</label>
                                             <div class="col-sm-12">
                                                 <input type="text"
                                                        id="serie" name='serie'
                                                        value="{{$sel_serie}}"
-                                                       placeholder="Nro Serie"
+                                                       placeholder="F000-00000000"
                                                        required=""
+                                                       pattern="^[a-zA-Z]\d{3}-\d{8}$"
                                                        autocomplete="off" class="form-control input-sm"
                                                        data-aw="1"/>
                                             </div>
                                         </div>
                                     </div>
 
-                                    <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                    <!--div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                         <div class="form-group">
                                             <label class="col-sm-12 control-label labelleft">Nro Documento</label>
                                             <div class="col-sm-12">
@@ -93,11 +102,13 @@
                                                        data-aw="1"/>
                                             </div>
                                         </div>
-                                    </div>
+                                    </div-->
                                 </div>
                             </div>
                             <div class='listajax'>
                                 @include('compras.ajax.alistacompras')
+                            </div>
+                            <div class='listadetalleajax'>
                             </div>
                         </div>
                     </div>

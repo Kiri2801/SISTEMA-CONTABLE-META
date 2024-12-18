@@ -296,24 +296,62 @@ $(document).ready(function () {
     $(".compras").on('click', '.buscarcompras', function () {
 
         event.preventDefault();
-        var anio = $('#anio').val();
-        var periodo_id = $('#periodo_id').val();
-        var serie = $('#serie').val();
-        var documento = $('#documento').val();
-
-        var idopcion = $('#idopcion').val();
-        var _token = $('#token').val();
-
-        //validacioones
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let serie = $('#serie').val();
+        let documento = $('#documento').val();
+        let numero = 0;
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
 
         if (anio == '') {
             alerterrorajax("Seleccione un año.");
             return false;
         }
+
         if (periodo_id == '') {
             alerterrorajax("Seleccione un periodo.");
             return false;
         }
+
+        if (serie != '') {
+            let arrayDeCadenas = serie.split("-");
+            if (arrayDeCadenas.length == 2) {
+                if (arrayDeCadenas[0] == '') {
+                    serie = "";
+                    alerterrorajax("El formato para la serie de documento es F000");
+                    return false;
+                } else {
+                    //serie = arrayDeCadenas[0];
+                    numero = parseInt(arrayDeCadenas[0], 10);
+                    if (numero == NaN) {
+                        serie = "";
+                        alerterrorajax("El numero de documento no es un numero valido");
+                        return false;
+                    } else {
+                        serie = numero.toString();
+                    }
+                }
+                if (arrayDeCadenas[1] == '') {
+                    documento = "";
+                    alerterrorajax("El formato para el correlativo de documento es 00000000");
+                    return false;
+                } else {
+                    numero = parseInt(arrayDeCadenas[1], 10);
+                    if (numero == NaN) {
+                        documento = "";
+                        alerterrorajax("El correlativo de documento no es un numero valido");
+                        return false;
+                    } else {
+                        documento = numero.toString();
+                    }
+                }
+            } else {
+                alerterrorajax("El formato para el numero de documento es F000-00000000");
+                return false;
+            }
+        }
+
         data = {
             _token: _token,
             anio: anio,
@@ -322,6 +360,7 @@ $(document).ready(function () {
             documento: documento,
             idopcion: idopcion,
         };
+
         ajax_normal(data, "/ajax-listado-compras");
 
     });
@@ -626,6 +665,34 @@ $(document).ready(function () {
 
         abrircargando();
         $("#formgenerarasiento").submit();
+    });
+
+    $(".compras").on('click', '.dobleclickpc', function (e) {
+
+        let _token = $('#token').val();
+        let asiento_id = $(this).attr('data_asiento_id');
+        let idopcion = $('#idopcion').val();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let serie = $('#serie').val();
+        let documento = $('#documento').val();
+        let ruta = '/ajax-modal-detalle-asiento-confirmar';
+
+        data = {
+            _token: _token,
+            asiento_id: asiento_id,
+            idopcion: idopcion,
+            anio: anio,
+            periodo_id: periodo_id,
+            serie: serie,
+            documento: documento,
+            ruta: ruta,
+        };
+
+        //ajax_modal(data, "/ajax-modal-detalle-asiento-rd",
+        //    "modal-detalle-asiento", "modal-detalle-asiento-container");
+        ajax_normal_combo(data, "/ajax-modal-detalle-asiento-confirmar", "listadetalleajax")
+
     });
 
     /*

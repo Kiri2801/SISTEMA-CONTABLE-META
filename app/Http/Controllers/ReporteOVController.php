@@ -24,6 +24,7 @@ class ReporteOVController extends Controller
         $listaovpagonos = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_PAGO_NOS");
         $listaovpagocmpnos = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_PAGO_COMP_NOS");
         $listaovgrrnos = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_GRR_NOS");
+        $listaovosncomppago = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_OS_NCOMP_NPAGO");
         $funcion = $this;
 
         return View::make('reporte/ajax/alistareporteov',
@@ -32,6 +33,7 @@ class ReporteOVController extends Controller
                 'listaovpagonos' => $listaovpagonos,
                 'listaovpagocmpnos' => $listaovpagocmpnos,
                 'listaovgrrnos' => $listaovgrrnos,
+                'listaovosncomppago' => $listaovosncomppago,
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
                 'ajax' => true
@@ -46,11 +48,12 @@ class ReporteOVController extends Controller
         $listaovpagonos = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_PAGO_NOS");
         $listaovpagocmpnos = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_PAGO_COMP_NOS");
         $listaovgrrnos = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_GRR_NOS");
+        $listaovosncomppago = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_OS_NCOMP_NPAGO");
         $nombre_excel_tm = 'ReporteOV_(FI:' . $fecha_inicio . '_FF:' . $fecha_fin . ')';
         $titulo_tm = $nombre_excel_tm;
 
-        if (count($listaovcmpnos) > 0 or count($listaovpagonos) > 0 or count($listaovpagocmpnos) > 0 or count($listaovgrrnos) > 0) {
-            Excel::create($titulo_tm, function ($excel) use ($listaovcmpnos, $listaovpagonos, $listaovpagocmpnos, $listaovgrrnos) {
+        if (count($listaovcmpnos) > 0 or count($listaovpagonos) > 0 or count($listaovpagocmpnos) > 0 or count($listaovgrrnos) > 0 or $listaovosncomppago > 0) {
+            Excel::create($titulo_tm, function ($excel) use ($listaovcmpnos, $listaovpagonos, $listaovpagocmpnos, $listaovgrrnos, $listaovosncomppago) {
                 if (count($listaovcmpnos) > 0) {
                     $excel->sheet('OV con CMP sin OS', function ($sheet) use ($listaovcmpnos) {
                         $sheet->setAutoFilter('A1:Z1');
@@ -91,6 +94,16 @@ class ReporteOVController extends Controller
                             $listaovgrrnos);
                     });
                 }
+                if (count($listaovosncomppago) > 0) {
+                    $excel->sheet('OV con OS sin CMP y Pago', function ($sheet) use ($listaovosncomppago) {
+                        $sheet->setAutoFilter('A1:Z1');
+                        $sheet->setColumnFormat(array(
+                            'I:L' => '0.0000'
+                        ));
+                        $sheet->loadView('reporte/excel/contenedormigracionordenventa')->with('listareporteordenventa',
+                            $listaovosncomppago);
+                    });
+                }
             })->download('xlsx');
         } else {
             echo "<script languaje='javascript' type='text/javascript'>window.close();</script>";
@@ -112,6 +125,7 @@ class ReporteOVController extends Controller
                 'listaovpagonos' => [],
                 'listaovpagocmpnos' => [],
                 'listaovgrrnos' => [],
+                'listaovosncomppago' => [],
                 'idopcion' => $idopcion,
                 'funcion' => $this,
                 'ajax' => true

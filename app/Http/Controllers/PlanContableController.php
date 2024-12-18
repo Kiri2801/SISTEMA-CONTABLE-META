@@ -134,6 +134,73 @@ class  PlanContableController extends Controller
             ]);
     }
 
+    public function actionAjaxConfiguracionPlanContableFijo(Request $request)
+    {
+        $cuenta_contable_id = $request['cuenta_contable_id'];
+        $idopcion = $request['idopcion'];
+        $anio = $request['anio'];
+        $envio = $request['envio'];
+
+        if($envio == 'M') {
+            $cuenta_contable = WEBCuentaContable::where('id', '=', $cuenta_contable_id)->first();
+            if(is_null($cuenta_contable->cuenta_contable_superior_id) OR $cuenta_contable->cuenta_contable_superior_id === ''){
+                $cuenta_superior_id = '';
+            } else {
+                $cuenta_contable_superior = WEBCuentaContable::where('nro_cuenta', '=', $cuenta_contable->cuenta_contable_superior_id)
+                    ->where('empresa_id', '=',Session::get('empresas_meta')->COD_EMPR)
+                    ->where('anio', '=', $anio)
+                    ->where('activo','=',1)
+                    ->first();
+                if(is_null($cuenta_contable_superior)){
+                    $cuenta_contable_superior = WEBCuentaContable::where('id', '=', $cuenta_contable->cuenta_contable_superior_id)
+                        ->first();
+                }
+                $cuenta_superior_id = $cuenta_contable_superior->nro_cuenta;
+            }
+        } else {
+            $cuenta_contable = new WEBCuentaContable();
+            $cuenta_superior_id = '';
+        }
+
+        $combo_clase = $this->gn_generacion_combo_categoria('CONTABILIDAD_CLASE', 'SELECCIONE CLASE', '');
+        $combo_tipo_saldo = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_SALDO', 'SELECCIONE TIPO', '');
+        $combo_tipo_cuenta = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA', 'SELECCIONE TIPO', '');
+
+        $combo_tipo_cuenta_balance = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_BALANCE', 'SELECCIONE TIPO', '');
+        $combo_tipo_cuenta_funcion = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_FUNCION', 'SELECCIONE TIPO', '');
+        $combo_tipo_cuenta_naturaleza = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_NATURALEZA', 'SELECCIONE TIPO', '');
+
+        $array_cuenta_pc = $this->pc_array_nro_cuenta_nro_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio);
+
+        $combo_cuenta_tran_debe01 = $this->gn_generacion_combo_array('DESTINO DEBE 01', '', $array_cuenta_pc);
+        $combo_cuenta_tran_debe02 = $this->gn_generacion_combo_array('DESTINO DEBE 02', '', $array_cuenta_pc);
+        $combo_cuenta_tran_haber = $this->gn_generacion_combo_array('DESTINO HABER', '', $array_cuenta_pc);
+        $combo_cuenta_superior = $this->gn_generacion_combo_array('CUENTA SUPERIOR', '', $array_cuenta_pc);
+
+        $funcion = $this;
+
+        return View::make('plancontable/modal/ajax/mafijoconfiguracionplancontable',
+            [
+                'anio' => $anio,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'cuenta_contable' => $cuenta_contable,
+                'combo_clase' => $combo_clase,
+                'combo_tipo_saldo' => $combo_tipo_saldo,
+                'combo_tipo_cuenta' => $combo_tipo_cuenta,
+                'combo_tipo_cuenta_balance' => $combo_tipo_cuenta_balance,
+                'combo_tipo_cuenta_funcion' => $combo_tipo_cuenta_funcion,
+                'combo_tipo_cuenta_naturaleza' => $combo_tipo_cuenta_naturaleza,
+                'combo_cuenta_tran_debe01' => $combo_cuenta_tran_debe01,
+                'combo_cuenta_tran_debe02' => $combo_cuenta_tran_debe02,
+                'combo_cuenta_tran_haber' => $combo_cuenta_tran_haber,
+                'combo_cuenta_superior' => $combo_cuenta_superior,
+                'nro_cuenta_superior' => $cuenta_superior_id,
+                'envio' => $envio,
+                'ajax' => true,
+            ]);
+    }
+
 
     public function actionGuardarConfiguracionPlanContable($idopcion, Request $request)
     {
