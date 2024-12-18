@@ -73,6 +73,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-plan-contable/{idopcion}', 'PlanContableController@actionListarPlanContable');
     Route::any('/ajax-plan-contable', 'PlanContableController@actionAjaxListarPlanContable');
     Route::any('/ajax-modal-configuracion-plan-contable', 'PlanContableController@actionAjaxConfiguracionPlanContable');
+    Route::any('/ajax-modal-configuracion-plan-contable-fijo', 'PlanContableController@actionAjaxConfiguracionPlanContableFijo');
     Route::any('/guardar-configuracion-cuenta-contable/{idopcion}', 'PlanContableController@actionGuardarConfiguracionPlanContable');
     Route::any('/ajax-combo-cuentacontable-xnivel', 'PlanContableController@actionAjaxComboCuentaContableNivel');
     Route::any('/guardar-compras-cuenta-contable/{idopcion}', 'PlanContableController@actionGuardarComprasPlanContable');
@@ -203,6 +204,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-listado-compras/{idopcion}', 'ComprasController@actionListarCompras');
     Route::any('/ajax-combo-periodo-xanio-xempresa', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresa');
     Route::any('/ajax-listado-compras', 'ComprasController@actionAjaxListarCompras');
+    Route::any('/ajax-listado-compras-transicion', 'ComprasController@actionAjaxListarComprasTransicion');
+    Route::any('/ajax-listado-compras-terminado', 'ComprasController@actionAjaxListarComprasTerminado');
     Route::any('/ajax-buscar-compra-seleccionada', 'ComprasController@actionAjaxBuscarCompraseleccionada');
     Route::any('/asiento-contables-confirmado-xdocumentos', 'ComprasController@actionGonfirmarAsientoContablesXDocumentos');
     Route::any('/ajax-modal-detalle-asiento-confirmar', 'ComprasController@actionAjaxModalDetalleAsientoConfirmar');

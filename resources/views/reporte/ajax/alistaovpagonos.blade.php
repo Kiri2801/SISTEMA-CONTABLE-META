@@ -1,6 +1,6 @@
-<table id="item1" class="tablaprecio table table-striped table-striped dt-responsive nowrap listatabla"
-       style='width: 100%;'>
-    <thead>
+<table id="pagonos" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <thead class="background-th-azul">
     <tr>
         <th >ID</th>
         <th >CÓDIGO ORDEN VENTA</th>

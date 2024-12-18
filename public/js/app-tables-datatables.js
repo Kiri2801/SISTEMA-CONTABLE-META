@@ -27,7 +27,6 @@ var App = (function () {
 
         });
 
-
         $("#nso").dataTable({
             dom: 'Bfrtip',
             buttons: [
@@ -44,6 +43,35 @@ var App = (function () {
 
         });
 
+        let tableplan = $("#plancontable").DataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            responsive: true,
+            select: {
+                style: 'os',
+                className: 'focusedRow',
+                selector: 'td:last-child a'
+            },
+            autoWidth: true,
+            lengthMenu: [[5000, 8000, 10000], [5000, 8000, 10000]],
+            scrollX: true,
+            scrollY: "180px",
+            ordering: false,
+        });
+
+        $("#plancontable").on('click', 'tbody tr', (e) => {
+            let classList = e.currentTarget.classList;
+
+            if (classList.contains('selected')) {
+                classList.remove('selected');
+            }
+            else {
+                tableplan.rows('.selected').nodes().each((row) => row.classList.remove('selected'));
+                classList.add('selected');
+            }
+        });
 
         $("#nsv").dataTable({
             dom: 'Bfrtip',
@@ -76,6 +104,51 @@ var App = (function () {
             ordering: false,
             autoWidth: true,
 
+        });
+
+        $("#cmpnos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollX: true,
+            scrollY:"450px",
+            ordering: false,
+        });
+
+        $("#pagocmpnos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollX: true,
+            scrollY:"450px",
+            ordering: false,
+        });
+
+        $("#grrnos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollX: true,
+            scrollY:"450px",
+            ordering: false,
+        });
+
+        $("#pagonos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollX: true,
+            scrollY:"450px",
+            ordering: false,
+        });
+
+        $("#ossincmppago").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollX: true,
+            scrollY:"450px",
+            ordering: false,
         });
 
         $("#reporteintegridad").dataTable({
