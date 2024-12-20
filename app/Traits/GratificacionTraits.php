@@ -326,7 +326,7 @@ trait GratificacionTraits
 
         $total              =   0;
 
-
+        //print_r(count($datosplanilla));
 
         foreach ($cuentacontable as $index => $item) {
             $cc = 'PRODUCCION';
@@ -346,9 +346,15 @@ trait GratificacionTraits
                 
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
+
+                    $rm    =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+
                     if($itempla['CentroCosto'] == $cc){
-                        $total  =   $total  + ((float)$itempla['AT']/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
+                        $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
                                             + (float)$itempla['U'] + (float)$itempla['V']);
+                        //$total  =   $total  + ((float)$rm);
+
                     }
                 }
 
@@ -434,7 +440,11 @@ trait GratificacionTraits
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
                     if (!in_array($itempla['CentroCosto'], $excluirCentros)) {
-                        $total  =   $total  + ((float)$itempla['AT']/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
+
+                        $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+                        //$total  =   $total  + ((float)$rm);
+                        $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
                                             + (float)$itempla['U'] + (float)$itempla['V']);
                     }
                 }
