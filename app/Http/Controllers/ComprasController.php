@@ -53,12 +53,11 @@ class ComprasController extends Controller
 
     public function actionAjaxReversionDiario(Request $request)
     {
-
-
-        $tipo_asiento_id = 'TAS0000000000007';
+        $tipo_asiento_id = 'TAS0000000000003';
         $anio = $request['anio'];
         $periodo_id = $request['periodo_id'];
 
+        /*
         $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
             ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
             ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
@@ -67,11 +66,13 @@ class ComprasController extends Controller
             ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
             ->select('WEB.asientos.*', 'PER.TXT_NOMBRE')
             ->OrdFecha($tipo_asiento_id)
-            ->get();
-        //dd($listaasiento);
+            ->get();*/
+        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id,$periodo_id);
+            //dd($listaasiento);
         $funcion = $this;
 
-        return View::make('registrodiario/ajax/alistaregistrodiario',
+        //return View::make('registrodiario/ajax/alistaregistrodiario',
+        return View::make('compras/ajax/alistareversion',
             [
 
                 'listaasiento' => $listaasiento,
@@ -83,7 +84,6 @@ class ComprasController extends Controller
 
     public function actionGuardarReversionCuentaContable($idopcion, Request $request)
     {
-
         $cabecera = json_decode($request['cabecera'], false);
         $detalle = json_decode($request['detalle'], false);
         $periodo_id = $request['periodog_id'];
@@ -300,16 +300,10 @@ class ComprasController extends Controller
             return $validarurl;
         }
         /******************************************************/
-        View::share('titulo', 'Lista de reversion de igv');
+        View::share('titulo', 'Reversion IGV');
 
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
-        if (Session::has('periodo_id_confirmar')) {
-            //$sel_periodo 			=	Session::get('periodo_id_confirmar');
-            $sel_periodo = '';
-
-        } else {
-            $sel_periodo = '';
-        }
+        $sel_periodo = '';
 
         $anio = $this->anio;
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
@@ -319,15 +313,12 @@ class ComprasController extends Controller
 
         return View::make('compras/listareversion',
             [
-
-
                 'combo_anio_pc' => $combo_anio_pc,
                 'combo_periodo' => $combo_periodo,
                 'anio' => $anio,
                 'sel_periodo' => $sel_periodo,
-
+                'listaasiento' => array(),
                 'periodo_id' => $sel_periodo,
-
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
             ]);
@@ -1848,12 +1839,34 @@ class ComprasController extends Controller
             Session::flash('nro_doc_confirmar', $nro_doc_confirmar);
             Session::flash('anio_confirmar', $anio_confirmar);
 
-            return Redirect::to('/gestion-listado-compras/' . $idopcion)->with('bienhecho', 'Asiento Modelo ' . $asiento->NRO_SERIE . '-' . $asiento->NRO_DOC . ' confirmado con exito');
+            return Redirect::to('/gestion-listado-compras/' . $idopcion)->with('bienhecho', 'Asiento: ' . $asiento->NRO_SERIE . '-' . $asiento->NRO_DOC . ' confirmado con exito');
 
         }
 
 
     }
+
+    public function actionGonfirmarAsiento(Request $request)
+    {
+
+        if ($_POST) {
+            $idopcion = $request['id_opcion'];
+            $asiento_id_configuracion = $request['asiento_id_configuracion'];
+
+            $asiento = WEBAsiento::where('COD_ASIENTO', '=', $asiento_id_configuracion)->first();
+
+            $asiento->COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000025';
+            $asiento->TXT_CATEGORIA_ESTADO_ASIENTO = 'CONFIRMADO';
+            $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+            $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+            $asiento->save();
+
+            return Redirect::to('/gestion-listado-compras/' . $idopcion)->with('bienhecho', 'Asiento: ' . $asiento->NRO_SERIE . '-' . $asiento->NRO_DOC . ' confirmado con exito');
+        }
+
+
+    }
+
 
     public function actionAjaxModalDetalleAsientoTransicion(Request $request)
     {
@@ -2457,5 +2470,101 @@ class ComprasController extends Controller
             ]);
     }
 
+    public function actionAjaxModalDetalleAsientoFijoReversion(Request $request)
+    {
+
+        $asiento_id = $request['asiento_id'];
+        $idopcion = $request['idopcion'];
+        $asiento = WEBAsiento::where('COD_ASIENTO', '=', $asiento_id)->first();
+        $listaasientomovimiento = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asiento_id)
+            //->where('COD_ESTADO','=',1)
+            ->orderBy('NRO_LINEA', 'asc')->get();
+        $funcion = $this;
+
+        return View::make('compras/modal/ajax/detalleasiento',
+            [
+                'asiento' => $asiento,
+                'listaasientomovimiento' => $listaasientomovimiento,
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionAjaxGenerarReversion(Request $request)
+    {
+        $asiento_id = $request['asiento_id'];
+        $idopcion = $request['idopcion'];
+        $periodo_id = $request['periodo_id'];
+
+        $asiento = WEBAsiento::where('COD_ASIENTO', '=', $asiento_id)->first();
+
+        $ind_error = $this->revertir_igv_compra($asiento_id);
+
+        //envio formulario
+        View::share('titulo', 'Reversion IGV');
+
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $sel_periodo = '';
+
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+
+        $tipo_asiento_id = 'TAS0000000000004';
+        $anio = $request['anio'];
+
+        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id,$periodo_id);
+
+        return Redirect::to('/gestion-reversion-igv/'.$idopcion)
+            ->with('bienhecho', 'Reversion IGV Asiento '.$asiento->NRO_SERIE.' - '.$asiento->NRO_DOC.' registrado con exito')
+            ->with('combo_anio_pc' , $combo_anio_pc)
+            ->with('combo_periodo' , $combo_periodo)
+            ->with('anio' , $anio)
+            ->with('sel_periodo' , $sel_periodo)
+            ->with('listaasiento' , $listaasiento)
+            ->with('periodo_id' , $sel_periodo)
+            ->with('idopcion' , $idopcion)
+            ->with('funcion' , $funcion);
+    }
+
+    public function actionAjaxQuitarReversion(Request $request)
+    {
+        $asiento_id = $request['asiento_id'];
+        $idopcion = $request['idopcion'];
+        $periodo_id = $request['periodo_id'];
+
+        $asiento = WEBAsiento::where('COD_ASIENTO', '=', $asiento_id)->first();
+
+        $ind_error = $this->anular_reversion($asiento_id);
+
+        //envio formulario
+        View::share('titulo', 'Reversion IGV');
+
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $sel_periodo = '';
+
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+
+        $tipo_asiento_id = 'TAS0000000000004';
+        $anio = $request['anio'];
+
+        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id,$periodo_id);
+
+        return Redirect::to('/gestion-reversion-igv/'.$idopcion)
+            ->with('bienhecho', 'Anular Reversion IGV Asiento '.$asiento->NRO_SERIE.' - '.$asiento->NRO_DOC.' registrado con exito')
+            ->with('combo_anio_pc' , $combo_anio_pc)
+            ->with('combo_periodo' , $combo_periodo)
+            ->with('anio' , $anio)
+            ->with('sel_periodo' , $sel_periodo)
+            ->with('listaasiento' , $listaasiento)
+            ->with('periodo_id' , $sel_periodo)
+            ->with('idopcion' , $idopcion)
+            ->with('funcion' , $funcion);
+    }
 
 }

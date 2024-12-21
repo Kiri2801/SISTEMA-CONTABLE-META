@@ -58,9 +58,9 @@
         <div class="panel panel-default" style="margin-bottom: 0px;">
             <div class="tab-container">
                 <ul class="nav nav-tabs">
-                    <li class="active"><a href="#asientocontable" data-toggle="tab">ASIENTO CONTABLE</a></li>
+                    <li class="active negrita"><a href="#asientocontable" data-toggle="tab">ASIENTO CONTABLE</a></li>
                     <li class="ocultar"><a href="#actualizarasiento" data-toggle="tab">Actualizar asiento</a></li>
-                    <li><a href="#configuracion" data-toggle="tab">CONFIGURACIÓN</a></li>
+                    <li class="negrita"><a href="#configuracion" data-toggle="tab">CONFIGURACIÓN</a></li>
                 </ul>
                 <div class="tab-content" style="margin-bottom: 0px;">
 
@@ -143,12 +143,12 @@
                         <div class="row">
                             <div class="col-md-6">
                                 <div class="panel panel-flat">
-                                    <div class="panel-heading">Periodo</div>
+                                    <div class="panel-heading negrita">Periodo</div>
                                     <div class="panel-body">
 
                                         <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Año :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Año :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'anio_asiento', $combo_anio_pc, $anio,
                                                                       [
@@ -162,9 +162,9 @@
 
                                         <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 ajax_anio_asiento">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Periodo :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Periodo :</label>
                                                 <div class="col-sm-12 abajocaja">
-                                                    {!! Form::select( 'periodo_asiento_id', $combo_periodo, $sel_periodo,
+                                                    {!! Form::select( 'periodo_asiento_id', $combo_periodo, $asiento->COD_PERIODO,
                                                                       [
                                                                         'class'       => 'select2 form-control control input-xs' ,
                                                                         'id'          => 'periodo_asiento_id',
@@ -179,20 +179,20 @@
                                 </div>
                             </div>
                             <div class="col-md-6">
-                                <div class="panel panel-default">
+                                <div class="panel panel-flat">
                                     <div class="panel-heading">
                                         <div class="tools"><span class="icon s7-upload"></span><span
                                                     class="icon s7-edit"></span><span class="icon s7-close"></span>
                                         </div>
-                                        <span class="title">Detracción</span>
+                                        <span class="title negrita">Detracción</span>
                                     </div>
                                     <div class="panel-body">
                                         <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Tipo Descuento
+                                                <label class="col-sm-12 control-label labelleft negrita">Tipo Descuento
                                                     :</label>
                                                 <div class="col-sm-12 abajocaja">
-                                                    {!! Form::select( 'tipo_descuento', $combo_descuento, $sel_tipo_descuento,
+                                                    {!! Form::select( 'tipo_descuento', $combo_descuento, $asiento->COD_CATEGORIA_TIPO_DETRACCION,
                                                                       [
                                                                         'class'       => 'select2 form-control control input-xs' ,
                                                                         'id'          => 'tipo_descuento',
@@ -204,14 +204,14 @@
 
                                         <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Porcentaje :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Porcentaje :</label>
                                                 <div class="col-sm-12 abajocaja">
 
                                                     <input type="text"
                                                            id="porcentaje_detraccion"
-                                                           data_valor="@if(isset($orden->CAN_DSCTO)){{$orden->CAN_DSCTO}}@endif"
+                                                           data_valor="@if(isset($asiento->CAN_DESCUENTO_DETRACCION)){{$asiento->CAN_DESCUENTO_DETRACCION}}@endif"
                                                            name='porcentaje_detraccion'
-                                                           value="@if(isset($orden->CAN_DSCTO)){{$orden->CAN_DSCTO}}@endif"
+                                                           value="@if(isset($asiento->CAN_DESCUENTO_DETRACCION)){{$asiento->CAN_DESCUENTO_DETRACCION}}@endif"
                                                            placeholder="0.00"
                                                            autocomplete="off"
                                                            class="form-control input-sm dinero"
@@ -222,14 +222,14 @@
 
                                         <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Total :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Total :</label>
                                                 <div class="col-sm-12 abajocaja">
 
                                                     <input type="text"
                                                            id="total_detraccion"
-                                                           data_valor="@if(isset($orden->CAN_DETRACCION)){{$orden->CAN_DETRACCION}}@endif"
+                                                           data_valor="@if(isset($asiento->CAN_TOTAL_DETRACCION)){{$asiento->CAN_TOTAL_DETRACCION}}@endif"
                                                            name='total_detraccion'
-                                                           value="@if(isset($orden->CAN_DETRACCION)){{$orden->CAN_DETRACCION}}@endif"
+                                                           value="@if(isset($asiento->CAN_TOTAL_DETRACCION)){{$asiento->CAN_TOTAL_DETRACCION}}@endif"
                                                            placeholder="0.00"
                                                            autocomplete="off"
                                                            class="form-control input-sm dinero"
@@ -265,7 +265,7 @@
     <div class="modal-footer">
         <!--button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button-->
         <button type="button" data-dismiss="modal"
-                class="btn btn-primary btn-space terminarasiento">Terminar Asiento
+                class="btn btn-lg btn-primary btn-space terminarasiento">Terminar Asiento
         </button>
         <button type="submit" data-dismiss="modal" class="btn btn-lg btn-success btn-modificar-asiento">Guardar</button>
     </div>
