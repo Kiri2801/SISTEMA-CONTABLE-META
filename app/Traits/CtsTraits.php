@@ -181,7 +181,11 @@ trait CtsTraits
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
                     if($itempla['CentroCosto'] == $cc){
-                        $total  =   $total  +  (((float)$itempla['AT'] + (float)$itempla['netototal']/6)/360)*
+
+                        $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+
+                        $total  =   $total  +  (((float)$rm + (float)$itempla['netototal']/6)/360)*
                                             ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
                                             + (float)$itempla['U'] + (float)$itempla['V']);
                     }
@@ -271,7 +275,11 @@ trait CtsTraits
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
                     if (!in_array($itempla['CentroCosto'], $excluirCentros)) {
-                        $total  =   $total  +  (((float)$itempla['AT'] + (float)$itempla['netototal']/6)/360)*
+
+                        $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+                        
+                        $total  =   $total  +  (((float)$rm + (float)$itempla['netototal']/6)/360)*
                                             ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
                                             + (float)$itempla['U'] + (float)$itempla['V']);
                     }
