@@ -992,13 +992,15 @@ class ReporteController extends Controller
         $periodo_fin_id = $request['periodo_fin_id'];
         $idopcion = $request['idopcion'];
         $nivel = $request['digitos'];
-        $ind_nivel= $request['groupn'];
+        $ind_nivel= $request['nivelg'];
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
         if($ind_nivel == null or $ind_nivel == ''){
             $nivel = 1;
         }
+
+        //dd($nivel);
 
         /*
 		$periodo_array 			=   CONPeriodo::where('COD_ANIO','=',$anio)

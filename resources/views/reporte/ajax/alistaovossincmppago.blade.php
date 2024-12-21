@@ -1,8 +1,7 @@
-<table id="ossincmppago" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+<table id="ossincmppago" class="table table-striped table-bordered table-hover td-color-borde td-padding-7 display nowrap "
        cellspacing="0" width="100%">
     <thead class="background-th-azul">
     <tr>
-        <th >ID</th>
         <th >CÓDIGO ORDEN VENTA</th>
         <th >EMPRESA CLIENTE</th>
         <th >FECHA ORDEN</th>
@@ -20,7 +19,6 @@
     <tbody>
     @foreach($listaovosncomppago as $index => $item)
         <tr>
-            <td>{{$index + 1}}</td>
             <td>{{$item["COD_ORDEN"]}}</td>
             <td>{{$item["TXT_EMPR_CLIENTE"]}}</td>
             <td>{{$item["FEC_ORDEN"]}}</td>
@@ -32,7 +30,7 @@
             <td>{{$item["CAN_IMPUESTO_VTA"]}}</td>
             <td>{{$item["CAN_TOTAL"]}}</td>
             <td>{{$item["CAN_TIPO_CAMBIO"]}}</td>
-            <td>{{str_replace("<row><ORDENES>I", "ORDEN DE SALIDA: (", str_replace("</ORDENES></row>", ") ",$item["REFERENCIAS"]))}}</td>
+            <td>{{$item["REFERENCIAS"]}}</td>
         </tr>
     @endforeach
     </tbody>

@@ -18,7 +18,6 @@ var App = (function () {
             ],
             "lengthMenu": [[500, 1000, -1], [500, 1000, "All"]],
             // "autoWidth": true,
-            "scrollX": true,
             scrollX: "300px",
             scrollY: "400px",
 
@@ -27,7 +26,7 @@ var App = (function () {
                 sortable: false
             }]
         });
-        
+
         $("#tnso").dataTable({
             dom: 'Bfrtip',
             buttons: [
@@ -126,52 +125,70 @@ var App = (function () {
         $("#cmpnos").dataTable({
             responsive: true,
             autoWidth: true,
-            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"450px",
+            scrollY:"300px",
+            ordering: false,
+        });
+
+        $("#reversion").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY:"250px",
             ordering: false,
         });
 
         $("#pagocmpnos").dataTable({
             responsive: true,
             autoWidth: true,
-            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"450px",
+            scrollY:"300px",
             ordering: false,
         });
 
         $("#grrnos").dataTable({
             responsive: true,
             autoWidth: true,
-            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"450px",
+            scrollY:"300px",
             ordering: false,
         });
 
         $("#pagonos").dataTable({
             responsive: true,
             autoWidth: true,
-            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"450px",
+            scrollY:"300px",
             ordering: false,
         });
 
         $("#ossincmppago").dataTable({
             responsive: true,
             autoWidth: true,
-            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"450px",
+            scrollY:"300px",
+            ordering: false,
+        });
+
+        $("#divsinconcpe").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY:"300px",
             ordering: false,
         });
 
         $("#reporteintegridad").dataTable({
             responsive: true,
             autoWidth: true,
-            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
             scrollY:"450px",
             ordering: false,
@@ -180,7 +197,7 @@ var App = (function () {
         $("#asientoslista").dataTable({
             responsive: true,
             autoWidth: true,
-            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
             scrollY:"200px",
             ordering: false,
@@ -246,6 +263,13 @@ var App = (function () {
         });
 
         $("#cnoemitidot").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY:"250px",
+            ordering: false,
+            /*
             dom: 'Bfrtip',
             buttons: [
                 'csv', 'excel', 'pdf'
@@ -258,10 +282,17 @@ var App = (function () {
             }],
             ordering: false,
             autoWidth: true,
-            scrollX: true,
+            scrollX: true,*/
         });
 
         $("#cemitidot").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY:"250px",
+            ordering: false,
+            /*
             dom: 'Bfrtip',
             buttons: [
                 'csv', 'excel', 'pdf'
@@ -274,7 +305,7 @@ var App = (function () {
             }],
             ordering: false,
             autoWidth: true,
-            scrollX: true,
+            scrollX: true,*/
         });
 
         $("#sordent").dataTable({

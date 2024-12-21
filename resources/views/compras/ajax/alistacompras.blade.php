@@ -1,8 +1,8 @@
 <div class="panel panel-default">
     <div class="tab-container">
         <ul class="nav nav-tabs">
-            <li class="active"><a href="#ctransicion" data-toggle="tab">TRANSICIÓN</a></li>
-            <li><a href="#cterminado" data-toggle="tab">TERMINADO</a></li>
+            <li class="active negrita"><a href="#ctransicion" data-toggle="tab">TRANSICIÓN</a></li>
+            <li class="negrita"><a href="#cterminado" data-toggle="tab">TERMINADO</a></li>
         </ul>
 
         <div class="tab-content">
