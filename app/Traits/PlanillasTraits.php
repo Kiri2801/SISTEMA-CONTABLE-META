@@ -1766,11 +1766,12 @@ trait PlanillasTraits
                                 ->where('anio','=',$periodo->COD_ANIO)
                                 ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
                                 ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
-                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','461102%')
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','461101%')
                                 ->where('nivel','=','6')
                                 ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
                                 ->orderBy('WEB.asientomodelodetalles.orden','asc')
                                 ->get();
+
 
         $total              =   0;
 
