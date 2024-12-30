@@ -43,8 +43,8 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Libros Electrónicos - PLE
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Libros Electrónicos - PLE
                             <div class="tools tooltiptop">
 
                                 <div class="dropdown">
@@ -79,7 +79,7 @@
                                 </ul-->
                                 </div>
                             </div>
-                            <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
+                            <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
                         </div>
 
                         <div class="panel-body">
@@ -118,7 +118,8 @@
 
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">Libro Contable :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Libro Contable
+                                                    :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'tipo_asiento_id', $combo_tipo_asiento, $sel_tipo_asiento,
                                                                       [

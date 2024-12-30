@@ -406,7 +406,7 @@ class FormatoComprasController extends Controller
         $fecha_inicio = date('Y-m-d');
         $fecha_fin = date('Y-m-d');
 
-        View::share('titulo', 'Exportar Asientos Compras Formato');
+        View::share('titulo', 'Registro Compras');
 
         return View::make('compras/listaformatoasientocompras',
             [

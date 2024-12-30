@@ -30,8 +30,8 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Reporte Integridad Ventas
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Reporte Integridad Ventas
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
                                     <!--span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
@@ -54,7 +54,7 @@
                                     </ul-->
                                 </div>
                             </div>
-                            <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
+                            <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
 
                         </div>
 
@@ -70,7 +70,7 @@
                                         {{ csrf_field() }}
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Fecha Inicio :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio :</label>
                                                 <input required id="startDate" name="startDate"
                                                        class="form-control control input-xs" type="date"
                                                        value="{{$fecha_inicio}}">
@@ -78,7 +78,7 @@
                                         </div>
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Fecha Fin :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Fecha Fin :</label>
                                                 <input required id="endDate" name="endDate"
                                                        class="form-control control input-xs" type="date"
                                                        value="{{$fecha_fin}}">

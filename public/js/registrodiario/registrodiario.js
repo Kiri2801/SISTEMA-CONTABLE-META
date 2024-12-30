@@ -81,7 +81,6 @@ $(document).ready(function () {
 
     });
 
-/*
     $(".registrodiario").on('dblclick', '.dobleclickpc', function (e) {
 
         let _token = $('#token').val();
@@ -97,9 +96,8 @@ $(document).ready(function () {
             "modal-detalle-asiento", "modal-detalle-asiento-container");
 
     });
- */
 
-    $(".registrodiario").on('click', '.dobleclickpc', function (e) {
+    $(".registrodiario").on('click', '.dobleclickpcfijo', function (e) {
 
         let _token = $('#token').val();
         let asiento_id = $(this).attr('data_asiento_id');

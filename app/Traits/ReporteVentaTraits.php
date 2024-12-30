@@ -425,15 +425,29 @@ trait ReporteVentaTraits
 
     public function obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, $cod_empresa, $tipo_reporte)
     {
-        if ($tipo_reporte == 'DIV_SIN_CON_CPE') {
+        if ($tipo_reporte == 'DIV_SIN_CON_CPE_PA' OR $tipo_reporte == 'DIV_SIN_CON_CPE_PB' OR  $tipo_reporte == 'DIV_SIN_CON_CPE_R') {
+
+            $cod_centro = '';
+
+            if ($tipo_reporte == 'DIV_SIN_CON_CPE_PA') {
+                $IND_REPORTE = 'PA';
+            } else if ($tipo_reporte == 'DIV_SIN_CON_CPE_PB') {
+                $IND_REPORTE = 'PB';
+            } else {
+                $IND_REPORTE = 'R';
+            }
+
             $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.REPORTE_DIV_CON_SIN_CPE
                                                             @CODEMPRESA = ?,
                                                             @FECHAINI = ?,
                                                             @FECHAFIN = ?,
-                                                            @CODCENTRO= ?');
+                                                            @CODCENTRO = ?,
+                                                            @IND_REPORTE= ?');
             $stmt->bindParam(1, $cod_empresa, PDO::PARAM_STR);
             $stmt->bindParam(2, $fecha_inicio, PDO::PARAM_STR);
             $stmt->bindParam(3, $fecha_fin, PDO::PARAM_STR);
+            $stmt->bindParam(4, $cod_centro, PDO::PARAM_STR);
+            $stmt->bindParam(5, $IND_REPORTE, PDO::PARAM_STR);
             $tipo_reporte = '';
         } else {
             $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ORDENVENTA_REPORTES

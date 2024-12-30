@@ -11,6 +11,7 @@
         <th >IMPORTE_CPE</th>
         <th >SALDO_DIV_SIN_CPE</th>
         <th >IMPORTE_COBRADO</th>
+        <th >IMPORTE_POR_COBRAR</th>
         <th >FECHA_OV</th>
         <th >USUARIO_OV</th>
         <th >NRO_OV</th>
@@ -41,6 +42,7 @@
             <td>{{$item["IMPORTE_CPE"]}}</td>
             <td>{{$item["SALDO_DIV_SIN_CPE"]}}</td>
             <td>{{$item["IMPORTE_COBRADO"]}}</td>
+            <td>{{$item["IMPORTE_POR_COBRAR"]}}</td>
             <td>{{$item["FECHA_OV"]}}</td>
             <td>{{$item["USUARIO_OV"]}}</td>
             <td>{{$item["NRO_OV"]}}</td>

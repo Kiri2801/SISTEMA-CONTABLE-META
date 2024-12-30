@@ -22,9 +22,10 @@
             -webkit-mask-size: 100% 100%;
             mask-size: 100% 100%;
         }
+
         .selected {
             background-color: #00ffff !important;
-            color:#000000;
+            color: #000000;
             vertical-align: middle;
             padding: 1.5em;
         }
@@ -36,8 +37,8 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Asientos Contables
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Asientos Contables
 
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
@@ -47,7 +48,8 @@
                                         <span class="tooltiptext">Buscar Registro Diario</span>
                                         <span class="icon mdi mdi-search"></span>
                                     </a>
-                                    <a href="#" class="tooltipcss opciones descargararchivo" data_archivo='registrocompra'>
+                                    <a href="#" class="tooltipcss opciones descargararchivo"
+                                       data_archivo='registrocompra'>
                                         <span class="tooltiptext">Descargar Archivo Excel</span>
                                         <span class="icon mdi mdi--file-excel"></span>
                                     </a>
@@ -62,7 +64,7 @@
                             </div>
 
 
-                            <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
+                            <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
 
                         </div>
 
@@ -81,7 +83,7 @@
 
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">Año :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">AÑO :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'anio', $combo_anio_pc, $anio,
                                                                       [
@@ -103,7 +105,8 @@
 
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">Tipo Operación :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">TIPO OPERACIÓN
+                                                    :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'tipo_asiento_id', $combo_tipo_asiento, $sel_tipo_asiento,
                                                                       [

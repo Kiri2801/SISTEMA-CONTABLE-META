@@ -2,7 +2,7 @@
       action="{{ url('/asiento-contables-confirmado-configuracion-xdocumentos/'.$idopcion.'/'.$asiento->COD_ASIENTO) }}">
     {{ csrf_field() }}
 
-    <div class="modal-header background-th-azul" style="padding: 12px 20px;">
+    <div id="modeldetallec" class="modal-header background-th-azul" style="padding: 12px 20px;">
         <!--button type="button" data-dismiss="modal" aria-hidden="true" class="close modal-close"><span class="mdi mdi-close"></span></button-->
         <div class="col-xs-12">
             <h5 class="modal-title" style="font-size: 1.2em;">
@@ -54,7 +54,7 @@
 
 
     </div>
-    <div class="modal-body" style="padding: 0px;">
+    <div id="modeldetalled" class="modal-body" style="padding: 0px;">
         <div class="panel panel-default" style="margin-bottom: 0px;">
             <div class="tab-container">
                 <ul class="nav nav-tabs">
@@ -162,7 +162,8 @@
 
                                         <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12 ajax_anio_asiento">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">Periodo :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Periodo
+                                                    :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'periodo_asiento_id', $combo_periodo, $asiento->COD_PERIODO,
                                                                       [
@@ -204,7 +205,8 @@
 
                                         <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">Porcentaje :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Porcentaje
+                                                    :</label>
                                                 <div class="col-sm-12 abajocaja">
 
                                                     <input type="text"
@@ -264,10 +266,13 @@
     </div>
     <div class="modal-footer">
         <!--button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button-->
-        <button type="button" data-dismiss="modal"
-                class="btn btn-lg btn-primary btn-space terminarasiento">Terminar Asiento
-        </button>
-        <button type="submit" data-dismiss="modal" class="btn btn-lg btn-success btn-modificar-asiento">Guardar</button>
+        @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+            <button type="button" data-dismiss="modal"
+                    class="btn btn-lg btn-primary btn-space terminarasiento">Terminar Asiento
+            </button>
+            <button type="submit" data-dismiss="modal" class="btn btn-lg btn-success btn-modificar-asiento">Guardar
+            </button>
+        @endif
     </div>
 </form>
 

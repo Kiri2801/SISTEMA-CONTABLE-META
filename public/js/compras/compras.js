@@ -46,6 +46,8 @@ $(document).ready(function () {
             periodo_id: periodo_id,
             idopcion: idopcion,
         };
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
         ajax_normal(data, "/ajax-reversion-diario");
 
     });
@@ -316,6 +318,7 @@ $(document).ready(function () {
 
         if (serie != '') {
             let arrayDeCadenas = serie.split("-");
+            console.log(arrayDeCadenas);
             if (arrayDeCadenas.length == 2) {
                 if (arrayDeCadenas[0] == '') {
                     serie = "";
@@ -361,6 +364,8 @@ $(document).ready(function () {
             idopcion: idopcion,
         };
 
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
         ajax_normal(data, "/ajax-listado-compras");
 
     });
