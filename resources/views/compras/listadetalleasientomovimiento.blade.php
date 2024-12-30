@@ -1,17 +1,19 @@
-<div style="text-align: right;"
-     class='fila'
-     data_id=''
-     data_cuenta_id=''
-     data_debe_mn=''
-     data_haber_mn=''
-     data_debe_me=''
-     data_haber_me=''
-     data_moneda='{{$asiento->COD_CATEGORIA_MONEDA}}'
-     data_registro='nuevo'
+@if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+    <div style="text-align: right;"
+         class='fila'
+         data_id=''
+         data_cuenta_id=''
+         data_debe_mn=''
+         data_haber_mn=''
+         data_debe_me=''
+         data_haber_me=''
+         data_moneda='{{$asiento->COD_CATEGORIA_MONEDA}}'
+         data_registro='nuevo'
 
->
-    <span class="mdi mdi-playlist-plus cursor editar-cuenta"></span>
-</div>
+    >
+        <span class="mdi mdi-playlist-plus cursor editar-cuenta"></span>
+    </div>
+@endif
 <!--div class="scroll_text scroll_text_heigth_aler" style="padding: 0px !important;"-->
 <table id="asientoslista"
        class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
@@ -48,8 +50,14 @@
             data_registro='editar'>
             <td>{{$item->TXT_CUENTA_CONTABLE}}</td>
             <td>{{$item->TXT_GLOSA}}</td>
-            <td>@if($item->IND_PRODUCTO == '2') * @else @endif</td>
-            <td>@if($item->CAN_DEBE_MN > 0.0000) D @else H @endif</td>
+            <td>@if($item->IND_PRODUCTO == '2')
+                    *
+                @else @endif</td>
+            <td>@if($item->CAN_DEBE_MN > 0.0000)
+                    D
+                @else
+                    H
+                @endif</td>
             <td style="text-align: right">{{number_format($item->CAN_DEBE_MN, $redondeo, '.', ',')}}</td>
             <td style="text-align: right">{{number_format($item->CAN_HABER_MN, $redondeo, '.', ',')}}</td>
             <td>{{$asiento->TXT_CATEGORIA_TIPO_DOCUMENTO}} / {{$asiento->NRO_SERIE}} - {{$asiento->NRO_DOC}}</td>

@@ -53,7 +53,7 @@ class ComprasController extends Controller
 
     public function actionAjaxReversionDiario(Request $request)
     {
-        $tipo_asiento_id = 'TAS0000000000003';
+        $tipo_asiento_id = 'TAS0000000000004';
         $anio = $request['anio'];
         $periodo_id = $request['periodo_id'];
 
@@ -69,15 +69,21 @@ class ComprasController extends Controller
             ->get();*/
         $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id,$periodo_id);
             //dd($listaasiento);
+
+        $sum_igv = 0.00;
+        foreach ($listaasiento as $asiento) {
+            $sum_igv = $sum_igv + $asiento["TOTAL_IGV"];
+        }
+
         $funcion = $this;
 
         //return View::make('registrodiario/ajax/alistaregistrodiario',
         return View::make('compras/ajax/alistareversion',
             [
-
                 'listaasiento' => $listaasiento,
                 'funcion' => $funcion,
                 'ajax' => true,
+                'sum_igv' => $sum_igv
             ]);
     }
 
@@ -321,6 +327,7 @@ class ComprasController extends Controller
                 'periodo_id' => $sel_periodo,
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
+                'sum_igv' => 0.00
             ]);
     }
 
@@ -2254,7 +2261,7 @@ class ComprasController extends Controller
             return $validarurl;
         }
         /******************************************************/
-        View::share('titulo', 'Gestionar asiento de compras');
+        View::share('titulo', 'Estado Compras');
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
 
         if (Session::has('periodo_id_confirmar')) {
@@ -2396,7 +2403,7 @@ class ComprasController extends Controller
         $serie = $request['serie'];
         $documento = $request['documento'];
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
-        $tipo_asiento_id = 'TAS0000000000003';
+        $tipo_asiento_id = 'TAS0000000000004';
         $cod_estado = 'IACHTE0000000025';
 
         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,

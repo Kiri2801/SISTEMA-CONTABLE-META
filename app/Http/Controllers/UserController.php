@@ -175,7 +175,7 @@ class UserController extends Controller
     public function actionBienvenido()
     {
 
-        View::share('titulo', 'Bienvenido Sistema Contable "☯ META"');
+        View::share('titulo', 'Bienvenido Sistema Integral Contable "SIC"');
 
         $anio = $this->anio;
 

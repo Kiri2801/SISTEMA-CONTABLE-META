@@ -766,6 +766,25 @@ trait GeneralesTraits
         return $combo;
     }
 
+    private function gn_generacion_combo_categoria_tipo($txt_grupo, $titulo, $todo)
+    {
+
+        $array = DB::table('CMP.CATEGORIA')
+            ->where('COD_ESTADO', '=', 1)
+            ->where('TXT_GRUPO', '=', $txt_grupo)
+            ->whereIn('NOM_CATEGORIA', array('COMPRAS','VENTAS','DIARIO','CAJA','BANCOS','APERTURA','CIERRE','AJUSTE DIFERENCIA TIPO CAMBIO','COSTO Y GASTO'))
+            ->pluck('NOM_CATEGORIA', 'COD_CATEGORIA')
+            ->toArray();
+
+        if ($todo == 'TODO') {
+            $combo = array('' => $titulo, $todo => $todo) + $array;
+        } else {
+            $combo = array('' => $titulo) + $array;
+        }
+
+        return $combo;
+    }
+
     private function gn_generacion_combo_categoria_destino_costo($cod_empresa, $txt_grupo, $cod_cuenta, $cod_centro, $anio)
     {
         return CMPCATEGORIA::select('WEB.cuentacontables.id AS TXT_TIPO_REFERENCIA', 'CMP.CATEGORIA.NRO_ORDEN')
@@ -1321,7 +1340,7 @@ trait GeneralesTraits
         $stmt->bindParam(41, $NRO_DOC_REF, PDO::PARAM_STR);
         $stmt->bindParam(42, $FEC_VENCIMIENTO, PDO::PARAM_STR);
         $stmt->bindParam(43, $IND_AFECTO, PDO::PARAM_STR);
-        $stmt->bindParam(44, $PREFIJO, PDO::PARAM_STR);  
+        $stmt->bindParam(44, $PREFIJO, PDO::PARAM_STR);
         $stmt->execute();
         $cod = $stmt->fetch();
         $codorden = $cod[0];
@@ -1436,7 +1455,7 @@ trait GeneralesTraits
         $stmt->bindParam(22, $IND_PRODUCTO, PDO::PARAM_STR);
         $stmt->bindParam(23, $COD_PRODUCTO, PDO::PARAM_STR);
         $stmt->bindParam(24, $TXT_NOMBRE_PRODUCTO, PDO::PARAM_STR);
-        $stmt->bindParam(25, $COD_LOTE, PDO::PARAM_STR);        
+        $stmt->bindParam(25, $COD_LOTE, PDO::PARAM_STR);
 
 
 

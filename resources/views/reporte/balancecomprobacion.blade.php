@@ -30,18 +30,19 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Balance Comprobacion
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Balance Comprobación
                             <div class="tools tooltiptop">
 
                                 <div class="dropdown">
                                     <!--span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span-->
                                     <a href="#" class="tooltipcss opciones buscarbalancecomprobacion">
-                                        <span class="tooltiptext">Buscar Balnace Comprobacion</span>
+                                        <span class="tooltiptext">Buscar Balance Comprobación</span>
                                         <span class="icon mdi mdi-search"></span>
                                     </a>
-                                    <a href="#" class="tooltipcss opciones descargararchivo" data_archivo="registrocompra">
+                                    <a href="#" class="tooltipcss opciones descargararchivo"
+                                       data_archivo="registrocompra">
                                         <span class="tooltiptext">Descargar Archivo Excel</span>
                                         <span class="icon mdi mdi--file-excel"></span>
                                     </a>
@@ -57,7 +58,7 @@
 
 
                             </div>
-                            <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
+                            <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
                         </div>
                         <div class="panel-body">
                             <div class='filtrotabla row'>
@@ -97,7 +98,8 @@
                                                 <div class="form-check form-check-inline">
                                                     <input class="form-check-input" type="radio" name="groupn"
                                                            id="nivelg" value="1">
-                                                    <label class="form-check-label negrita" for="nivelg">Nivel de Cuenta:</label>
+                                                    <label class="form-check-label negrita" for="nivelg">Nivel de
+                                                        Cuenta:</label>
                                                 </div>
                                                 <input required disabled id="digitos" name="digitos"
                                                        class="form-control control input-xs" type="number" min="2"

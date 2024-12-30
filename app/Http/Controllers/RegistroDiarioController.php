@@ -144,13 +144,13 @@ class RegistroDiarioController extends Controller
             return $validarurl;
         }
         /******************************************************/
-        View::share('titulo', 'Comprobantes Diario');
+        View::share('titulo', 'Asientos Contables');
         $sel_tipo_asiento = '';
         $sel_periodo = '';
         $anio = $this->anio;
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
         $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
-        $combo_tipo_asiento = $this->gn_generacion_combo_categoria('TIPO_ASIENTO', 'Seleccione tipo operación', 'TODO');
+        $combo_tipo_asiento = $this->gn_generacion_combo_categoria_tipo('TIPO_ASIENTO', 'Seleccione tipo operación', 'TODO');
         $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
         $listaasiento = array();
         $funcion = $this;
@@ -389,11 +389,11 @@ class RegistroDiarioController extends Controller
             //->setRowClass('dobleclickpc seleccionar')
             ->setRowClass(function ($item) {
                 if ($item['IND_EXTORNO'] === '1') {
-                    $class_row = 'dobleclickpc seleccionar fila-desactivada';
+                    $class_row = 'dobleclickpcfijo seleccionar fila-desactivada';
                 } else if ($item['IND_ANULADO'] === '1') {
-                    $class_row = 'dobleclickpc seleccionar fila-desactivada';
+                    $class_row = 'dobleclickpcfijo seleccionar fila-desactivada';
                 } else {
-                    $class_row = ' dobleclickpc seleccionar';
+                    $class_row = ' dobleclickpcfijo seleccionar';
                 }
                 return $class_row;
                 //return 'dobleclickpc seleccionar fila-desactivada';
@@ -418,6 +418,8 @@ class RegistroDiarioController extends Controller
             ->orderBy('NRO_LINEA', 'asc')->get();
         $funcion = $this;
 
+        //dd($listaasientomovimiento);
+
         return View::make('registrodiario/modal/ajax/mdetalleasiento',
             [
 
@@ -437,6 +439,7 @@ class RegistroDiarioController extends Controller
             //->where('COD_ESTADO','=',1)
             ->orderBy('NRO_LINEA', 'asc')->get();
         $funcion = $this;
+
 
         return View::make('registrodiario/modal/ajax/detalleasiento',
             [

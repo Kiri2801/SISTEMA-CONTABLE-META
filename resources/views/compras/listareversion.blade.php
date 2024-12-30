@@ -50,7 +50,7 @@
 
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">Año :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">AÑO :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'anio', $combo_anio_pc, $anio,
                                                                       [

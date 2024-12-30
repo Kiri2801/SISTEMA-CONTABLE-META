@@ -470,7 +470,7 @@ class FormatoVentasController extends Controller
         $fecha_inicio = date('Y-m-d');
         $fecha_fin = date('Y-m-d');
 
-        View::share('titulo', 'Exportar Asientos Ventas Formato');
+        View::share('titulo', 'Registro Ventas');
 
         return View::make('reporte/listaformatoasientoventas',
             [
