@@ -20,7 +20,8 @@
                         <li><a href="#ventas" id="ventastab" data-toggle="tab">Ventas</a></li>
                         <li>
                             <a href="#compras" id="comprastab" data-toggle="tab"
-                               class="@if(isset($servicio_meta_osiris)) @if($servicio_meta_osiris->IND_ESTIBA == 1 OR $servicio_meta_osiris->IND_TRANSPORTE == 1 OR $servicio_meta_osiris->IND_CENTRO_COSTO == 1 OR $servicio_meta_osiris->IND_ENERGIA == 1) ocultar @endif @endif">Compras,
+                               class="{{--@if(isset($servicio_meta_osiris)) @if($servicio_meta_osiris->IND_ESTIBA == 1 OR $servicio_meta_osiris->IND_TRANSPORTE == 1 OR $servicio_meta_osiris->IND_CENTRO_COSTO == 1 OR $servicio_meta_osiris->IND_ENERGIA == 1) ocultar @endif @endif--}}"
+                               class="@if(isset($servicio_meta_osiris)) @if($servicio_meta_osiris->IND_CENTRO_COSTO == 1 OR $servicio_meta_osiris->IND_ENERGIA == 1) ocultar @endif @endif">Compras,
                                 Costo / Gasto</a></li>
                         <li><a href="#otras" id="otrastab" data-toggle="tab" class="ocultar">Otras Cuentas</a></li>
                         <li>
@@ -230,7 +231,7 @@
                             </div>
                         </div>
                         <div id="compras"
-                             class="tab-pane cont @if(isset($servicio_meta_osiris)) @if($servicio_meta_osiris->IND_ESTIBA == 1 OR $servicio_meta_osiris->IND_TRANSPORTE == 1 OR $servicio_meta_osiris->IND_CENTRO_COSTO == 1 OR $servicio_meta_osiris->IND_ENERGIA == 1) ocultar @endif @endif">
+                             class="tab-pane cont @if(isset($servicio_meta_osiris)) @if($servicio_meta_osiris->IND_CENTRO_COSTO == 1 OR $servicio_meta_osiris->IND_ENERGIA == 1) ocultar @endif @endif">
                             <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                 <div class="form-group">
                                     <label class="col-sm-12 control-label labelleft negrita">Cuenta contable
@@ -909,29 +910,46 @@
     <script type="text/javascript">
         $(document).ready(function () {
             App.formElements();
+
+            @if($servicio_meta_osiris->IND_ESTIBA == 1 OR $servicio_meta_osiris->IND_TRANSPORTE == 1)
+                $("#cuenta_contable_costo_no_emitida_id").prop("disabled", true);
+                $("#cuenta_contable_gasto_no_emitida_id").prop("disabled", true);
+                $("#cuenta_contable_compra_id").prop("disabled", true);
+            @endif
+
             $("#rad10").click(function (event) {
                 $("#ccosto").addClass("ocultar");
                 $("#costogastoestiba").removeClass("ocultar");
                 $("#costogastotransporte").addClass("ocultar");
                 $("#energia").addClass("ocultar");
-                $("#compras").addClass("ocultar");
+                $("#compras").removeClass("ocultar");
                 $("#ccostotab").addClass("ocultar");
                 $("#costogastoestibatab").removeClass("ocultar");
                 $("#costogastotransportetab").addClass("ocultar");
                 $("#energiatab").addClass("ocultar");
-                $("#comprastab").addClass("ocultar");
+                $("#comprastab").removeClass("ocultar");
+
+                $("#cuenta_contable_costo_no_emitida_id").prop("disabled", true);
+                $("#cuenta_contable_gasto_no_emitida_id").prop("disabled", true);
+                $("#cuenta_contable_compra_id").prop("disabled", true);
+
             });
             $("#rad12").click(function (event) {
                 $("#ccosto").addClass("ocultar");
                 $("#costogastoestiba").addClass("ocultar");
                 $("#costogastotransporte").removeClass("ocultar");
                 $("#energia").addClass("ocultar");
-                $("#compras").addClass("ocultar");
+                $("#compras").removeClass("ocultar");
                 $("#ccostotab").addClass("ocultar");
                 $("#costogastoestibatab").addClass("ocultar");
                 $("#costogastotransportetab").removeClass("ocultar");
                 $("#energiatab").addClass("ocultar");
-                $("#comprastab").addClass("ocultar");
+                $("#comprastab").removeClass("ocultar");
+
+                $("#cuenta_contable_costo_no_emitida_id").prop("disabled", false);
+                $("#cuenta_contable_gasto_no_emitida_id").prop("disabled", false);
+                $("#cuenta_contable_compra_id").prop("disabled", false);
+
             });
             $("#rad14").click(function (event) {
                 $("#ccosto").removeClass("ocultar");
@@ -944,6 +962,11 @@
                 $("#costogastotransportetab").addClass("ocultar");
                 $("#energiatab").addClass("ocultar");
                 $("#comprastab").addClass("ocultar");
+
+                $("#cuenta_contable_costo_no_emitida_id").prop("disabled", false);
+                $("#cuenta_contable_gasto_no_emitida_id").prop("disabled", false);
+                $("#cuenta_contable_compra_id").prop("disabled", false);
+
             });
             $("#rad16").click(function (event) {
                 $("#ccosto").addClass("ocultar");
@@ -956,6 +979,11 @@
                 $("#costogastotransportetab").addClass("ocultar");
                 $("#energiatab").removeClass("ocultar");
                 $("#comprastab").addClass("ocultar");
+
+                $("#cuenta_contable_costo_no_emitida_id").prop("disabled", false);
+                $("#cuenta_contable_gasto_no_emitida_id").prop("disabled", false);
+                $("#cuenta_contable_compra_id").prop("disabled", false);
+
             });
             $("#rad18").click(function (event) {
                 $("#ccosto").addClass("ocultar");
@@ -968,6 +996,11 @@
                 $("#costogastotransportetab").addClass("ocultar");
                 $("#energiatab").addClass("ocultar");
                 $("#comprastab").removeClass("ocultar");
+
+                $("#cuenta_contable_costo_no_emitida_id").prop("disabled", false);
+                $("#cuenta_contable_gasto_no_emitida_id").prop("disabled", false);
+                $("#cuenta_contable_compra_id").prop("disabled", false);
+
             });
         });
     </script>
