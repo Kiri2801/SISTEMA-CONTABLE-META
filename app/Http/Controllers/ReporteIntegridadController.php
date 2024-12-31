@@ -479,9 +479,10 @@ class ReporteIntegridadController extends Controller
             $writer->addRow($singleRow);
         }
 
+        /*
         $newSheet = $writer->addNewSheetAndMakeItCurrent();
         $writer->addRow($rowForSheet2); // writes the row to the new sheet
-
+*/
         $writer->close();
 
     }
