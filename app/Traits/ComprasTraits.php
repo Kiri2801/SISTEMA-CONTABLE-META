@@ -1138,6 +1138,27 @@ trait ComprasTraits
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    public function obtener_documentos_retencion($cod_empresa, $fecha_ini, $fecha_fin, $serie, $numero)
+    {
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON; EXEC WEB.LISTAR_DOCUMENTOS_RETENCION 
+                                                @COD_EMPRESA = ?,
+                                                @FECHA_INI = ?,
+                                                @FECHA_FIN = ?,
+                                                @SERIE = ?,
+                                                @NUMERO = ?');
+
+        $stmt->bindParam(1, $cod_empresa, PDO::PARAM_STR);
+        $stmt->bindParam(2, $fecha_ini, PDO::PARAM_STR);
+        $stmt->bindParam(3, $fecha_fin, PDO::PARAM_STR);
+        $stmt->bindParam(4, $serie, PDO::PARAM_STR);
+        $stmt->bindParam(5, $numero, PDO::PARAM_STR);
+        $stmt->execute();
+
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function revertir_igv_compra($cod_asiento)
     {
 

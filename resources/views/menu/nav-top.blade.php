@@ -2,7 +2,7 @@
 <nav class="navbar navbar-default navbar-fixed-top be-top-header background-th-azul {{--Session::get('color_meta')--}}">
   <div class="container-fluid">
     <div class="navbar-header">
-      <div><b>SISTEMA CONTABLE INTEGRAL (SIC)</b></div>
+      <div><b>SISTEMA INTEGRAL CONTABLE (SIC)</b></div>
 <!--       <div><b>Data : {{--str_replace("pOSCH2019","INDU",env('DB_DATABASE'))--}}</b></div> -->
     </div>
 

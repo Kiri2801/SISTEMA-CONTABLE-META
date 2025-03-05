@@ -15,21 +15,21 @@
     <!--Basic forms-->
     <div class="row">
       <div class="col-md-12">
-        <div class="panel panel-default panel-border-color panel-border-color-primary">
-          <div class="panel-heading panel-heading-divider">Asiento Modelo
+        <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+          <div class="panel-heading panel-heading-divider negrita">Asiento Modelo
 
             <div class="tools tooltiptop">
-              <a href="#" class="tooltipcss opciones agregacuentacontable" 
+              <a href="#" class="tooltipcss opciones agregacuentacontable"
                  data_asiento_contable = '{{$asientomodelo->id}}'
               >
                 <span class="tooltiptext">Agregar cuenta contable</span>
                 <span class="icon mdi mdi-plus-circle-o"></span>
               </a>
             </div>
-            <span class="panel-subtitle">Configurar Asiento Modelo</span>
-            <span class="panel-subtitle">Nombre : {{$asientomodelo->nombre}}</span>
-            <span class="panel-subtitle">Moneda : {{$asientomodelo->moneda->NOM_CATEGORIA}}</span>
-            <span class="panel-subtitle">Tipo de asiento : {{$asientomodelo->tipoasiento->NOM_CATEGORIA}}</span>
+            <span class="panel-subtitle negrita">Configurar Asiento Modelo</span>
+            <span class="panel-subtitle negrita">Nombre : {{$asientomodelo->nombre}}</span>
+            <span class="panel-subtitle negrita">Moneda : {{$asientomodelo->moneda->NOM_CATEGORIA}}</span>
+            <span class="panel-subtitle negrita">Tipo de asiento : {{$asientomodelo->tipoasiento->NOM_CATEGORIA}}</span>
 
 
             <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
@@ -49,7 +49,7 @@
 
   </div>
   @include('asientomodelo.modal.masientomodelodetalle')
-</div>  
+</div>
 
 
 
@@ -58,10 +58,10 @@
 @section('script')
 
 
-  <script src="{{ asset('public/js/general/inputmask/inputmask.js') }}" type="text/javascript"></script> 
-  <script src="{{ asset('public/js/general/inputmask/inputmask.extensions.js') }}" type="text/javascript"></script> 
-  <script src="{{ asset('public/js/general/inputmask/inputmask.numeric.extensions.js') }}" type="text/javascript"></script> 
-  <script src="{{ asset('public/js/general/inputmask/inputmask.date.extensions.js') }}" type="text/javascript"></script> 
+  <script src="{{ asset('public/js/general/inputmask/inputmask.js') }}" type="text/javascript"></script>
+  <script src="{{ asset('public/js/general/inputmask/inputmask.extensions.js') }}" type="text/javascript"></script>
+  <script src="{{ asset('public/js/general/inputmask/inputmask.numeric.extensions.js') }}" type="text/javascript"></script>
+  <script src="{{ asset('public/js/general/inputmask/inputmask.date.extensions.js') }}" type="text/javascript"></script>
   <script src="{{ asset('public/js/general/inputmask/jquery.inputmask.js') }}" type="text/javascript"></script>
 
 
@@ -105,10 +105,10 @@
       $('[data-toggle="tooltip"]').tooltip();
       $('form').parsley();
 
-      $('.importe').inputmask({ 'alias': 'numeric', 
-      'groupSeparator': ',', 'autoGroup': true, 'digits': 0, 
-      'digitsOptional': false, 
-      'prefix': '', 
+      $('.importe').inputmask({ 'alias': 'numeric',
+      'groupSeparator': ',', 'autoGroup': true, 'digits': 0,
+      'digitsOptional': false,
+      'prefix': '',
       'placeholder': '0'});
 
 

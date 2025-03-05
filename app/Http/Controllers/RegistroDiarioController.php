@@ -2,8 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use Box\Spout\Common\Entity\Style\Border;
+use Box\Spout\Common\Entity\Style\CellAlignment;
+use Box\Spout\Common\Entity\Style\Color;
+use Box\Spout\Writer\Common\Creator\Style\BorderBuilder;
+use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
+use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Crypt;
@@ -63,40 +70,193 @@ class RegistroDiarioController extends Controller
 
     }
 
+    public function llenarexcel($path, $listaasiento)
+    {
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.000000')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $cells = [
+            WriterEntityFactory::createCell('TIPO OPERACIÓN'),
+            WriterEntityFactory::createCell('FECHA'),
+            WriterEntityFactory::createCell('N° REGISTRO'),
+            WriterEntityFactory::createCell('DOCUMENTO'),
+            WriterEntityFactory::createCell('ID REFERENCIA'),
+            WriterEntityFactory::createCell('RAZÓN SOCIAL'),
+            WriterEntityFactory::createCell('N° REFERENCIA'),
+            WriterEntityFactory::createCell('NC / ND (REF. FACT.)'),
+            WriterEntityFactory::createCell('N° DUA'),
+            WriterEntityFactory::createCell('FECHA PAGO')
+        ];
+
+        $style_error = (new StyleBuilder())
+            ->setFontColor(Color::BLACK)
+            ->setBackgroundColor(Color::rgb(236, 82, 82))
+            ->build();
+
+        $style_sin_error = (new StyleBuilder())
+            ->setFontColor(Color::BLACK)
+            ->setBackgroundColor(Color::WHITE)
+            ->build();
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        foreach ($listaasiento as $item) {
+            $cells = [
+                WriterEntityFactory::createCell($item['TXT_CATEGORIA_TIPO_ASIENTO'], $style_general),
+                WriterEntityFactory::createCell($item['FEC_ASIENTO'], $style_fecha),
+                WriterEntityFactory::createCell($item['NRO_ASIENTO'], $style_general),
+                WriterEntityFactory::createCell($item['DOCUMENTO'], $style_general),
+                WriterEntityFactory::createCell($item['COD_ASIENTO'], $style_general),
+                WriterEntityFactory::createCell($item['COD_ASIENTO'], $style_general),
+                WriterEntityFactory::createCell($item['TXT_EMPR_CLI'], $style_general),
+                WriterEntityFactory::createCell($item['NRO_REFERENCIA'], $style_general),
+                WriterEntityFactory::createCell($item['REF_FACTURA'], $style_general),
+                WriterEntityFactory::createCell($item['NRO_DUA'], $style_general),
+                WriterEntityFactory::createCell($item['FEC_PAGO'], $style_general)
+            ];
+
+            if ($item['IND_EXTORNO'] === '1') {
+                $singleRow = WriterEntityFactory::createRow($cells, $style_error);
+            } else if ($item['IND_ANULADO'] === '1') {
+                $singleRow = WriterEntityFactory::createRow($cells, $style_error);
+            } else {
+                $singleRow = WriterEntityFactory::createRow($cells, $style_sin_error);
+            }
+            $writer->addRow($singleRow);
+        }
+
+        $writer->close();
+
+    }
+
     public function actionAjaxDescargarAsientoContableRD(Request $request)
     {
 
 
-        set_time_limit(0);
+//        set_time_limit(0);
 
-        $anio = $request['anio'];
+//        $anio = $request['anio'];
+//        $tipo_asiento_id = $request['tipo_asiento_id'];
+//        $periodo_id = $request['periodo_id'];
+//        $idopcion = $request['idopcion'];
+
+//        $listaasiento = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+//            ->leftJoin('STD.EMPRESA', 'STD.EMPRESA.COD_EMPR', '=', 'WEB.asientos.COD_EMPR_CLI')
+//            ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
+//            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+//            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+//            ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
+//            ->select('WEB.asientomovimientos.*', 'WEB.asientos.*', 'WEB.asientomovimientos.TXT_GLOSA AS GLOSA')
+//            ->orderby('WEB.asientos.COD_ASIENTO', 'asc')
+//            ->orderby('WEB.asientomovimientos.NRO_LINEA', 'asc')
+//            ->get();
+
+
+//        $funcion = $this;
+//        $titulo = 'ASIENTO-CONTABLE-' . Session::get('empresas_meta')->NOM_EMPR;
+
+//        Excel::create($titulo, function ($excel) use ($funcion, $listaasiento) {
+//            $excel->sheet('asiento', function ($sheet) use ($funcion, $listaasiento) {
+//                $sheet->loadView('registrodiario/excel/listaasientocontable')->with('listaasiento', $listaasiento)
+//                    ->with('funcion', $funcion);
+//            });
+//        })->export('xls');
+
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
         $tipo_asiento_id = $request['tipo_asiento_id'];
         $periodo_id = $request['periodo_id'];
-        $idopcion = $request['idopcion'];
+        $cod_empresa = Session::get('empresas_meta')->COD_EMPR;
+        $cod_estado = 'IACHTE0000000025';
 
-        $listaasiento = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-            ->leftJoin('STD.EMPRESA', 'STD.EMPRESA.COD_EMPR', '=', 'WEB.asientos.COD_EMPR_CLI')
-            ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
-            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-            ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
-            ->select('WEB.asientomovimientos.*', 'WEB.asientos.*', 'WEB.asientomovimientos.TXT_GLOSA AS GLOSA')
-            ->orderby('WEB.asientos.COD_ASIENTO', 'asc')
-            ->orderby('WEB.asientomovimientos.NRO_LINEA', 'asc')
-            ->get();
+        if ($tipo_asiento_id == 'TODO') {
+            $tipo_asiento_id = '';
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
+                                                                        @COD_EMPR = ?,
+                                                                        @COD_PERIODO = ?,
+                                                                        @COD_ESTADO_ASIENTO = ?');
 
+            $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
+            $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
+            $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
+            $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
+            $stmt->execute();
 
-        $funcion = $this;
-        $titulo = 'ASIENTO-CONTABLE-' . Session::get('empresas_meta')->NOM_EMPR;
+            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } else {
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
+                                                                        @COD_EMPR = ?,
+                                                                        @COD_PERIODO = ?,
+                                                                        @COD_ESTADO_ASIENTO = ?');
 
+            $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
+            $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
+            $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
+            $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
+            $stmt->execute();
 
-        Excel::create($titulo, function ($excel) use ($funcion, $listaasiento) {
-            $excel->sheet('asiento', function ($sheet) use ($funcion, $listaasiento) {
-                $sheet->loadView('registrodiario/excel/listaasientocontable')->with('listaasiento', $listaasiento)
-                    ->with('funcion', $funcion);
-            });
-        })->export('xls');
+            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+        }
 
+        $nombre = 'ReporteDiario.xlsx';
+        $path = storage_path('diario/exportar/' . $nombre);
+
+        $this->llenarexcel($path, $listaasiento);
+
+        if (file_exists($path)) {
+            return Response::download($path);
+        }
 
     }
 
@@ -217,53 +377,53 @@ class RegistroDiarioController extends Controller
         $cod_estado = 'IACHTE0000000025';
 
         //if ($tipo_asiento_id = 'TODO') {
-            /*
-            $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-                ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
-                ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-                //->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
-                ->select('WEB.asientos.*', 'PER.TXT_NOMBRE')
-                //->OrdFecha($tipo_asiento_id)
-                ->orderBy('WEB.asientos.COD_PERIODO', 'ASC')
-                ->get();*/
-            /*
-            $tipo_asiento_id = '';
-            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
-                                                                        @COD_EMPR = ?,
-                                                                        @COD_PERIODO = ?,
-                                                                        @COD_ESTADO_ASIENTO = ?');
+        /*
+        $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            //->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
+            ->select('WEB.asientos.*', 'PER.TXT_NOMBRE')
+            //->OrdFecha($tipo_asiento_id)
+            ->orderBy('WEB.asientos.COD_PERIODO', 'ASC')
+            ->get();*/
+        /*
+        $tipo_asiento_id = '';
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
+                                                                    @COD_EMPR = ?,
+                                                                    @COD_PERIODO = ?,
+                                                                    @COD_ESTADO_ASIENTO = ?');
 
-            $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
-            $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
-            $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
-            $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
-            $stmt->execute();
+        $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
+        $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
+        $stmt->execute();
 
-            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);*/
+        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);*/
         //} else {
-            /*
-            $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-                ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
-                ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-                ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
-                ->select('WEB.asientos.*', 'PER.TXT_NOMBRE')
-                //->OrdFecha($tipo_asiento_id)
-                ->orderBy('WEB.asientos.COD_PERIODO', 'ASC')
-                ->get();*/
-            /*$stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
-                                                                        @COD_EMPR = ?,
-                                                                        @COD_PERIODO = ?,
-                                                                        @COD_ESTADO_ASIENTO = ?');
+        /*
+        $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+            ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
+            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+            ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
+            ->select('WEB.asientos.*', 'PER.TXT_NOMBRE')
+            //->OrdFecha($tipo_asiento_id)
+            ->orderBy('WEB.asientos.COD_PERIODO', 'ASC')
+            ->get();*/
+        /*$stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
+                                                                    @COD_EMPR = ?,
+                                                                    @COD_PERIODO = ?,
+                                                                    @COD_ESTADO_ASIENTO = ?');
 
-            $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
-            $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
-            $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
-            $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
-            $stmt->execute();
+        $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
+        $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
+        $stmt->execute();
 
-            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);*/
+        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);*/
         //}
         //dd($listaasiento);
         $funcion = $this;

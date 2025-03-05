@@ -2,6 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use Box\Spout\Common\Entity\Style\Border;
+use Box\Spout\Common\Entity\Style\CellAlignment;
+use Box\Spout\Common\Entity\Style\Color;
+use Box\Spout\Writer\Common\Creator\Style\BorderBuilder;
+use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
+use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -67,8 +73,8 @@ class ComprasController extends Controller
             ->select('WEB.asientos.*', 'PER.TXT_NOMBRE')
             ->OrdFecha($tipo_asiento_id)
             ->get();*/
-        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id,$periodo_id);
-            //dd($listaasiento);
+        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id, $periodo_id);
+        //dd($listaasiento);
 
         $sum_igv = 0.00;
         foreach ($listaasiento as $asiento) {
@@ -2521,18 +2527,18 @@ class ComprasController extends Controller
         $tipo_asiento_id = 'TAS0000000000004';
         $anio = $request['anio'];
 
-        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id,$periodo_id);
+        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id, $periodo_id);
 
-        return Redirect::to('/gestion-reversion-igv/'.$idopcion)
-            ->with('bienhecho', 'Reversion IGV Asiento '.$asiento->NRO_SERIE.' - '.$asiento->NRO_DOC.' registrado con exito')
-            ->with('combo_anio_pc' , $combo_anio_pc)
-            ->with('combo_periodo' , $combo_periodo)
-            ->with('anio' , $anio)
-            ->with('sel_periodo' , $sel_periodo)
-            ->with('listaasiento' , $listaasiento)
-            ->with('periodo_id' , $sel_periodo)
-            ->with('idopcion' , $idopcion)
-            ->with('funcion' , $funcion);
+        return Redirect::to('/gestion-reversion-igv/' . $idopcion)
+            ->with('bienhecho', 'Reversion IGV Asiento ' . $asiento->NRO_SERIE . ' - ' . $asiento->NRO_DOC . ' registrado con exito')
+            ->with('combo_anio_pc', $combo_anio_pc)
+            ->with('combo_periodo', $combo_periodo)
+            ->with('anio', $anio)
+            ->with('sel_periodo', $sel_periodo)
+            ->with('listaasiento', $listaasiento)
+            ->with('periodo_id', $sel_periodo)
+            ->with('idopcion', $idopcion)
+            ->with('funcion', $funcion);
     }
 
     public function actionAjaxQuitarReversion(Request $request)
@@ -2560,18 +2566,201 @@ class ComprasController extends Controller
         $tipo_asiento_id = 'TAS0000000000004';
         $anio = $request['anio'];
 
-        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id,$periodo_id);
+        $listaasiento = $this->obetener_compras_igv(Session::get('empresas_meta')->COD_EMPR, $tipo_asiento_id, $periodo_id);
 
-        return Redirect::to('/gestion-reversion-igv/'.$idopcion)
-            ->with('bienhecho', 'Anular Reversion IGV Asiento '.$asiento->NRO_SERIE.' - '.$asiento->NRO_DOC.' registrado con exito')
-            ->with('combo_anio_pc' , $combo_anio_pc)
-            ->with('combo_periodo' , $combo_periodo)
-            ->with('anio' , $anio)
-            ->with('sel_periodo' , $sel_periodo)
-            ->with('listaasiento' , $listaasiento)
-            ->with('periodo_id' , $sel_periodo)
-            ->with('idopcion' , $idopcion)
-            ->with('funcion' , $funcion);
+        return Redirect::to('/gestion-reversion-igv/' . $idopcion)
+            ->with('bienhecho', 'Anular Reversion IGV Asiento ' . $asiento->NRO_SERIE . ' - ' . $asiento->NRO_DOC . ' registrado con exito')
+            ->with('combo_anio_pc', $combo_anio_pc)
+            ->with('combo_periodo', $combo_periodo)
+            ->with('anio', $anio)
+            ->with('sel_periodo', $sel_periodo)
+            ->with('listaasiento', $listaasiento)
+            ->with('periodo_id', $sel_periodo)
+            ->with('idopcion', $idopcion)
+            ->with('funcion', $funcion);
+    }
+
+    public function actionListarDocumentosRetencion($idopcion)
+    {
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Documentos Retención');
+
+        return View::make('compras/listacomprobantesretencion',
+            [
+                'fecha_inicio' => date("Y-m-d"),
+                'fecha_fin' => date("Y-m-d"),
+                'sel_serie' => '',
+                'sel_nrodoc' => '',
+                'idopcion' => $idopcion,
+                'listadocumentosretencion' => array(),
+                'ajax' => true
+            ]);
+    }
+
+    public function actionListarDocumentosRetencionAjax(Request $request)
+    {
+        $fecha_ini = $request['fecha_ini'];
+        $fecha_fin = $request['fecha_fin'];
+        $serie = $request['serie'];
+        $numero = $request['numero'];
+
+        View::share('titulo', 'Documentos Retención');
+
+        $listadocumentoretencion = $this->obtener_documentos_retencion(Session::get('empresas_meta')->COD_EMPR, $fecha_ini, $fecha_fin, $serie, $numero);
+
+        return View::make('compras/ajax/alistadocumentosretencion',
+            [
+                'ajax' => true,
+                'listadocumentosretencion' => $listadocumentoretencion
+            ]);
+    }
+
+    public function actionListarDocumentosRetencionExcel(Request $request)
+    {
+        $fecha_ini = $request['startDate'];
+        $fecha_fin = $request['endDate'];
+        $serie = $request['serie'];
+        $numero = $request['documento'];
+
+        $listadocumentoretencion = $this->obtener_documentos_retencion(Session::get('empresas_meta')->COD_EMPR, $fecha_ini, $fecha_fin, $serie, $numero);
+
+        $nombre = 'Listado_Pagos_Retencion.xlsx';
+        $path = storage_path('compras/retencion/' . $nombre);
+
+        $this->llenarexcel($path, $listadocumentoretencion);
+
+        if (file_exists($path)) {
+            return Response::download($path);
+        }
+    }
+
+    public function llenarexcel($path, $listadocumentoretencion)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_sin_error = (new StyleBuilder())
+            ->setFontColor(Color::BLACK)
+            ->setBackgroundColor(Color::WHITE)
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('Pagos Retencion');
+
+        $cells = [
+            WriterEntityFactory::createCell('RUC PROVEEDOR'),
+            WriterEntityFactory::createCell('PROVEEDOR'),
+            WriterEntityFactory::createCell('BIEN / SERVICIO'),
+            WriterEntityFactory::createCell('ORDEN COMPRA'),
+            WriterEntityFactory::createCell('DOCUMENTO'),
+            WriterEntityFactory::createCell('FECHA DOCUMENTO'),
+            WriterEntityFactory::createCell('SERIE DOCUMENTO'),
+            WriterEntityFactory::createCell('NUMERO DOCUMENTO'),
+            WriterEntityFactory::createCell('MONEDA'),
+            WriterEntityFactory::createCell('BASE'),
+            WriterEntityFactory::createCell('IGV'),
+            WriterEntityFactory::createCell('TOTAL'),
+            WriterEntityFactory::createCell('FECHA PAGO'),
+            WriterEntityFactory::createCell('RETENCIÓN'),
+            WriterEntityFactory::createCell('PAGO SOLES'),
+            WriterEntityFactory::createCell('PAGO DÓLARES'),
+            WriterEntityFactory::createCell('TIPO CAMBIO'),
+            WriterEntityFactory::createCell('CAJA / BANCO'),
+            WriterEntityFactory::createCell('DESC. CAJA / BANCO'),
+            WriterEntityFactory::createCell('COD. DOC. RETENCIÓN'),
+            WriterEntityFactory::createCell('DOC. RETENCIÓN'),
+            WriterEntityFactory::createCell('FOLIO PAGO')
+        ];
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        foreach ($listadocumentoretencion as $item) {
+            $cells = [
+                WriterEntityFactory::createCell($item["RUC"], $style_general),
+                WriterEntityFactory::createCell($item["PROVEEDOR"], $style_general),
+                WriterEntityFactory::createCell($item["BIEN_SERVICIO"], $style_general),
+                WriterEntityFactory::createCell($item["ORDEN_COMPRA"], $style_general),
+                WriterEntityFactory::createCell($item["COD_DOC"], $style_general),
+                WriterEntityFactory::createCell($item["FEC_DOC"], $style_fecha),
+                WriterEntityFactory::createCell($item["SERIE_DOC"], $style_general),
+                WriterEntityFactory::createCell($item["NRO_DOC"], $style_general),
+                WriterEntityFactory::createCell($item["MONEDA"], $style_general),
+                WriterEntityFactory::createCell($item["BASE"], $style_number),
+                WriterEntityFactory::createCell($item["IGV"], $style_number),
+                WriterEntityFactory::createCell($item["TOTAL"], $style_number),
+                WriterEntityFactory::createCell($item["FEC_PAGO"], $style_fecha),
+                WriterEntityFactory::createCell($item["RET"], $style_number),
+                WriterEntityFactory::createCell($item["PAGO_MN"], $style_number),
+                WriterEntityFactory::createCell($item["PAGO_ME"], $style_number),
+                WriterEntityFactory::createCell($item["TC"], $style_number),
+                WriterEntityFactory::createCell($item["CAJA_BANCO"], $style_general),
+                WriterEntityFactory::createCell($item["DESC_CAJ_BAN"], $style_general),
+                WriterEntityFactory::createCell($item["COD_DOC_RET"], $style_general),
+                WriterEntityFactory::createCell($item["DOC_RETENCION"], $style_general),
+                WriterEntityFactory::createCell($item["FOLIO_PAGO"], $style_general)
+            ];
+            $singleRow = WriterEntityFactory::createRow($cells);
+            $writer->addRow($singleRow);
+        }
+
+        $writer->close();
+
     }
 
 }

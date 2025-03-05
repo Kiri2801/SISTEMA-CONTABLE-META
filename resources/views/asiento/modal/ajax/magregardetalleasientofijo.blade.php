@@ -72,6 +72,8 @@
     <script type="text/javascript">
         $(document).ready(function () {
 
+            App.dataTables();
+
             $(".select3").select2({
                 width: '100%'
             });

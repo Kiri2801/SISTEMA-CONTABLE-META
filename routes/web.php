@@ -163,6 +163,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-generar-reversion-igv', 'ComprasController@actionAjaxGenerarReversion');
     Route::any('/ajax-quitar-reversion-igv', 'ComprasController@actionAjaxQuitarReversion');
 
+    Route::any('/gestion-documentos-retencion/{idopcion}', 'ComprasController@actionListarDocumentosRetencion');
+    Route::any('/ajax-listar-documentos-retencion', 'ComprasController@actionListarDocumentosRetencionAjax');
+    Route::any('/descargar-archivo-pagos-retencion', 'ComprasController@actionListarDocumentosRetencionExcel');
+
     Route::any('/ajax-combo-periodo-xanio-xempresa-gc', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresaGC');
     Route::any('/gestion-observacion-documentos/{tipo_asiento_id}/{anio}', 'MigrarVentaController@actionListarObservacionDocumentos');
     Route::any('/ajax-modal-detalle-producto-migracion-ventas', 'MigrarVentaController@actionAjaxModalDetalleProductoMigracionVentas');
@@ -289,7 +293,6 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-modal-reversion-cuenta-contable', 'ComprasController@actionAjaxModalReversionCuentaContable');
     Route::any('/reversion-guardar-data', 'ComprasController@actionReversionGuardarData');
     Route::any('/reversion-guardar-data/{idopcion}', 'ComprasController@actionGuardarReversionCuentaContable');
-
 
     Route::any('/gestion-asiento/{idopcion}', 'AsientoController@actionGestionarAsiento');
     Route::any('/ajax-modal-detalle-asiento-configuracion', 'AsientoController@actionAjaxModalDetalleAsiento');

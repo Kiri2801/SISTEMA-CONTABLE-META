@@ -1,7 +1,8 @@
-<table id="sincompras" class="table table-striped table-borderless table-hover td-color-borde td-padding-7 listatabla">
-    <thead>
+<table id="sincompras" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <thead class="background-th-azul">
     <tr>
-        <th class='background-th-celeste'>
+        <th class='center'>
             <div class="text-center be-checkbox be-checkbox-sm has-primary">
                 <input type="checkbox"
                        class="todo_asignar input_asignar"
@@ -14,82 +15,85 @@
                 ></label>
             </div>
         </th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SERVICIO META -
+        <th class='center' style="visibility:collapse; display:none;">CÓDIGO SERVICIO META -
             OSIRIS
         </th>
 
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO MATERIAL</th>
-        <th class='center background-th-celeste'>MATERIAL / SERVICIO</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA
+        <th class='center' style="visibility:collapse; display:none;">CÓDIGO MATERIAL</th>
+        <th class='center'>MATERIAL / SERVICIO</th>
+        <th class='center' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA
             OSIRIS
         </th>
-        <th class='center background-th-celeste'>FAMILIA O CATEGORÍA OSIRIS</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O
+        <th class='center'>FAMILIA O CATEGORÍA OSIRIS</th>
+        <th class='center' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O
             SERVICIO OSIRIS
         </th>
-        <th class='center background-th-celeste'>SUB FAMILIA O SERVICIO OSIRIS</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA
+        <th class='center'>SUB FAMILIA O SERVICIO OSIRIS</th>
+        <th class='center' style="visibility:collapse; display:none;">CÓDIGO FAMILIA O CATEGORÍA
             CONTABILIDAD
         </th>
-        <th class='center background-th-celeste'>FAMILIA O CATEGORÍA CONTABILIDAD</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O
+        <th class='center'>FAMILIA O CATEGORÍA CONTABILIDAD</th>
+        <th class='center' style="visibility:collapse; display:none;">CÓDIGO SUB FAMILIA O
             SERVICIO CONTABILIDAD
         </th>
-        <th class='center background-th-celeste'>SUB FAMILIA O SERVICIO CONTABILIDAD</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO EMPRESA</th>
-        <th class='center background-th-celeste'>ACCIONES</th>
-        <th class='center background-th-celeste'>COMENTARIO</th>
+        <th class='center'>SUB FAMILIA O SERVICIO CONTABILIDAD</th>
+        <th class='center' style="visibility:collapse; display:none;">CÓDIGO EMPRESA</th>
+        <th class='center'>ACCIONES</th>
+        <th class='center'>COMENTARIO</th>
 
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO</th>
-        <th class='center background-th-verde'>CC. VENTA TERCERO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO NO
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO</th>
+        <th class='center'>CC. VENTA TERCERO</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. VENTA TERCERO NO
             EMITIDA
         </th>
-        <th class='center background-th-verde'>CC. VENTA TERCERO NO EMITIDA</th>
+        <th class='center'>CC. VENTA TERCERO NO EMITIDA</th>
 
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO
         </th>
-        <th class='center background-th-verde'>CC. VENTA RELACIONADO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO NO
+        <th class='center'>CC. VENTA RELACIONADO</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. VENTA RELACIONADO NO
             EMITIDA
         </th>
-        <th class='center background-th-verde'>CC. VENTA RELACIONADO NO EMITIDA</th>
+        <th class='center'>CC. VENTA RELACIONADO NO EMITIDA</th>
 
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COMPRA</th>
-        <th class='center background-th-verde'>CC. COMPRA</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. COMPRA</th>
+        <th class='center'>CC. COMPRA</th>
 
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. GASTO</th>
-        <th class='center background-th-verde'>CC. GASTO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. GASTO NO EMITIDA</th>
-        <th class='center background-th-verde'>CC. GASTO NO EMITIDA</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. GASTO</th>
+        <th class='center'>CC. GASTO</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. GASTO NO EMITIDA</th>
+        <th class='center'>CC. GASTO NO EMITIDA</th>
 
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO</th>
-        <th class='center background-th-verde'>CC. COSTO</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO NO EMITIDA</th>
-        <th class='center background-th-verde'>CC. COSTO NO EMITIDA</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. COSTO</th>
+        <th class='center'>CC. COSTO</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. COSTO NO EMITIDA</th>
+        <th class='center'>CC. COSTO NO EMITIDA</th>
 
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA</th>
-        <th class='center background-th-verde'>CC. EXISTENCIA</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA NO
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA</th>
+        <th class='center'>CC. EXISTENCIA</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. EXISTENCIA NO
             EMITIDA
         </th>
-        <th class='center background-th-verde'>CC. EXISTENCIA NO EMITIDA</th>
+        <th class='center'>CC. EXISTENCIA NO EMITIDA</th>
 
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA</th>
-        <th class='center background-th-verde'>CC. COSTO VENTA</th>
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA NO
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA</th>
+        <th class='center'>CC. COSTO VENTA</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. COSTO VENTA NO
             EMITIDA
         </th>
-        <th class='center background-th-verde'>CC. COSTO VENTA NO EMITIDA</th>
+        <th class='center'>CC. COSTO VENTA NO EMITIDA</th>
 
-        <th class='center background-th-verde' style="visibility:collapse; display:none;">COD. CC. CONSUMO</th>
-        <th class='center background-th-verde'>CC. CONSUMO</th>
+        <th class='center' style="visibility:collapse; display:none;">COD. CC. CONSUMO</th>
+        <th class='center'>CC. CONSUMO</th>
 
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">>CÓDIGO USUARIO CREACIÓN</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">FECHA CREACIÓN</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">>CÓDIGO USUARIO MODIFICACIÓN</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">FECHA MODIFICACIÓN</th>
-        <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO ESTADO</th>
+        <th class='center' style="visibility:collapse; display:none;">>CÓDIGO USUARIO CREACIÓN
+        </th>
+        <th class='center' style="visibility:collapse; display:none;">FECHA CREACIÓN</th>
+        <th class='center' style="visibility:collapse; display:none;">>CÓDIGO USUARIO
+            MODIFICACIÓN
+        </th>
+        <th class='center' style="visibility:collapse; display:none;">FECHA MODIFICACIÓN</th>
+        <th class='center' style="visibility:collapse; display:none;">CÓDIGO ESTADO</th>
     </thead>
     <tbody>
     @foreach($listaservicio as $index => $item)
@@ -136,13 +140,18 @@
                     </button>
                     <ul role="menu" class="dropdown-menu pull-right">
                         <li>
-                            <a href="#" class="dobleclickpc" data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}">
+                            <a href="#" class="dobleclickpc"
+                               data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}"
+                               data_estado_id="{{$item->COD_ESTADO}}">
                                 CONFIGURAR CUENTA
                             </a>
                         </li>
                         @if($item->GLOSA <> '')
                             <li>
-                                <a href="#" class="clickdocasociados" data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}" data_estado_id="{{$item->COD_ESTADO}}" data_servicio_osiris_id="{{$item->COD_PRODUCTO}}">
+                                <a href="#" class="clickdocasociados"
+                                   data_servicio_meta_osiris_id="{{$item->COD_SERV_CONT_SERV_OSIRIS}}"
+                                   data_estado_id="{{$item->COD_ESTADO}}"
+                                   data_servicio_osiris_id="{{$item->COD_PRODUCTO}}">
                                     VER DOCUMENTOS ASOCIADOS
                                 </a>
                             </li>

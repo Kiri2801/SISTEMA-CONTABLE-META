@@ -184,6 +184,15 @@ var App = (function () {
             ordering: false,
         });
 
+        $("#estadosituacion").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "400px",
+            ordering: false,
+        });
+
         $("#divsinconcpea").dataTable({
             responsive: true,
             autoWidth: true,
@@ -266,6 +275,70 @@ var App = (function () {
         });
          */
 
+        $("#asientomodelodetalle").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "300px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,
+        });
+
+        $("#serviciocontabilidad").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "300px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,
+        });
+
+        $("#categoriacontabilidad").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "300px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,
+        });
+
+        $("#tipocambioaux").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "300px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,
+        });
+
         $("#sincompras").dataTable({
             dom: 'Bfrtip',
             buttons: [
@@ -341,6 +414,15 @@ var App = (function () {
             ordering: false,
             autoWidth: true,
             scrollX: true,*/
+        });
+
+        $("#docret").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "400px",
+            ordering: false,
         });
 
         $("#sordent").dataTable({

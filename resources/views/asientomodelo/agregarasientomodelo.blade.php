@@ -14,8 +14,8 @@
             <!--Basic forms-->
             <div class="row">
                 <div class="col-md-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-primary">
-                        <div class="panel-heading panel-heading-divider">Asiento Modelo<span class="panel-subtitle">Crear un nuevo Asiento Modelo</span>
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading panel-heading-divider negrita">Asiento Modelo<span class="panel-subtitle">Crear un nuevo Asiento Modelo</span>
                         </div>
                         <div class="panel-body">
                             <form method="POST" action="{{ url('/agregar-asiento-modelo/'.$idopcion) }}"

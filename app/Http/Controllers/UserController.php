@@ -155,8 +155,7 @@ class UserController extends Controller
         //$lista_productos_sc_comp 		= 	$this->mv_lista_productos_sin_configuracion($tipo_asiento_compra,Session::get('empresas_meta')->COD_EMPR,$anio);
         $lista_productos_sc_comp = $this->obtener_tabla_lista_anio('C', 'P', $anio);
 
-        DD($lista_productos_sc_comp);
-
+        //DD($lista_productos_sc_comp);
 
         $funcion = $this;
 

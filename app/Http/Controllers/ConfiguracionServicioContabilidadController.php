@@ -504,10 +504,11 @@ class ConfiguracionServicioContabilidadController extends Controller
         $tipo_producto = $request->input('tipo_producto_id');
         $familia_producto = $request->input('familia_id');
         $subfamilia_producto = $request->input('subfamilia_id');
+        $anio = $request->input('anio');
 
         View::share('titulo', 'Servicio Contabilidad - Osiris');
 
-        $listaservicio = $this->servcontservosirislistartodo($tipo_producto, $familia_producto, $subfamilia_producto, $categoria, $servicio, Session::get('empresas_meta')->COD_EMPR, $this->anio);
+        $listaservicio = $this->servcontservosirislistartodo($tipo_producto, $familia_producto, $subfamilia_producto, $categoria, $servicio, Session::get('empresas_meta')->COD_EMPR, $anio);
 
         $funcion = $this;
 
@@ -631,6 +632,7 @@ class ConfiguracionServicioContabilidadController extends Controller
     public function actionAjaxListarDetalleServicioContabilidadOsiris(Request $request)
     {
         $idopcion = $request->input('idopcion');
+        //$anio = $request->input('anio');
         $data_servicio_contabilidad_osiris_id = $request->input('data_servicio_meta_osiris_id');
         $indicador = $request->input('indicador');
         // $array_productos = json_decode($request['array_productos'], true);
@@ -664,7 +666,7 @@ class ConfiguracionServicioContabilidadController extends Controller
             $servicio_enviar_id = $servicio_contabilidad_osiris->COD_SERV_CONT;
             //$servicio_osiris_enviar_id = $servicio_contabilidad_osiris->COD_PRODUCTO;
 
-            $anio = $this->anio;
+            $anio = $servicio_contabilidad_osiris->EJERCICIO;
 
             $cat_admin = !is_null($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'ADMINISTRACION', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'ADMINISTRACION', $anio)) : new CMPCategoria();
             $cat_venta = !is_null($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'VENTA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'VENTA', $anio)) : new CMPCategoria();
@@ -772,7 +774,7 @@ class ConfiguracionServicioContabilidadController extends Controller
 
         //$combo_enviar_servicio_osiris_id = $this->gn_generacion_combo_array('Seleccione Servicio Osiris', '', $array_servicio_osiris);
 
-        $combo_cuentas = $this->pc_array_nro_cuentas_nombre_sinnivel(Session::get('empresas_meta')->COD_EMPR, $this->anio);
+        $combo_cuentas = $this->pc_array_nro_cuentas_nombre_sinnivel(Session::get('empresas_meta')->COD_EMPR, $anio);
 
         $lista_cuentas = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $combo_cuentas);
 
@@ -883,7 +885,8 @@ class ConfiguracionServicioContabilidadController extends Controller
         $subfamilia_id = $request->input('subfamilia_id');
         $cod_indicador = $request->input('indicador_elemento');
         $usuario = Session::get('usuario_meta')->id;
-
+        $anio = $request->input('anio');
+        
         $cuenta_contable_rel_id = $request['cuenta_contable_rel_id'];
         $cuenta_contable_ter_id = $request['cuenta_contable_ter_id'];
         $cuenta_contable_compra_id = $request['cuenta_contable_compra_id'];
@@ -937,7 +940,7 @@ class ConfiguracionServicioContabilidadController extends Controller
 
         if (empty($array_productos)) {
             $this->servcontservosirisiud($data_servicio_contabilidad_osiris_id, $subfamilia_id, $servicio_enviar_id,
-                $categoria_enviar_id, $familia_id, $tipo_producto_id, $usuario, Session::get('empresas_meta')->COD_EMPR, $this->anio, $cod_estado,
+                $categoria_enviar_id, $familia_id, $tipo_producto_id, $usuario, Session::get('empresas_meta')->COD_EMPR, $anio, $cod_estado,
                 $indicador, $cuenta_contable_rel_id, $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                 $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                 $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
@@ -965,7 +968,7 @@ class ConfiguracionServicioContabilidadController extends Controller
                     $servicio_contabilidad_osiris->COD_PRODUCTO, $servicio_enviar_id,
                     $categoria_enviar_id, $servicio_contabilidad_osiris->COD_CATEGORIA_PRODUCTO,
                     $servicio_contabilidad_osiris->COD_TIPO_PRODUCTO, $usuario, Session::get('empresas_meta')->COD_EMPR,
-                    $this->anio, $cod_estado, $indicador, $cuenta_contable_rel_id,
+                    $anio, $cod_estado, $indicador, $cuenta_contable_rel_id,
                     $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                     $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                     $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,

@@ -12,8 +12,8 @@
     <div class="main-content container-fluid">
           <div class="row">
             <div class="col-sm-12">
-              <div class="panel panel-default panel-border-color panel-border-color-success">
-                <div class="panel-heading">Asiento Modelo
+              <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                <div class="panel-heading negrita">Asiento Modelo
 
                   <div class="tools tooltiptop">
                     <a href="#" class="tooltipcss opciones buscarasientomodelo">

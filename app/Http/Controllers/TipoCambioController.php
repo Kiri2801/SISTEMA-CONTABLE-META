@@ -32,7 +32,7 @@ use App\Traits\ReporteTraits;
 use View;
 use Session;
 use Hashids;
-Use Nexmo;
+use Nexmo;
 use Keygen;
 use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
@@ -42,73 +42,205 @@ use GuzzleHttp\Client;
 class TipoCambioController extends Controller
 {
 
-	use GeneralesTraits;
+    use GeneralesTraits;
 
 
+    public function actionActualizarTipoCambioNormal()
+    {
+
+        $anio = $this->anio;
+        $mes = $this->mes;
+        $dia = $this->dia;
+
+        $urltipocambio = file_get_contents("https://www.sunat.gob.pe/a/txt/tipoCambio.txt");
+        $porciones = explode("|", $urltipocambio);
 
 
-	public function actionActualizarTipoCambioNormal()
-	{
+        if (isset($porciones[2])) {
 
-		$anio  					=   $this->anio;
-		$mes  					=   $this->mes;
-		$dia  					=   $this->dia;
+            // echo $porciones[1];//compra
+            // echo $porciones[2];//venta
 
-		$urltipocambio 	= 	file_get_contents("https://www.sunat.gob.pe/a/txt/tipoCambio.txt");
-		$porciones 		= 	explode("|", $urltipocambio);
+            $tc = CMPTipoCambio::whereRaw('YEAR(FEC_CAMBIO) = ?', [$anio])
+                ->whereRaw('MONTH(FEC_CAMBIO) = ?', [$mes])
+                ->whereRaw('DAY(FEC_CAMBIO) = ?', [$dia])
+                ->first();
 
+            if (count($tc) <= 0) {
 
+                $tipocambio = new CMPTipoCambio;
+                $tipocambio->COD_CATEGORIA_MONEDA_ORIG = 'MON0000000000001';
+                $tipocambio->COD_CATEGORIA_MONEDA_DEST = 'MON0000000000002';
+                $tipocambio->FEC_CAMBIO = date('Ymd');
+                $tipocambio->IND_DIARIO_MENSUAL = 'D';
+                $tipocambio->NRO_ANIO = $anio;
+                $tipocambio->NRO_MES = intval($mes);
+                $tipocambio->CAN_COMPRA = $porciones[1];
+                $tipocambio->CAN_VENTA = $porciones[2];
+                $tipocambio->COD_USUARIO_CREA_AUD = 'SUNAT';
+                $tipocambio->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                $tipocambio->COD_USUARIO_MODIF_AUD = 'SUNAT';
+                $tipocambio->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $tipocambio->COD_ESTADO = 1;
+                $tipocambio->CAN_COMPRA_SBS = NULL;
+                $tipocambio->CAN_VENTA_SBS = NULL;
+                $tipocambio->save();
 
-		if(isset($porciones[2])){
+            }
 
-			// echo $porciones[1];//compra
-			// echo $porciones[2];//venta
+            echo "CREO INSERT exite";
+        } else {
+            echo "no exite";
+        }
+    }
 
-			$tc 	=   CMPTipoCambio::whereRaw('YEAR(FEC_CAMBIO) = ?', [$anio])
-								->whereRaw('MONTH(FEC_CAMBIO) = ?', [$mes])
-								->whereRaw('DAY(FEC_CAMBIO) = ?', [$dia])
-								->first();
+    public function actionActualizarTipoCambio()
+    {
+        //$dia_f = date("d");
+        $mes_f = date("n");
+        $anio_f = date("Y");
+        $mes_i = date("m");
 
-			if(count($tc)<=0){
+        $anio = $this->anio;
+        $mes = $this->mes;
+        $dia = $this->dia;
 
-				$tipocambio            	 				=	new CMPTipoCambio;
-	    		$tipocambio->COD_CATEGORIA_MONEDA_ORIG 	=   'MON0000000000001';
-	    		$tipocambio->COD_CATEGORIA_MONEDA_DEST 	=   'MON0000000000002';
-	    		$tipocambio->FEC_CAMBIO 				=   date('Ymd');
-	    		$tipocambio->IND_DIARIO_MENSUAL 		=   'D';
-	    		$tipocambio->NRO_ANIO 					=   $anio;
-	    		$tipocambio->NRO_MES 					=   intval($mes);
-	    		$tipocambio->CAN_COMPRA 				=   $porciones[1];
-	    		$tipocambio->CAN_VENTA 					=   $porciones[2];
-				$tipocambio->COD_USUARIO_CREA_AUD 		=   'SUNAT';
-				$tipocambio->FEC_USUARIO_CREA_AUD 	 	=   $this->fechaactual;
-				$tipocambio->COD_USUARIO_MODIF_AUD 		=   'SUNAT';
-				$tipocambio->FEC_USUARIO_MODIF_AUD 	 	=   $this->fechaactual;
-				$tipocambio->COD_ESTADO 	 			=   1;
-				$tipocambio->CAN_COMPRA_SBS 	 		=   NULL;
-				$tipocambio->CAN_VENTA_SBS 	 			=   NULL;
-				$tipocambio->save();
+        //dd($dia);
 
-			}
+        $fecha_letra = $anio . "-" . $mes_i . "-" . $dia;
 
-			echo "CREO INSERT exite";
-		}else{
-			echo "no exite";
-		}
+        //dd($fecha_letra);
 
+        $venta = 0.0000;
+        $compra = 0.0000;
+        $ind_encontrado = false;
+        $contador = 0;
 
+        $token = 'apis-token-12648.5HtGMILjR2ssqjJNnxRq41uV9BiKKSdH';
 
+        $client = new Client(['base_uri' => 'https://api.apis.net.pe', 'verify' => false]);
+        $parameters = [
+            'http_errors' => false,
+            'connect_timeout' => 5,
+            'headers' => [
+                'Authorization' => 'Bearer ' . $token,
+                'Referer' => 'https://apis.net.pe/api-sunat-tipo-de-cambio',
+                'User-Agent' => 'laravel/guzzle',
+                'Accept' => 'application/json',
+            ],
+            'query' => ['date' => $fecha_letra]
+            //'query' => ['month' => '1', 'year' => '2025'],
+        ];
+        $res = $client->request('GET', '/v2/sbs/tipo-cambio', $parameters);
+        $response = json_decode($res->getBody()->getContents(), true);
 
+        if(!is_null($response)){
 
+            $venta = $response['precioVenta'];
+            $compra = $response['precioCompra'];
 
+            $tc = CMPTipoCambio::whereRaw('YEAR(FEC_CAMBIO) = ?', [$anio])
+                ->whereRaw('MONTH(FEC_CAMBIO) = ?', [$mes])
+                ->whereRaw('DAY(FEC_CAMBIO) = ?', [$dia])
+                ->first();
 
-  
+            if (count($tc) <= 0) {
 
-	}
+                $tipocambio = new CMPTipoCambio;
+                $tipocambio->COD_CATEGORIA_MONEDA_ORIG = 'MON0000000000001';
+                $tipocambio->COD_CATEGORIA_MONEDA_DEST = 'MON0000000000002';
+                $tipocambio->FEC_CAMBIO = date('Ymd');
+                $tipocambio->IND_DIARIO_MENSUAL = 'D';
+                $tipocambio->NRO_ANIO = $anio;
+                $tipocambio->NRO_MES = intval($mes);
+                $tipocambio->CAN_COMPRA = $compra;
+                $tipocambio->CAN_VENTA = $venta;
+                $tipocambio->COD_USUARIO_CREA_AUD = 'SBS';
+                $tipocambio->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                $tipocambio->COD_USUARIO_MODIF_AUD = 'SBS';
+                $tipocambio->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $tipocambio->COD_ESTADO = 1;
+                $tipocambio->CAN_COMPRA_SBS = $compra;
+                $tipocambio->CAN_VENTA_SBS = $venta;
+                $tipocambio->save();
 
-	public function actionActualizarTipoCambio()
-	{
+            }
 
+            echo "EXISTE TIPO DE CAMBIO REGISTRADO";
+
+        } else {
+
+            echo "NO EXISTE TIPO DE CAMBIO";
+
+        }
+        /*
+        dd($response['precioVenta']);
+
+        while ($ind_encontrado === false) {
+            //$fecha_actual = date('d-m-Y');
+            $dia_j = date("d",strtotime($this->fechaactual."- ".$contador." days"));
+            $anio_j = date("Y",strtotime($this->fechaactual."- ".$contador." days"));
+            $mes_j = date("m",strtotime($this->fechaactual."- ".$contador." days"));
+            $mes_h = date("n",strtotime($this->fechaactual."- ".$contador." days"));
+
+            $ff = $anio_j . '-' . $mes_j . '-' . $dia_j;
+
+            if($mes_j != $mes_i or $anio_j != $anio_f){
+                $parameters['query'] = ['month' => $mes_h, 'year' => $anio_j];
+                $res = $client->request('GET', '/v2/sbs/tipo-cambio', $parameters);
+                $response = json_decode($res->getBody()->getContents(), true);
+            }
+            foreach ($response as $item) {
+                $fecha_sbs = $item['fecha'];
+                if ($fecha_sbs == $ff) {
+                    $venta = $item['precioVenta'];
+                    $compra = $item['precioCompra'];
+                    $ind_encontrado = true;
+                }
+            }
+            $contador ++;
+        }
+
+        if($ind_encontrado){
+
+            $tc = CMPTipoCambio::whereRaw('YEAR(FEC_CAMBIO) = ?', [$anio])
+                ->whereRaw('MONTH(FEC_CAMBIO) = ?', [$mes])
+                ->whereRaw('DAY(FEC_CAMBIO) = ?', [$dia])
+                ->first();
+
+            if (count($tc) <= 0) {
+
+                $tipocambio = new CMPTipoCambio;
+                $tipocambio->COD_CATEGORIA_MONEDA_ORIG = 'MON0000000000001';
+                $tipocambio->COD_CATEGORIA_MONEDA_DEST = 'MON0000000000002';
+                $tipocambio->FEC_CAMBIO = date('Ymd');
+                $tipocambio->IND_DIARIO_MENSUAL = 'D';
+                $tipocambio->NRO_ANIO = $anio;
+                $tipocambio->NRO_MES = intval($mes);
+                $tipocambio->CAN_COMPRA = $compra;
+                $tipocambio->CAN_VENTA = $venta;
+                $tipocambio->COD_USUARIO_CREA_AUD = 'SBS';
+                $tipocambio->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                $tipocambio->COD_USUARIO_MODIF_AUD = 'SBS';
+                $tipocambio->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $tipocambio->COD_ESTADO = 1;
+                $tipocambio->CAN_COMPRA_SBS = $compra;
+                $tipocambio->CAN_VENTA_SBS = $venta;
+                $tipocambio->save();
+
+            }
+
+            echo "EXISTE TIPO DE CAMBIO REGISTRADO";
+
+        } else {
+
+            echo "NO EXISTE TIPO DE CAMBIO";
+
+        }*/
+
+        //dd($venta);
+
+        /*
     	if($this->gr_is_connected()){
 
 
@@ -172,15 +304,15 @@ class TipoCambioController extends Controller
 
 
 				}
-			} 
+			}
 
     	}
     	else{
-   		 	$arraytc 		=	[];	
+   		 	$arraytc 		=	[];
     	}
+        */
 
-	}
-
+    }
 
 
 }

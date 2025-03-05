@@ -15,8 +15,8 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Gestión Servicio Contabilidad
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Gestión Servicio Contabilidad
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
                                     <a href="#" class="tooltipcss opciones buscarservicio">
@@ -35,7 +35,7 @@
                             <div class="form-group row filtrotabla">
                                 <div class="col-xs-12 col-sm-12 col-md-6 col-lg-6 cajareporte">
                                     <div class="form-group">
-                                        <label class="col-sm-12 control-label labelleft">Categoría :</label>
+                                        <label class="col-sm-12 control-label labelleft negrita">Categoría :</label>
                                         <div class="col-sm-12 abajocaja">
                                             {!! Form::select( 'categoria', $combo_categoria, $categoria_id,
                                                               [
