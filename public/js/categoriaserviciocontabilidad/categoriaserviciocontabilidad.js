@@ -251,6 +251,7 @@ $(document).ready(function () {
         let tipo_producto_id = $('#tipo_producto_id_listar').val();
         let familia_id = $('#familia_id_listar').val();
         let subfamilia_id = $('#subfamilia_id_listar').val();
+        let anio = $('#anio').val();
 
         data = {
             _token: _token,
@@ -259,7 +260,8 @@ $(document).ready(function () {
             servicio: servicio,
             tipo_producto_id: tipo_producto_id,
             familia_id: familia_id,
-            subfamilia_id: subfamilia_id
+            subfamilia_id: subfamilia_id,
+            anio: anio
         };
         ajax_normal(data, "/ajax-listar-servicio-contabilidad-osiris");
 
@@ -526,6 +528,7 @@ $(document).ready(function () {
         let data_servicio_contabilidad_osiris_id = $('#servicio_contabilidad_osiris_id').val();
         let categoria_enviar_id = $('#categoria_enviar_id').val();
         let servicio_enviar_id = $('#servicio_enviar_id').val();
+        let anio = $('#anio').val();
         //let servicio_osiris_enviar_id = $('#servicio_osiris_enviar_id').val();
         let tipo_producto_id = $('#tipo_producto_id').val();
         let familia_id = $('#familia_id').val();
@@ -586,7 +589,8 @@ $(document).ready(function () {
             cuenta_contable_compra_gasto_venta_id: cuenta_contable_compra_gasto_venta_id,
             cuenta_contable_compra_gasto_prod_id: cuenta_contable_compra_gasto_prod_id,
             indicador_elemento: indicador_elemento,
-            array_productos: array_productos
+            array_productos: array_productos,
+            anio: anio
         };
 
         // ajax_modal(data, "/ajax-guardar-servicio-contabilidad-osiris",
@@ -600,6 +604,7 @@ $(document).ready(function () {
         let data_servicio_contabilidad_osiris_id = $('#servicio_contabilidad_osiris_id').val();
         let categoria_enviar_id = $('#categoria_enviar_id').val();
         let servicio_enviar_id = $('#servicio_enviar_id').val();
+        let anio = $('#anio').val();
         //let servicio_osiris_enviar_id = $('#servicio_osiris_enviar_id').val();
         let tipo_producto_id = $('#tipo_producto_id').val();
         let familia_id = $('#familia_id').val();
@@ -918,14 +923,15 @@ $(document).ready(function () {
             cuenta_contable_costo_fertilizantes_id: cuenta_contable_costo_fertilizantes_id,
             cuenta_contable_gasto_fertilizantes_id: cuenta_contable_gasto_fertilizantes_id,
             cuenta_contable_costo_suministros_id: cuenta_contable_costo_suministros_id,
-            cuenta_contable_gasto_suministros_id: cuenta_contable_gasto_suministros_id
+            cuenta_contable_gasto_suministros_id: cuenta_contable_gasto_suministros_id,
+            anio: anio
         };
 /*
         console.log(data);
 
         ajax_modal(data, "/ajax-guardar-servicio-contabilidad-osiris",
            "modal-servicio-contabilidad-osiris", "modal-servicio-contabilidad-osiris-container");
-*/
+ */
         ajax_normal_guardar_lista(data, "/ajax-guardar-servicio-contabilidad-osiris", "buscarserviciometaosiris");
 
     });

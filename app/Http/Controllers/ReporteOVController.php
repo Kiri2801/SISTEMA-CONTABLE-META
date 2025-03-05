@@ -57,6 +57,7 @@ class ReporteOVController extends Controller
 
     public function actionAjaxListarOrdenVentasExcel(Request $request)
     {
+        set_time_limit(0);
         $fecha_inicio = $request['startDate'];
         $fecha_fin = $request['endDate'];
         //$listaovcmpnos = $this->obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "OV_COMP_NOS");
@@ -176,6 +177,8 @@ class ReporteOVController extends Controller
 
     public function llenarexcel($path, $listaovdivsinconcpe, $listaovdivsinconcpea, $listadivcontraos)
     {
+        set_time_limit(0);
+
         $writer = WriterEntityFactory::createXLSXWriter();
 
         $writer->openToFile($path);
@@ -209,7 +212,7 @@ class ReporteOVController extends Controller
 
         $style_number = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFormat('0.000000')
+            ->setFormat(0.00)
             ->setFontSize(8)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
@@ -296,7 +299,7 @@ class ReporteOVController extends Controller
                 WriterEntityFactory::createCell($item["ESTABLECIMIENTO"], $style_general),
                 WriterEntityFactory::createCell($item["USUARIO_EMITIR"], $style_general),
             ];
-            $singleRow = WriterEntityFactory::createRow($cells, $style_sin_error);
+            $singleRow = WriterEntityFactory::createRow($cells);
             $writer->addRow($singleRow);
         }
 
@@ -413,256 +416,6 @@ class ReporteOVController extends Controller
                 WriterEntityFactory::createCell($item["POR_ATENDER"], $style_number)
             ];
             $singleRow = WriterEntityFactory::createRow($cells, $style_sin_error);
-            $writer->addRow($singleRow);
-        }
-
-        $writer->close();
-
-    }
-
-    public function llenarexcelsccpea($path, $listaovdivsinconcpea)
-    {
-        $writer = WriterEntityFactory::createXLSXWriter();
-
-        $writer->openToFile($path);
-
-        $border = (new BorderBuilder())
-            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
-            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
-            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
-            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
-            ->build();
-
-        $style_cabecera = (new StyleBuilder())
-            ->setFontName('Cambria')
-            ->setFontBold()
-            ->setFontSize(10)
-            ->setFontColor(Color::WHITE)
-            ->setShouldWrapText(false)
-            ->setCellAlignment(CellAlignment::CENTER)
-            ->setBorder($border)
-            ->setBackgroundColor(Color::DARK_BLUE)
-            ->build();
-
-        $style_general = (new StyleBuilder())
-            ->setFontName('Cambria')
-            ->setFontSize(8)
-            ->setFontColor(Color::BLACK)
-            ->setShouldWrapText(false)
-            ->setCellAlignment(CellAlignment::LEFT)
-            ->setBorder($border)
-            ->build();
-
-        $style_number = (new StyleBuilder())
-            ->setFontName('Cambria')
-            ->setFormat('0.000000')
-            ->setFontSize(8)
-            ->setFontColor(Color::BLACK)
-            ->setShouldWrapText(false)
-            ->setCellAlignment(CellAlignment::RIGHT)
-            ->setBorder($border)
-            ->build();
-
-        $style_fecha = (new StyleBuilder())
-            ->setFontName('Cambria')
-            ->setFontSize(8)
-            ->setFontColor(Color::BLACK)
-            ->setShouldWrapText(false)
-            ->setCellAlignment(CellAlignment::RIGHT)
-            ->setBorder($border)
-            ->build();
-
-        $cells = [
-            WriterEntityFactory::createCell('CENTRO_OV'),
-            WriterEntityFactory::createCell('TIPO_PRODUCTO'),
-            WriterEntityFactory::createCell('ESTADO_OV'),
-            WriterEntityFactory::createCell('FECHA_DIV'),
-            WriterEntityFactory::createCell('NRO_DIV'),
-            WriterEntityFactory::createCell('IMPORTE_DIV'),
-            WriterEntityFactory::createCell('IMPORTE_NCI'),
-            WriterEntityFactory::createCell('IMPORTE_CPE'),
-            WriterEntityFactory::createCell('SALDO_DIV_SIN_CPE'),
-            WriterEntityFactory::createCell('IMPORTE_COBRADO'),
-            WriterEntityFactory::createCell('IMPORTE_POR_COBRAR'),
-            WriterEntityFactory::createCell('FECHA_OV'),
-            WriterEntityFactory::createCell('USUARIO_OV'),
-            WriterEntityFactory::createCell('NRO_OV'),
-            WriterEntityFactory::createCell('TITULAR'),
-            WriterEntityFactory::createCell('DOC_IDENTIDAD'),
-            WriterEntityFactory::createCell('BASE_IMPONIBLE'),
-            WriterEntityFactory::createCell('IGV'),
-            WriterEntityFactory::createCell('TOTAL'),
-            WriterEntityFactory::createCell('PRODUCTOS'),
-            WriterEntityFactory::createCell('USUARIOS_OS'),
-
-            WriterEntityFactory::createCell('DOCUMENTO CONTABLE'),
-            WriterEntityFactory::createCell('FECHA DOCUMENTO'),
-            WriterEntityFactory::createCell('EMPRESA EMISION'),
-            WriterEntityFactory::createCell('EMPRESA ALTERNA'),
-            WriterEntityFactory::createCell('TOTAL DOCUMENTO'),
-
-            WriterEntityFactory::createCell('ESTABLECIMIENTO'),
-            WriterEntityFactory::createCell('USUARIO_EMITIR')
-        ];
-
-        /** AGREGAR CABECERA EXCEL */
-        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
-        $writer->addRow($singleRow);
-
-        foreach ($listaovdivsinconcpea as $item) {
-            $cells = [
-                WriterEntityFactory::createCell($item["CENTRO_OV"], $style_general),
-                WriterEntityFactory::createCell($item["TIPO_PRODUCTO"], $style_general),
-                WriterEntityFactory::createCell($item["ESTADO_OV"], $style_general),
-                WriterEntityFactory::createCell($item["FECHA_DIV"], $style_fecha),
-                WriterEntityFactory::createCell($item["NRO_DIV"], $style_general),
-                WriterEntityFactory::createCell($item["IMPORTE_DIV"], $style_number),
-                WriterEntityFactory::createCell($item["IMPORTE_NCI"], $style_number),
-                WriterEntityFactory::createCell($item["IMPORTE_CPE"], $style_number),
-                WriterEntityFactory::createCell($item["SALDO_DIV_SIN_CPE"], $style_number),
-                WriterEntityFactory::createCell($item["IMPORTE_COBRADO"], $style_number),
-                WriterEntityFactory::createCell($item["IMPORTE_POR_COBRAR"], $style_number),
-                WriterEntityFactory::createCell($item["FECHA_OV"], $style_fecha),
-                WriterEntityFactory::createCell($item["USUARIO_OV"], $style_general),
-                WriterEntityFactory::createCell($item["NRO_OV"], $style_general),
-                WriterEntityFactory::createCell($item["TITULAR"], $style_general),
-                WriterEntityFactory::createCell($item["DOC_IDENTIDAD"], $style_general),
-                WriterEntityFactory::createCell($item["BASE_IMPONIBLE"], $style_number),
-                WriterEntityFactory::createCell($item["IGV"], $style_number),
-                WriterEntityFactory::createCell($item["TOTAL"], $style_number),
-                WriterEntityFactory::createCell($item["PRODUCTOS"], $style_general),
-                WriterEntityFactory::createCell($item["USUARIOS_OS"], $style_general),
-
-                WriterEntityFactory::createCell($item["DOCUMENTO_FB"], $style_general),
-                WriterEntityFactory::createCell($item["FECHA_FB"], $style_fecha),
-                WriterEntityFactory::createCell($item["EMPRESA_FB"], $style_general),
-                WriterEntityFactory::createCell($item["EMPRESA_ALT_FB"], $style_general),
-                WriterEntityFactory::createCell($item["TOTAL_FB"], $style_number),
-
-                WriterEntityFactory::createCell($item["ESTABLECIMIENTO"], $style_general),
-                WriterEntityFactory::createCell($item["USUARIO_EMITIR"], $style_general),
-            ];
-            $writer->addRow($singleRow);
-        }
-
-        $writer->close();
-
-    }
-
-    public function llenarexcelsccpe($path, $listaovdivsinconcpe)
-    {
-        $writer = WriterEntityFactory::createXLSXWriter();
-
-        $writer->openToFile($path);
-
-        $border = (new BorderBuilder())
-            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
-            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
-            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
-            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
-            ->build();
-
-        $style_cabecera = (new StyleBuilder())
-            ->setFontName('Cambria')
-            ->setFontBold()
-            ->setFontSize(10)
-            ->setFontColor(Color::WHITE)
-            ->setShouldWrapText(false)
-            ->setCellAlignment(CellAlignment::CENTER)
-            ->setBorder($border)
-            ->setBackgroundColor(Color::DARK_BLUE)
-            ->build();
-
-        $style_general = (new StyleBuilder())
-            ->setFontName('Cambria')
-            ->setFontSize(8)
-            ->setFontColor(Color::BLACK)
-            ->setShouldWrapText(false)
-            ->setCellAlignment(CellAlignment::LEFT)
-            ->setBorder($border)
-            ->build();
-
-        $style_number = (new StyleBuilder())
-            ->setFontName('Cambria')
-            ->setFormat('0.000000')
-            ->setFontSize(8)
-            ->setFontColor(Color::BLACK)
-            ->setShouldWrapText(false)
-            ->setCellAlignment(CellAlignment::RIGHT)
-            ->setBorder($border)
-            ->build();
-
-        $style_fecha = (new StyleBuilder())
-            ->setFontName('Cambria')
-            ->setFontSize(8)
-            ->setFontColor(Color::BLACK)
-            ->setShouldWrapText(false)
-            ->setCellAlignment(CellAlignment::RIGHT)
-            ->setBorder($border)
-            ->build();
-
-        $cells = [
-            WriterEntityFactory::createCell('CENTRO_OV'),
-            WriterEntityFactory::createCell('TIPO_PRODUCTO'),
-            WriterEntityFactory::createCell('ESTADO_OV'),
-            WriterEntityFactory::createCell('FECHA_DIV'),
-            WriterEntityFactory::createCell('NRO_DIV'),
-            WriterEntityFactory::createCell('IMPORTE_DIV'),
-            WriterEntityFactory::createCell('IMPORTE_NCI'),
-            WriterEntityFactory::createCell('IMPORTE_CPE'),
-            WriterEntityFactory::createCell('SALDO_DIV_SIN_CPE'),
-            WriterEntityFactory::createCell('IMPORTE_COBRADO'),
-            WriterEntityFactory::createCell('IMPORTE_POR_COBRAR'),
-            WriterEntityFactory::createCell('FECHA_OV'),
-            WriterEntityFactory::createCell('USUARIO_OV'),
-            WriterEntityFactory::createCell('NRO_OV'),
-            WriterEntityFactory::createCell('TITULAR'),
-            WriterEntityFactory::createCell('DOC_IDENTIDAD'),
-            WriterEntityFactory::createCell('BASE_IMPONIBLE'),
-            WriterEntityFactory::createCell('IGV'),
-            WriterEntityFactory::createCell('TOTAL'),
-            WriterEntityFactory::createCell('PRODUCTOS'),
-            WriterEntityFactory::createCell('USUARIOS_OS'),
-            WriterEntityFactory::createCell('GRR'),
-            WriterEntityFactory::createCell('BOLETAS'),
-            WriterEntityFactory::createCell('FACTURAS'),
-            WriterEntityFactory::createCell('ESTABLECIMIENTO'),
-            WriterEntityFactory::createCell('USUARIO_EMITIR')
-        ];
-
-        /** AGREGAR CABECERA EXCEL */
-        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
-        $writer->addRow($singleRow);
-
-        foreach ($listaovdivsinconcpe as $item) {
-            $cells = [
-                WriterEntityFactory::createCell($item["CENTRO_OV"], $style_general),
-                WriterEntityFactory::createCell($item["TIPO_PRODUCTO"], $style_general),
-                WriterEntityFactory::createCell($item["ESTADO_OV"], $style_general),
-                WriterEntityFactory::createCell($item["FECHA_DIV"], $style_fecha),
-                WriterEntityFactory::createCell($item["NRO_DIV"], $style_general),
-                WriterEntityFactory::createCell($item["IMPORTE_DIV"], $style_number),
-                WriterEntityFactory::createCell($item["IMPORTE_NCI"], $style_number),
-                WriterEntityFactory::createCell($item["IMPORTE_CPE"], $style_number),
-                WriterEntityFactory::createCell($item["SALDO_DIV_SIN_CPE"], $style_number),
-                WriterEntityFactory::createCell($item["IMPORTE_COBRADO"], $style_number),
-                WriterEntityFactory::createCell($item["IMPORTE_POR_COBRAR"], $style_number),
-                WriterEntityFactory::createCell($item["FECHA_OV"], $style_fecha),
-                WriterEntityFactory::createCell($item["USUARIO_OV"], $style_general),
-                WriterEntityFactory::createCell($item["NRO_OV"], $style_general),
-                WriterEntityFactory::createCell($item["TITULAR"], $style_general),
-                WriterEntityFactory::createCell($item["DOC_IDENTIDAD"], $style_general),
-                WriterEntityFactory::createCell($item["BASE_IMPONIBLE"], $style_number),
-                WriterEntityFactory::createCell($item["IGV"], $style_number),
-                WriterEntityFactory::createCell($item["TOTAL"], $style_number),
-                WriterEntityFactory::createCell($item["PRODUCTOS"], $style_general),
-                WriterEntityFactory::createCell($item["USUARIOS_OS"], $style_general),
-                WriterEntityFactory::createCell($item["GRR"], $style_general),
-                WriterEntityFactory::createCell($item["BOLETAS"], $style_general),
-                WriterEntityFactory::createCell($item["FACTURAS"], $style_general),
-                WriterEntityFactory::createCell($item["ESTABLECIMIENTO"], $style_general),
-                WriterEntityFactory::createCell($item["USUARIO_EMITIR"], $style_general),
-            ];
             $writer->addRow($singleRow);
         }
 

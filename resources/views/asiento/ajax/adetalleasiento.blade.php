@@ -3,13 +3,13 @@
        cellspacing="0" width="100%">
     <thead class="background-th-azul">
     <tr>
-        <th>Linea</th>
-        <th>Cuenta</th>
-        <th>Glosa</th>
-        <th>Partida</th>
-        <th>Debe</th>
-        <th>Haber</th>
-        <th>Accion</th>
+        <th>LINEA</th>
+        <th>CUENTA</th>
+        <th>GLOSA</th>
+        <th>PARTIDA</th>
+        <th>DEBE</th>
+        <th>HABER</th>
+        <th>ACCIÓN</th>
     </tr>
     </thead>
     <tbody>

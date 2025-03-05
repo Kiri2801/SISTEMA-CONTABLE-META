@@ -3,6 +3,7 @@
     <thead class="background-th-azul">
     <tr>
         <th colspan="3">DATOS GENERAL</th>
+        {{--<th COLSPAN="9">DATOS DOCUMENTO INTERNO</th>--}}
         <th COLSPAN="8">DATOS DOCUMENTO INTERNO</th>
         <th colspan="11">DATOS ORDEN VENTA</th>
         <th colspan="2">DATOS CPE</th>
@@ -16,6 +17,7 @@
         <th >NRO_DIV</th>
         <th >IMPORTE_DIV</th>
         <th >IMPORTE_NCI</th>
+        {{--<th >IMPORTE_NC</th>--}}
         <th >IMPORTE_CPE</th>
         <th >SALDO_DIV_SIN_CPE</th>
         <th >IMPORTE_COBRADO</th>
@@ -47,6 +49,7 @@
             <td>{{$item["NRO_DIV"]}}</td>
             <td>{{$item["IMPORTE_DIV"]}}</td>
             <td>{{$item["IMPORTE_NCI"]}}</td>
+            {{--<td>{{$item["IMPORTE_NC"]}}</td>--}}
             <td>{{$item["IMPORTE_CPE"]}}</td>
             <td>{{$item["SALDO_DIV_SIN_CPE"]}}</td>
             <td>{{$item["IMPORTE_COBRADO"]}}</td>

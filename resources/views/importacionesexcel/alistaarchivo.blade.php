@@ -11,6 +11,7 @@
         <th class='center background-th-celeste'>CÓDIGO USUARIO MODIFICACIÓN</th>
         <th class='center background-th-celeste'>FECHA MODIFICACIÓN</th>
         <th class='center background-th-celeste' style="visibility:collapse; display:none;">CÓDIGO ESTADO</th>
+    </tr>
     </thead>
     <tbody>
     @foreach($listaarchivo as $index=>$item)
