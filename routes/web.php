@@ -234,7 +234,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
 
 	Route::any('/gestion-kardex-cascara/{idopcion}', 'ReporteContabilidadController@actionGestionKardexCascaraContabilidad');
-	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
+	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
     //Route::any('/gestion-kardex-cascara/{idopcion}', 'KardexCascaraController@actionListarKardexCascara');
     Route::any('/descargar-excel-kardex-cascara', 'KardexCascaraController@actionDescargarExcelKardexCascara');
     Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
@@ -410,6 +410,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/ajax-modal-asiento-vacaciones-crear', 'PlanillaController@actionAjaxModalListarVacaciones');
 
+    Route::any('/GenerarKardexPT', 'ReporteContabilidadController@GenerarKardexPT');
 
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');
