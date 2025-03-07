@@ -364,6 +364,7 @@ $(document).ready(function(){
         var tipo                   = $(this).attr('m_tipo');
         var cod_empr               = $('#cod_empr').val();
         var cod_centro             = $('#cod_centro').val();
+        var cod_proceso            = $('#cod_proceso').val();
 
         var _token                  =   $('#token').val();
 
@@ -371,9 +372,9 @@ $(document).ready(function(){
         if(fechafin ==''){ alerterrorajax("Seleccione un fecha fin."); return false;}
         if(cod_empr ==''){ alerterrorajax("Seleccione una empresa."); return false;}
         if(cod_centro ==''){ alerterrorajax("Seleccione un centro."); return false;}
+        if(tipo == 'PRT' && cod_proceso == 'NIN'){alerterrorajax("Seleccione un proceso."); return false;}
 
-
-        href = $(this).attr('data-href')+'/'+fechaini+'/'+fechafin+'/'+cod_empr+'/'+cod_centro+'/'+tipo;
+        href = $(this).attr('data-href')+'/'+fechaini+'/'+fechafin+'/'+cod_empr+'/'+cod_centro+'/'+tipo+'/'+cod_proceso;
         $(this).prop('href', href);
         return true;
 
