@@ -504,10 +504,11 @@ class ConfiguracionServicioContabilidadController extends Controller
         $tipo_producto = $request->input('tipo_producto_id');
         $familia_producto = $request->input('familia_id');
         $subfamilia_producto = $request->input('subfamilia_id');
+        $anio = $request->input('anio');
 
         View::share('titulo', 'Servicio Contabilidad - Osiris');
 
-        $listaservicio = $this->servcontservosirislistartodo($tipo_producto, $familia_producto, $subfamilia_producto, $categoria, $servicio, Session::get('empresas_meta')->COD_EMPR, $this->anio);
+        $listaservicio = $this->servcontservosirislistartodo($tipo_producto, $familia_producto, $subfamilia_producto, $categoria, $servicio, Session::get('empresas_meta')->COD_EMPR, $anio);
 
         $funcion = $this;
 
@@ -631,6 +632,7 @@ class ConfiguracionServicioContabilidadController extends Controller
     public function actionAjaxListarDetalleServicioContabilidadOsiris(Request $request)
     {
         $idopcion = $request->input('idopcion');
+        //$anio = $request->input('anio');
         $data_servicio_contabilidad_osiris_id = $request->input('data_servicio_meta_osiris_id');
         $indicador = $request->input('indicador');
         // $array_productos = json_decode($request['array_productos'], true);
@@ -638,6 +640,7 @@ class ConfiguracionServicioContabilidadController extends Controller
 
         $string_value = is_array($array_productos) ? json_encode($array_productos) : (string)$array_productos;
 
+        //dd($request);
         //$servicio_contabilidad_osiris = null;
 
         //$servicio_osiris_enviar_id = '';
@@ -663,22 +666,41 @@ class ConfiguracionServicioContabilidadController extends Controller
             $servicio_enviar_id = $servicio_contabilidad_osiris->COD_SERV_CONT;
             //$servicio_osiris_enviar_id = $servicio_contabilidad_osiris->COD_PRODUCTO;
 
-            $anio = $this->anio;
+            $anio = $servicio_contabilidad_osiris->EJERCICIO;
 
-            $cat_admin = $this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'ADMINISTRACION', $anio);
-            $cat_venta = $this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'VENTA', $anio);
-            $cat_prod = $this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'PRODUCCION', $anio);
-
-            if (is_null($cat_admin)) {
-                $cat_admin = new CMPCATEGORIA();
-            }
-            if (is_null($cat_venta)) {
-                $cat_venta = new CMPCATEGORIA();
-            }
-            if (is_null($cat_prod)) {
-                $cat_prod = new CMPCATEGORIA();
-            }
-
+            $cat_admin = !is_null($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'ADMINISTRACION', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'ADMINISTRACION', $anio)) : new CMPCategoria();
+            $cat_venta = !is_null($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'VENTA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'VENTA', $anio)) : new CMPCategoria();
+            $cat_prod = !is_null($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'PRODUCCION', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo(Session::get('empresas_meta')->COD_EMPR, 'CCC', $servicio_contabilidad_osiris->NRO_CUENTA_COMPRA, 'PRODUCCION', $anio)) : new CMPCategoria();
+            $cat_energia_prod = !is_null($this->gn_generacion_combo_categoria_destino_costo_energia(Session::get('empresas_meta')->COD_EMPR, 'CEE', 'PRODUCCION', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_energia(Session::get('empresas_meta')->COD_EMPR, 'CEE', 'PRODUCCION', $anio)) : new CMPCategoria();
+            $cat_energia_admi = !is_null($this->gn_generacion_combo_categoria_destino_costo_energia(Session::get('empresas_meta')->COD_EMPR, 'CEE', 'ADMINISTRACION', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_energia(Session::get('empresas_meta')->COD_EMPR, 'CEE', 'ADMINISTRACION', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_suministros = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GMS', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GMS', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_suministros = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CMS', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CMS', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_fertilizantes = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GFA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GFA', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_fertilizantes = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CFA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CFA', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_envases = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GEE', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GEE', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_envases = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CEE', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CEE', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_pacas = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCP', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCP', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_pacas = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCP', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCP', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_pt = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GPT', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GPT', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_pt = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CPT', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CPT', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_cascara = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCA', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_cascara = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCA', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_ne = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCA', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_ne = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCA', $anio)) : new CMPCategoria();
+            $cat_gasto_suministros = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GMS', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GMS', $anio)) : new CMPCategoria();
+            $cat_costo_suministros = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CMS', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CMS', $anio)) : new CMPCategoria();
+            $cat_gasto_fertilizantes = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GFA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GFA', $anio)) : new CMPCategoria();
+            $cat_costo_fertilizantes = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CFA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CFA', $anio)) : new CMPCategoria();
+            $cat_gasto_envases = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GEE', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GEE', $anio)) : new CMPCategoria();
+            $cat_costo_envases = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CEE', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CEE', $anio)) : new CMPCategoria();
+            $cat_gasto_pacas = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCP', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCP', $anio)) : new CMPCategoria();
+            $cat_costo_pacas = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCP', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCP', $anio)) : new CMPCategoria();
+            $cat_gasto_pt = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GPT', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GPT', $anio)) : new CMPCategoria();
+            $cat_costo_pt = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CPT', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CPT', $anio)) : new CMPCategoria();
+            $cat_gasto_cascara = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCA', $anio)) : new CMPCategoria();
+            $cat_costo_cascara = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCA', $anio)) : new CMPCategoria();
+            $cat_gasto_ne = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCA', $anio)) : new CMPCategoria();
+            $cat_costo_ne = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCA', $anio)) : new CMPCategoria();
 
             $combo_tipo_producto = $this->gn_generacion_combo_categoria('CATEGORIA_PRODUCTO', 'Seleccione Categoría', '');
             $sel_tipo_producto = $servicio_contabilidad_osiris->COD_TIPO_PRODUCTO;
@@ -699,6 +721,37 @@ class ConfiguracionServicioContabilidadController extends Controller
             $cat_admin = new CMPCATEGORIA();
             $cat_venta = new CMPCATEGORIA();
             $cat_prod = new CMPCATEGORIA();
+            $anio = $this->anio;
+            $cat_energia_prod = !is_null($this->gn_generacion_combo_categoria_destino_costo_energia(Session::get('empresas_meta')->COD_EMPR, 'CEE', 'PRODUCCION', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_energia(Session::get('empresas_meta')->COD_EMPR, 'CEE', 'PRODUCCION', $anio)) : new CMPCategoria();
+            $cat_energia_admi = !is_null($this->gn_generacion_combo_categoria_destino_costo_energia(Session::get('empresas_meta')->COD_EMPR, 'CEE', 'ADMINISTRACION', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_energia(Session::get('empresas_meta')->COD_EMPR, 'CEE', 'ADMINISTRACION', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_suministros = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GMS', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GMS', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_suministros = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CMS', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CMS', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_fertilizantes = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GFA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GFA', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_fertilizantes = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CFA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CFA', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_envases = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GEE', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GEE', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_envases = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CEE', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CEE', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_pacas = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCP', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCP', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_pacas = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCP', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCP', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_pt = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GPT', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GPT', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_pt = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CPT', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CPT', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_cascara = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCA', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_cascara = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCA', $anio)) : new CMPCategoria();
+            $cat_gasto_transporte_ne = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'GCA', $anio)) : new CMPCategoria();
+            $cat_costo_transporte_ne = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGT', 'CCA', $anio)) : new CMPCategoria();
+            $cat_gasto_suministros = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GMS', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GMS', $anio)) : new CMPCategoria();
+            $cat_costo_suministros = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CMS', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CMS', $anio)) : new CMPCategoria();
+            $cat_gasto_fertilizantes = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GFA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GFA', $anio)) : new CMPCategoria();
+            $cat_costo_fertilizantes = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CFA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CFA', $anio)) : new CMPCategoria();
+            $cat_gasto_envases = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GEE', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GEE', $anio)) : new CMPCategoria();
+            $cat_costo_envases = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CEE', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CEE', $anio)) : new CMPCategoria();
+            $cat_gasto_pacas = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCP', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCP', $anio)) : new CMPCategoria();
+            $cat_costo_pacas = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCP', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCP', $anio)) : new CMPCategoria();
+            $cat_gasto_pt = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GPT', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GPT', $anio)) : new CMPCategoria();
+            $cat_costo_pt = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CPT', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CPT', $anio)) : new CMPCategoria();
+            $cat_gasto_cascara = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCA', $anio)) : new CMPCategoria();
+            $cat_costo_cascara = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCA', $anio)) : new CMPCategoria();
+            $cat_gasto_ne = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'GCA', $anio)) : new CMPCategoria();
+            $cat_costo_ne = !is_null($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCA', $anio)) ? ($this->gn_generacion_combo_categoria_destino_costo_estiba_transporte_ne(Session::get('empresas_meta')->COD_EMPR, 'CGE', 'CCA', $anio)) : new CMPCategoria();
 
             $sel_tipo_producto = 'CTP0000000000002';
             $combo_tipo_producto = $this->gn_generacion_combo_categoria('CATEGORIA_PRODUCTO', 'Seleccione Categoría', '');
@@ -721,15 +774,13 @@ class ConfiguracionServicioContabilidadController extends Controller
 
         //$combo_enviar_servicio_osiris_id = $this->gn_generacion_combo_array('Seleccione Servicio Osiris', '', $array_servicio_osiris);
 
-        $combo_cuentas = $this->pc_array_nro_cuentas_nombre_sinnivel(Session::get('empresas_meta')->COD_EMPR, $this->anio);
+        $combo_cuentas = $this->pc_array_nro_cuentas_nombre_sinnivel(Session::get('empresas_meta')->COD_EMPR, $anio);
 
         $lista_cuentas = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $combo_cuentas);
 
         View::share('titulo', 'Servicio Contabilidad - Osiris');
 
         $funcion = $this;
-
-        //dd($cat_admin);
 
         return View::make('categoriaserviciocontabilidad/modal/ajax/mgestionserviciocontabilidadosiris',
             [
@@ -746,31 +797,78 @@ class ConfiguracionServicioContabilidadController extends Controller
                 'cat_admin' => $cat_admin,
                 'cat_venta' => $cat_venta,
                 'cat_prod' => $cat_prod,
-                //'combo_enviar_servicio_osiris_id' => $combo_enviar_servicio_osiris_id,
-                //'servicio_osiris_enviar_id' => $servicio_osiris_enviar_id,
-                'combo_cuenta_rel' => $lista_cuentas,
-                'combo_cuenta_ter' => $lista_cuentas,
-                'combo_cuenta_rel_ne' => $lista_cuentas,
-                'combo_cuenta_ter_ne' => $lista_cuentas,
-                'combo_cuenta_costo_venta' => $lista_cuentas,
-                'combo_cuenta_costo_venta_ne' => $lista_cuentas,
-                'combo_cuenta_com' => $lista_cuentas,
-                'combo_cuenta_costo' => $lista_cuentas,
-                'combo_cuenta_gasto' => $lista_cuentas,
-                'combo_cuenta_existencia' => $lista_cuentas,
-                'combo_cuenta_consumo' => $lista_cuentas,
-                'combo_cuenta_existencia_ne' => $lista_cuentas,
+                'combo_cuentas' => $lista_cuentas,
                 'ocultar' => $ocultar,
                 'array_productos' => $string_value,
                 'activo_detalle' => $activo_detalle,
                 'activo' => $activo,
-
                 'tipo_producto' => $sel_tipo_producto,
                 'familia_producto' => $sel_categoria_producto,
                 'subfamilia_producto' => $sel_sub_categoria_id,
                 'combo_tipo_producto' => $combo_tipo_producto,
                 'combo_categoria_producto' => $combo_categoria_producto,
-                'combo_sub_categoria' => $combo_sub_categoria
+                'combo_sub_categoria' => $combo_sub_categoria,
+                //NUEVOS CAMPOS
+                'cat_energia_prod' => $cat_energia_prod,
+                'cat_energia_admi' => $cat_energia_admi,
+                'cat_gasto_transporte_suministros' => $cat_gasto_transporte_suministros,
+                'cat_costo_transporte_suministros' => $cat_costo_transporte_suministros,
+                'cat_gasto_transporte_fertilizantes' => $cat_gasto_transporte_fertilizantes,
+                'cat_costo_transporte_fertilizantes' => $cat_costo_transporte_fertilizantes,
+                'cat_gasto_transporte_envases' => $cat_gasto_transporte_envases,
+                'cat_costo_transporte_envases' => $cat_costo_transporte_envases,
+                'cat_gasto_transporte_pacas' => $cat_gasto_transporte_pacas,
+                'cat_costo_transporte_pacas' => $cat_costo_transporte_pacas,
+                'cat_gasto_transporte_pt' => $cat_gasto_transporte_pt,
+                'cat_costo_transporte_pt' => $cat_costo_transporte_pt,
+                'cat_gasto_transporte_cascara' => $cat_gasto_transporte_cascara,
+                'cat_costo_transporte_cascara' => $cat_costo_transporte_cascara,
+                'cat_gasto_transporte_ne' => $cat_gasto_transporte_ne,
+                'cat_costo_transporte_ne' => $cat_costo_transporte_ne,
+                'cat_gasto_suministros' => $cat_gasto_suministros,
+                'cat_costo_suministros' => $cat_costo_suministros,
+                'cat_gasto_fertilizantes' => $cat_gasto_fertilizantes,
+                'cat_costo_fertilizantes' => $cat_costo_fertilizantes,
+                'cat_gasto_envases' => $cat_gasto_envases,
+                'cat_costo_envases' => $cat_costo_envases,
+                'cat_gasto_pacas' => $cat_gasto_pacas,
+                'cat_costo_pacas' => $cat_costo_pacas,
+                'cat_gasto_pt' => $cat_gasto_pt,
+                'cat_costo_pt' => $cat_costo_pt,
+                'cat_gasto_cascara' => $cat_gasto_cascara,
+                'cat_costo_cascara' => $cat_costo_cascara,
+                'cat_gasto_ne' => $cat_gasto_ne,
+                'cat_costo_ne' => $cat_costo_ne
+            ]);
+    }
+
+    public function actionAjaxListarDocumentosAsociados(Request $request)
+    {
+        $id_opcion = $request->input('id_opcion');
+        $ind_compra_venta = $request->input('ind_compra_venta');
+        $periodo = is_null($request->input('periodo')) ? '': $request->input('periodo');
+        $data_servicio_contabilidad_osiris_id = $request->input('data_servicio_meta_osiris_id');
+        $data_servicio_osiris_id = $request->input('data_servicio_osiris_id');
+
+        //dd($data_servicio_contabilidad_osiris_id);
+
+        $servicio_contabilidad_osiris = $this->servcontservosirisobtener($data_servicio_contabilidad_osiris_id);
+
+        $listadetalledocumentos = $this->obtener_tabla_lista_documentos($ind_compra_venta, 'D', $periodo, $data_servicio_osiris_id);
+
+        //dd($listadetalledocumentos);
+
+        View::share('titulo', 'Documentos Asociados');
+
+        $funcion = $this;
+
+        return View::make('categoriaserviciocontabilidad/modal/ajax/adetalleproductodocumento',
+            [
+                'idopcion' => $id_opcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+                'serviciometa' => $servicio_contabilidad_osiris,
+                'listadetalledocumentos' => $listadetalledocumentos
             ]);
     }
 
@@ -782,11 +880,13 @@ class ConfiguracionServicioContabilidadController extends Controller
         $cod_estado = $request->input('estado_servicio');
         $categoria_enviar_id = $request->input('categoria_enviar_id');
         $servicio_enviar_id = $request->input('servicio_enviar_id');
-        //$servicio_osiris_enviar_id = $request->input('servicio_osiris_enviar_id');
         $tipo_producto_id = $request->input('tipo_producto_id');
         $familia_id = $request->input('familia_id');
         $subfamilia_id = $request->input('subfamilia_id');
+        $cod_indicador = $request->input('indicador_elemento');
         $usuario = Session::get('usuario_meta')->id;
+        $anio = $request->input('anio');
+        
         $cuenta_contable_rel_id = $request['cuenta_contable_rel_id'];
         $cuenta_contable_ter_id = $request['cuenta_contable_ter_id'];
         $cuenta_contable_compra_id = $request['cuenta_contable_compra_id'];
@@ -804,17 +904,61 @@ class ConfiguracionServicioContabilidadController extends Controller
         $cuenta_contable_compra_gasto_admin_id = $request['cuenta_contable_compra_gasto_admin_id'];
         $cuenta_contable_compra_gasto_venta_id = $request['cuenta_contable_compra_gasto_venta_id'];
         $cuenta_contable_compra_gasto_prod_id = $request['cuenta_contable_compra_gasto_prod_id'];
-        $cod_indicador = $request->input('indicador_elemento');
 
-        //dd($request);
+        $cuenta_contable_energia_prod_id = $request['cuenta_contable_energia_prod_id'];
+        $porcentaje_producccion = $request['porcentaje_producccion'];
+        $cuenta_contable_energia_admi_id = $request['cuenta_contable_energia_admi_id'];
+        $porcentaje_administracion = $request['porcentaje_administracion'];
+        $cuenta_contable_costo_transporte_ne_id = $request['cuenta_contable_costo_transporte_ne_id'];
+        $cuenta_contable_gasto_transporte_ne_id = $request['cuenta_contable_gasto_transporte_ne_id'];
+        $cuenta_contable_costo_transporte_cascara_id = $request['cuenta_contable_costo_transporte_cascara_id'];
+        $cuenta_contable_gasto_transporte_cascara_id = $request['cuenta_contable_gasto_transporte_cascara_id'];
+        $cuenta_contable_costo_transporte_pt_id = $request['cuenta_contable_costo_transporte_pt_id'];
+        $cuenta_contable_gasto_transporte_pt_id = $request['cuenta_contable_gasto_transporte_pt_id'];
+        $cuenta_contable_costo_transporte_pacas_id = $request['cuenta_contable_costo_transporte_pacas_id'];
+        $cuenta_contable_gasto_transporte_pacas_id = $request['cuenta_contable_gasto_transporte_pacas_id'];
+        $cuenta_contable_costo_transporte_envases_id = $request['cuenta_contable_costo_transporte_envases_id'];
+        $cuenta_contable_gasto_transporte_envases_id = $request['cuenta_contable_gasto_transporte_envases_id'];
+        $cuenta_contable_costo_transporte_fertilizantes_id = $request['cuenta_contable_costo_transporte_fertilizantes_id'];
+        $cuenta_contable_gasto_transporte_fertilizantes_id = $request['cuenta_contable_gasto_transporte_fertilizantes_id'];
+        $cuenta_contable_costo_transporte_suministros_id = $request['cuenta_contable_costo_transporte_suministros_id'];
+        $cuenta_contable_gasto_transporte_suministros_id = $request['cuenta_contable_gasto_transporte_suministros_id'];
+        $cuenta_contable_costo_est_ne_id = $request['cuenta_contable_costo_ne_id'];
+        $cuenta_contable_gasto_est_ne_id = $request['cuenta_contable_gasto_ne_id'];
+        $cuenta_contable_costo_cascara_id = $request['cuenta_contable_costo_cascara_id'];
+        $cuenta_contable_gasto_cascara_id = $request['cuenta_contable_gasto_cascara_id'];
+        $cuenta_contable_costo_pt_id = $request['cuenta_contable_costo_pt_id'];
+        $cuenta_contable_gasto_pt_id = $request['cuenta_contable_gasto_pt_id'];
+        $cuenta_contable_costo_pacas_id = $request['cuenta_contable_costo_pacas_id'];
+        $cuenta_contable_gasto_pacas_id = $request['cuenta_contable_gasto_pacas_id'];
+        $cuenta_contable_costo_envases_id = $request['cuenta_contable_costo_envases_id'];
+        $cuenta_contable_gasto_envases_id = $request['cuenta_contable_gasto_envases_id'];
+        $cuenta_contable_costo_fertilizantes_id = $request['cuenta_contable_costo_fertilizantes_id'];
+        $cuenta_contable_gasto_fertilizantes_id = $request['cuenta_contable_gasto_fertilizantes_id'];
+        $cuenta_contable_costo_suministros_id = $request['cuenta_contable_costo_suministros_id'];
+        $cuenta_contable_gasto_suministros_id = $request['cuenta_contable_gasto_suministros_id'];
 
         if (empty($array_productos)) {
             $this->servcontservosirisiud($data_servicio_contabilidad_osiris_id, $subfamilia_id, $servicio_enviar_id,
-                $categoria_enviar_id, $familia_id, $tipo_producto_id, $usuario, Session::get('empresas_meta')->COD_EMPR, $this->anio, $cod_estado,
+                $categoria_enviar_id, $familia_id, $tipo_producto_id, $usuario, Session::get('empresas_meta')->COD_EMPR, $anio, $cod_estado,
                 $indicador, $cuenta_contable_rel_id, $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                 $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                 $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
-                $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id, $cuenta_contable_gasto_ne_id, $cuenta_contable_costo_ne_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id, $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id);
+                $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id, $cuenta_contable_gasto_ne_id,
+                $cuenta_contable_costo_ne_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id,
+                $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id,
+                $cuenta_contable_energia_prod_id, $porcentaje_producccion, $cuenta_contable_energia_admi_id,
+                $porcentaje_administracion, $cuenta_contable_costo_transporte_ne_id, $cuenta_contable_gasto_transporte_ne_id,
+                $cuenta_contable_costo_transporte_cascara_id, $cuenta_contable_gasto_transporte_cascara_id, $cuenta_contable_costo_transporte_pt_id,
+                $cuenta_contable_gasto_transporte_pt_id, $cuenta_contable_costo_transporte_pacas_id, $cuenta_contable_gasto_transporte_pacas_id,
+                $cuenta_contable_costo_transporte_envases_id, $cuenta_contable_gasto_transporte_envases_id, $cuenta_contable_costo_transporte_fertilizantes_id,
+                $cuenta_contable_gasto_transporte_fertilizantes_id, $cuenta_contable_costo_transporte_suministros_id, $cuenta_contable_gasto_transporte_suministros_id,
+                $cuenta_contable_costo_est_ne_id, $cuenta_contable_gasto_est_ne_id, $cuenta_contable_costo_cascara_id,
+                $cuenta_contable_gasto_cascara_id, $cuenta_contable_costo_pt_id, $cuenta_contable_gasto_pt_id,
+                $cuenta_contable_costo_pacas_id, $cuenta_contable_gasto_pacas_id, $cuenta_contable_costo_envases_id,
+                $cuenta_contable_gasto_envases_id, $cuenta_contable_costo_fertilizantes_id, $cuenta_contable_gasto_fertilizantes_id,
+                $cuenta_contable_costo_suministros_id, $cuenta_contable_gasto_suministros_id
+            );
         } else {
             foreach ($array_productos as $key => $item) {
 
@@ -824,11 +968,24 @@ class ConfiguracionServicioContabilidadController extends Controller
                     $servicio_contabilidad_osiris->COD_PRODUCTO, $servicio_enviar_id,
                     $categoria_enviar_id, $servicio_contabilidad_osiris->COD_CATEGORIA_PRODUCTO,
                     $servicio_contabilidad_osiris->COD_TIPO_PRODUCTO, $usuario, Session::get('empresas_meta')->COD_EMPR,
-                    $this->anio, $cod_estado, $indicador, $cuenta_contable_rel_id,
+                    $anio, $cod_estado, $indicador, $cuenta_contable_rel_id,
                     $cuenta_contable_ter_id, $cuenta_contable_compra_id, $cuenta_contable_gasto_id,
                     $cuenta_contable_costo_id, $cuenta_contable_existencia_id, $cuenta_contable_costo_venta_id,
                     $cuenta_contable_consumo_id, $cuenta_contable_ter_ne_id, $cuenta_contable_rel_ne_id,
-                    $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id, $cuenta_contable_gasto_ne_id, $cuenta_contable_costo_ne_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id, $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id);
+                    $cuenta_contable_existencia_ne_id, $cuenta_contable_costo_venta_ne_id, $cuenta_contable_gasto_ne_id,
+                    $cuenta_contable_costo_ne_id, $cod_indicador, $cuenta_contable_compra_gasto_admin_id,
+                    $cuenta_contable_compra_gasto_venta_id, $cuenta_contable_compra_gasto_prod_id,
+                    $cuenta_contable_energia_prod_id, $porcentaje_producccion, $cuenta_contable_energia_admi_id,
+                    $porcentaje_administracion, $cuenta_contable_costo_transporte_ne_id, $cuenta_contable_gasto_transporte_ne_id,
+                    $cuenta_contable_costo_transporte_cascara_id, $cuenta_contable_gasto_transporte_cascara_id, $cuenta_contable_costo_transporte_pt_id,
+                    $cuenta_contable_gasto_transporte_pt_id, $cuenta_contable_costo_transporte_pacas_id, $cuenta_contable_gasto_transporte_pacas_id,
+                    $cuenta_contable_costo_transporte_envases_id, $cuenta_contable_gasto_transporte_envases_id, $cuenta_contable_costo_transporte_fertilizantes_id,
+                    $cuenta_contable_gasto_transporte_fertilizantes_id, $cuenta_contable_costo_transporte_suministros_id, $cuenta_contable_gasto_transporte_suministros_id,
+                    $cuenta_contable_costo_est_ne_id, $cuenta_contable_gasto_est_ne_id, $cuenta_contable_costo_cascara_id,
+                    $cuenta_contable_gasto_cascara_id, $cuenta_contable_costo_pt_id, $cuenta_contable_gasto_pt_id,
+                    $cuenta_contable_costo_pacas_id, $cuenta_contable_gasto_pacas_id, $cuenta_contable_costo_envases_id,
+                    $cuenta_contable_gasto_envases_id, $cuenta_contable_costo_fertilizantes_id, $cuenta_contable_gasto_fertilizantes_id,
+                    $cuenta_contable_costo_suministros_id, $cuenta_contable_gasto_suministros_id);
 
             }
         }

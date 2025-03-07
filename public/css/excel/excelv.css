@@ -1,0 +1,131 @@
+.verde-background {
+    background : #28a745!important;
+}
+.warning-background {
+    background : #ffc107!important;
+}
+.celeste-background {
+    background : #6ea6e3!important;
+}
+.danger-background {
+    background : #d17a82!important;
+}
+.amarillo-background {
+    background : #ffff00!important;
+}
+
+.colorRojo{
+    background: #fbb4ae;
+}
+.colornaranja{
+    background: #f5d67a; 
+}
+.textoblanco{
+
+    color:#FFF;
+}
+.derecha{
+    text-align: right;
+}
+
+h1{
+    text-align: center;
+}
+
+.subtitulos{
+    font-weight: bold;
+    font-style: italic;
+}
+.titulotabla{
+    background: #4285f4;
+    color: #fff;
+    font-style: normal; 
+    font-variant: normal; 
+    font-weight: 100; 
+    line-height: 16.4px; 
+}
+.tabladp{
+    background: #bababa;
+    color:#fff;
+    font-style: normal; 
+    font-variant: normal; 
+    font-weight: 50; 
+    line-height: 5px;
+    font-size: 5px;
+}
+.tablaho{
+    background: #37b358;
+    color:#fff;
+}
+.tablamar{
+    background: #4285f4;
+    color:#fff;
+}
+.tablaagrupado{
+    background: #ea4335;
+    color:#fff;
+}
+.negrita{
+    font-weight: bold;
+}
+.colorRojo{
+    color:#FF0000;
+}
+.center{
+    text-align: center;
+}
+.reportevacadesc{
+    background: #ea4335;
+    color: #fff;
+    font-weight: bold;
+}
+.borderTable{
+    border: 1px solid #000000;    
+}
+
+.borderTableRojo{
+    border: 1px solid #000000;    
+    /*background: #C70039;*/
+    background: #FF0000;
+}
+
+.borderTableCenter{
+    border: 1px solid #000000;    
+    text-align: center;
+}
+
+.borderTableAmarillo{
+    border: 1px solid #000000;    
+    background: #F7DC6F;
+}
+
+.celdaagrupada{
+    background-color: #f6be65;
+    /* border: #e5dede 1px solid; */
+}
+
+.celdaagrupada2{
+    background-color: #fff;
+    border: #fff 1px solid;
+}
+
+.celdatotal{
+    /* background-color: #7fa0be;
+    border: #e5dede 1px solid; */
+    color: rgb(39, 26, 26);
+    font-weight: bold;
+}
+
+.celdageneral{
+    background-color: #000000;
+    color: #fff;
+    font-weight: bold;
+}
+
+.pintrecord{
+    background-color: rgb(11, 11, 84);
+    color: #FFF;
+    font-weight: bold;
+}
+
+/* .head3{font-size: 0.9em; background-color: #37b358; color: #fff; font-weight: 100; line-height: 16.4px; text-align: center;} */

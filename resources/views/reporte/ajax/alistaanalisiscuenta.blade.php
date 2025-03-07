@@ -1,5 +1,7 @@
-<table id="ple" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-    <thead>
+<table id="analisiscuenta"
+       class="table table-striped table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <thead class="background-th-azul">
     <tr>
         <th>FECHA</th>
         <th>NRO. LIBRO</th>

@@ -1,11 +1,12 @@
-<table id="nso" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-  <thead>
+<table id="cajabancos" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+  <thead class="background-th-azul">
     <tr>
-      <th>Banco</th>
-      <th>Nro Cuenta</th>
-      <th>Ind Caja</th>
-      <th>Ind Banco</th>
-      <th>Cuenta Asociado</th>
+      <th>BANCO</th>
+      <th>NRO. CUENTA</th>
+      <th>IND. CAJA</th>
+      <th>IND. BANCO</th>
+      <th>CUENTA ASOCIADA</th>
     </tr>
   </thead>
   <tbody>
@@ -14,7 +15,7 @@
         data_banco_caja_id = "{{$item->COD_CAJA_BANCO}}"
         >
         <td>
-          @if($item->IND_CAJA == '1') 
+          @if($item->IND_CAJA == '1')
             {{$item->TXT_CAJA_BANCO}}
           @else
             {{$item->TXT_BANCO}}
@@ -25,13 +26,13 @@
         <td>{{$item->IND_BANCO}}</td>
 
         <td>
-          @if($item->TXT_TIPO_REFERENCIA != '') 
+          @if($item->TXT_TIPO_REFERENCIA != '')
             {{$item->cuentacontable->nro_cuenta}} - {{$item->cuentacontable->nombre}}
           @endif
 
-          
+
         </td>
-      </tr>                    
+      </tr>
     @endforeach
   </tbody>
 </table>
@@ -41,5 +42,5 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif

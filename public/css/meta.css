@@ -75,6 +75,37 @@
   background: #6dc982;
 }
 
+.background-th-azul{
+    background: #1d3a6d;
+    color: white
+}
+
+.background-th-azul-m{
+    background: #5f99f5;
+    color: black;
+}
+
+.background-th-azul-l{
+    background: #ADD8E6;
+    color: black;
+}
+
+.background-th-azul-ml{
+    background: #3bc4fa;
+    color: black;
+}
+
+.align-left-tb{
+    text-align: left !important;
+}
+
+.align-right-tb{
+    text-align: right !important;
+}
+
+.align-center-tb{
+    text-align: center !important;
+}
 
 .scroll_text{
   height:300px;

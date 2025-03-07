@@ -406,22 +406,12 @@
 									<span class="tooltiptext">Fecha de Inicio de Depreciaci&oacute;n</span>
 								</div>
 							</label>
-							{{-- <input type="text" id="fechainiciodepreciacion" name='fechainiciodepreciacion' value="{{ old('fechainiciodepreciacion') }}" placeholder="dd/mm/aaaa" required="" maxlength="10" autocomplete="off" class="form-control input-sm" data-aw="1" /> --}}
-							<div data-min-view="2" 
-								data-date-format="dd-mm-yyyy"  
-								class="input-group date datetimepicker">
-							{{-- <div 	data-start-view="2"  data-date-format="dd/mm/yyyy" class="input-group date datetimepicker"> --}}
-								<input size="16" type="text" 
-								value="@if(isset($activofijo)){{old('fechainiciodepreciacion',$activofijo->fecha_inicio_depreciacion)}}@elseif(isset($producto)){{old('fechainiciodepreciacion',date_format(date_create($producto->FEC_EMISION), 'd/m/Y'))}}@else{{old('fechainiciodepreciacion',date('d/m/Y'))}}@endif"
+							<input type="date" 
+								{{-- value="@if(isset($activofijo)){{old('fechainiciodepreciacion',$activofijo->fecha_inicio_depreciacion)}}@elseif(isset($producto)){{old('fechainiciodepreciacion',date_format(date_create($producto->FEC_EMISION), 'd/m/Y'))}}@else{{old('fechainiciodepreciacion',date('d/m/Y'))}}@endif" --}}
+								value=""@if(isset($activofijo)){{ \Carbon\Carbon::parse($activofijo->fecha_inicio_depreciacion)->format('Y-m-d') }}@else {{ \Carbon\Carbon::now()->format('Y-m-d') }} @endif" 
 								id='fechainiciodepreciacion' name='fechainiciodepreciacion' required = ""
 								placeholder="Fecha Inicio" class="form-control input-sm" {{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'disabled' : '' }}>
-								<span class="input-group-addon btn btn-primary">
-									<i class="icon-th mdi mdi-calendar"></i>
-								</span>
 							</div>
-							{{-- @include('error.erroresvalidate', [ 'id' => $errors->has('fechainiciodepreciacion') ,
-							'error' => $errors->first('fechainiciodepreciacion', ':message') ,
-							'data' => '1']) --}}
 						</div>
 					</div>
 

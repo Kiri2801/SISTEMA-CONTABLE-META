@@ -20,6 +20,11 @@ use App\Modelos\STDEmpresa;
 use App\Modelos\WEBActivoFijo;
 use App\Modelos\STD\STDTrabajador;
 use App\Modelos\WEBCategoriaActivoFijo;
+use App\Modelos\WEBRolOpcion;
+use App\Modelos\WEBOpcion;
+use App\Modelos\WEBRol;
+use App\User;
+
 
 use App\Traits\GeneralesTraits;
 use App\Traits\AsientoModeloTraits;
@@ -34,12 +39,14 @@ use Keygen;
 use PDO;
 use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
+use App\Traits\ActivoFijoTraits;
 
 use Session;
 
 class ActivoFijoController extends Controller
 {
-	
+	use ActivoFijoTraits;
+
 	public function registrarActivoFijo($idopcion,$idproducto, $iddocumento,$cantidad, Request $request)
 	{
 			 /******************* validar url **********************/
@@ -47,6 +54,14 @@ class ActivoFijoController extends Controller
 		if($validarurl <> 'true'){return $validarurl;}
 		/******************************************************/
 		$COD_EMPR	=	Session::get('empresas_meta')->COD_EMPR;
+
+		$opcionalmacen = $this->getOpcionxUrl('gestion-almacen-activos-transferidos','Anadir');
+		if(is_null($opcionalmacen)){
+			Redirect::to('/gestion-almacen-activos/'.$idopcion)->with('errorbd', 'NO TIENE OPCIONES PARA VISUALIZAR EL ALMACEN');
+		}
+		else{
+			$idopcionalmacen = Hashids::encode(substr($opcionalmacen->id,-8));
+		}
 		View::share('titulo','Registrar Activos Fijos');
 		// dd(Session::all());
 		if($_POST) {
@@ -55,6 +70,7 @@ class ActivoFijoController extends Controller
 
 				$categoria_id = $request['categoria'];
 				$categoria = WEBCategoriaActivoFijo::where('id',$categoria_id)->first();
+				// dd($categoria);
 				if($request['tipoactivo']=='INDIVIDUAL')
 				if($categoria->inddatoscompra==1){
 					if(($request['marca']=='') || (is_null($request['marca']))){
@@ -87,9 +103,10 @@ class ActivoFijoController extends Controller
 						$cabecera->tipo_activo 							=	$request['tipoactivo'];
 						$cabecera->estado_conservacion 					=	trim($request['estadoconservacion']);
 						$cabecera->base_de_calculo 						=	(float)($request['basedecalculo']);
-						$cabecera->saldo_inicio_depreciacion_acumulada 	=(float)	$request['saldoiniciodepreciacionacumulada']; // > 0 ? trim($request['saldoiniciodepreciacionacumulada']) : trim($request['basedecalculo']);        
+						$cabecera->saldo_inicio_depreciacion_acumulada 	=	(float)	$request['saldoiniciodepreciacionacumulada']; // > 0 ? trim($request['saldoiniciodepreciacionacumulada']) : trim($request['basedecalculo']);        
 						$cabecera->depreciacion_acumulada 				=	((float)$request['saldoiniciodepreciacionacumulada'] > 0) ? (float)($request['saldoiniciodepreciacionacumulada']) : 0.0; //trim($request['basedecalculo']);        
-						$cabecera->fecha_inicio_depreciacion 			=	($categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+						$fecha_inicio_depreciacion						=	is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
+						$cabecera->fecha_inicio_depreciacion 			=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
 						$cabecera->categoria_activo_fijo_id 			=	trim($request['categoria']);
 						$cabecera->usuario_id 							=	Session::get('usuario_meta')->id;
 						$cabecera->fecha_registro 						=	date("d-m-Y H:i:s");
@@ -152,7 +169,11 @@ class ActivoFijoController extends Controller
 					$cabecera->estado_conservacion = trim($request['estadoconservacion']);
 					$cabecera->depreciacion_acumulada = trim($request['saldoiniciodepreciacionacumulada']);        
 					// $cabecera->fecha_inicio_depreciacion = trim($request['fechainiciodepreciacion']);
-					$cabecera->fecha_inicio_depreciacion =	($categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+					// $cabecera->fecha_inicio_depreciacion =	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+					$fecha_inicio_depreciacion					=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;//is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
+					// dd($fecha_inicio_depreciacion);
+					// $cabecera->fecha_inicio_depreciacion 		=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
+					$cabecera->fecha_inicio_depreciacion 		=	$fecha_inicio_depreciacion;//(int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
 					$cabecera->categoria_activo_fijo_id = trim($request['categoria']);
 					$cabecera->usuario_id = Session::get('usuario_meta')->id;
 					$cabecera->fecha_registro = date("d-m-Y H:i:s");
@@ -205,7 +226,7 @@ class ActivoFijoController extends Controller
 				// return Redirect::to('/gestion-almacen-activos-transferidos/'.$idopcion)->with('errorbd', $msj);
 			}
 			//se mueve a otra opcion
-			return Redirect::to('/gestion-almacen-activos-transferidos/'.$idopcion)->with('mensaje', 'Activo transferido con éxito.');
+			return Redirect::to('/gestion-almacen-activos-transferidos/'.$idopcionalmacen)->with('mensaje', 'Activo transferido con éxito.');
 		}
 		else
 		{
@@ -260,7 +281,7 @@ class ActivoFijoController extends Controller
 		$mensaje = '';
 		$alerta = '';
 		$COD_EMPR	=	Session::get('empresas_meta')->COD_EMPR;
-		View::share('titulo','Registrar Activos Fijos');
+		View::share('titulo','Modificar Activos Fijos');
 		$activofijo = WEBActivoFijo::find($id_activofijo);   
 		if($_POST) {
 			// dd($request);
@@ -270,10 +291,13 @@ class ActivoFijoController extends Controller
 				$activofijo = WEBActivoFijo::find($id_activofijo);
 				$activofijo->estado = trim($request['estado']);   
 				$activofijo->estado_conservacion = trim($request['estadoconservacion']);
+				$categoria = WEBCategoriaActivoFijo::where('id','=',$activofijo->categoria_activo_fijo_id)->first();
 				// $activofijo->categoria_activo_fijo_id = trim($request['categoria']);        
 				$activofijo->fecha_modificacion = date("d-m-Y H:i:s");
 				if ($activofijo->estado_depreciacion == 'SIN DEPRECIAR') {           
-					$activofijo->fecha_inicio_depreciacion = trim($request['fechainiciodepreciacion']);
+					// $activofijo->fecha_inicio_depreciacion = trim($request['fechainiciodepreciacion']);
+					$fecha_inicio_depreciacion						=	is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
+					$activofijo->fecha_inicio_depreciacion 			=	date('d-m-Y',strtotime($fecha_inicio_depreciacion));
 				}
 				if(trim($request['estado']) == 'BAJA') {
 					$activofijo->fecha_baja = date("d-m-Y H:i:s");                   
@@ -353,7 +377,9 @@ class ActivoFijoController extends Controller
 				// $activofijo->categoria_activo_fijo_id = trim($request['categoria']);        
 				$activofijo->fecha_modificacion = date("d-m-Y H:i:s");
 				if ($activofijo->estado_depreciacion == 'SIN DEPRECIAR') {           
-					$activofijo->fecha_inicio_depreciacion = trim($request['fechainiciodepreciacion']);
+					$fecha_inicio_depreciacion						=	is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
+					$activofijo->fecha_inicio_depreciacion 			=	trim($fecha_inicio_depreciacion);
+					// $activofijo->fecha_inicio_depreciacion = trim($request['fechainiciodepreciacion']);
 				}
 				if(trim($request['estado']) == 'BAJA') {
 					$activofijo->fecha_baja = date("d-m-Y H:i:s");                   
@@ -393,7 +419,12 @@ class ActivoFijoController extends Controller
 			$combo_obra = $this->funciones->combo_obra(trim($activofijo->activo_principal));
 			$combo_tipo_activo_fijo = $this->funciones->combo_tipo_activo_fijo($activofijo->tipo_activo);
 			$combo_estado_activo_fijo = $this->funciones->combo_estado_activo_fijo($activofijo->estado);
-			$combo_estado_conservacion_activo_fijo = $this->funciones->combo_estado_conservacion_activo_fijo($activofijo->estado_conservacion);        
+			$combo_estado_conservacion_activo_fijo = $this->funciones->combo_estado_conservacion_activo_fijo($activofijo->estado_conservacion);
+			$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']+STDTrabajador::Where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)
+											->selectraw("NRO_DOCUMENTO,CONCAT(TXT_APE_PATERNO,' ',TXT_APE_MATERNO,' ',TXT_NOMBRES) AS TRABAJADOR")
+											->pluck('TRABAJADOR','NRO_DOCUMENTO')->toArray();
+			$select_combo_trabajadores_asignar = $activofijo->COD_RECIBE;
+
 			return view('logistica/modificarobra', ['activofijo' => $activofijo,
 															'combo_categoria_activo_fijo' => $combo_categoria_activo_fijo,
 															'combo_obra' => $combo_obra,
@@ -408,14 +439,26 @@ class ActivoFijoController extends Controller
 															'total_bajas_obra' => $total_bajas_obra,
 															'idcategoriasdepaut'=>$idcategoriasdepaut,
 															'idopcion'=>$idopcion,
+															'combo_trabajadores_asignar'=>$combo_trabajadores_asignar,
+															'select_combo_trabajadores_asignar'=>$select_combo_trabajadores_asignar,
 															]);        
 		}
 	}
 
 	public function catalogoActivosFijos($idopcion, Request $request)
 	{
+		/******************* validar url **********************/
+		$validarurl = $this->funciones->getUrl($idopcion,'Ver');
+		if($validarurl <> 'true'){return $validarurl;}
+		/******************************************************/
+		View::share('titulo','Catalogo Depreciacion Activos Fijos');
 
-		$anio = isset($request['anio']) ? $request['anio'] : date("Y");
+		if($_POST){
+			$anio = $request['anio'];
+		}	
+		else{
+			$anio = date("Y");
+		}
 
 		$activosfijos =  DB::table('WEB.depreciacionesactivosfijos')
 							 ->join('WEB.activosfijos', function($join) use ($anio){
@@ -446,6 +489,47 @@ class ActivoFijoController extends Controller
 		$combo_anios = DB::table('WEB.depreciacionesactivosfijos')->select("anio")->distinct("anio")->orderByDesc("anio")->pluck("anio","anio");
 	 
 		return view('logistica.catalogodepreciacionactivofijo', ['catalogo'=>$catalogo, 'combo_anios' => $combo_anios, 'idopcion' => $idopcion]);
+	
+	}
+
+
+	public function AjaxCatalogoActivosFijos( Request $request)
+	{
+	
+
+		$anio = $request['anio'];
+		$activosfijos =  DB::table('WEB.depreciacionesactivosfijos')
+							 ->join('WEB.activosfijos', function($join) use ($anio){
+									$empresa_id = Session::get('empresas_meta')->COD_EMPR;
+									$join->on('WEB.depreciacionesactivosfijos.activo_fijo_id', '=', 'WEB.activosfijos.id')   
+									->where('WEB.depreciacionesactivosfijos.anio','=', $anio)
+									->where('WEB.activosfijos.cod_empresa','=',$empresa_id);
+									})
+							 ->select('WEB.activosfijos.id', 'WEB.activosfijos.item_ple', 'WEB.activosfijos.nombre', 'WEB.activosfijos.fecha_inicio_depreciacion', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto')
+							 ->get();
+		$catalogo = array();
+		foreach ($activosfijos as $item) {
+			$catalogo[$item->id]["fecha_inicio_depreciacion"] = $item->fecha_inicio_depreciacion;
+			$catalogo[$item->id]["item_ple"] = $item->item_ple;
+			$catalogo[$item->id]["nombre"] = $item->nombre;
+			$catalogo[$item->id][$item->mes] = $item->monto;
+			$catalogo[$item->id]["anio"] = $item->anio;
+			$catalogo[$item->id]["tasa_depreciacion"] = $item->tasa_depreciacion;
+			$catalogo[$item->id]["monto"] = $item->monto;            
+			$catalogo[$item->id]["monto_acumulado"] = DB::table('WEB.depreciacionesactivosfijos')
+														  ->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
+														  ->where('activo_fijo_id','=', $item->id)                                                          
+														  ->where('anio','<', date("Y"))
+														  ->first()
+														  ->monto;
+		}
+		
+		$ajax=true;
+		return view('logistica.ajax.ajaxlistacatalogo', [
+																'catalogo'=>$catalogo, 
+																'ajax' => $ajax, 
+																// 'idopcion' => $idopcion
+															]);
 	
 	}
 
@@ -483,7 +567,9 @@ class ActivoFijoController extends Controller
 						$cabecera->base_de_calculo 						=	(float)($request['basedecalculo']);
 						$cabecera->saldo_inicio_depreciacion_acumulada 	=	(float)$request['saldoiniciodepreciacionacumulada']; // > 0 ? trim($request['saldoiniciodepreciacionacumulada']) : trim($request['basedecalculo']);        
 						$cabecera->depreciacion_acumulada 				=	((float)$request['saldoiniciodepreciacionacumulada'] > 0) ? (float)($request['saldoiniciodepreciacionacumulada']) : 0.0; //trim($request['basedecalculo']);        
-						$cabecera->fecha_inicio_depreciacion 			=	($categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+						$cabecera->fecha_inicio_depreciacion 			=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+						// $cabecera->fecha_inicio_depreciacion 			=	trim($fecha_inicio_depreciacion);
+
 						$cabecera->categoria_activo_fijo_id 			=	trim($request['categoria']);
 						$cabecera->usuario_id 							=	Session::get('usuario_meta')->id;
 						$cabecera->fecha_registro 						=	date("d-m-Y H:i:s");
@@ -497,6 +583,8 @@ class ActivoFijoController extends Controller
 						$cabecera->modalidad_adquisicion = 'OBRA';
 						$cabecera->cantidad = 1;
 						$cabecera->tipo_activo = 'PRINCIPAL';
+						$cabecera->COD_RECIBE=$request['trab_asigna_bien'];
+						$cabecera->CAD_RECIBE=$request['cad_trab_asigna_bien'];
 						$cabecera->save();
 					}
 				}
@@ -527,7 +615,7 @@ class ActivoFijoController extends Controller
 					$cabecera->cod_centro = 'CEN0000000000001';//Session::get('centros')->COD_CENTRO;
 					$cabecera->estado_conservacion = $request['estadoconservacion'];
 					$cabecera->depreciacion_acumulada = (float)trim($request['saldoiniciodepreciacionacumulada']);        
-					$cabecera->fecha_inicio_depreciacion = ($categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
+					$cabecera->fecha_inicio_depreciacion = ((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;
 					$cabecera->categoria_activo_fijo_id = trim($request['categoria']);
 					$cabecera->usuario_id = Session::get('usuario_meta')->id;
 					$cabecera->fecha_registro = date("d-m-Y H:i:s");
@@ -541,8 +629,10 @@ class ActivoFijoController extends Controller
 					
 					$cabecera->modalidad_adquisicion = 'OBRA';
 					$cabecera->cantidad = 1;
-					
-					$cabecera->save();        
+					$cabecera->COD_RECIBE=$request['trab_asigna_bien'];
+					$cabecera->CAD_RECIBE=$request['cad_trab_asigna_bien'];
+					$cabecera->descripcion= (!is_null($request['descripcion']))?$request['descripcion']:NULL;
+					$cabecera->save();
 				}
 				DB::commit();
 
@@ -570,6 +660,11 @@ class ActivoFijoController extends Controller
 			$combo_estado_activo_fijo = $this->funciones->combo_estado_activo_fijo();
 			$combo_estado_conservacion_activo_fijo = $this->funciones->combo_estado_conservacion_activo_fijo();
 			
+			$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']+STDTrabajador::Where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)
+											->selectraw("NRO_DOCUMENTO,CONCAT(TXT_APE_PATERNO,' ',TXT_APE_MATERNO,' ',TXT_NOMBRES) AS TRABAJADOR")
+											->pluck('TRABAJADOR','NRO_DOCUMENTO')->toArray();
+			$select_combo_trabajadores_asignar = '';
+
 			$idcategoriasdepaut = WEBCategoriaActivoFijo::where('inddepaut',1)->pluck('id')->toArray();
 			$idcategoriasdepaut=(implode(',',$idcategoriasdepaut));
 
@@ -581,6 +676,8 @@ class ActivoFijoController extends Controller
 															'idopcion'=>$idopcion,
 															'item_ple'=>$item_ple,
 															'idcategoriasdepaut'=>$idcategoriasdepaut,
+															'select_combo_trabajadores_asignar'=>$select_combo_trabajadores_asignar,
+															'combo_trabajadores_asignar'=>$combo_trabajadores_asignar,
 															]);
 		}
 	}    

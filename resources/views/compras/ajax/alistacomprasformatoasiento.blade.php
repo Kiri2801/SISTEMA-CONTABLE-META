@@ -1,5 +1,6 @@
-<table id="cemitidot" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-    <thead>
+<table id="cemitidot" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <thead class="background-th-azul">
     <tr>
         <th ROWSPAN=3>ID</th>
         <th ROWSPAN=3>CUENTA CONTABLE</th>
@@ -27,7 +28,7 @@
         <th ROWSPAN=2>NUMERO</th>
         <th ROWSPAN=2>DESCRIPCIÓN</th>
         <th COLSPAN=2>DOCUMENTO IDENTIDAD</th>
-        <th ROWSPAN=2>APELLIDOS Y NOMBRES, DENOMINACIÓN O RAZÓN SOCIAL</th>
+        <th ROWSPAN=2 COLSPAN=1>APELLIDOS Y NOMBRES, DENOMINACIÓN O RAZÓN SOCIAL</th>
     </tr>
     <tr>
         <th>TIPO</th>

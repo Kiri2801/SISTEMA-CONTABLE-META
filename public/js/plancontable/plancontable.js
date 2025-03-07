@@ -73,6 +73,7 @@ $(document).ready(function () {
 
     });
 
+    /*
     $(".plancontable").on('dblclick', '.dobleclickpc', function (e) {
 
         let _token = $('#token').val();
@@ -92,6 +93,28 @@ $(document).ready(function () {
         ajax_modal(data, "/ajax-modal-configuracion-plan-contable",
             "modal-configuracion-plan-contable", "modal-configuracion-plan-contable-container");
 
+    });
+     */
+
+    $(".plancontable").on('click', '.dobleclickpc', function (e) {
+
+        let _token = $('#token').val();
+        let cuenta_contable_id = $(this).attr('data_cuenta_contable_id');
+        let idopcion = $('#idopcion').val();
+        let anio = $('#anio').val();
+        let envio = 'M'
+
+        data = {
+            _token: _token,
+            cuenta_contable_id: cuenta_contable_id,
+            idopcion: idopcion,
+            anio: anio,
+            envio: envio
+        };
+        //console.log(data);
+        //ajax_modal(data, "/ajax-modal-configuracion-plan-contable",
+        //    "modal-configuracion-plan-contable", "modal-configuracion-plan-contable-container");
+        ajax_normal_combo(data, "/ajax-modal-configuracion-plan-contable-fijo", "listadetalleajax")
     });
 
 

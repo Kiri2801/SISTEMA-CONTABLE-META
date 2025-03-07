@@ -1,8 +1,7 @@
-<table id="nsv" class="tablaprecio table table-striped table-striped dt-responsive nowrap listatabla"
-       style='width: 100%;'>
-    <thead>
+<table id="pagocmpnos" class="table table-striped table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <thead class="background-th-azul">
     <tr>
-        <th >ID</th>
         <th >CÓDIGO ORDEN VENTA</th>
         <th >EMPRESA CLIENTE</th>
         <th >FECHA ORDEN</th>
@@ -20,7 +19,6 @@
     <tbody>
     @foreach($listaovpagocmpnos as $index => $item)
         <tr>
-            <td>{{$index + 1}}</td>
             <td>{{$item["COD_ORDEN"]}}</td>
             <td>{{$item["TXT_EMPR_CLIENTE"]}}</td>
             <td>{{$item["FEC_ORDEN"]}}</td>
@@ -32,7 +30,7 @@
             <td>{{$item["CAN_IMPUESTO_VTA"]}}</td>
             <td>{{$item["CAN_TOTAL"]}}</td>
             <td>{{$item["CAN_TIPO_CAMBIO"]}}</td>
-            <td>{{str_replace("<row><COMPROBANTE>", "COMPROBANTE: (", str_replace("</COMPROBANTE></row>", ") ",$item["REFERENCIAS"]))}}</td>
+            <td>{{$item["REFERENCIAS"]}}</td>
         </tr>
     @endforeach
     </tbody>

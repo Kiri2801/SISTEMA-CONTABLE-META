@@ -8,6 +8,28 @@
           href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+    <style>
+        .mdi--file-excel {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm1.8 18H14l-2-3.4l-2 3.4H8.2l2.9-4.5L8.2 11H10l2 3.4l2-3.4h1.8l-2.9 4.5zM13 9V3.5L18.5 9z'/%3E%3C/svg%3E");
+            background-color: currentColor;
+            -webkit-mask-image: var(--svg);
+            mask-image: var(--svg);
+            -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+            -webkit-mask-size: 100% 100%;
+            mask-size: 100% 100%;
+        }
+
+        .selected {
+            background-color: #00ffff !important;
+            color: #000000;
+            vertical-align: middle;
+            padding: 1.5em;
+        }
+    </style>
 @stop
 @section('section')
 
@@ -15,29 +37,34 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Registro Diario
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Asientos Contables
 
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
-                                    <span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
-                                          data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span>
+                                    <!--span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
+                                          data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span-->
                                     <a href="#" class="tooltipcss opciones buscarregistrodiario">
                                         <span class="tooltiptext">Buscar Registro Diario</span>
                                         <span class="icon mdi mdi-search"></span>
                                     </a>
-                                    <ul class="dropdown-menu" aria-labelledby="menudespacho"
+                                    <a href="#" class="tooltipcss opciones descargararchivo"
+                                       data_archivo='registrocompra'>
+                                        <span class="tooltiptext">Descargar Archivo Excel</span>
+                                        <span class="icon mdi mdi--file-excel"></span>
+                                    </a>
+                                    <!--ul class="dropdown-menu" aria-labelledby="menudespacho"
                                         style="margin: 7px -169px 0px;">
                                         <li>
                                             <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>Asiento
                                                     Contable excel</b> <span class="mdi mdi-check-circle"></span></a>
                                         </li>
-                                    </ul>
+                                    </ul-->
                                 </div>
                             </div>
 
 
-                            <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
+                            <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
 
                         </div>
 
@@ -49,14 +76,14 @@
                                           id="formdescargar"
                                           target="_blank"
                                           action="{{ url('/descargar-asientos-contable-excel-rd') }}"
-                                          style="border-radius: 0px;"
+                                          style="border-radius: 0;"
                                     >
                                         {{ csrf_field() }}
 
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Año :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">AÑO :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'anio', $combo_anio_pc, $anio,
                                                                       [
@@ -70,15 +97,16 @@
                                         </div>
 
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte ajax_anio">
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte ajax_anio">
                                             @include('general.combo.cperiodo', ['sel_periodo' => $sel_periodo])
 
                                         </div>
 
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Tipo Asiento :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">TIPO OPERACIÓN
+                                                    :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'tipo_asiento_id', $combo_tipo_asiento, $sel_tipo_asiento,
                                                                       [
@@ -113,7 +141,11 @@
 
 
                             <div class='listajax'>
-                                @include('registrodiario.ajax.alistaregistrodiario')
+
+                            </div>
+
+                            <div class="listadetalleajax">
+
                             </div>
 
 

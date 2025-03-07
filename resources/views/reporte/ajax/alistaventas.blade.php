@@ -1,10 +1,10 @@
 <div class="panel panel-default">
   <div class="tab-container">
     <ul class="nav nav-tabs">
-      <li class="active"><a href="#cnoemitido" data-toggle="tab">Lista Ventas No Emitidas</a></li>
-      <li><a href="#cemitido" data-toggle="tab">Lista Ventas Emitidas</a></li>
-      <li><a href="#sorden" data-toggle="tab">Lista Ventas Emitidas Sin OS</a></li>
-      <li><a href="#corden" data-toggle="tab">Lista Reversion Ventas Sin OS</a></li>
+      <li class="active negrita"><a href="#cnoemitido" data-toggle="tab">Lista Ventas No Emitidas</a></li>
+      <li class="negrita"><a href="#cemitido" data-toggle="tab">Lista Ventas Emitidas</a></li>
+      <li class="negrita"><a href="#sorden" data-toggle="tab">Lista Ventas Emitidas Sin OS</a></li>
+      <li class="negrita"><a href="#corden" data-toggle="tab">Lista Reversion Ventas Sin OS</a></li>
     </ul>
 
     <div class="tab-content">

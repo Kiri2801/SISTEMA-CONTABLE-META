@@ -8,6 +8,14 @@
           href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+    <style>
+        .selected {
+            background-color: #00ffff !important;
+            color: #000000;
+            vertical-align: middle;
+            padding: 1.5em;
+        }
+    </style>
 @stop
 @section('section')
 
@@ -15,8 +23,8 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Plan contable
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Plan contable
                             <div class="tools tooltiptop">
                                 <a href="#" class="tooltipcss opciones buscarplancontable">
                                     <span class="tooltiptext">Buscar Plan Contable</span>
@@ -27,16 +35,16 @@
                                     <span class="icon mdi mdi-plus-circle-o"></span>
                                 </a>
                             </div>
-                            <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
+                            <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
                         </div>
                         <div class="panel-body">
                             <div class='filtrotabla row'>
                                 <div class="col-xs-12">
 
 
-                                    <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                    <div class="col-xs-12 col-sm-12 col-md-3 col-lg-3 cajareporte">
                                         <div class="form-group">
-                                            <label class="col-sm-12 control-label labelleft">Año :</label>
+                                            <label class="col-sm-12 control-label labelleft negrita">Año :</label>
                                             <div class="col-sm-12 abajocaja">
                                                 {!! Form::select( 'anio', $combo_anio_pc, $anio,
                                                                   [
@@ -49,13 +57,15 @@
                                         </div>
                                     </div>
 
-
                                     <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
 
                                 </div>
                             </div>
                             <div class='listajax'>
                                 @include('plancontable.ajax.alistaplancontable')
+                            </div>
+                            <div class="listadetalleajax">
+
                             </div>
                         </div>
                     </div>

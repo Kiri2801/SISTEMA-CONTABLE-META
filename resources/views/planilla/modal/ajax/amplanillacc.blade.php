@@ -91,7 +91,7 @@
 
 <form method="POST"
 id="formguardar"
-action="{{ url('/mobilidad-guardar-data/'.$idopcion) }}" 
+action="{{ url('/planilla-guardar-data/'.$idopcion) }}" 
 style="border-radius: 0px;" 
 >
 
@@ -101,7 +101,7 @@ style="border-radius: 0px;"
 	<input type="hidden" name="periodog_id" id='periodog_id' value='{{$periodo->COD_PERIODO}}'>
 	<div class="modal-footer">
 			<button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button>
-			<!-- <button type="submit" data-dismiss="modal" class="btn btn-success btn-guardar-configuracion">Guardar</button> -->
+			<button type="submit" data-dismiss="modal" class="btn btn-success btn-guardar-configuracion">Guardar X</button>
 	</div>
 
 </form>

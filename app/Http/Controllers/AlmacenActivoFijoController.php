@@ -16,6 +16,7 @@ use App\Modelos\CONPeriodo;
 use App\Modelos\STDTipoDocumento;
 use App\Modelos\WEBAsiento;
 use App\Modelos\WEBAsientoMovimiento;
+use App\Modelos\WEBActivoFijo;
 use App\Modelos\STDEmpresa;
 
 
@@ -74,5 +75,16 @@ class AlmacenActivoFijoController extends Controller
 
 
 
+	}
+
+	public function actionAjaxConsultaRecibeObra(Request $request)
+	{
+		$idopcion = $request['idopcion'];
+		$variable = $request['variable'];
+		$activo 	= WEBActivoFijo::where('id',$variable)->first();
+
+		return $activo->COD_RECIBE;
+		// dd($variable);
+		// dd($request);
 	}
 }

@@ -1,13 +1,14 @@
-<table id="nso" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-  <thead>
+<table id="asientomodelodetalle" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+  <thead class="background-th-azul">
     <tr>
-      <th>Id</th>
-      <th>Año</th>
-      <th>Nombre</th>
-      <th>Moneda</th>
-      <th>Tipo de asiento</th>
-      <th>Estado</th>
-      <th>Opciones</th>
+      <th>ITEM</th>
+      <th>AÑO</th>
+      <th>DESCRIPCIÓN</th>
+      <th>MONEDA</th>
+      <th>TIPO OPERACIÓN</th>
+      <th>ESTADO</th>
+      <th>OPCIONES</th>
     </tr>
   </thead>
   <tbody>
@@ -33,19 +34,19 @@
               <li>
                 <a href="{{ url('/modificar-asiento-modelo/'.$idopcion.'/'.Hashids::encode(substr($item->id, -8))) }}">
                   Modificar
-                </a>  
+                </a>
               </li>
 
               <li>
                 <a href="{{ url('/configurar-asiento-modelo/'.$idopcion.'/'.Hashids::encode(substr($item->id, -8))) }}">
                   Configurar
-                </a>  
+                </a>
               </li>
 
             </ul>
           </div>
         </td>
-      </tr>                    
+      </tr>
     @endforeach
   </tbody>
 </table>
@@ -55,5 +56,5 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif

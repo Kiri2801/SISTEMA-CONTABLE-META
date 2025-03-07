@@ -56,24 +56,74 @@ $(document).ready(function(){
 	});
 
 	$("#tipoactivo").change(function() {
-	  if($("#tipoactivo option:selected").text()=='COMPUESTO'){
-		$("#activoprincipal").prop('disabled', false);
-		$("#base-calculo-compuesto").css('display', 'block');
-		$("#base-calculo").css("display", "none");            
-		if($("#canproducto").val() > 1){
-		  $("#itemple").prop('disabled', false);
-		  $(".datos-series").css('display', 'none');
+		debugger;
+		if($("#tipoactivo option:selected").text()=='COMPUESTO')
+		{
+			debugger;
+			//CARGAR EL TRABAJADOR ASIGNADO EN BASE AL TRABAJADOR
+			$("#activoprincipal").prop('disabled', false);
+			$("#activoprincipal").attr("required", true);
+			$("#base-calculo-compuesto").css('display', 'block');
+			$("#base-calculo").css("display", "none");
+			if($("#canproducto").val() > 1){
+			  $("#itemple").prop('disabled', false);
+			  $(".datos-series").css('display', 'none');
+			}
 		}
-	  } else {
-		$("#activoprincipal").prop('disabled', true);
-		$("#base-calculo-compuesto").css('display', 'none');
-		$("#base-calculo").css('display', 'block');
-		if($("#canproducto").val() > 1){
-		  $("#itemple").prop('disabled', true);
-		  $(".datos-series").css('display', 'block');
+		else
+		{
+			debugger;
+			$("#activoprincipal").prop('disabled', true);
+			$("#activoprincipal").attr("required", false);
+			$("#base-calculo-compuesto").css('display', 'none');
+			$("#base-calculo").css('display', 'block');
+			if($("#canproducto").val() > 1)
+			{
+				$("#itemple").prop('disabled', true);
+				$(".datos-series").css('display', 'block');
+			}
 		}
-	  }
 	});
+
+	$("#activoprincipal").change(function(event){
+		debugger;
+		var _token                  =   $('#token').val();
+		var idopcion                =   $('#idopcion').val();
+		var variable                =   $(this).val();
+
+		var datos = '';
+		var link = '/ajax-consultar-recibe-obra-activo';
+		data = {
+			_token: _token,
+			idopcion: idopcion,
+			variable: variable,
+		};
+		
+		$("#trab_asigna_bien").val('');
+
+		abrircargando();
+		debugger;
+		$.ajax({
+			type    :   "POST",
+			url     :   carpeta+link,
+			data    :   data,
+			success: function (data) {
+				debugger;
+				cerrarcargando();
+				// $(".listajax").html(data);
+				$("#trab_asigna_bien").val(data);
+				$("#trab_asigna_bien").change();
+				// alert(data);
+				console.log(data);
+			},
+			error: function (data) {
+				debugger;
+				cerrarcargando();
+				error500(data);
+			}
+		});
+	});
+
 	
 	$(".arefregistraractivo").on('click', function(e) {
 		e.preventDefault();

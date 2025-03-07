@@ -1,0 +1,1090 @@
+20241001|101101|Caja Chiclayo|01|-|||1|
+20241001|104101|BCP soles|01|-|||1|
+20241001|104102|BCP dolares|01|-|||1|
+20241001|104103|BBVA soles|01|-|||1|
+20241001|104104|BBVA dolares|01|-|||1|
+20241001|104105|INTERBANK soles|01|-|||1|
+20241001|104106|SCOTIABANK cuenta I soles|01|-|||1|
+20241001|104107|SCOTIABANK cuenta II soles|01|-|||1|
+20241001|104108|Banco Pichincha soles|01|-|||1|
+20241001|104109|BanBif soles|01|-|||1|
+20241001|104110|Caja Piura soles|01|-|||1|
+20241001|104111|GNB soles |01|-|||1|
+20241001|104112|BN UOB soles|01|-|||1|
+20241001|104113|BN RIOJA soles|01|-|||1|
+20241001|104114|BN BELLAVISTA soles|01|-|||1|
+20241001|104115|BANCO PRUEBA|01|-|||0|
+20241001|121101|Cuentas por Cobrar -CPE No emitidas a terceros|01|-|||1|
+20241001|121201|Cuentas por Cobrar Emitidas a terceros|01|-|||1|
+20241001|121202|Cuentas por Cobrar Emitidas  sin Orden de salida a terceros|01|-|||1|
+20241001|122101|Anticipos de clientes - Terceros|01|-|||1|
+20241001|122102|Anticipos de clientes no identificados- Terceros|01|-|||1|
+20241001|131101|Cuentas por cobrar- CPE No emitidas a relacionadas |01|-|||1|
+20241001|131201|Cuentas por cobrar Emitidas a relacionadas|01|-|||1|
+20241001|131202|Cuentas por Cobrar Emitidas sin Orden de salida relacionadas|01|-|||1|
+20241001|132101|Anticipos recibidos - Relacionadas|01|-|||1|
+20241001|141101|Préstamos|01|-|||1|
+20241001|141102|Descuento Arroz.|01|-|||1|
+20241001|141103|Convenio Comedor.|01|-|||1|
+20241001|141104|Renta de 5ta-Extranjero.|01|-|||1|
+20241001|141201|Adelanto de remuneraciones|01|-|||1|
+20241001|169201|Subsidio|01|-|||1|
+20241001|169901|Cta Detracciones IVAP - BN|01|-|||1|
+20241001|169902|Cta Detracciones IGV - BN|01|-|||1|
+20241001|169903|Otras Cuentas por cobrar Diversas|01|-|||1|
+20241001|201111|Producto Terminado y subproducto|01|-|||1|
+20241001|201113|Fertilizantes|01|-|||1|
+20241001|211111|Producto Terminado|01|-|||1|
+20241001|215111|Servicio de Pilado|01|-|||1|
+20241001|215112|Servicio de Balanza|01|-|||1|
+20241001|215113|Servicio de reproceso|01|-|||1|
+20241001|215114|Servicio de Secado|01|-|||1|
+20241001|215115|Servicio de Embolsado|01|-|||1|
+20241001|215116|Servicio de Selectora|01|-|||1|
+20241001|215117|Servicio de Añejamiento|01|-|||1|
+20241001|215118|Servicio Mezcla Artesanal|01|-|||1|
+20241001|215119|Servicio Mezcla Industrial|01|-|||1|
+20241001|215120|Servicio Compactado|01|-|||1|
+20241001|215121|Servicio De Descascarado|01|-|||1|
+20241001|215122|Servicio De Envasado De Arroz Cascara|01|-|||1|
+20241001|215123|Servicio de Pulido|01|-|||1|
+20241001|221101|SubProducto Terminado|01|-|||1|
+20241001|221102|Pacas|01|-|||1|
+20241001|221103|Cascarilla de Arroz|01|-|||1|
+20241001|241111|Arroz Cascara|01|-|||1|
+20241001|251101|Canasta Navideña.|01|-|||1|
+20241001|252101|Suministros de Combustibles.|01|-|||1|
+20241001|252102|Suministros de Lubricantes.|01|-|||1|
+20241001|252103|Suministros de Energia.|01|-|||1|
+20241001|261111|Envases|01|-|||1|
+20241001|261112|Bobinas|01|-|||1|
+20241001|261114|Sacos Cosecheros|01|-|||1|
+20241001|261115|Sacos Segunda|01|-|||1|
+20241001|281101|Envases|01|-|||1|
+20241001|284101|Arroz Cascara|01|-|||1|
+20241001|285101|Materiales Auxiliares, Suminstros y repuestos.|01|-|||1|
+20241001|286101|Envases y Embalajes.|01|-|||1|
+20241001|322411|Maquinaria-Leasing.|01|-|||1|
+20241001|331111|Terrenos|01|-|||1|
+20241001|332111|Edificaciones|01|-|||1|
+20241001|333111|Maquinaria Y Equipos De Explotacion|01|-|||1|
+20241001|334111|Unidades De Transporte|01|-|||1|
+20241001|335111|Muebles y enseres para areas administrativas|01|-|||1|
+20241001|335112|Muebles y enseres para areas de produccion|01|-|||1|
+20241001|335113|Muebles y enseres para areas de ventas|01|-|||1|
+20241001|336111|Equipos para procesamiento de Informacion -Areas administrativas|01|-|||1|
+20241001|336112|Equipos para procesamiento de Informacion -Area de Produccion|01|-|||1|
+20241001|336113|Equipos para procesamiento de Informacion -Area de Ventas|01|-|||1|
+20241001|336211|Equipos de Comunicaciones|01|-|||1|
+20241001|336911|Equipos Electricos|01|-|||1|
+20241001|338101|Maquinaria Y Equipos De Explotacion|01|-|||1|
+20241001|338201|Equipos de Transporte|01|-|||1|
+20241001|338301|Muebles y enseres|01|-|||1|
+20241001|338304|Equipos Diversos|01|-|||1|
+20241001|338701|Herramientas y Unidades de Reeemplazo|01|-|||1|
+20241001|339211|Contrucciones Y Obras En Curso|01|-|||1|
+20241001|371101|Impuesto a la renta diferido-Patrimonio.|01|-|||1|
+20241001|371201|Impuesto a la renta diferido-Resultados.|01|-|||1|
+20241001|395211|Edificaciones|01|-|||1|
+20241001|395241|Maquinaria Y Equipo|01|-|||1|
+20241001|395251|Unidades De Transporte|01|-|||1|
+20241001|395261|Muebles Y Enseres-Administrativo|01|-|||1|
+20241001|395262|Muebles Y Enseres-Produccion|01|-|||1|
+20241001|395263|Muebles Y Enseres-Ventas|01|-|||1|
+20241001|395271|Equipos De Computo-Administrativo|01|-|||1|
+20241001|395272|Equipos De Computo-Produccion|01|-|||1|
+20241001|395273|Equipos De Computo-Ventas|01|-|||1|
+20241001|395274|Equipos De Comunicaciones|01|-|||1|
+20241001|395275|Equipos Electricos|01|-|||1|
+20241001|401111|IGV - cuenta propia|01|-|||1|
+20241001|401131|IGV - Regimen de percepciones|01|-|||1|
+20241001|401141|IGV - Regimen de retenciones|01|-|||1|
+20241001|401161|IGV -  destinadas a operaciones gravadas|01|-|||1|
+20241001|401711|Renta de tercera categoria |01|-|||1|
+20241001|401721|Renta de cuarta categoria |01|-|||1|
+20241001|401731|Renta de quinta categoria |01|-|||1|
+20241001|401751|Otras retenciones|01|-|||1|
+20241001|401891|IVAP|01|-|||1|
+20241001|403101|ESSALUD|01|-|||1|
+20241001|403201|ONP|01|-|||1|
+20241001|403301|SENATI|01|-|||1|
+20241001|403901|EsSALUD Vida|01|-|||1|
+20241001|406151|Impuesto predial|01|-|||1|
+20241001|411101|Sueldos y salarios por pagar |01|-|||1|
+20241001|411401|Gratificaciones por pagar|01|-|||1|
+20241001|411501|Vacaciones por pagar|01|-|||1|
+20241001|413101|Participaciones de los trabajadores por pagar.|01|-|||1|
+20241001|415101|Compensacion por tiempo de servicio por pagar|01|-|||1|
+20241001|417101|AFP Prima|01|-|||1|
+20241001|417102|AFP Profuturo|01|-|||1|
+20241001|417103|AFP Integra|01|-|||1|
+20241001|417104|AFP Habitat|01|-|||1|
+20241001|419101|Liquidacion de beneficios sociales |01|-|||1|
+20241001|421101|Cuentas por pagar Comerciales-CPE No emitidas por Terceros|01|-|||1|
+20241001|421201|Cuentas por pagar Emitidas MN - Terceros|01|-|||1|
+20241001|421202|Cuentas por pagar Emitidas ME - Terceros|01|-|||1|
+20241001|421203|Emitidas Terceros|01|-|||1|
+20241001|422101|Anticipos a proveedores - Terceros|01|-|||1|
+20241001|422102|Anticipos a proveedores - Relacionadas|01|-|||1|
+20241001|424101|Honorarios por pagar|01|-|||1|
+20241001|431101|Cuentas por pagar Comerciales-CPE Emitidas por Relacionadas|01|-|||1|
+20241001|431201|Cuentas por pagar Emitidas por Relacionadas|01|-|||1|
+20241001|432101|Anticipos otorgados a Relacionadas|01|-|||1|
+20241001|461101|Retenciones Judiciales|01|-|||1|
+20241001|469901|Otras cuentas por pagar EPS|01|-|||1|
+20241001|469902|Otras cuentas por pagar|01|-|||1|
+20241001|469903|Prestamos bancarios BIF|01|-|||1|
+20241001|469904|Rimac y Oncosalud|01|-|||1|
+20241001|501111|Acciones|01|-|||1|
+20241001|522101|Aportes|01|-|||1|
+20241001|591101|Utilidades acumuladas|01|-|||1|
+20241001|591103|Utilidades - Ajustes de operaciones No emitidas|01|-|||1|
+20241001|601101|Compra de Arroz Nacional/Producto Terminado|01|-|||1|
+20241001|601102|Compra de Arroz Importado/Producto Terminado|01|-|||1|
+20241001|601103|Compra de Sub Producto Terminado|01|-|||1|
+20241001|601104|Compra de Cascara de Arroz|01|-|||1|
+20241001|601105|Compra de Pacas|01|-|||1|
+20241001|601106|Compra de Fertilizantes|01|-|||1|
+20241001|602101|Compra de Arroz Cascara|01|-|||1|
+20241001|603102|Compra de Suministros|01|-|||1|
+20241001|603103|Compra de Repuestos|01|-|||1|
+20241001|604101|Compra de Envases, Sacos|01|-|||1|
+20241001|604102|Compra de Sacos de Segunda|01|-|||1|
+20241001|604103|Compra de Sacos Cosecheros|01|-|||1|
+20241001|604201|Compra de Embalajes|01|-|||1|
+20241001|604301|Compra de Bobinas|01|-|||1|
+20241001|609110|Costo Por Servicios de Transporte de Arroz Pilado y Arroz cascara - No emitidas|01|-|||1|
+20241001|609111|Costo Por Flete De productos terminados y sub productos|01|-|||1|
+20241001|609112|Costo Por Flete de Pacas|01|-|||1|
+20241001|609113|Transportes Fertilizantes|01|-|||1|
+20241001|609121|Seguros|01|-|||1|
+20241001|609131|Derechos Aduaneros|01|-|||1|
+20241001|609141|Costo Por comisiones vinculados a la compra de arroz pilado|01|-|||1|
+20241001|609190|Costo Por Servicios de Estiba y desestiba de Arroz Cascara y Arroz pilado - No emitidas|01|-|||1|
+20241001|609191|Costo Por Estiba, desestiba de Producto Terminado y SubProducto Terminado |01|-|||1|
+20241001|609192|Costo Por Estiba, desestiba de envases |01|-|||1|
+20241001|609193|Costo Por Importacion de arroz pilado|01|-|||1|
+20241001|609194|Costo Por Exportacion de arroz pilado|01|-|||1|
+20241001|609211|Costo Por Flete Por Traslado Local Arroz Cascara|01|-|||1|
+20241001|609221|Costo Por Seguros a la compra de Arroz cascara|01|-|||1|
+20241001|609231|Costo Por Derechos Aduaneros de Arroz cascara|01|-|||1|
+20241001|609241|Costo de comisiones vinculados a la compra arroz cascara|01|-|||1|
+20241001|609251|Costo por Estiba, desestiba de pacas|01|-|||1|
+20241001|609252|Costo Por Estiba, desestiba de Arroz cascara|01|-|||1|
+20241001|609253|Costo Por Importacion Y Aduana Materia Prima|01|-|||1|
+20241001|609254|Costo Por Secado en Pampa|01|-|||1|
+20241001|609311|Costo por Transporte de Materiales, Suministros y Repuestos|01|-|||1|
+20241001|609321|Costo de Seguros vinculados a la compra de Materiales, Suministros y Repuestos|01|-|||1|
+20241001|609331|Costo por Derechos aduaneros vinculados a la compra de Materiales, Suministros y Repuestos|01|-|||1|
+20241001|609341|Costo por Comisiones vinculados a la compra de materiales, suministros y repuestos|01|-|||1|
+20241001|609351|Otros costos vinculados a la compra de materiales, suministros y repuestos|01|-|||1|
+20241001|609411|Costos De Transportes Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|609421|Costos Por Seguros Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|609431|Costos Por Derecho Aduanero Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|609441|Costos Por Comisiones Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|609451|Otros Costos Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|614101|Envases|01|-|||1|
+20241001|614102|Bobinas|01|-|||1|
+20241001|621101|Sueldos y Salarios - Ventas|01|-|||1|
+20241001|621102|Sueldos y Salarios - Administrativo|01|-|||1|
+20241001|621103|Sueldos y Salarios - Produccion|01|-|||1|
+20241001|621401|Gratificaciones - Venta|01|-|||1|
+20241001|621402|Gratificaciones - Administrativo|01|-|||1|
+20241001|621403|Gratificaciones - Produccion|01|-|||1|
+20241001|621501|Vacaciones - Venta|01|-|||1|
+20241001|621502|Vacaciones - Administrativo|01|-|||1|
+20241001|621503|Vacaciones - Produccion|01|-|||1|
+20241001|622101|Bonificacion extraordinaria - Ventas|01|-|||1|
+20241001|622102|Bonificacion extraordinaria - Administrativo|01|-|||1|
+20241001|622103|Bonificacion extraordinaria - Produccion|01|-|||1|
+20241001|622201|Canasta Navideña-Administracion.|01|-|||1|
+20241001|622202|Canasta Navideña-Ventas.|01|-|||1|
+20241001|622203|Canasta Navideña-Produccion.|01|-|||1|
+20241001|622211|Cantidad Graciosa Ventas|01|-|||1|
+20241001|622212|Cantidad Graciosa Administracion|01|-|||1|
+20241001|627101|Regimenes de prestaciones de Salud - Ventas|01|-|||1|
+20241001|627102|Regimenes de prestaciones de Salud - Administracion|01|-|||1|
+20241001|627103|Regimenes de prestaciones de Salud - Produccion|01|-|||1|
+20241001|627301|Seguros - Vida Ley-Gasto administrativo|01|-|||1|
+20241001|627302|Seguros - Vida Ley-Gastos de ventas|01|-|||1|
+20241001|627303|Seguro Complementario De Trabajo De Riesgo SCTR|01|-|||1|
+20241001|627304|Seguros - Vida Ley-Produccion|01|-|||1|
+20241001|627501|EPS.|01|-|||1|
+20241001|627502|EPS.|01|-|||1|
+20241001|627503|EPS.|01|-|||1|
+20241001|627701|Contribuciones al SENATI - Produccion|01|-|||1|
+20241001|627702|Contribuciones al SENATI - Administrativo|01|-|||1|
+20241001|627703|Contribuciones al SENATI - Ventas|01|-|||1|
+20241001|629101|Compensacion por tiempo de servicio - Venta|01|-|||1|
+20241001|629102|Compensacion por tiempo de servicio - Administrativo|01|-|||1|
+20241001|629103|Compensacion por tiempo de servicio - Produccion|01|-|||1|
+20241001|631110|Gasto Por Servicios de Transporte de Arroz Pilado - No emitidas|01|-|||1|
+20241001|631111|Gasto por Transporte de Productos Terminados y SubProductos|01|-|||1|
+20241001|631112|Gasto por Transporte de Fertilizantes|01|-|||1|
+20241001|631113|Gasto por Transporte de Pacas|01|-|||1|
+20241001|631114|Gasto por Transporte de envases|01|-|||1|
+20241001|631115|Gasto por Transporte de materiales|01|-|||1|
+20241001|631121|Servicio de transporte personal - Viaje Terrestre|01|-|||1|
+20241001|631122|Gastos De Movilidad Local - Planilla Movilidad|01|-|||1|
+20241001|631201|Correos y Encomiendas - Gasto administrativo|01|-|||1|
+20241001|631202|Correos y Encomiendas - Gasto de Ventas|01|-|||1|
+20241001|631301|Alojamiento - Gasto administrativo|01|-|||1|
+20241001|631302|Alojamiento - Gasto de ventas|01|-|||1|
+20241001|631303|Alojamiento - Producción|01|-|||1|
+20241001|631401|Alimentacion - Gasto administrativo|01|-|||1|
+20241001|631402|Alimentacion - Gasto de ventas|01|-|||1|
+20241001|631403|Alimentacion - Producción|01|-|||1|
+20241001|631501|Gastos de viajes - Otros|01|-|||1|
+20241001|631601|Peajes de Vehículos|01|-|||1|
+20241001|631602|Estacionamiento de vehículos|01|-|||1|
+20241001|632101|Asesoria y consultoria Administrativa|01|-|||1|
+20241001|632201|Asesoria y consultoria Legal y tributaria|01|-|||1|
+20241001|632301|Asesoria y consultoria Auditoria y Contable|01|-|||1|
+20241001|632401|Asesoria y consultoria en Mercadotecnia|01|-|||1|
+20241001|632501|Asesoria y consultoria Medioambiental|01|-|||1|
+20241001|632601|Asesoria y consultoria en Investigacion y Desarrollo|01|-|||1|
+20241001|632701|Asesoria y consultoria de Produccion|01|-|||1|
+20241001|632902|Asesoria y consultoria Recursos Humanos|01|-|||1|
+20241001|632911|Asesoria y consultoria Financieros|01|-|||1|
+20241001|632912|Servicios Notariales|01|-|||1|
+20241001|632913|Evaluacion y Emision De Certificado|01|-|||1|
+20241001|632914|Servicio De Certificacion Digital|01|-|||1|
+20241001|632915|Servicio De Contratistas|01|-|||1|
+20241001|633101|Servicio de Balanza|01|-|||1|
+20241001|633102|Servicio Secado Industrial De Arroz Cascara|01|-|||1|
+20241001|633103|Servicio De Pilado De Arroz|01|-|||1|
+20241001|633104|Servicio De Selectora|01|-|||1|
+20241001|633105|Servicio De Compactado|01|-|||1|
+20241001|633106|Servicio Mezcla Industrial|01|-|||1|
+20241001|633107|Servicio de Reproceso|01|-|||1|
+20241001|633108|Servicio Mezcla Artesanal|01|-|||1|
+20241001|633109|Servicio de Embolsado|01|-|||1|
+20241001|633110|Servicio De Añejamiento|01|-|||1|
+20241001|633111|Servicio De Secado Artesanal De Arroz Cascara|01|-|||1|
+20241001|633112|Servicio De Envasado De Arroz Cascara|01|-|||1|
+20241001|633113|Servicio De Descascarado|01|-|||1|
+20241001|633114|Servicio De Glaciado|01|-|||1|
+20241001|633115|Servicio de Pulido|01|-|||1|
+20241001|633116|Servicios Adicionales De Produccion|01|-|||1|
+20241001|634311|Mantenimiento de Inmuebles - Gasto de ventas|01|-|||1|
+20241001|634312|Mantenimiento de Inmuebles - Gasto administrativo|01|-|||1|
+20241001|634313|Mantenimiento de Inmuebles - Producción|01|-|||1|
+20241001|634321|Mantenimiento de Maquinaria|01|-|||1|
+20241001|634331|Mantenimiento de Equipos - Gastos de ventas|01|-|||1|
+20241001|634332|Mantenimiento de Equipos - Gasto Administrativo|01|-|||1|
+20241001|634333|Mantenimiento de Equipos de computo|01|-|||1|
+20241001|634334|Mantenimiento de Muebles y enseres|01|-|||1|
+20241001|634601|Mantenimiento de Unidades de Transporte|01|-|||1|
+20241001|635101|Alquiler de Terrenos|01|-|||1|
+20241001|635201|Alquiler de Edificaciones - Gasto de Ventas|01|-|||1|
+20241001|635202|Alquiler de Edificaciones - Gasto Administrativo|01|-|||1|
+20241001|635301|Alquiler de Maquinarias Y Equipos de Explotacion|01|-|||1|
+20241001|635401|Alquiler de Equipos de Transporte - Gasto de Ventas|01|-|||1|
+20241001|635402|Alquiler de Equipos de Transporte - Gasto Administrativo|01|-|||1|
+20241001|635601|Alquiler de Equipos Diversos|01|-|||1|
+20241001|636101|Energia Produccion|01|-|||1|
+20241001|636102|Energia Administrativo|01|-|||1|
+20241001|636201|Agua|01|-|||1|
+20241001|636401|telefono|01|-|||1|
+20241001|636501|Internet|01|-|||1|
+20241001|636601|Radio|01|-|||1|
+20241001|636701|Cable|01|-|||1|
+20241001|637101|Servicio De Impulsacion|01|-|||1|
+20241001|637102|Servicio De Volanteo|01|-|||1|
+20241001|637103|Servicio De Mercadeo|01|-|||1|
+20241001|637104|Servicio De Cattering|01|-|||1|
+20241001|637105|Servicio de Agenciamiento|01|-|||1|
+20241001|637106|Servicio de Filmaciones|01|-|||1|
+20241001|639101|Portes comision mantenimiento - Bancos|01|-|||1|
+20241001|639201|Servicio de Examen Medico|01|-|||1|
+20241001|639202|Analisis De Aflatoxinas Y Pesticidas En Arroz|01|-|||1|
+20241001|639203|Analisis De Superficies Inertes Y Manipuladores|01|-|||1|
+20241001|639204|Analisis Microbiologico-Calidad|01|-|||1|
+20241001|639205|Certificación Para Control De Calidad|01|-|||1|
+20241001|639207|Servicio De Ensayos, Análisis Y Certificación De Materiales|01|-|||1|
+20241001|639208|Servicio Tratamiento De Sistema De Agua|01|-|||1|
+20241001|639300|Por Servicios de Estiba y Desestiba de Arroz Pilado - No emitidas|01|-|||1|
+20241001|639301|Estiba, desestiba de Producto Terminado y Sub producto terminado - Gasto de Venta|01|-|||1|
+20241001|639302|Estiba, desestiba de Envases - Gasto de Venta|01|-|||1|
+20241001|639303|Estiba, desestiba de Pacas - Gasto de Venta|01|-|||1|
+20241001|639304|Estiba, desestiba de Materiales Auxiliares, Suministros y Repuestos - Gasto de Venta|01|-|||1|
+20241001|639305|Estiba, desestiba de Fertilizantes, Agroquimicos - Gasto de Venta|01|-|||1|
+20241001|639306|Servicio de Envasado|01|-|||1|
+20241001|639307|Servicio de Parihuelado|01|-|||1|
+20241001|639308|Servicio De Limpieza|01|-|||1|
+20241001|639309|Servicio De Encarpado|01|-|||1|
+20241001|639310|Servicio de Manipuleo y Logistica|01|-|||1|
+20241001|639401|Servicios De Impresiones, Copias, Anillados, Sellado y Otros - Gasto administrativo|01|-|||1|
+20241001|639402|Servicios De Impresiones, Copias, Anillados, Sellado, y Otros - Gasto de venta|01|-|||1|
+20241001|639501|Servicio De Fumigación|01|-|||1|
+20241001|639502|Servicio de Inspección Higiénica|01|-|||1|
+20241001|639601|Servicio de Vigilancia|01|-|||1|
+20241001|639701|Servicio De Rastreo|01|-|||1|
+20241001|639801|Servicio De Carpintería|01|-|||1|
+20241001|639901|Supervision De Mercaderia|01|-|||1|
+20241001|639902|Gastos de ventas - Supermercado|01|-|||1|
+20241001|639903|Gastos por negociacion comercial|01|-|||1|
+20241001|641201|Impuesto a las trasacciones financieras|01|-|||1|
+20241001|641301|Impuesto Temporal a los Activos Netos|01|-|||1|
+20241001|643101|Impuesto Predial|01|-|||1|
+20241001|643201|Arbitrios municipales y seguridad ciudadana|01|-|||1|
+20241001|643401|Licencia de funcionamiento|01|-|||1|
+20241001|643901|Impuesto Alcabala|01|-|||1|
+20241001|651101|Seguros Vehiculares - SOAT|01|-|||1|
+20241001|651102|Seguro de Maquinaria y Equipo|01|-|||1|
+20241001|651103|Seguro de Mercaderia|01|-|||1|
+20241001|651104|Seguro de Edificaciones|01|-|||1|
+20241001|651105|Seguro de Transporte|01|-|||1|
+20241001|653101|Camara de comercio|01|-|||1|
+20241001|654101|Licencias Expedidas Por Entidades Gubernamentales|01|-|||1|
+20241001|656101|Materiales para Unidades de Transporte|01|-|||1|
+20241001|656102|Suministros de Hibrocarburos|01|-|||1|
+20241001|656111|Gastos de Marketing|01|-|||1|
+20241001|656112|Gastos de Marketing para degustaciones|01|-|||1|
+20241001|656201|Suministros de Cobertores|01|-|||1|
+20241001|656211|Utiles de Oficina - Gasto administrativo|01|-|||1|
+20241001|656212|Utiles de Oficina - Gastos de ventas|01|-|||0|
+20241001|656301|Materiales electricos|01|-|||1|
+20241001|656302|Suministros de Productos quimicos|01|-|||1|
+20241001|656303|Artículos de Limpieza|01|-|||1|
+20241001|656304|Suministros para acabados en superficies|01|-|||1|
+20241001|656305|Planchas, perfiles y angulos|01|-|||1|
+20241001|656306|Suministros de Articulos De Seguridad|01|-|||1|
+20241001|656307|Materiales Médicos|01|-|||1|
+20241001|656308|Accesorio De Cómputo|01|-|||1|
+20241001|656309|Suministros de Articulos de Gasfiteria.|01|-|||1|
+20241001|659201|Gasto por Multas - Instituciones Públicas|01|-|||1|
+20241001|659202|Gasto por Interes moratorio|01|-|||1|
+20241001|659203|Gasto Por Venta de PT Y Sub PT - No emitidas|01|-|||1|
+20241001|659204|Gasto reparable de Ivap por Bonificacion|01|-|||1|
+20241001|659205|Gastos operacionales reparables|01|-|||1|
+20241001|659301|Gasto por Pérdida por redondeo|01|-|||1|
+20241001|659401|Gastos notariales|01|-|||1|
+20241001|673111|Gasto por Interes - BBVA|01|-|||1|
+20241001|673112|Gasto por Interes - Banco Pichincha|01|-|||1|
+20241001|673113|Gasto por Interes - Banco de Credito|01|-|||1|
+20241001|673114|Gasto por Interes - Banco Scotiabank|01|-|||1|
+20241001|673115|Gasto por Interes - Banco - Interbank|01|-|||1|
+20241001|673116|Gasto por Interes - Banco Banbif|01|-|||1|
+20241001|673211|Gasto por Interes - Leasing|01|-|||1|
+20241001|673301|Gasto por Interes - Factoring BCP|01|-|||1|
+20241001|673302|Gasto por Interes - Factoring IBK|01|-|||1|
+20241001|673303|Gasto por Interes - Factoring SKT|01|-|||1|
+20241001|676101|Perdida por diferencia de cambio|01|-|||1|
+20241001|682111|Costo|01|-|||1|
+20241001|682112|Revaluación|01|-|||1|
+20241001|682113|Costo de financiación|01|-|||1|
+20241001|682211|Costo|01|-|||1|
+20241001|682212|Revaluación|01|-|||1|
+20241001|682213|Costo de financiación|01|-|||1|
+20241001|682221|Costo|01|-|||1|
+20241001|682222|Revaluación|01|-|||1|
+20241001|682223|Costo de financiación|01|-|||1|
+20241001|682231|Costo|01|-|||1|
+20241001|682232|Revaluación|01|-|||1|
+20241001|682251|Costo|01|-|||1|
+20241001|682252|Revaluación|01|-|||1|
+20241001|683111|Costo|01|-|||1|
+20241001|683112|Revaluación|01|-|||1|
+20241001|683121|Costo|01|-|||1|
+20241001|683122|Revaluación|01|-|||1|
+20241001|683131|Costo|01|-|||1|
+20241001|683132|Revaluación|01|-|||1|
+20241001|683152|Revaluación|01|-|||1|
+20241001|683351|Costo|01|-|||1|
+20241001|684111|Depreciación de Edificaciones|01|-|||1|
+20241001|684121|Depreciación de Maquinaria Y Equipo|01|-|||1|
+20241001|684131|Depreciación de Unidades De Transporte|01|-|||1|
+20241001|684141|Depreciación de Muebles y Enseres - Administrativo|01|-|||1|
+20241001|684142|Depreciación de Muebles y Enseres - Producción|01|-|||1|
+20241001|684143|Depreciación de Muebles Y Enseres - Ventas|01|-|||1|
+20241001|684151|Depreciación de Equipos De Computo - Administrativo|01|-|||1|
+20241001|684152|Depreciación de Equipos De Computo - Produccion|01|-|||1|
+20241001|684153|Depreciación de Equipos De Computo - Ventas|01|-|||1|
+20241001|684154|Depreciación de Equipos De Comunicaciones|01|-|||1|
+20241001|684155|Depreciación de Equipos Electricos|01|-|||1|
+20241001|691211|Costo de Venta de PT y Sub PT - Terceros|01|-|||1|
+20241001|691212|Costo de Venta de Envases - Terceros|01|-|||1|
+20241001|691213|Costo de Venta de Bobinas - Terceros|01|-|||1|
+20241001|691214|Costo de Venta de Arroz Cascara - Terceros|01|-|||1|
+20241001|691215|Costo de Venta de Fertilizantes - Terceros|01|-|||1|
+20241001|691216|Costo de Venta de Sacos Cosecheros - Terceros|01|-|||1|
+20241001|691217|Costo de Venta de Sacos Segunda - Terceros|01|-|||1|
+20241001|691221|Costo de Venta de PT y Sub PT - Relacionadas|01|-|||1|
+20241001|691222|Costo de Venta de Envases - Relacionadas|01|-|||1|
+20241001|691223|Costo de Venta de Bobinas - Relacionadas|01|-|||1|
+20241001|691224|Costo de Venta de Arroz Cascara - Relacionadas|01|-|||1|
+20241001|691225|Costo de Venta de Fertilizantes - Relacionadas|01|-|||1|
+20241001|691226|Costo de Venta de Sacos Cosecheros - Relacionadas|01|-|||1|
+20241001|691227|Costo de Venta de Sacos Segunda - Relacionadas|01|-|||1|
+20241001|692211|Costo de Venta de PT - Terceros|01|-|||1|
+20241001|692221|Costo de Venta de PT - Relacionadas|01|-|||1|
+20241001|693211|Costo de Servicio Pilado - Terceros|01|-|||1|
+20241001|693212|Costo de Servicio Balanza - Terceros|01|-|||1|
+20241001|693213|Costo de Servicio reproceso - Terceros|01|-|||1|
+20241001|693214|Costo de Servicio Secado - Terceros|01|-|||1|
+20241001|693215|Costo de Servicio Embolsado - Terceros|01|-|||1|
+20241001|693216|Costo de Servicio Selectora  - Terceros|01|-|||1|
+20241001|693217|Costo de Servicio Añejamiento - Terceros|01|-|||1|
+20241001|693218|Costo de Servicio Mezcla Artesanal - Terceros|01|-|||1|
+20241001|693219|Costo de Servicio Mezcla Indutrsial - Terceros|01|-|||1|
+20241001|693220|Costo de Servicio Compactado - Terceros|01|-|||1|
+20241001|693221|Costo de Servicio Pilado - Relacionadas|01|-|||1|
+20241001|693222|Costo de Servicio Balanza - Relacionadas|01|-|||1|
+20241001|693223|Costo de Servicio reproceso - Relacionadas|01|-|||1|
+20241001|693224|Costo de Servicio Secado - Relacionadas|01|-|||1|
+20241001|693225|Costo de Servicio Embolsado - Relacionadas|01|-|||1|
+20241001|693226|Costo de Servicio Selectora  - Relacionadas|01|-|||1|
+20241001|693227|Costo de Servicio Añejamiento - Relacionadas|01|-|||1|
+20241001|693228|Costo de Servicio Mezcla Artesanal - Relacionadas|01|-|||1|
+20241001|693229|Costo de Servicio Mezcla Indutrsial - Relacionadas|01|-|||1|
+20241001|693230|Costo de Servicio Compactado - Relacionadas|01|-|||1|
+20241001|693231|Costo de Servicio De Descascarado - Relacionadas|01|-|||1|
+20241001|693232|Costo de Servicio De Envasado De Arroz Cascara - Relacionadas|01|-|||1|
+20241001|693233|Costo de Servicio de Pulido - Relacionadas|01|-|||1|
+20241001|693321|Costo de Servicio De Descascarado - Terceros|01|-|||1|
+20241001|693322|Costo de Servicio De Envasado De Arroz Cascara - Terceros|01|-|||1|
+20241001|693323|Costo de Servicio de Pulido - Terceros|01|-|||1|
+20241001|694111|Costo de Venta de Sub PT - Terceros|01|-|||1|
+20241001|694112|Costo de Venta Pacas - Terceros|01|-|||1|
+20241001|694113|Costo de Venta Cascarilla de Arroz - Terceros|01|-|||1|
+20241001|694121|Costo de Venta de Sub PT - Relacionadas|01|-|||1|
+20241001|694122|Costo de Venta Pacas - Relacionadas|01|-|||1|
+20241001|694123|Costo de Venta Cascarilla de Arroz - Relacionadas|01|-|||1|
+20241001|701210|Venta PT Y Sub PT sin orden de salida - terceros|01|-|||1|
+20241001|701211|Venta de PT - terceros|01|-|||1|
+20241001|701212|Venta de Envases - Terceros|01|-|||1|
+20241001|701213|Venta de Bobinas - Terceros|01|-|||1|
+20241001|701214|Venta de Arroz Cascara - Terceros|01|-|||1|
+20241001|701215|Venta de Fertilizantes - Terceros|01|-|||1|
+20241001|701216|Venta de Sacos Cosecheros - Terceros|01|-|||1|
+20241001|701217|Venta de Sacos Segunda - Terceros|01|-|||1|
+20241001|701218|Venta de Embalajes - Terceros|01|-|||1|
+20241001|701220|Venta PT sin orden de salida - Relacionadas|01|-|||1|
+20241001|701221|Venta de PT - Relacionadas|01|-|||1|
+20241001|701222|Venta de Envases - Relacionadas|01|-|||1|
+20241001|701223|Venta de Bobinas - Relacionadas|01|-|||1|
+20241001|701224|Venta de Arroz Cascara - Relacionadas|01|-|||1|
+20241001|701225|Venta de Fertilizantes - Relacionadas|01|-|||1|
+20241001|701226|Venta de Sacos Cosecheros - Relacionadas|01|-|||1|
+20241001|701227|Venta de Sacos Segunda - Relacionadas|01|-|||1|
+20241001|702210|Venta de PT no emitidas - terceros|01|-|||1|
+20241001|702211|Venta de Arroz pilado|01|-|||1|
+20241001|702220|Venta de Producto terminado sin orden de salida no emitidas-Relacionadas|01|-|||1|
+20241001|702221|Venta de Producto terminado-Relacionadas|01|-|||1|
+20241001|703211|Servicio De Maquila - Terceros|01|-|||1|
+20241001|703212|Servicio Balanza - Terceros|01|-|||1|
+20241001|703213|Servicio De Reproceso - Terceros|01|-|||1|
+20241001|703214|Servicio De Secado - Terceros|01|-|||1|
+20241001|703215|Servicio De Embolsado - Terceros|01|-|||1|
+20241001|703216|Servicio De Selectora - Terceros|01|-|||1|
+20241001|703217|Servicio De Añejamiento - Terceros|01|-|||1|
+20241001|703218|Servicio De Mezcla Artesanal - Terceros|01|-|||1|
+20241001|703219|Servicio De Mezcla Industrial - Terceros|01|-|||1|
+20241001|703221|Servicio Pilado - Relacionadas|01|-|||1|
+20241001|703222|Servicio Balanza - Relacionadas|01|-|||1|
+20241001|703223|Servicio reproceso - Relacionadas|01|-|||1|
+20241001|703224|Servicio Secado - Relacionadas|01|-|||1|
+20241001|703225|Servicio Embolsado - Relacionadas|01|-|||1|
+20241001|703226|Servicio Selectora - Relacionadas|01|-|||1|
+20241001|703227|Servicio añejamiento - Relacionadas|01|-|||1|
+20241001|703228|Servicio Mezcla Artesanal - Relacionadas|01|-|||1|
+20241001|703229|Servicio Mezcla Indutrsial - Relacionadas|01|-|||1|
+20241001|703311|Servicio De Pulido - Terceros|01|-|||1|
+20241001|703312|Servicio De Compactado - Terceros|01|-|||1|
+20241001|703313|Servicio De Descascarado - Terceros|01|-|||1|
+20241001|703314|Servicio De Envasado Produccion - Terceros|01|-|||1|
+20241001|703321|Servicio de pulido - Relacionadas |01|-|||1|
+20241001|703322|Servcio Compactado- Relacionadas|01|-|||1|
+20241001|703323|Servicio De Descascarado- Relacionadas|01|-|||1|
+20241001|703324|Servicio De Envasado De Arroz Cascara- Relacionadas|01|-|||1|
+20241001|704110|Venta de Subproducto sin orden de salida no emitidas terceros|01|-|||1|
+20241001|704111|Venta de Subproducto|01|-|||1|
+20241001|704112|Venta de Pacas|01|-|||1|
+20241001|704113|Venta de Cascarilla de Arroz|01|-|||1|
+20241001|704120|Venta de Subproducto sin orden de salida no emitidas relacionadas|01|-|||1|
+20241001|704121|Venta de Sub Producto terminado-Relacionadas|01|-|||1|
+20241001|704122|Venta de Pacas-Relacionadas|01|-|||1|
+20241001|704123|Venta de Cascarilla de Arroz-Relacionadas|01|-|||1|
+20241001|711101|Productos Terminados|01|-|||1|
+20241001|715111|Servicio De Añejamiento|01|-|||1|
+20241001|741101|Descuentos concedidos terceros|01|-|||1|
+20241001|741201|Descuentos concedidos relacionadas|01|-|||1|
+20241001|754101|Alquiler de terrenos|01|-|||1|
+20241001|754201|Alquiler de edificaciones|01|-|||1|
+20241001|759901|Comision por gestion de flete|01|-|||1|
+20241001|759902|Zapatillas de seguridad|01|-|||1|
+20241001|759903|Venta De Chatarra|01|-|||1|
+20241001|776101|Ganancia por diferencia de cambio.|01|-|||1|
+20241001|791101|Cargas Imputables A Cuentas De Costos Y Gastos.|01|-|||1|
+20241001|901121|Envases|01|-|||1|
+20241001|901131|Transporte De Arroz Cascara|01|-|||1|
+20241001|901132|Servicio De Estiba Y Desestiba|01|-|||1|
+20241001|901142|Servicio De Añejamiento|01|-|||1|
+20241001|901161|Suministros, Bobinas|01|-|||1|
+20241001|901912|Mant Y Rep De Maq Y Equip De Explot|01|-|||1|
+20241001|941211|Correos Courrier Y Encomiendas|01|-|||1|
+20241001|941212|Hospedaje|01|-|||1|
+20241001|941213|Alimentación|01|-|||1|
+20241001|941214|Transporte De Personal|01|-|||1|
+20241001|941215|Estacionamiento|01|-|||0|
+20241001|941216|Movilidad local|01|-|||1|
+20241001|941222|Legal Y Tributaria|01|-|||1|
+20241001|941242|Mant Y Repar De Edificaciones|01|-|||1|
+20241001|941252|Almacenaje|01|-|||1|
+20241001|941284|Servicio De Peaje|01|-|||0|
+20241001|941289|Otros Servicios Administrativos|01|-|||1|
+20241001|941441|Utiles De Oficina|01|-|||1|
+20241001|941474|Gastos Diversos De Gestion|01|-|||1|
+20241001|941475|Gastos operacionales reparables|01|-|||1|
+20241001|951111|Servicio De Estibaje|01|-|||1|
+20241001|951211|Transporte De Arroz Pilado/Subp|01|-|||1|
+20241001|951212|Estacionamiento|01|-|||1|
+20241001|951213|Servicio de Peaje|01|-|||1|
+20241001|951244|Publicidad Marketing|01|-|||1|
+20241001|951312|Combustible|01|-|||1|
+20241001|101101|Caja Chiclayo|01|-|||1|
+20241001|104101|BCP soles|01|-|||1|
+20241001|104102|BCP dolares|01|-|||1|
+20241001|104103|BBVA soles|01|-|||1|
+20241001|104104|BBVA dolares|01|-|||1|
+20241001|104105|INTERBANK soles|01|-|||1|
+20241001|104106|SCOTIABANK cuenta I soles|01|-|||1|
+20241001|104107|SCOTIABANK cuenta II soles|01|-|||1|
+20241001|104108|Banco Pichincha soles|01|-|||1|
+20241001|104109|BanBif soles|01|-|||1|
+20241001|104110|Caja Piura soles|01|-|||1|
+20241001|104111|GNB soles |01|-|||1|
+20241001|104112|BN UOB soles|01|-|||1|
+20241001|104113|BN RIOJA soles|01|-|||1|
+20241001|104114|BN BELLAVISTA soles|01|-|||1|
+20241001|104115|BANCO PRUEBA|01|-|||0|
+20241001|121101|Cuentas por Cobrar -CPE No emitidas a terceros|01|-|||1|
+20241001|121201|Cuentas por Cobrar Emitidas a terceros|01|-|||1|
+20241001|121202|Cuentas por Cobrar Emitidas  sin Orden de salida a terceros|01|-|||1|
+20241001|122101|Anticipos de clientes - Terceros|01|-|||1|
+20241001|122102|Anticipos de clientes no identificados- Terceros|01|-|||1|
+20241001|131101|Cuentas por cobrar- CPE No emitidas a relacionadas |01|-|||1|
+20241001|131201|Cuentas por cobrar Emitidas a relacionadas|01|-|||1|
+20241001|131202|Cuentas por Cobrar Emitidas sin Orden de salida relacionadas|01|-|||1|
+20241001|132101|Anticipos recibidos - Relacionadas|01|-|||1|
+20241001|141101|Préstamos|01|-|||1|
+20241001|141102|Descuento Arroz.|01|-|||1|
+20241001|141103|Convenio Comedor.|01|-|||1|
+20241001|141104|Renta de 5ta-Extranjero.|01|-|||1|
+20241001|141201|Adelanto de remuneraciones|01|-|||1|
+20241001|169201|Subsidio|01|-|||1|
+20241001|169901|Cta Detracciones IVAP - BN|01|-|||1|
+20241001|169902|Cta Detracciones IGV - BN|01|-|||1|
+20241001|169903|Otras Cuentas por cobrar Diversas|01|-|||1|
+20241001|201111|Producto Terminado y subproducto|01|-|||1|
+20241001|201113|Fertilizantes|01|-|||1|
+20241001|211111|Producto Terminado|01|-|||1|
+20241001|215111|Servicio de Pilado|01|-|||1|
+20241001|215112|Servicio de Balanza|01|-|||1|
+20241001|215113|Servicio de reproceso|01|-|||1|
+20241001|215114|Servicio de Secado|01|-|||1|
+20241001|215115|Servicio de Embolsado|01|-|||1|
+20241001|215116|Servicio de Selectora|01|-|||1|
+20241001|215117|Servicio de Añejamiento|01|-|||1|
+20241001|215118|Servicio Mezcla Artesanal|01|-|||1|
+20241001|215119|Servicio Mezcla Industrial|01|-|||1|
+20241001|215120|Servicio Compactado|01|-|||1|
+20241001|215121|Servicio De Descascarado|01|-|||1|
+20241001|215122|Servicio De Envasado De Arroz Cascara|01|-|||1|
+20241001|215123|Servicio de Pulido|01|-|||1|
+20241001|221101|SubProducto Terminado|01|-|||1|
+20241001|221102|Pacas|01|-|||1|
+20241001|221103|Cascarilla de Arroz|01|-|||1|
+20241001|241111|Arroz Cascara|01|-|||1|
+20241001|251101|Canasta Navideña.|01|-|||1|
+20241001|252101|Suministros de Combustibles.|01|-|||1|
+20241001|252102|Suministros de Lubricantes.|01|-|||1|
+20241001|252103|Suministros de Energia.|01|-|||1|
+20241001|261111|Envases|01|-|||1|
+20241001|261112|Bobinas|01|-|||1|
+20241001|261114|Sacos Cosecheros|01|-|||1|
+20241001|261115|Sacos Segunda|01|-|||1|
+20241001|281101|Envases|01|-|||1|
+20241001|284101|Arroz Cascara|01|-|||1|
+20241001|285101|Materiales Auxiliares, Suminstros y repuestos.|01|-|||1|
+20241001|286101|Envases y Embalajes.|01|-|||1|
+20241001|322411|Maquinaria-Leasing.|01|-|||1|
+20241001|331111|Terrenos|01|-|||1|
+20241001|332111|Edificaciones|01|-|||1|
+20241001|333111|Maquinaria Y Equipos De Explotacion|01|-|||1|
+20241001|334111|Unidades De Transporte|01|-|||1|
+20241001|335111|Muebles y enseres para areas administrativas|01|-|||1|
+20241001|335112|Muebles y enseres para areas de produccion|01|-|||1|
+20241001|335113|Muebles y enseres para areas de ventas|01|-|||1|
+20241001|336111|Equipos para procesamiento de Informacion -Areas administrativas|01|-|||1|
+20241001|336112|Equipos para procesamiento de Informacion -Area de Produccion|01|-|||1|
+20241001|336113|Equipos para procesamiento de Informacion -Area de Ventas|01|-|||1|
+20241001|336211|Equipos de Comunicaciones|01|-|||1|
+20241001|336911|Equipos Electricos|01|-|||1|
+20241001|338101|Maquinaria Y Equipos De Explotacion|01|-|||1|
+20241001|338201|Equipos de Transporte|01|-|||1|
+20241001|338301|Muebles y enseres|01|-|||1|
+20241001|338304|Equipos Diversos|01|-|||1|
+20241001|338701|Herramientas y Unidades de Reeemplazo|01|-|||1|
+20241001|339211|Contrucciones Y Obras En Curso|01|-|||1|
+20241001|371101|Impuesto a la renta diferido-Patrimonio.|01|-|||1|
+20241001|371201|Impuesto a la renta diferido-Resultados.|01|-|||1|
+20241001|395211|Edificaciones|01|-|||1|
+20241001|395241|Maquinaria Y Equipo|01|-|||1|
+20241001|395251|Unidades De Transporte|01|-|||1|
+20241001|395261|Muebles Y Enseres-Administrativo|01|-|||1|
+20241001|395262|Muebles Y Enseres-Produccion|01|-|||1|
+20241001|395263|Muebles Y Enseres-Ventas|01|-|||1|
+20241001|395271|Equipos De Computo-Administrativo|01|-|||1|
+20241001|395272|Equipos De Computo-Produccion|01|-|||1|
+20241001|395273|Equipos De Computo-Ventas|01|-|||1|
+20241001|395274|Equipos De Comunicaciones|01|-|||1|
+20241001|395275|Equipos Electricos|01|-|||1|
+20241001|401111|IGV - cuenta propia|01|-|||1|
+20241001|401131|IGV - Regimen de percepciones|01|-|||1|
+20241001|401141|IGV - Regimen de retenciones|01|-|||1|
+20241001|401161|IGV -  destinadas a operaciones gravadas|01|-|||1|
+20241001|401711|Renta de tercera categoria |01|-|||1|
+20241001|401721|Renta de cuarta categoria |01|-|||1|
+20241001|401731|Renta de quinta categoria |01|-|||1|
+20241001|401751|Otras retenciones|01|-|||1|
+20241001|401891|IVAP|01|-|||1|
+20241001|403101|ESSALUD|01|-|||1|
+20241001|403201|ONP|01|-|||1|
+20241001|403301|SENATI|01|-|||1|
+20241001|403901|EsSALUD Vida|01|-|||1|
+20241001|406151|Impuesto predial|01|-|||1|
+20241001|411101|Sueldos y salarios por pagar |01|-|||1|
+20241001|411401|Gratificaciones por pagar|01|-|||1|
+20241001|411501|Vacaciones por pagar|01|-|||1|
+20241001|413101|Participaciones de los trabajadores por pagar.|01|-|||1|
+20241001|415101|Compensacion por tiempo de servicio por pagar|01|-|||1|
+20241001|417101|AFP Prima|01|-|||1|
+20241001|417102|AFP Profuturo|01|-|||1|
+20241001|417103|AFP Integra|01|-|||1|
+20241001|417104|AFP Habitat|01|-|||1|
+20241001|419101|Liquidacion de beneficios sociales |01|-|||1|
+20241001|421101|Cuentas por pagar Comerciales-CPE No emitidas por Terceros|01|-|||1|
+20241001|421201|Cuentas por pagar Emitidas MN - Terceros|01|-|||1|
+20241001|421202|Cuentas por pagar Emitidas ME - Terceros|01|-|||1|
+20241001|421203|Emitidas Terceros|01|-|||1|
+20241001|422101|Anticipos a proveedores - Terceros|01|-|||1|
+20241001|422102|Anticipos a proveedores - Relacionadas|01|-|||1|
+20241001|424101|Honorarios por pagar|01|-|||1|
+20241001|431101|Cuentas por pagar Comerciales-CPE Emitidas por Relacionadas|01|-|||1|
+20241001|431201|Cuentas por pagar Emitidas por Relacionadas|01|-|||1|
+20241001|432101|Anticipos otorgados a Relacionadas|01|-|||1|
+20241001|461101|Retenciones Judiciales|01|-|||1|
+20241001|469901|Otras cuentas por pagar EPS|01|-|||1|
+20241001|469902|Otras cuentas por pagar|01|-|||1|
+20241001|469903|Prestamos bancarios BIF|01|-|||1|
+20241001|469904|Rimac y Oncosalud|01|-|||1|
+20241001|501111|Acciones|01|-|||1|
+20241001|522101|Aportes|01|-|||1|
+20241001|591101|Utilidades acumuladas|01|-|||1|
+20241001|591103|Utilidades - Ajustes de operaciones No emitidas|01|-|||1|
+20241001|601101|Compra de Arroz Nacional/Producto Terminado|01|-|||1|
+20241001|601102|Compra de Arroz Importado/Producto Terminado|01|-|||1|
+20241001|601103|Compra de Sub Producto Terminado|01|-|||1|
+20241001|601104|Compra de Cascara de Arroz|01|-|||1|
+20241001|601105|Compra de Pacas|01|-|||1|
+20241001|601106|Compra de Fertilizantes|01|-|||1|
+20241001|602101|Compra de Arroz Cascara|01|-|||1|
+20241001|603102|Compra de Suministros|01|-|||1|
+20241001|603103|Compra de Repuestos|01|-|||1|
+20241001|604101|Compra de Envases, Sacos|01|-|||1|
+20241001|604102|Compra de Sacos de Segunda|01|-|||1|
+20241001|604103|Compra de Sacos Cosecheros|01|-|||1|
+20241001|604201|Compra de Embalajes|01|-|||1|
+20241001|604301|Compra de Bobinas|01|-|||1|
+20241001|609110|Costo Por Servicios de Transporte de Arroz Pilado y Arroz cascara - No emitidas|01|-|||1|
+20241001|609111|Costo Por Flete De productos terminados y sub productos|01|-|||1|
+20241001|609112|Costo Por Flete de Pacas|01|-|||1|
+20241001|609113|Transportes Fertilizantes|01|-|||1|
+20241001|609121|Seguros|01|-|||1|
+20241001|609131|Derechos Aduaneros|01|-|||1|
+20241001|609141|Costo Por comisiones vinculados a la compra de arroz pilado|01|-|||1|
+20241001|609190|Costo Por Servicios de Estiba y desestiba de Arroz Cascara y Arroz pilado - No emitidas|01|-|||1|
+20241001|609191|Costo Por Estiba, desestiba de Producto Terminado y SubProducto Terminado |01|-|||1|
+20241001|609192|Costo Por Estiba, desestiba de envases |01|-|||1|
+20241001|609193|Costo Por Importacion de arroz pilado|01|-|||1|
+20241001|609194|Costo Por Exportacion de arroz pilado|01|-|||1|
+20241001|609211|Costo Por Flete Por Traslado Local Arroz Cascara|01|-|||1|
+20241001|609221|Costo Por Seguros a la compra de Arroz cascara|01|-|||1|
+20241001|609231|Costo Por Derechos Aduaneros de Arroz cascara|01|-|||1|
+20241001|609241|Costo de comisiones vinculados a la compra arroz cascara|01|-|||1|
+20241001|609251|Costo por Estiba, desestiba de pacas|01|-|||1|
+20241001|609252|Costo Por Estiba, desestiba de Arroz cascara|01|-|||1|
+20241001|609253|Costo Por Importacion Y Aduana Materia Prima|01|-|||1|
+20241001|609254|Costo Por Secado en Pampa|01|-|||1|
+20241001|609311|Costo por Transporte de Materiales, Suministros y Repuestos|01|-|||1|
+20241001|609321|Costo de Seguros vinculados a la compra de Materiales, Suministros y Repuestos|01|-|||1|
+20241001|609331|Costo por Derechos aduaneros vinculados a la compra de Materiales, Suministros y Repuestos|01|-|||1|
+20241001|609341|Costo por Comisiones vinculados a la compra de materiales, suministros y repuestos|01|-|||1|
+20241001|609351|Otros costos vinculados a la compra de materiales, suministros y repuestos|01|-|||1|
+20241001|609411|Costos De Transportes Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|609421|Costos Por Seguros Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|609431|Costos Por Derecho Aduanero Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|609441|Costos Por Comisiones Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|609451|Otros Costos Vinculados a Adquisición de Envases y Envalajes|01|-|||1|
+20241001|614101|Envases|01|-|||1|
+20241001|614102|Bobinas|01|-|||1|
+20241001|621101|Sueldos y Salarios - Ventas|01|-|||1|
+20241001|621102|Sueldos y Salarios - Administrativo|01|-|||1|
+20241001|621103|Sueldos y Salarios - Produccion|01|-|||1|
+20241001|621401|Gratificaciones - Venta|01|-|||1|
+20241001|621402|Gratificaciones - Administrativo|01|-|||1|
+20241001|621403|Gratificaciones - Produccion|01|-|||1|
+20241001|621501|Vacaciones - Venta|01|-|||1|
+20241001|621502|Vacaciones - Administrativo|01|-|||1|
+20241001|621503|Vacaciones - Produccion|01|-|||1|
+20241001|622101|Bonificacion extraordinaria - Ventas|01|-|||1|
+20241001|622102|Bonificacion extraordinaria - Administrativo|01|-|||1|
+20241001|622103|Bonificacion extraordinaria - Produccion|01|-|||1|
+20241001|622201|Canasta Navideña-Administracion.|01|-|||1|
+20241001|622202|Canasta Navideña-Ventas.|01|-|||1|
+20241001|622203|Canasta Navideña-Produccion.|01|-|||1|
+20241001|622211|Cantidad Graciosa Ventas|01|-|||1|
+20241001|622212|Cantidad Graciosa Administracion|01|-|||1|
+20241001|627101|Regimenes de prestaciones de Salud - Ventas|01|-|||1|
+20241001|627102|Regimenes de prestaciones de Salud - Administracion|01|-|||1|
+20241001|627103|Regimenes de prestaciones de Salud - Produccion|01|-|||1|
+20241001|627301|Seguros - Vida Ley-Gasto administrativo|01|-|||1|
+20241001|627302|Seguros - Vida Ley-Gastos de ventas|01|-|||1|
+20241001|627303|Seguro Complementario De Trabajo De Riesgo SCTR|01|-|||1|
+20241001|627304|Seguros - Vida Ley-Produccion|01|-|||1|
+20241001|627501|EPS.|01|-|||1|
+20241001|627502|EPS.|01|-|||1|
+20241001|627503|EPS.|01|-|||1|
+20241001|627701|Contribuciones al SENATI - Produccion|01|-|||1|
+20241001|627702|Contribuciones al SENATI - Administrativo|01|-|||1|
+20241001|627703|Contribuciones al SENATI - Ventas|01|-|||1|
+20241001|629101|Compensacion por tiempo de servicio - Venta|01|-|||1|
+20241001|629102|Compensacion por tiempo de servicio - Administrativo|01|-|||1|
+20241001|629103|Compensacion por tiempo de servicio - Produccion|01|-|||1|
+20241001|631110|Gasto Por Servicios de Transporte de Arroz Pilado - No emitidas|01|-|||1|
+20241001|631111|Gasto por Transporte de Productos Terminados y SubProductos|01|-|||1|
+20241001|631112|Gasto por Transporte de Fertilizantes|01|-|||1|
+20241001|631113|Gasto por Transporte de Pacas|01|-|||1|
+20241001|631114|Gasto por Transporte de envases|01|-|||1|
+20241001|631115|Gasto por Transporte de materiales|01|-|||1|
+20241001|631121|Servicio de transporte personal - Viaje Terrestre|01|-|||1|
+20241001|631122|Gastos De Movilidad Local - Planilla Movilidad|01|-|||1|
+20241001|631201|Correos y Encomiendas - Gasto administrativo|01|-|||1|
+20241001|631202|Correos y Encomiendas - Gasto de Ventas|01|-|||1|
+20241001|631301|Alojamiento - Gasto administrativo|01|-|||1|
+20241001|631302|Alojamiento - Gasto de ventas|01|-|||1|
+20241001|631303|Alojamiento - Producción|01|-|||1|
+20241001|631401|Alimentacion - Gasto administrativo|01|-|||1|
+20241001|631402|Alimentacion - Gasto de ventas|01|-|||1|
+20241001|631403|Alimentacion - Producción|01|-|||1|
+20241001|631501|Gastos de viajes - Otros|01|-|||1|
+20241001|631601|Peajes de Vehículos|01|-|||1|
+20241001|631602|Estacionamiento de vehículos|01|-|||1|
+20241001|632101|Asesoria y consultoria Administrativa|01|-|||1|
+20241001|632201|Asesoria y consultoria Legal y tributaria|01|-|||1|
+20241001|632301|Asesoria y consultoria Auditoria y Contable|01|-|||1|
+20241001|632401|Asesoria y consultoria en Mercadotecnia|01|-|||1|
+20241001|632501|Asesoria y consultoria Medioambiental|01|-|||1|
+20241001|632601|Asesoria y consultoria en Investigacion y Desarrollo|01|-|||1|
+20241001|632701|Asesoria y consultoria de Produccion|01|-|||1|
+20241001|632902|Asesoria y consultoria Recursos Humanos|01|-|||1|
+20241001|632911|Asesoria y consultoria Financieros|01|-|||1|
+20241001|632912|Servicios Notariales|01|-|||1|
+20241001|632913|Evaluacion y Emision De Certificado|01|-|||1|
+20241001|632914|Servicio De Certificacion Digital|01|-|||1|
+20241001|632915|Servicio De Contratistas|01|-|||1|
+20241001|633101|Servicio de Balanza|01|-|||1|
+20241001|633102|Servicio Secado Industrial De Arroz Cascara|01|-|||1|
+20241001|633103|Servicio De Pilado De Arroz|01|-|||1|
+20241001|633104|Servicio De Selectora|01|-|||1|
+20241001|633105|Servicio De Compactado|01|-|||1|
+20241001|633106|Servicio Mezcla Industrial|01|-|||1|
+20241001|633107|Servicio de Reproceso|01|-|||1|
+20241001|633108|Servicio Mezcla Artesanal|01|-|||1|
+20241001|633109|Servicio de Embolsado|01|-|||1|
+20241001|633110|Servicio De Añejamiento|01|-|||1|
+20241001|633111|Servicio De Secado Artesanal De Arroz Cascara|01|-|||1|
+20241001|633112|Servicio De Envasado De Arroz Cascara|01|-|||1|
+20241001|633113|Servicio De Descascarado|01|-|||1|
+20241001|633114|Servicio De Glaciado|01|-|||1|
+20241001|633115|Servicio de Pulido|01|-|||1|
+20241001|633116|Servicios Adicionales De Produccion|01|-|||1|
+20241001|634311|Mantenimiento de Inmuebles - Gasto de ventas|01|-|||1|
+20241001|634312|Mantenimiento de Inmuebles - Gasto administrativo|01|-|||1|
+20241001|634313|Mantenimiento de Inmuebles - Producción|01|-|||1|
+20241001|634321|Mantenimiento de Maquinaria|01|-|||1|
+20241001|634331|Mantenimiento de Equipos - Gastos de ventas|01|-|||1|
+20241001|634332|Mantenimiento de Equipos - Gasto Administrativo|01|-|||1|
+20241001|634333|Mantenimiento de Equipos de computo|01|-|||1|
+20241001|634334|Mantenimiento de Muebles y enseres|01|-|||1|
+20241001|634601|Mantenimiento de Unidades de Transporte|01|-|||1|
+20241001|635101|Alquiler de Terrenos|01|-|||1|
+20241001|635201|Alquiler de Edificaciones - Gasto de Ventas|01|-|||1|
+20241001|635202|Alquiler de Edificaciones - Gasto Administrativo|01|-|||1|
+20241001|635301|Alquiler de Maquinarias Y Equipos de Explotacion|01|-|||1|
+20241001|635401|Alquiler de Equipos de Transporte - Gasto de Ventas|01|-|||1|
+20241001|635402|Alquiler de Equipos de Transporte - Gasto Administrativo|01|-|||1|
+20241001|635601|Alquiler de Equipos Diversos|01|-|||1|
+20241001|636101|Energia Produccion|01|-|||1|
+20241001|636102|Energia Administrativo|01|-|||1|
+20241001|636201|Agua|01|-|||1|
+20241001|636401|telefono|01|-|||1|
+20241001|636501|Internet|01|-|||1|
+20241001|636601|Radio|01|-|||1|
+20241001|636701|Cable|01|-|||1|
+20241001|637101|Servicio De Impulsacion|01|-|||1|
+20241001|637102|Servicio De Volanteo|01|-|||1|
+20241001|637103|Servicio De Mercadeo|01|-|||1|
+20241001|637104|Servicio De Cattering|01|-|||1|
+20241001|637105|Servicio de Agenciamiento|01|-|||1|
+20241001|637106|Servicio de Filmaciones|01|-|||1|
+20241001|639101|Portes comision mantenimiento - Bancos|01|-|||1|
+20241001|639201|Servicio de Examen Medico|01|-|||1|
+20241001|639202|Analisis De Aflatoxinas Y Pesticidas En Arroz|01|-|||1|
+20241001|639203|Analisis De Superficies Inertes Y Manipuladores|01|-|||1|
+20241001|639204|Analisis Microbiologico-Calidad|01|-|||1|
+20241001|639205|Certificación Para Control De Calidad|01|-|||1|
+20241001|639207|Servicio De Ensayos, Análisis Y Certificación De Materiales|01|-|||1|
+20241001|639208|Servicio Tratamiento De Sistema De Agua|01|-|||1|
+20241001|639300|Por Servicios de Estiba y Desestiba de Arroz Pilado - No emitidas|01|-|||1|
+20241001|639301|Estiba, desestiba de Producto Terminado y Sub producto terminado - Gasto de Venta|01|-|||1|
+20241001|639302|Estiba, desestiba de Envases - Gasto de Venta|01|-|||1|
+20241001|639303|Estiba, desestiba de Pacas - Gasto de Venta|01|-|||1|
+20241001|639304|Estiba, desestiba de Materiales Auxiliares, Suministros y Repuestos - Gasto de Venta|01|-|||1|
+20241001|639305|Estiba, desestiba de Fertilizantes, Agroquimicos - Gasto de Venta|01|-|||1|
+20241001|639306|Servicio de Envasado|01|-|||1|
+20241001|639307|Servicio de Parihuelado|01|-|||1|
+20241001|639308|Servicio De Limpieza|01|-|||1|
+20241001|639309|Servicio De Encarpado|01|-|||1|
+20241001|639310|Servicio de Manipuleo y Logistica|01|-|||1|
+20241001|639401|Servicios De Impresiones, Copias, Anillados, Sellado y Otros - Gasto administrativo|01|-|||1|
+20241001|639402|Servicios De Impresiones, Copias, Anillados, Sellado, y Otros - Gasto de venta|01|-|||1|
+20241001|639501|Servicio De Fumigación|01|-|||1|
+20241001|639502|Servicio de Inspección Higiénica|01|-|||1|
+20241001|639601|Servicio de Vigilancia|01|-|||1|
+20241001|639701|Servicio De Rastreo|01|-|||1|
+20241001|639801|Servicio De Carpintería|01|-|||1|
+20241001|639901|Supervision De Mercaderia|01|-|||1|
+20241001|639902|Gastos de ventas - Supermercado|01|-|||1|
+20241001|639903|Gastos por negociacion comercial|01|-|||1|
+20241001|641201|Impuesto a las trasacciones financieras|01|-|||1|
+20241001|641301|Impuesto Temporal a los Activos Netos|01|-|||1|
+20241001|643101|Impuesto Predial|01|-|||1|
+20241001|643201|Arbitrios municipales y seguridad ciudadana|01|-|||1|
+20241001|643401|Licencia de funcionamiento|01|-|||1|
+20241001|643901|Impuesto Alcabala|01|-|||1|
+20241001|651101|Seguros Vehiculares - SOAT|01|-|||1|
+20241001|651102|Seguro de Maquinaria y Equipo|01|-|||1|
+20241001|651103|Seguro de Mercaderia|01|-|||1|
+20241001|651104|Seguro de Edificaciones|01|-|||1|
+20241001|651105|Seguro de Transporte|01|-|||1|
+20241001|653101|Camara de comercio|01|-|||1|
+20241001|654101|Licencias Expedidas Por Entidades Gubernamentales|01|-|||1|
+20241001|656101|Materiales para Unidades de Transporte|01|-|||1|
+20241001|656102|Suministros de Hibrocarburos|01|-|||1|
+20241001|656111|Gastos de Marketing|01|-|||1|
+20241001|656112|Gastos de Marketing para degustaciones|01|-|||1|
+20241001|656201|Suministros de Cobertores|01|-|||1|
+20241001|656211|Utiles de Oficina - Gasto administrativo|01|-|||1|
+20241001|656212|Utiles de Oficina - Gastos de ventas|01|-|||0|
+20241001|656301|Materiales electricos|01|-|||1|
+20241001|656302|Suministros de Productos quimicos|01|-|||1|
+20241001|656303|Artículos de Limpieza|01|-|||1|
+20241001|656304|Suministros para acabados en superficies|01|-|||1|
+20241001|656305|Planchas, perfiles y angulos|01|-|||1|
+20241001|656306|Suministros de Articulos De Seguridad|01|-|||1|
+20241001|656307|Materiales Médicos|01|-|||1|
+20241001|656308|Accesorio De Cómputo|01|-|||1|
+20241001|656309|Suministros de Articulos de Gasfiteria.|01|-|||1|
+20241001|659201|Gasto por Multas - Instituciones Públicas|01|-|||1|
+20241001|659202|Gasto por Interes moratorio|01|-|||1|
+20241001|659203|Gasto Por Venta de PT Y Sub PT - No emitidas|01|-|||1|
+20241001|659204|Gasto reparable de Ivap por Bonificacion|01|-|||1|
+20241001|659205|Gastos operacionales reparables|01|-|||1|
+20241001|659301|Gasto por Pérdida por redondeo|01|-|||1|
+20241001|659401|Gastos notariales|01|-|||1|
+20241001|673111|Gasto por Interes - BBVA|01|-|||1|
+20241001|673112|Gasto por Interes - Banco Pichincha|01|-|||1|
+20241001|673113|Gasto por Interes - Banco de Credito|01|-|||1|
+20241001|673114|Gasto por Interes - Banco Scotiabank|01|-|||1|
+20241001|673115|Gasto por Interes - Banco - Interbank|01|-|||1|
+20241001|673116|Gasto por Interes - Banco Banbif|01|-|||1|
+20241001|673211|Gasto por Interes - Leasing|01|-|||1|
+20241001|673301|Gasto por Interes - Factoring BCP|01|-|||1|
+20241001|673302|Gasto por Interes - Factoring IBK|01|-|||1|
+20241001|673303|Gasto por Interes - Factoring SKT|01|-|||1|
+20241001|676101|Perdida por diferencia de cambio|01|-|||1|
+20241001|682111|Costo|01|-|||1|
+20241001|682112|Revaluación|01|-|||1|
+20241001|682113|Costo de financiación|01|-|||1|
+20241001|682211|Costo|01|-|||1|
+20241001|682212|Revaluación|01|-|||1|
+20241001|682213|Costo de financiación|01|-|||1|
+20241001|682221|Costo|01|-|||1|
+20241001|682222|Revaluación|01|-|||1|
+20241001|682223|Costo de financiación|01|-|||1|
+20241001|682231|Costo|01|-|||1|
+20241001|682232|Revaluación|01|-|||1|
+20241001|682251|Costo|01|-|||1|
+20241001|682252|Revaluación|01|-|||1|
+20241001|683111|Costo|01|-|||1|
+20241001|683112|Revaluación|01|-|||1|
+20241001|683121|Costo|01|-|||1|
+20241001|683122|Revaluación|01|-|||1|
+20241001|683131|Costo|01|-|||1|
+20241001|683132|Revaluación|01|-|||1|
+20241001|683152|Revaluación|01|-|||1|
+20241001|683351|Costo|01|-|||1|
+20241001|684111|Depreciación de Edificaciones|01|-|||1|
+20241001|684121|Depreciación de Maquinaria Y Equipo|01|-|||1|
+20241001|684131|Depreciación de Unidades De Transporte|01|-|||1|
+20241001|684141|Depreciación de Muebles y Enseres - Administrativo|01|-|||1|
+20241001|684142|Depreciación de Muebles y Enseres - Producción|01|-|||1|
+20241001|684143|Depreciación de Muebles Y Enseres - Ventas|01|-|||1|
+20241001|684151|Depreciación de Equipos De Computo - Administrativo|01|-|||1|
+20241001|684152|Depreciación de Equipos De Computo - Produccion|01|-|||1|
+20241001|684153|Depreciación de Equipos De Computo - Ventas|01|-|||1|
+20241001|684154|Depreciación de Equipos De Comunicaciones|01|-|||1|
+20241001|684155|Depreciación de Equipos Electricos|01|-|||1|
+20241001|691211|Costo de Venta de PT y Sub PT - Terceros|01|-|||1|
+20241001|691212|Costo de Venta de Envases - Terceros|01|-|||1|
+20241001|691213|Costo de Venta de Bobinas - Terceros|01|-|||1|
+20241001|691214|Costo de Venta de Arroz Cascara - Terceros|01|-|||1|
+20241001|691215|Costo de Venta de Fertilizantes - Terceros|01|-|||1|
+20241001|691216|Costo de Venta de Sacos Cosecheros - Terceros|01|-|||1|
+20241001|691217|Costo de Venta de Sacos Segunda - Terceros|01|-|||1|
+20241001|691221|Costo de Venta de PT y Sub PT - Relacionadas|01|-|||1|
+20241001|691222|Costo de Venta de Envases - Relacionadas|01|-|||1|
+20241001|691223|Costo de Venta de Bobinas - Relacionadas|01|-|||1|
+20241001|691224|Costo de Venta de Arroz Cascara - Relacionadas|01|-|||1|
+20241001|691225|Costo de Venta de Fertilizantes - Relacionadas|01|-|||1|
+20241001|691226|Costo de Venta de Sacos Cosecheros - Relacionadas|01|-|||1|
+20241001|691227|Costo de Venta de Sacos Segunda - Relacionadas|01|-|||1|
+20241001|692211|Costo de Venta de PT - Terceros|01|-|||1|
+20241001|692221|Costo de Venta de PT - Relacionadas|01|-|||1|
+20241001|693211|Costo de Servicio Pilado - Terceros|01|-|||1|
+20241001|693212|Costo de Servicio Balanza - Terceros|01|-|||1|
+20241001|693213|Costo de Servicio reproceso - Terceros|01|-|||1|
+20241001|693214|Costo de Servicio Secado - Terceros|01|-|||1|
+20241001|693215|Costo de Servicio Embolsado - Terceros|01|-|||1|
+20241001|693216|Costo de Servicio Selectora  - Terceros|01|-|||1|
+20241001|693217|Costo de Servicio Añejamiento - Terceros|01|-|||1|
+20241001|693218|Costo de Servicio Mezcla Artesanal - Terceros|01|-|||1|
+20241001|693219|Costo de Servicio Mezcla Indutrsial - Terceros|01|-|||1|
+20241001|693220|Costo de Servicio Compactado - Terceros|01|-|||1|
+20241001|693221|Costo de Servicio Pilado - Relacionadas|01|-|||1|
+20241001|693222|Costo de Servicio Balanza - Relacionadas|01|-|||1|
+20241001|693223|Costo de Servicio reproceso - Relacionadas|01|-|||1|
+20241001|693224|Costo de Servicio Secado - Relacionadas|01|-|||1|
+20241001|693225|Costo de Servicio Embolsado - Relacionadas|01|-|||1|
+20241001|693226|Costo de Servicio Selectora  - Relacionadas|01|-|||1|
+20241001|693227|Costo de Servicio Añejamiento - Relacionadas|01|-|||1|
+20241001|693228|Costo de Servicio Mezcla Artesanal - Relacionadas|01|-|||1|
+20241001|693229|Costo de Servicio Mezcla Indutrsial - Relacionadas|01|-|||1|
+20241001|693230|Costo de Servicio Compactado - Relacionadas|01|-|||1|
+20241001|693231|Costo de Servicio De Descascarado - Relacionadas|01|-|||1|
+20241001|693232|Costo de Servicio De Envasado De Arroz Cascara - Relacionadas|01|-|||1|
+20241001|693233|Costo de Servicio de Pulido - Relacionadas|01|-|||1|
+20241001|693321|Costo de Servicio De Descascarado - Terceros|01|-|||1|
+20241001|693322|Costo de Servicio De Envasado De Arroz Cascara - Terceros|01|-|||1|
+20241001|693323|Costo de Servicio de Pulido - Terceros|01|-|||1|
+20241001|694111|Costo de Venta de Sub PT - Terceros|01|-|||1|
+20241001|694112|Costo de Venta Pacas - Terceros|01|-|||1|
+20241001|694113|Costo de Venta Cascarilla de Arroz - Terceros|01|-|||1|
+20241001|694121|Costo de Venta de Sub PT - Relacionadas|01|-|||1|
+20241001|694122|Costo de Venta Pacas - Relacionadas|01|-|||1|
+20241001|694123|Costo de Venta Cascarilla de Arroz - Relacionadas|01|-|||1|
+20241001|701210|Venta PT Y Sub PT sin orden de salida - terceros|01|-|||1|
+20241001|701211|Venta de PT - terceros|01|-|||1|
+20241001|701212|Venta de Envases - Terceros|01|-|||1|
+20241001|701213|Venta de Bobinas - Terceros|01|-|||1|
+20241001|701214|Venta de Arroz Cascara - Terceros|01|-|||1|
+20241001|701215|Venta de Fertilizantes - Terceros|01|-|||1|
+20241001|701216|Venta de Sacos Cosecheros - Terceros|01|-|||1|
+20241001|701217|Venta de Sacos Segunda - Terceros|01|-|||1|
+20241001|701218|Venta de Embalajes - Terceros|01|-|||1|
+20241001|701220|Venta PT sin orden de salida - Relacionadas|01|-|||1|
+20241001|701221|Venta de PT - Relacionadas|01|-|||1|
+20241001|701222|Venta de Envases - Relacionadas|01|-|||1|
+20241001|701223|Venta de Bobinas - Relacionadas|01|-|||1|
+20241001|701224|Venta de Arroz Cascara - Relacionadas|01|-|||1|
+20241001|701225|Venta de Fertilizantes - Relacionadas|01|-|||1|
+20241001|701226|Venta de Sacos Cosecheros - Relacionadas|01|-|||1|
+20241001|701227|Venta de Sacos Segunda - Relacionadas|01|-|||1|
+20241001|702210|Venta de PT no emitidas - terceros|01|-|||1|
+20241001|702211|Venta de Arroz pilado|01|-|||1|
+20241001|702220|Venta de Producto terminado sin orden de salida no emitidas-Relacionadas|01|-|||1|
+20241001|702221|Venta de Producto terminado-Relacionadas|01|-|||1|
+20241001|703211|Servicio De Maquila - Terceros|01|-|||1|
+20241001|703212|Servicio Balanza - Terceros|01|-|||1|
+20241001|703213|Servicio De Reproceso - Terceros|01|-|||1|
+20241001|703214|Servicio De Secado - Terceros|01|-|||1|
+20241001|703215|Servicio De Embolsado - Terceros|01|-|||1|
+20241001|703216|Servicio De Selectora - Terceros|01|-|||1|
+20241001|703217|Servicio De Añejamiento - Terceros|01|-|||1|
+20241001|703218|Servicio De Mezcla Artesanal - Terceros|01|-|||1|
+20241001|703219|Servicio De Mezcla Industrial - Terceros|01|-|||1|
+20241001|703221|Servicio Pilado - Relacionadas|01|-|||1|
+20241001|703222|Servicio Balanza - Relacionadas|01|-|||1|
+20241001|703223|Servicio reproceso - Relacionadas|01|-|||1|
+20241001|703224|Servicio Secado - Relacionadas|01|-|||1|
+20241001|703225|Servicio Embolsado - Relacionadas|01|-|||1|
+20241001|703226|Servicio Selectora - Relacionadas|01|-|||1|
+20241001|703227|Servicio añejamiento - Relacionadas|01|-|||1|
+20241001|703228|Servicio Mezcla Artesanal - Relacionadas|01|-|||1|
+20241001|703229|Servicio Mezcla Indutrsial - Relacionadas|01|-|||1|
+20241001|703311|Servicio De Pulido - Terceros|01|-|||1|
+20241001|703312|Servicio De Compactado - Terceros|01|-|||1|
+20241001|703313|Servicio De Descascarado - Terceros|01|-|||1|
+20241001|703314|Servicio De Envasado Produccion - Terceros|01|-|||1|
+20241001|703321|Servicio de pulido - Relacionadas |01|-|||1|
+20241001|703322|Servcio Compactado- Relacionadas|01|-|||1|
+20241001|703323|Servicio De Descascarado- Relacionadas|01|-|||1|
+20241001|703324|Servicio De Envasado De Arroz Cascara- Relacionadas|01|-|||1|
+20241001|704110|Venta de Subproducto sin orden de salida no emitidas terceros|01|-|||1|
+20241001|704111|Venta de Subproducto|01|-|||1|
+20241001|704112|Venta de Pacas|01|-|||1|
+20241001|704113|Venta de Cascarilla de Arroz|01|-|||1|
+20241001|704120|Venta de Subproducto sin orden de salida no emitidas relacionadas|01|-|||1|
+20241001|704121|Venta de Sub Producto terminado-Relacionadas|01|-|||1|
+20241001|704122|Venta de Pacas-Relacionadas|01|-|||1|
+20241001|704123|Venta de Cascarilla de Arroz-Relacionadas|01|-|||1|
+20241001|711101|Productos Terminados|01|-|||1|
+20241001|715111|Servicio De Añejamiento|01|-|||1|
+20241001|741101|Descuentos concedidos terceros|01|-|||1|
+20241001|741201|Descuentos concedidos relacionadas|01|-|||1|
+20241001|754101|Alquiler de terrenos|01|-|||1|
+20241001|754201|Alquiler de edificaciones|01|-|||1|
+20241001|759901|Comision por gestion de flete|01|-|||1|
+20241001|759902|Zapatillas de seguridad|01|-|||1|
+20241001|759903|Venta De Chatarra|01|-|||1|
+20241001|776101|Ganancia por diferencia de cambio.|01|-|||1|
+20241001|791101|Cargas Imputables A Cuentas De Costos Y Gastos.|01|-|||1|
+20241001|901121|Envases|01|-|||1|
+20241001|901131|Transporte De Arroz Cascara|01|-|||1|
+20241001|901132|Servicio De Estiba Y Desestiba|01|-|||1|
+20241001|901142|Servicio De Añejamiento|01|-|||1|
+20241001|901161|Suministros, Bobinas|01|-|||1|
+20241001|901912|Mant Y Rep De Maq Y Equip De Explot|01|-|||1|
+20241001|941211|Correos Courrier Y Encomiendas|01|-|||1|
+20241001|941212|Hospedaje|01|-|||1|
+20241001|941213|Alimentación|01|-|||1|
+20241001|941214|Transporte De Personal|01|-|||1|
+20241001|941215|Estacionamiento|01|-|||0|
+20241001|941216|Movilidad local|01|-|||1|
+20241001|941222|Legal Y Tributaria|01|-|||1|
+20241001|941242|Mant Y Repar De Edificaciones|01|-|||1|
+20241001|941252|Almacenaje|01|-|||1|
+20241001|941284|Servicio De Peaje|01|-|||0|
+20241001|941289|Otros Servicios Administrativos|01|-|||1|
+20241001|941441|Utiles De Oficina|01|-|||1|
+20241001|941474|Gastos Diversos De Gestion|01|-|||1|
+20241001|941475|Gastos operacionales reparables|01|-|||1|
+20241001|951111|Servicio De Estibaje|01|-|||1|
+20241001|951211|Transporte De Arroz Pilado/Subp|01|-|||1|
+20241001|951212|Estacionamiento|01|-|||1|
+20241001|951213|Servicio de Peaje|01|-|||1|
+20241001|951244|Publicidad Marketing|01|-|||1|
+20241001|951312|Combustible|01|-|||1|

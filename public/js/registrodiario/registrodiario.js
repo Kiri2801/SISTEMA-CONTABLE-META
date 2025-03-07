@@ -75,10 +75,11 @@ $(document).ready(function () {
             periodo_id: periodo_id,
             idopcion: idopcion,
         };
-        ajax_normal(data, "/ajax-registro-diario");
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        ajax_normal(data, "/ajax-registro-diario-buscar");
 
     });
-
 
     $(".registrodiario").on('dblclick', '.dobleclickpc', function (e) {
 
@@ -93,6 +94,24 @@ $(document).ready(function () {
         };
         ajax_modal(data, "/ajax-modal-detalle-asiento-rd",
             "modal-detalle-asiento", "modal-detalle-asiento-container");
+
+    });
+
+    $(".registrodiario").on('click', '.dobleclickpcfijo', function (e) {
+
+        let _token = $('#token').val();
+        let asiento_id = $(this).attr('data_asiento_id');
+        let idopcion = $('#idopcion').val();
+
+        data = {
+            _token: _token,
+            asiento_id: asiento_id,
+            idopcion: idopcion,
+        };
+
+        //ajax_modal(data, "/ajax-modal-detalle-asiento-rd",
+        //    "modal-detalle-asiento", "modal-detalle-asiento-container");
+        ajax_normal_combo(data, "/ajax-modal-detalle-asiento-fijo", "listadetalleajax")
 
     });
 

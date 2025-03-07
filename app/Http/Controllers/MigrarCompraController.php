@@ -98,6 +98,7 @@ class MigrarCompraController extends Controller
         $anio = $this->anio;
         $mes = '';
 
+        $this->ejecutar_asientos_compras_no_emitidas($anio, $mes, Session::get('empresas_meta')->COD_EMPR, 'TAS0000000000007');
         $this->ejecutar_asientos_compras_emitidas($anio, $mes, Session::get('empresas_meta')->COD_EMPR, $this->tipo_asiento);
 
         return Redirect::to('/bienvenido');

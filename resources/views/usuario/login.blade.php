@@ -6,7 +6,7 @@
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="description" content="Sistemas de Ventas">
     <meta name="author" content="Jorge Francelli Saldaña Reyes">
-    <link rel="icon" href="{{ asset('public/img/icono/metayy.ico') }}">
+    <link rel="icon" href="{{ asset('public/img/indulogo_menu.png') }}">
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/meta.css?v='.$version) }} "/>
 
 
@@ -25,14 +25,14 @@
   <body class="be-splash-screen">
 
     <div class="be-wrapper be-login">
-      <div class="be-content ajaxpersonal">  
+      <div class="be-content ajaxpersonal">
         <div class="main-content container-fluid">
           <div class="splash-container">
             <div class="panel panel-default panel-border-color panel-border-color-primary">
               <div class="panel-heading">
-                
-              <img src="{{ asset('public/img/meta.png') }}" alt="logo" width="130" height="130" class="logo-img">
-              <strong class="splash-description" style="font-size: 23px;font-style: italic;">META</strong>
+
+              <img src="{{ asset('public/img/indulogo_menu.png') }}" alt="logo" width="130" height="130" class="logo-img">
+              <strong class="splash-description" style="font-size: 23px;font-style: italic;">SISTEMA INTEGRAL CONTABLE</strong>
               <span class="splash-description">Por favor ingrese su información de usuario.</span>
               </div>
               <div class="panel-body">
@@ -44,12 +44,12 @@
 
                     <input id="name" name='name' type="text" required = "" value="{{ old('name') }}"  placeholder="Usuario" autocomplete="off" class="form-control" data-aw="1"/>
 
-                    @include('error.erroresvalidate', [ 'id' => $errors->has('name')  , 
-                                                        'error' => $errors->first('name', ':message') , 
+                    @include('error.erroresvalidate', [ 'id' => $errors->has('name')  ,
+                                                        'error' => $errors->first('name', ':message') ,
                                                         'data' => '1'])
 
-                    @include('error.erroresvalidate', [ 'id' => Session::get('errorbd')  , 
-                                                        'error' => Session::get('errorbd') , 
+                    @include('error.erroresvalidate', [ 'id' => Session::get('errorbd')  ,
+                                                        'error' => Session::get('errorbd') ,
                                                         'data' => '1'])
 
 
@@ -70,7 +70,7 @@
                   <input type="hidden" id="token"  class ="ocultar" name="_token"  value="{{ csrf_token() }}">
 
                 </form>
-                
+
               </div>
             </div>
           </div>

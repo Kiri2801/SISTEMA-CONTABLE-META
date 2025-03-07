@@ -1,5 +1,5 @@
-<table id="item1" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-    <thead>
+<table id="movcuenta" class="table table-striped table-bordered table-hover td-color-borde td-padding-7 display nowrap " cellspacing="0" width="100%">
+    <thead class="background-th-azul">
     <tr>
         <th>ID</th>
         <th>FECHA EMISIÓN</th>

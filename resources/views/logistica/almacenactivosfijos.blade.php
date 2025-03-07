@@ -43,8 +43,8 @@
                           <thead>
                             <tr>
                               <th>PRODUCTO</th>
-                              <th>STOCK</th>
-                              <th>DISPONIBLE</th>
+                              {{-- <th>STOCK</th> --}}
+                              {{-- <th>DISPONIBLE</th> --}}
                               <th>CANTIDAD</th>
                               <th>FEC. DOCUMENTO</th>
                               <th>DOCUMENTO</th>
@@ -58,13 +58,23 @@
                             @foreach($productos as $index => $item)
                               <tr data-id ="{{Hashids::encode(substr($item->COD_PRODUCTO, -13))}}"
                                   data-pref ="{{substr($item->COD_PRODUCTO,0,3)}}">
-                                <td>{{strlen($item->NOM_PRODUCTO)>60 ? substr($item->NOM_PRODUCTO,0,60).'...' : $item->NOM_PRODUCTO}} </td>
-                                <td>{{number_format($item->STOCK,0)}}</td>
-                                <td>{{number_format($item->CAN_PRODUCTO,0)}}</td>
+                                <td class="cell-detail">
+                                  <span>
+                                    <b>Nombre :</b>{{strlen($item->NOM_PRODUCTO)>50 ? substr($item->NOM_PRODUCTO,0,50).'...' : $item->NOM_PRODUCTO}} 
+                                  </span>
+                                  <span>
+                                    <b>Stock :</b>{{number_format($item->STOCK,0)}}
+                                  </span>
+                                  <span>
+                                    <b>Disponible :</b>{{number_format($item->CAN_PRODUCTO,0)}}
+                                  </span>
+                                </td>
+                                {{-- <td>{{number_format($item->STOCK,0)}}</td> --}}
+                                {{-- <td>{{number_format($item->CAN_PRODUCTO,0)}}</td> --}}
                                 <td><input type="number" name='can_producto' id='can_producto{{ $index }}'  class="numentero input form-control input-xs" max="{{$item->CAN_PRODUCTO}}" min=1 value="{{ number_format($item->CAN_PRODUCTO,0)}}" step="1"> </td>
                                 <td>{{ date("d/m/Y",strtotime($item->FEC_EMISION))}}</td>
                                 <td>{{$item->NRO_SERIE}} - {{$item->NRO_DOC}}</td>
-                                <td>{{strlen($item->NOM_EMPR)>60 ? substr($item->NOM_EMPR, 0, 60).'...' : $item->NOM_EMPR}}</td>
+                                <td title="{{ $item->NOM_EMPR }}">{{strlen($item->NOM_EMPR)>30 ? substr($item->NOM_EMPR, 0, 30).'...' : $item->NOM_EMPR}}</td>
                                 <td class='columna-precio @if(is_null($item->CAN_PRECIO_UNIT)) columna-default @else columna-success @endif'>
                                     @if(is_null($item->CAN_PRECIO_UNIT))
                                         0.00

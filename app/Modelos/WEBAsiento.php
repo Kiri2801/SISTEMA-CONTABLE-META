@@ -7,10 +7,10 @@ use Illuminate\Database\Eloquent\Model;
 class WEBAsiento extends Model
 {
     protected $table = 'WEB.asientos';
-    public $timestamps=false;
+    public $timestamps = false;
     protected $primaryKey = 'COD_ASIENTO';
-	public $incrementing = false;
-	public $keyType = 'string';
+    public $incrementing = false;
+    public $keyType = 'string';
 
 
     public function periodo()
@@ -49,78 +49,83 @@ class WEBAsiento extends Model
         return $this->belongsTo('App\Modelos\STDEmpresa', 'COD_EMPR_CLI', 'COD_EMPR');
     }
 
-    public function scopeTipoDocumento($query,$tipodocumento){
-        if(trim($tipodocumento) != ''){
-            $query->where('WEB.asientos.COD_CATEGORIA_TIPO_DOCUMENTO', 'like', '%'.$tipodocumento.'%');
+    public function scopeTipoDocumento($query, $tipodocumento)
+    {
+        if (trim($tipodocumento) != '') {
+            $query->where('WEB.asientos.COD_CATEGORIA_TIPO_DOCUMENTO', 'like', '%' . $tipodocumento . '%');
         }
     }
 
 
-    public function scopeNroSerie($query,$serie){
-        if(trim($serie) != ''){
-            $query->where('WEB.asientos.NRO_SERIE', 'like', '%'.$serie.'%');
+    public function scopeNroSerie($query, $serie)
+    {
+        if (trim($serie) != '') {
+            $query->where('WEB.asientos.NRO_SERIE', 'like', '%' . $serie . '%');
         }
     }
 
 
-    public function scopeRazonSocial($query,$razonsocial){
-        if(trim($razonsocial) != ''){
-            $query->where('WEB.asientos.TXT_EMPR_CLI', 'like', '%'.$razonsocial.'%');
+    public function scopeRazonSocial($query, $razonsocial)
+    {
+        if (trim($razonsocial) != '') {
+            $query->where('WEB.asientos.TXT_EMPR_CLI', 'like', '%' . $razonsocial . '%');
         }
     }
 
-    public function scopeNroDocumento($query,$documento){
-        if(trim($documento) != ''){
-            $query->where('WEB.asientos.NRO_DOC', 'like', '%'.$documento.'%');
+    public function scopeNroDocumento($query, $documento)
+    {
+        if (trim($documento) != '') {
+            $query->where('WEB.asientos.NRO_DOC', 'like', '%' . $documento . '%');
         }
     }
 
-    public function scopeTipoAsiento($query,$tipo_asiento_id){
-        if(trim($tipo_asiento_id) != ''){
+    public function scopeTipoAsiento($query, $tipo_asiento_id)
+    {
+        if (trim($tipo_asiento_id) != '') {
             $query->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id);
         }
     }
-    
-    public function scopePeriodo($query,$periodo_id){
-        if(trim($periodo_id) != ''){
+
+    public function scopePeriodo($query, $periodo_id)
+    {
+        if (trim($periodo_id) != '') {
             $query->where('CON.PERIODO.COD_PERIODO', '=', $periodo_id);
         }
     }
 
-    public function scopeOrdFecha($query,$tipoasiento){
-        if($tipoasiento == 'TAS0000000000004'){
-            $query->orderBy('WEB.asientos.FEC_USUARIO_MODIF_AUD','ASC');
-        }else{
-            $query->orderBy('WEB.asientos.CODIGO_CONTABLE','ASC');
+    public function scopeOrdFecha($query, $tipoasiento)
+    {
+        if ($tipoasiento == 'TAS0000000000004') {
+            $query->orderBy('WEB.asientos.FEC_USUARIO_MODIF_AUD', 'ASC');
+        } else {
+            $query->orderBy('WEB.asientos.CODIGO_CONTABLE', 'ASC');
         }
     }
 
+    public function scopeMigracionNava($query, $ind_migracion)
+    {
 
-    public function scopeMigracionNava($query,$ind_migracion){
-
-        if($ind_migracion == 1){
+        if ($ind_migracion == 1) {
             $query->where('WEB.asientos.IND_MIGRACION_NAVASOFT', '=', $ind_migracion);
-        }else{
-            if($ind_migracion == 0){
+        } else {
+            if ($ind_migracion == 0) {
 
-                    $query->where(function($xx) {
-                                $xx->whereNull('WEB.asientos.IND_MIGRACION_NAVASOFT')
-                                      ->orWhere('WEB.asientos.IND_MIGRACION_NAVASOFT', '=', 0);
-                            });
+                $query->where(function ($xx) {
+                    $xx->whereNull('WEB.asientos.IND_MIGRACION_NAVASOFT')
+                        ->orWhere('WEB.asientos.IND_MIGRACION_NAVASOFT', '=', 0);
+                });
 
             }
         }
 
     }
 
-
-
-    public function scopeTransGratuita($query,$trangratuita){
-        if(trim($trangratuita) != 'TODOS'){
+    public function scopeTransGratuita($query, $trangratuita)
+    {
+        if (trim($trangratuita) != 'TODOS') {
             $query->where('IND_GRATUITO', '=', $trangratuita);
         }
     }
-
 
 
 }
