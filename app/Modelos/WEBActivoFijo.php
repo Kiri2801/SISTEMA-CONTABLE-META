@@ -39,7 +39,8 @@ class WEBActivoFijo extends Model
 
     public function empresa()
     {
-        return $this->documento->belongsTo(STDEmpresa::class, 'COD_EMPR', 'COD_EMPR');
+        return $this->belongsTo(STDEmpresa::class, 'cod_empresa','COD_EMPR');
+        // return $this->documento->belongsTo(STDEmpresa::class, 'cod_empresa','COD_EMPR');
     }
 
     public function referencia()

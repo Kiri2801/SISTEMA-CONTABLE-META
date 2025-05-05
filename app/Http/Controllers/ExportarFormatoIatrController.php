@@ -45,16 +45,17 @@ class ExportarFormatoIatrController extends Controller
 		$funcion = $this;	
 
         $anio = $request["anio"];
-
+        // dd($anio);
 		$empresa = Session::get('empresas_meta')->NOM_EMPR;
 		$centro = 'CEN0000000000001';								
 
         $formato = $request["formato"];
         $extension = $request["extension"];
 
-        if($formato == 'iatr' || $formato == 'iach'){
+        if($formato == 'iatr' || $formato == 'iach')
+        {
             
-        $activosfijos =  DB::table('WEB.activosfijos')
+            $activosfijos =  DB::table('WEB.activosfijos')
                              ->join('WEB.depreciacionesactivosfijos', function($join) use ($anio){
                                     $empresa_id = Session::get('empresas_meta')->COD_EMPR;
                                     $join->on('WEB.activosfijos.id', '=', 'WEB.depreciacionesactivosfijos.activo_fijo_id')   
@@ -73,9 +74,11 @@ class ExportarFormatoIatrController extends Controller
                                     ->select('WEB.activosfijos.*', 'WEB.categoriasactivosfijos.nombre as categoria', 'WEB.categoriasactivosfijos.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR')
                              ->get();
 
-        } else {
+        } 
+        else 
+        {
 
-        $activosfijos =  DB::table('WEB.activosfijos')
+            $activosfijos =  DB::table('WEB.activosfijos')
                             /*  ->join('WEB.depreciacionesactivosfijos', function($join) use ($anio){
                                     $empresa_id = Session::get('empresas_meta')->COD_EMPR;
                                     $join->on('WEB.activosfijos.id', '=', 'WEB.depreciacionesactivosfijos.activo_fijo_id')   
@@ -85,10 +88,10 @@ class ExportarFormatoIatrController extends Controller
 							 ->join('WEB.categoriasactivosfijos', function($join){
                                     $join->on('WEB.activosfijos.categoria_activo_fijo_id', '=', 'WEB.categoriasactivosfijos.id');
                                     })
-                             ->join('WEB.asientoscompraactivosfijos', function($join){
+                             ->leftJoin('WEB.asientoscompraactivosfijos', function($join) use ($anio){
                                     $join->on('WEB.activosfijos.id', '=', 'WEB.asientoscompraactivosfijos.COD_ACTIVO_FIJO')
-                                    ->where('WEB.asientoscompraactivosfijos.FEC_ASIENTO','>=',date("Y").'-01-01')
-                                    ->where('WEB.asientoscompraactivosfijos.FEC_ASIENTO','<=',date("Y").'-12-31'); //TEST
+                                    ->where('WEB.asientoscompraactivosfijos.FEC_ASIENTO','>=',$anio.'-01-01')
+                                    ->where('WEB.asientoscompraactivosfijos.FEC_ASIENTO','<=',$anio.'-12-31'); //TEST
                                     })                                    			
 							 ->leftJoin('CMP.DOCUMENTO_CTBLE', function($join){
                                     $join->on('WEB.activosfijos.cod_documento_ctble', '=', 'CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE');
@@ -100,7 +103,7 @@ class ExportarFormatoIatrController extends Controller
                              ->select('WEB.activosfijos.*', 'WEB.categoriasactivosfijos.nombre as categoria', 'WEB.categoriasactivosfijos.cuenta_activo', 'WEB.categoriasactivosfijos.tasa_depreciacion', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientoscompraactivosfijos.*')
                              ->get();                             
         }
-            //dd($activosfijos);
+            // dd($activosfijos);
 
         //$mes =  DB::table('WEB.depreciacionesactivosfijos')->max('mes');   
 
@@ -141,7 +144,8 @@ class ExportarFormatoIatrController extends Controller
                 }
                 
                 $catalogo[$item->id]["fecha_registro"] = $item->fecha_registro;
-                $catalogo[$item->id]["cuenta_activo"] = $item->cuenta_activo;			
+                $catalogo[$item->id]["cuenta_activo"] = $item->cuenta_activo;           
+                $catalogo[$item->id]["periodo"] = $anio.'0000';			
                 $catalogo[$item->id]["item_ple"] = $item->item_ple;
                 $catalogo[$item->id]["tipo_activo"] = "";
                 $catalogo[$item->id]["saldo_inicial"] = $item->saldo_inicio_depreciacion_acumulada > 0 ? $item->saldo_inicio_depreciacion_acumulada : $item->base_de_calculo;
@@ -154,8 +158,8 @@ class ExportarFormatoIatrController extends Controller
                 $catalogo[$item->id]["numero_serie"] = $item->numero_serie;            
                 $catalogo[$item->id]["categoria"] = $item->categoria;
                 setlocale(LC_TIME,"es_ES");
-                $catalogo[$item->id]["fecha_adquisicion"] = isset($item->FEC_EMISION) ? $item->FEC_EMISION : '';
-                $catalogo[$item->id]["mes_adquisicion"] = isset($item->FEC_EMISION) ? date("n", strtotime($item->FEC_EMISION)) : '';
+                $catalogo[$item->id]["fecha_adquisicion"] = isset($item->fecha_emision) ? $item->fecha_emision : '';
+                $catalogo[$item->id]["mes_adquisicion"] = isset($item->fecha_emision) ? date("n", strtotime($item->fecha_emision)) : '';
                 $catalogo[$item->id]["adquisicion"] = $item->CAN_TOTAL;
                 $catalogo[$item->id]["fecha_baja"] = $item->fecha_baja;
                 $catalogo[$item->id]["base_de_calculo"] = $item->base_de_calculo;
@@ -179,7 +183,8 @@ class ExportarFormatoIatrController extends Controller
             } else {
                 
                 $catalogo[$i]["fecha_registro"] = $item->fecha_registro;
-                $catalogo[$i]["cuenta_activo"] = $item->cuenta_activo;			
+                $catalogo[$i]["cuenta_activo"] = $item->cuenta_activo;		
+                $catalogo[$i]["periodo"] = $anio.'0000';         	
                 $catalogo[$i]["item_ple"] = $item->item_ple;
                 $catalogo[$i]["tipo_activo"] = "";
                 $catalogo[$i]["saldo_inicial"] = $item->saldo_inicio_depreciacion_acumulada > 0 ? $item->saldo_inicio_depreciacion_acumulada : $item->base_de_calculo;
@@ -192,8 +197,8 @@ class ExportarFormatoIatrController extends Controller
                 $catalogo[$i]["numero_serie"] = $item->numero_serie;            
                 $catalogo[$i]["categoria"] = $item->categoria;
                 setlocale(LC_TIME,"es_ES");
-                $catalogo[$i]["fecha_adquisicion"] = isset($item->FEC_EMISION) ? $item->FEC_EMISION : '';
-                $catalogo[$i]["mes_adquisicion"] = isset($item->FEC_EMISION) ? date("n", strtotime($item->FEC_EMISION)) : '';
+                $catalogo[$i]["fecha_adquisicion"] = isset($item->fecha_emision) ? $item->fecha_emision : '';
+                $catalogo[$i]["mes_adquisicion"] = isset($item->fecha_emision) ? date("n", strtotime($item->fecha_emision)) : '';
                 $catalogo[$i]["adquisicion"] = $item->CAN_TOTAL;
                 $catalogo[$i]["fecha_baja"] = $item->fecha_baja;
                 $catalogo[$i]["base_de_calculo"] = $item->base_de_calculo;
@@ -216,7 +221,7 @@ class ExportarFormatoIatrController extends Controller
                 $i++;
             }
         }
-		//dd($catalogo);		
+		// dd($catalogo);		
 
         switch ($formato) {
             case 'iatr':
@@ -231,6 +236,10 @@ class ExportarFormatoIatrController extends Controller
                 $view = 'logistica/excel/formatopleuno';
                 $titulo = 'Formato PLE 7.1';
                 break;
+            case 'pletres':
+                $view = 'logistica/excel/formatopletres';
+                $titulo = 'Formato PLE 7.3';
+                break;            
             case 'plecuatro':
                 $view = 'logistica/excel/formatoplecuatro';
                 $titulo = 'Formato PLE 7.4';
