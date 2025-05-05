@@ -21,7 +21,8 @@ use App\Modelos\FeDocumentoEntregable;
 use App\Modelos\STDEmpresa;
 use App\Modelos\SGDUsuario;
 use App\Modelos\WEBRol;
-
+use App\Modelos\ALMRegistroKardex;
+use App\Modelos\ALMSaldoInicialKardex;
 
 
 use Greenter\Parser\DocumentParserInterface;
@@ -42,6 +43,7 @@ use SplFileInfo;
 use Excel;
 use PDO;
 use DateTime;
+use Carbon\Carbon;
 
 // @DPZ1
 class ReporteContabilidadController extends Controller
@@ -56,8 +58,8 @@ class ReporteContabilidadController extends Controller
 		 /******************************************************/
 		 View::share('titulo','kardex Cascara');
    
-		 $funcion 				= 	$this;
-		 $idopcion 				=   0;
+		 $funcion 				 = 	$this;
+		 $idopcion 				 =   0;
 		 $combo_empresa          =   array('' => 'Seleccionar' , 'IACHEM0000007086' => 'INDUAMERICA COMERCIAL S.A.C.', 'IACHEM0000010394' => 'INDUAMERICA INTERNACIONAL S.A.C.');
    
 		 $combo_centro           =   array('' => 'Seleccionar' , 'TOD' => 'TODOS', 
@@ -66,8 +68,19 @@ class ReporteContabilidadController extends Controller
 																 'CEN0000000000006' => 'BELLAVISTA',
 																 'CEN0000000000002' => 'LIMA' );
    
+        $combo_proceso           =   array( 'NIN' => 'NINGUNO', 
+                                                                 'AÑEJAMIENTO' => 'AÑEJAMIENTO',
+																 'DESCASCARADO' => 'DESCASCARADO',
+																 'EMBOLSADO' => 'EMBOLSADO',
+																 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
+																 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
+                                                                 'PILADO' => 'PILADO', 
+																 'PILADOINTEGRAL' => 'PILADOINTEGRAL', 
+																 'REPROCESO' => 'REPROCESO');
+
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
-		 $combo_cen_sel	        =   '';
+		 $combo_cen_sel	            =   '';
+		 $combo_pro_sel	            =   '';
    
 		 return View::make('kardex/listakardexcascara',
 						  [
@@ -76,13 +89,15 @@ class ReporteContabilidadController extends Controller
 							  'combo_empresa'			=> $combo_empresa,
 							  'combo_centro'			=> $combo_centro,
 							  'combo_emp_sel'			=> $combo_emp_sel,
-							  'combo_cen_sel'			=> $combo_cen_sel							 			 	
+							  'combo_cen_sel'			=> $combo_cen_sel,
+                              'combo_proceso'			=> $combo_proceso,
+                              'combo_pro_sel'           => $combo_pro_sel		 			 	
 						  ]);	
 	 }
 
 
 
-    public function actionDescargarKardexCascaraContabilidad($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo)
+    public function actionDescargarKardexCascaraContabilidad($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo,$codProceso)
     {
         if ($cod_centro == "TOD" ){ $cod_centro = ""; }
         if ($tipo == "CAS"){
@@ -92,7 +107,7 @@ class ReporteContabilidadController extends Controller
             $this->GenerarReporteEnvases($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo);
 
         }elseif($tipo == "PRT"){
-            $this->GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);
+            $this->GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
         }   
     }
 
@@ -100,7 +115,7 @@ class ReporteContabilidadController extends Controller
     /*************************************  REPORTE CASCARA ***********************************************/
     public function GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro){
         
-        $titulo                 =   'REPORTE ARROZ CASCARA'; 
+        $titulo                 =   'REPORTE ARROZ CASCARA - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
 
         $inicial                =   $this->ListarArrozCascaraInicial($cod_empr,$cod_centro,$fecha_ini);
         $datos                  =   $this->ListarArrozCascara($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
@@ -272,12 +287,12 @@ class ReporteContabilidadController extends Controller
         $inicial                =    [];
        
         if ($tipo == "ENV"){
-            $titulo                 =   'REPORTE ENVASES';             
+            $titulo                 =   'REPORTE ENVASES - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')';             
             $inicial                =   $this->ListarPTEnvBobInicial($cod_empr,$cod_centro,'FAM0000000000026',$fecha_ini);
             $datos                  =   $this->ListarEnvases($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
 
         }elseif($tipo == "BOB"){
-            $titulo                 =   'REPORTE BOBINAS'; 
+            $titulo                 =   'REPORTE BOBINAS - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
             $inicial                =   $this->ListarPTEnvBobInicial($cod_empr,$cod_centro,'FAM0000000000069',$fecha_ini);
             $datos                  =   $this->ListarBobinas($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
         }  
@@ -406,37 +421,52 @@ class ReporteContabilidadController extends Controller
 
 
   /*************************************  REPORTE PT  ***********************************************/
+    public function ObtenerNombreEmpCen($cod_empr,$cod_centro){
+        $nombre = '';
+        if($cod_empr = 'IACHEM0000010394'){
+            $nombre = 'II';
+        }elseif($cod_empr = 'IACHEM0000007086'){
+            $nombre = 'IS';
+        }
+        if($centro = 'CEN0000000000001'){
+            $nombre .= 'CH';
+        }elseif($cod_centro = 'CEN0000000000004'){
+            $nombre .= 'RJ';
+        }elseif($cod_centro = 'CEN0000000000002'){
+            $nombre .= 'LM';
+        }elseif($cod_centro = 'CEN0000000000006'){
+            $nombre .= 'BE';
+        }
+        return $nombre;
+    }
 
-
-  public function GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro){
+    public function GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso){
         
         $titulo                 =   ''; 
         $datos                  =    [];
 
-        $titulo                 =   'REPORTE PRODUCTO TERMINADO'; 
-        $inicial                =   $this->ListarPTEnvBobInicial($cod_empr,$cod_centro,'FAM0000000000008',$fecha_ini);
-        $datos                  =   $this->ListarPT($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);       
-        $datosArray             =   $datos->fetchAll(PDO::FETCH_ASSOC);
-
-        $row = $inicial->fetch();
-        if ($row=== false) { 
-                $response[] = array(
-                    'error'                 => true,
-                    'mensaje'               => "No se encontró"
-                );
-            return $response;
-        }
-
+        $titulo                 =   'REPORTE PT - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro)  .' - ' . $codProceso .' ('.$fecha_ini.' hasta '.$fecha_fin.')' ; 
+        //dd($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
+        $inicial                =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
+            
+        $datos                  = ALMRegistroKardex::Where('COD_ACTIVO',1)
+                                    ->Where('COD_EMPR', $cod_empr)
+                                    ->Centro($cod_centro)
+                                    ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini,$fecha_fin])
+                                    ->get()
+                                    ->toArray();
+    
         // Agrupar productos por categoría
         $g_producto = [];
 
         foreach ($inicial as $item) {
-            $cod_pro = $item['COD_PRODUCTO'];
-            $cod_cen = $item['COD_CENTRO'];
+            $cod_pro = $item["COD_PRODUCTO"];
+            $cod_cen = $item["COD_CENTRO"];
             $g_producto[$cod_pro][$cod_cen][] = $item;
+            
         } 
-                
-        Excel::create($titulo, function($excel) use ($g_producto,$datosArray,$fecha_ini) {
+
+        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini) {
 
             foreach($g_producto as $index => $item){
                 
@@ -449,10 +479,10 @@ class ReporteContabilidadController extends Controller
                     foreach ($centros as $det) {
                         $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
                         $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
-                        $nombre = $det['NOM_PRODUCTO'];
+                        $nombre = $det['NOM_PRODUCTO'];      
                     }
                 }
-                
+
                 $npestania = str_replace("/", "%",substr($nombre, 0, 31));
 
                 $cost_ini = $tota_cos /  $stck_ini;
@@ -466,10 +496,14 @@ class ReporteContabilidadController extends Controller
                     "TOT_INICIAL" => $stck_ini * $cost_ini,
                 ];
                                 
-                $ls_producto = array_filter($datosArray, function ($obj) use ($index) {
+                $ls_producto = array_filter($datos, function ($obj) use ($index) {
                     return $obj['COD_PRODUCTO'] === $index;
                 });
+                usort($ls_producto, function ($a, $b) {
+                    return strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']); // Orden alfabético ascendente
+                });
 
+               
                 $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial){
                     
                     $sheet->setWidth('A', 20);
@@ -499,6 +533,20 @@ class ReporteContabilidadController extends Controller
         })->export('xls');
     }
 
+    public function ListarPTInicial($cod_empr,$cod_centro,$codProceso,$codFam,$fec_ini){             
+    
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX @EMPRESA = ?,
+                                        @CENTRO = ?, @FECHA = ?, @COD_FAMILIA = ?, @NOM_MAQ = ?');
+
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(4, $codFam ,PDO::PARAM_STR);     
+        $stmt->bindParam(5, $codProceso ,PDO::PARAM_STR);         
+        $stmt->execute();
+        return $stmt;
+    }
+    
     public function ListarPT($cod_empr,$cod_centro,$fec_ini, $fec_fin){          
 
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_PT @COD_EMPR = ?,
@@ -510,6 +558,205 @@ class ReporteContabilidadController extends Controller
         $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);         
         $stmt->execute();
         return $stmt;
+    }
+    
+    public function LlenarRegistroKx($row){
+
+        $registro 	=	new ALMRegistroKardex;
+        $registro->TIPO = $row["TIPO"];
+        $registro->MES = $row["MES"];
+        $registro->FEC_EMISION = $row["FEC_EMISION"];
+        $registro->TIP_DOC = $row["TIP_DOC"];
+        $registro->NRO_SERIE = $row["NRO_SERIE"];
+        $registro->NRO_PROCESO = $row["NRO_PROCESO"];
+        $registro->OPERACION = $row["OPERACION"];
+        $registro->RUC = $row["RUC"];
+        $registro->CLIENTE = $row["CLIENTE"];
+        $registro->COD_EMPR = $row["COD_EMPR"];
+        $registro->COD_CENTRO = $row["COD_CENTRO"];
+        $registro->CAN_PRODUCTO = $row["CAN_PRODUCTO"];
+        $registro->CAN_PRECIO_COSTO = $row["CAN_PRECIO_COSTO"];
+        $registro->COD_PRODUCTO = $row["COD_PRODUCTO"];
+        $registro->NOM_PRODUCTO = $row["NOM_PRODUCTO"];
+        $registro->NOM_CENTRO = $row["NOM_CENTRO"];
+        $registro->COD_MOVIMIENTO = '';
+        $registro->COD_LOTE = $row["COD_LOTE"];
+        $registro->COD_ALMACEN = $row["COD_ALMACEN"];
+        $registro->COD_ACTIVO = 1;     
+        $registro->FEC_USUARIO_CREADO = $row["FEC_USUARIO_CREA_AUD"]; 
+        $registro->save();
+    }
+    
+    public function GenerarKardexPT(){       
+        try {
+           // DB::beginTransaction(); 
+
+          // $fecha                  =   '2024-11-02'; //$this->fechaactual;
+             $fec            = new DateTime('2025-01-02');
+             $fec2            = new DateTime('2025-01-31');
+
+             $fecha 			= date_format($fec, 'd-m-Y');
+             $fech22 			= date_format($fec2, 'd-m-Y');
+
+            $codFamilia     = "FAM0000000000008";
+
+            //$fecha = date('Y-m-d', strtotime($fec));
+            
+            $datos          =   $this->ListarPT('','',$fecha, $fech22)->fetchAll(PDO::FETCH_ASSOC);   
+            //dd($fecha);
+            $sinEncontrar = array();
+
+            foreach ($datos as $row) {      
+                
+                if($row["TIPO"] == "E"){    
+                    $this->LlenarRegistroKx($row); 
+                  
+                    $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
+                                                            ->Where('IND_ACTIVO',1)
+                                                            ->Where('COD_EMPR', $row["COD_EMPR"])
+                                                            ->Where('COD_CENTRO', $row["COD_CENTRO"])
+                                                            ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
+                                                            ->Where('COD_LOTE', $row["COD_LOTE"])
+                                                            ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                                                            ->Where('COD_FAMILIA',$codFamilia)
+                                                            ->first();
+                                                         
+                    if($inicial) {       
+                        $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;          
+                        $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0;   
+                                                                          
+                        $inicial->CAN_FIN_MAT = $canActual+$cantidadARestar; 
+                        $inicial->FEC_MODIF = $this->fechaactual;
+                        $inicial->save();  
+                    }else{
+                        $registro = new ALMSaldoInicialKardex();
+                        $registro->COD_EMPR = $row["COD_EMPR"];
+                        $registro->COD_CENTRO = $row["COD_CENTRO"];
+                        $registro->COD_PRODUCTO = $row["COD_PRODUCTO"];
+                        $registro->NOM_PRODUCTO = $row["NOM_PRODUCTO"];
+                        $registro->COD_FAMILIA = $codFamilia;
+                        $registro->COD_LOTE = $row["COD_LOTE"];
+                        $registro->COD_ALMACEN = $row["COD_ALMACEN"];
+                        $registro->NOM_ALMACEN = $row["NOM_ALMACEN"];
+
+                        if (substr($row["COD_OPERACION"], 0, 3) === "PRO") {
+                            $registro->NOM_MAQ = $row["OPERACION"];  
+                        }else{
+                            $registro->NOM_MAQ = "MEZCLAARTESANAL"; 
+                        }
+
+                        $registro->CAN_FIN_MAT = $row["CAN_PRODUCTO"];
+                        $registro->CAN_COSTO = $row["CAN_PRECIO_COSTO"];
+                        $registro->IND_ACTIVO = 1;  
+                        $registro->FEC_ACTIVO = $fecha;
+                        $registro->FEC_MODIF = $this->fechaactual;
+                        $registro->save();
+                    }
+                
+                }                        
+                // }else{     
+                    
+                //     $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
+                //                                             ->Where('IND_ACTIVO',1)
+                //                                             ->Where('COD_EMPR', $row["COD_EMPR"])
+                //                                             ->Where('COD_CENTRO', $row["COD_CENTRO"])
+                //                                             ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
+                //                                             ->Where('COD_LOTE', $row["COD_LOTE"])
+                //                                             ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                //                                             ->Where('COD_FAMILIA','FAM0000000000008')
+                //                                             ->first();
+
+                //     if($inicial){      
+
+                //         $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;          
+                //         $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0; 
+                //         $fec_mov = $inicial->FEC_ACTIVO;
+                //         //dd($fec_mov, $fecha);
+
+                //         $fec_temp_formatted = DateTime::createFromFormat('Y-m-d', $fec_mov)->format('Y-m-d');
+                //         $fecha_formatted = DateTime::createFromFormat('d-m-Y', $fecha)->format('Y-m-d');
+
+                //         if($fec_temp_formatted === $fecha_formatted){
+                //             $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
+                //             $inicial->FEC_MODIF = $this->fechaactual;
+                //             $inicial->save();  
+
+                //         }else{
+                //             $inicial->IND_ACTIVO = 0;
+                //             $inicial->FEC_MODIF = $this->fechaactual;
+                //             $inicial->save();
+        
+                //             $nuevoRegistro = new ALMSaldoInicialKardex();
+                //             $nuevoRegistro->fill($inicial->getAttributes());      
+                //             $nuevoRegistro->CAN_FIN_MAT = $canActual-$cantidadARestar; 
+                //             $nuevoRegistro->FEC_ACTIVO = $fecha;
+                //             $nuevoRegistro->IND_ACTIVO = 1;
+                //             $nuevoRegistro->FEC_MODIF = $this->fechaactual;
+                //             $nuevoRegistro->save();  
+                //         }                        
+                //     }else{
+                //         array_push($sinEncontrar,$row);                      
+                //     }
+                // }
+            }
+            foreach ($datos as $row) {      
+                
+                if($row["TIPO"] == "S"){    
+                    $this->LlenarRegistroKx($row); 
+                                        
+                    $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
+                                                            ->Where('IND_ACTIVO',1)
+                                                            ->Where('COD_EMPR', $row["COD_EMPR"])
+                                                            ->Where('COD_CENTRO', $row["COD_CENTRO"])
+                                                            ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
+                                                            ->Where('COD_LOTE', $row["COD_LOTE"])
+                                                            ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                                                            ->Where('COD_FAMILIA', $codFamilia)
+                                                            ->first();
+                                                        
+                    if($inicial){      
+
+                        $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;          
+                        $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0; 
+                        $fec_mov = $inicial->FEC_ACTIVO;
+                        //dd($fec_mov, $fecha);
+
+                        $fec_temp_formatted = DateTime::createFromFormat('Y-m-d', $fec_mov)->format('Y-m-d');
+                        $fecha_formatted = DateTime::createFromFormat('d-m-Y', $fecha)->format('Y-m-d');
+
+                        if($fec_temp_formatted === $fecha_formatted){
+                            $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
+                            $inicial->FEC_MODIF = $this->fechaactual;
+                            $inicial->save();  
+
+                        }else{
+                            $inicial->IND_ACTIVO = 0;
+                            $inicial->FEC_MODIF = $this->fechaactual;
+                            $inicial->save();
+        
+                            $nuevoRegistro = new ALMSaldoInicialKardex();
+                            $nuevoRegistro->fill($inicial->getAttributes());      
+                            $nuevoRegistro->CAN_FIN_MAT = $canActual-$cantidadARestar; 
+                            $nuevoRegistro->FEC_ACTIVO = $fecha;
+                            $nuevoRegistro->IND_ACTIVO = 1;
+                            $nuevoRegistro->FEC_MODIF = $this->fechaactual;
+                            $nuevoRegistro->save();  
+                        }                        
+                    }else{
+                        array_push($sinEncontrar,$row);                      
+                    }
+                }
+            }
+
+            dd($sinEncontrar);            
+           
+           // DB::commit(); // Confirma las operaciones si todo sale bien
+        } catch (\Exception $e) {
+            //DB::rollBack(); // Deshace las operaciones en caso de error
+            // Manejar el error
+            return response()->json(['error' => $e->getMessage()], 500);
+        }
+
     }
 
 

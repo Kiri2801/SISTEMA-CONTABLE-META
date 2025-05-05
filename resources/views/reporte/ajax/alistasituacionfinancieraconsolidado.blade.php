@@ -1,3 +1,385 @@
+<table id="estadosituacion" class="table table-bordered td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <thead>
+    {{--<tr>
+        <th colspan="{{count($listaperiodo)}}">ESTADO DE SITUACIÓN FINANCIERA</th>
+    </tr>--}}
+    {{--
+    <tr class="background-th-azul">
+        <th>TIPO CUENTA / CUENTA</th>
+        @foreach($listaperiodo as $periodo)
+            <th>{{$periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO}}</th>
+        @endforeach
+    </tr>
+    --}}
+    <tr class="background-th-azul">
+        <th></th>
+        <th colspan="{{count($listaperiodo)}}"></th>
+    </tr>
+    {{--
+    <tr>
+        <th class='center background-th-celeste' colspan="{{count($listaperiodo) + 1}}">ESTADO DE SITUACIÓN FINANCIERA</th>
+    </tr>
+    <tr>
+        <th class='center background-th-celeste'>CUENTA / TIPO CUENTA</th>
+        @foreach($listaperiodo as $periodo)
+            <th class='center background-th-celeste'>{{$periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO}}</th>
+        @endforeach
+    </tr>
+    --}}
+    </thead>
+    <tbody>
+    <tr class="background-th-azul" style="border-top: 2px solid black; border-bottom: 2px solid black">
+        <td style="text-align: center" colspan="{{count($listaperiodo) + 1}}"><b>ESTADO DE SITUACIÓN FINANCIERA</b></td>
+    </tr>
+    <tr class="background-th-azul-m" style="border-bottom: 2px solid black">
+        <td><b>ACTIVO</b></td>
+        @foreach($listaperiodo as $periodo)
+            <td style="text-align: center"><b>{{$periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO}}</b></td>
+        @endforeach
+    </tr>
+    <tr class="background-th-azul-l" style="border-bottom: double black">
+        <td colspan="{{count($listaperiodo) + 1}}"><b>ACTIVO CORRIENTE</b></td>
+    </tr>
+    @php
+        $cuenta = 0;
+        $nombrecuenta = '';
+        $sumatotal = 0.0;
+        $encontrado = false;
+    @endphp
+    @foreach($listacuentacontable as $cuentacontable)
+        @if($cuenta !== $cuentacontable['GRUPO'] and $cuentacontable['tipo_cuenta_balance_id'] === 'MTC0000000000001')
+            @php
+                $cuenta = $cuentacontable['GRUPO'];
+                $nombrecuenta = $cuentacontable['nombre'];
+            @endphp
+            <tr>
+                <td>{{$nombrecuenta}}</td>
+                @foreach($listaperiodo as $periodo)
+                    @php
+                        $encontrado = false;
+                    @endphp
+                    @foreach($listacuentacontable as $cuentacontableactivo)
+                        @if($cuenta === $cuentacontableactivo['GRUPO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000001')
+                            @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'])
+                                <td style="text-align: right">{{number_format($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER'], 8, '.', '')}}</td>
+                                @php
+                                    $encontrado = true;
+                                @endphp
+                            @endif
+                        @endif
+                    @endforeach
+                    @if(!$encontrado)
+                        <td style="text-align: right">0.00000000</td>
+                    @endif
+                @endforeach
+            </tr>
+        @endif
+    @endforeach
+    <tr class="background-th-azul-l" style="border-top: double black; border-bottom: 2px solid black">
+        <td><b>TOTAL ACTIVO CORRIENTE</b></td>
+        @foreach($listaperiodo as $periodo)
+            @foreach($listacuentacontable as $cuentacontableactivo)
+                @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000001')
+                    @php
+                        $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
+                    @endphp
+                @endif
+            @endforeach
+            <td style="text-align: right"><b>{{number_format($sumatotal, 8, '.', '')}}</b></td>
+            @php
+                $sumatotal = 0.0;
+            @endphp
+        @endforeach
+    </tr>
+    @php
+        $cuenta = 0;
+        $nombrecuenta = '';
+        $sumatotal = 0.0;
+        $encontrado = false;
+    @endphp
+    <tr class="background-th-azul-l" style="border-bottom: double black">
+        <td colspan="{{count($listaperiodo) + 1}}"><b>ACTIVO NO CORRIENTE</b></td>
+    </tr>
+    @foreach($listacuentacontable as $cuentacontable)
+        @if($cuenta !== $cuentacontable['GRUPO'] and $cuentacontable['tipo_cuenta_balance_id'] === 'MTC0000000000002')
+            @php
+                $cuenta = $cuentacontable['GRUPO'];
+                $nombrecuenta = $cuentacontable['nombre'];
+            @endphp
+            <tr>
+                <td>{{$nombrecuenta}}</td>
+                @foreach($listaperiodo as $periodo)
+                    @php
+                        $encontrado = false;
+                    @endphp
+                    @foreach($listacuentacontable as $cuentacontableactivo)
+                        @if($cuenta === $cuentacontableactivo['GRUPO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000002')
+                            @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'])
+                                <td style="text-align: right">{{number_format($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER'], 8, '.', '')}}</td>
+                                @php
+                                    $encontrado = true;
+                                @endphp
+                            @endif
+                        @endif
+                    @endforeach
+                    @if(!$encontrado)
+                        <td style="text-align: right">0.00000000</td>
+                    @endif
+                @endforeach
+            </tr>
+        @endif
+    @endforeach
+    <tr class="background-th-azul-l" style="border-top: double black; border-bottom: 2px solid black">
+        <td><b>TOTAL ACTIVO NO CORRIENTE</b></td>
+        @foreach($listaperiodo as $periodo)
+            @foreach($listacuentacontable as $cuentacontableactivo)
+                @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000002')
+                    @php
+                        $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
+                    @endphp
+                @endif
+            @endforeach
+            <td style="text-align: right"><b>{{number_format($sumatotal, 8, '.', '')}}</b></td>
+            @php
+                $sumatotal = 0.0;
+            @endphp
+        @endforeach
+    </tr>
+    <tr class="background-th-azul-m" style="border-bottom: double black">
+        <td><b>TOTAL ACTIVO</b></td>
+        @foreach($listaperiodo as $periodo)
+            @foreach($listacuentacontable as $cuentacontableactivo)
+                @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000001","MTC0000000000002")))
+                    @php
+                        $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
+                    @endphp
+                @endif
+            @endforeach
+            <td style="text-align: right"><b>{{number_format($sumatotal, 8, '.', '')}}</b></td>
+            @php
+                $sumatotal = 0.0;
+            @endphp
+        @endforeach
+    </tr>
+    @php
+        $cuenta = 0;
+        $nombrecuenta = '';
+        $sumatotal = 0.0;
+        $encontrado = false;
+    @endphp
+    <tr>
+        <td colspan="{{count($listaperiodo) + 1}}"></td>
+    </tr>
+    <tr>
+        <td colspan="{{count($listaperiodo) + 1}}"></td>
+    </tr>
+    <tr class="background-th-azul-m" style="border-top: 2px solid black; border-bottom: 2px solid black">
+        <td><b>PASIVO</b></td>
+        @foreach($listaperiodo as $periodo)
+            <td style="text-align: center"><b>{{$periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO}}</b></td>
+        @endforeach
+    </tr>
+    <tr class="background-th-azul-l" style="border-bottom: double black">
+        <td colspan="{{count($listaperiodo) + 1}}"><b>PASIVO CORRIENTE</b></td>
+    </tr>
+    @foreach($listacuentacontable as $cuentacontable)
+        @if($cuenta !== $cuentacontable['GRUPO'] and $cuentacontable['tipo_cuenta_balance_id'] === 'MTC0000000000003')
+            @php
+                $cuenta = $cuentacontable['GRUPO'];
+                $nombrecuenta = $cuentacontable['nombre'];
+            @endphp
+            <tr>
+                <td>{{$nombrecuenta}}</td>
+                @foreach($listaperiodo as $periodo)
+                    @php
+                        $encontrado = false;
+                    @endphp
+                    @foreach($listacuentacontable as $cuentacontableactivo)
+                        @if($cuenta === $cuentacontableactivo['GRUPO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000003')
+                            @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'])
+                                <td style="text-align: right">{{number_format($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER'], 8, '.', '')}}</td>
+                                @php
+                                    $encontrado = true;
+                                @endphp
+                            @endif
+                        @endif
+                    @endforeach
+                    @if(!$encontrado)
+                        <td style="text-align: right">0.00000000</td>
+                    @endif
+                @endforeach
+            </tr>
+        @endif
+    @endforeach
+    <tr class="background-th-azul-l" style="border-top: double black; border-bottom: 2px solid black">
+        <td><b>TOTAL PASIVO CORRIENTE</b></td>
+        @foreach($listaperiodo as $periodo)
+            @foreach($listacuentacontable as $cuentacontableactivo)
+                @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000003')
+                    @php
+                        $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
+                    @endphp
+                @endif
+            @endforeach
+            <td style="text-align: right"><b>{{number_format($sumatotal, 8, '.', '')}}</b></td>
+            @php
+                $sumatotal = 0.0;
+            @endphp
+        @endforeach
+    </tr>
+    @php
+        $cuenta = 0;
+        $nombrecuenta = '';
+        $sumatotal = 0.0;
+        $encontrado = false;
+    @endphp
+    <tr class="background-th-azul-l" style="border-bottom: double black">
+        <td colspan="{{count($listaperiodo) + 1}}"><b>PASIVO NO CORRIENTE</b></td>
+    </tr>
+    @foreach($listacuentacontable as $cuentacontable)
+        @if($cuenta !== $cuentacontable['GRUPO'] and $cuentacontable['tipo_cuenta_balance_id'] === 'MTC0000000000004')
+            @php
+                $cuenta = $cuentacontable['GRUPO'];
+                $nombrecuenta = $cuentacontable['nombre'];
+            @endphp
+            <tr>
+                <td>{{$nombrecuenta}}</td>
+                @foreach($listaperiodo as $periodo)
+                    @php
+                        $encontrado = false;
+                    @endphp
+                    @foreach($listacuentacontable as $cuentacontableactivo)
+                        @if($cuenta === $cuentacontableactivo['GRUPO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000004')
+                            @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'])
+                                <td style="text-align: right">{{number_format($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER'], 8, '.', '')}}</td>
+                                @php
+                                    $encontrado = true;
+                                @endphp
+                            @endif
+                        @endif
+                    @endforeach
+                    @if(!$encontrado)
+                        <td style="text-align: right">0.00000000</td>
+                    @endif
+                @endforeach
+            </tr>
+        @endif
+    @endforeach
+    <tr class="background-th-azul-l" style="border-top: double black; border-bottom: 2px solid black">
+        <td><b>TOTAL PASIVO NO CORRIENTE</b></td>
+        @foreach($listaperiodo as $periodo)
+            @foreach($listacuentacontable as $cuentacontableactivo)
+                @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000004')
+                    @php
+                        $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
+                    @endphp
+                @endif
+            @endforeach
+            <td style="text-align: right"><b>{{number_format($sumatotal, 8, '.', '')}}</b></td>
+            @php
+                $sumatotal = 0.0;
+            @endphp
+        @endforeach
+    </tr>
+    <tr class="background-th-azul-m" style="border-bottom: double black">
+        <td><b>TOTAL PASIVO</b></td>
+        @foreach($listaperiodo as $periodo)
+            @foreach($listacuentacontable as $cuentacontableactivo)
+                @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003","MTC0000000000004")))
+                    @php
+                        $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
+                    @endphp
+                @endif
+            @endforeach
+            <td style="text-align: right"><b>{{number_format($sumatotal, 8, '.', '')}}</b></td>
+            @php
+                $sumatotal = 0.0;
+            @endphp
+        @endforeach
+    </tr>
+    @php
+        $cuenta = 0;
+        $nombrecuenta = '';
+        $sumatotal = 0.0;
+        $encontrado = false;
+    @endphp
+    <tr class="background-th-azul-m" style="border-bottom: double black">
+        <td colspan="{{count($listaperiodo) + 1}}"><b>PATRIMONIO NETO</b></td>
+    </tr>
+    @foreach($listacuentacontable as $cuentacontable)
+        @if($cuenta !== $cuentacontable['GRUPO'] and $cuentacontable['tipo_cuenta_balance_id'] === 'MTC0000000000005')
+            @php
+                $cuenta = $cuentacontable['GRUPO'];
+                $nombrecuenta = $cuentacontable['nombre'];
+            @endphp
+            <tr>
+                <td>{{$nombrecuenta}}</td>
+                @foreach($listaperiodo as $periodo)
+                    @php
+                        $encontrado = false;
+                    @endphp
+                    @foreach($listacuentacontable as $cuentacontableactivo)
+                        @if($cuenta === $cuentacontableactivo['GRUPO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000005')
+                            @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'])
+                                <td style="text-align: right">{{number_format($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER'], 8, '.', '')}}</td>
+                                @php
+                                    $encontrado = true;
+                                @endphp
+                            @endif
+                        @endif
+                    @endforeach
+                    @if(!$encontrado)
+                        <td style="text-align: right">0.00000000</td>
+                    @endif
+                @endforeach
+            </tr>
+        @endif
+    @endforeach
+    <tr class="background-th-azul-m" style="border-top: double black; border-bottom: 2px solid black">
+        <td><b>TOTAL PATRIMONIO NETO</b></td>
+        @foreach($listaperiodo as $periodo)
+            @foreach($listacuentacontable as $cuentacontableactivo)
+                @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000005')
+                    @php
+                        $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
+                    @endphp
+                @endif
+            @endforeach
+            <td style="text-align: right"><b>{{number_format($sumatotal, 8, '.', '')}}</b></td>
+            @php
+                $sumatotal = 0.0;
+            @endphp
+        @endforeach
+    </tr>
+    <tr class="background-th-azul-m" style="border-bottom: double black">
+        <td><b>TOTAL PASIVO Y PATRIMONIO NETO</b></td>
+        @foreach($listaperiodo as $periodo)
+            @foreach($listacuentacontable as $cuentacontableactivo)
+                @if($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003","MTC0000000000004","MTC0000000000005")))
+                    @php
+                        $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
+                    @endphp
+                @endif
+            @endforeach
+            <td style="text-align: right"><b>{{number_format($sumatotal, 8, '.', '')}}</b></td>
+            @php
+                $sumatotal = 0.0;
+            @endphp
+        @endforeach
+    </tr>
+    </tbody>
+</table>
+
+@if(isset($ajax))
+    <script type="text/javascript">
+        $(document).ready(function () {
+            App.dataTables();
+        });
+    </script>
+@endif
+
+{{--
 <table id="ple" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
   <tbody>
 
@@ -21,14 +403,14 @@
 
         @endphp
 
-        @if($sum_debe > $sum_haber) 
-          @php 
+        @if($sum_debe > $sum_haber)
+          @php
             $sfd       =   ($sum_debe - $sum_haber);
           @endphp
         @endif
 
-        @if($sum_haber > $sum_debe) 
-          @php 
+        @if($sum_haber > $sum_debe)
+          @php
             $sfa       =   ($sum_haber - $sum_debe);
           @endphp
         @endif
@@ -56,7 +438,7 @@
             <tr>
               <td colspan="4" class='center'><b>TOTAL  : {{$nombretotal}}</b></td>
               <td><b>{{$sum_scd + $sum_sch}}</b></td>
-            </tr> 
+            </tr>
           @php $subcuenta       =   $item->tipo_cuenta_balance_id; @endphp
           @php $nombretotal     =   $item->tipo_cuenta_balance; @endphp
         @else
@@ -78,7 +460,7 @@
             <tr>
               <td colspan="4" class='center'><b>TOTAL : {{$nombretituototal}}</b></td>
               <td><b>{{$sum_tcd + $sum_tch}}</b></td>
-            </tr> 
+            </tr>
           @php $cuentatop            =   $item->tipo_cuenta_id; @endphp
           @php $nombretituototal     =   $item->tipo_cuenta;    @endphp
         @else
@@ -89,14 +471,14 @@
         @if($index == 0)
           <tr>
             <td colspan="5" class='center primary'><b>{{$item->tipo_cuenta}}</b></td>
-          </tr> 
+          </tr>
           @php $cabecera       =   $item->tipo_cuenta; @endphp
         @endif
 
         @if($cabecera != $item->tipo_cuenta)
           <tr>
             <td colspan="5" class='center primary'><b>{{$item->tipo_cuenta}}</b></td>
-          </tr> 
+          </tr>
           @php $cabecera       =   $item->tipo_cuenta; @endphp
         @endif
 
@@ -104,14 +486,14 @@
         @if($index == 0)
           <tr>
             <td colspan="5" class='success'><b>{{$item->tipo_cuenta_balance}}</b></td>
-          </tr> 
+          </tr>
           @php $detalle       =   $item->tipo_cuenta_balance; @endphp
         @endif
 
         @if($detalle != $item->tipo_cuenta_balance)
           <tr>
             <td colspan="5" class='success'><b>{{$item->tipo_cuenta_balance}}</b></td>
-          </tr> 
+          </tr>
           @php $detalle       =   $item->tipo_cuenta_balance; @endphp
         @endif
 
@@ -144,7 +526,7 @@
             <tr>
               <td colspan="4" class='center'><b>TOTAL : {{$item->tipo_cuenta_balance}}</b></td>
               <td><b>{{$sum_scd + $sum_sch}}</b></td>
-            </tr> 
+            </tr>
 
             @php
               $sum_tcd   =   $sumat->where('tipo_cuenta_id','=',$cuentatop)->sum('CAN_DEBE_MN');
@@ -153,7 +535,7 @@
             <tr>
               <td colspan="4" class='center'><b>TOTAL : {{$item->tipo_cuenta}}</b></td>
               <td><b>{{$sum_tcd + $sum_tch}}</b></td>
-            </tr> 
+            </tr>
         @endif
 
     @endforeach
@@ -166,5 +548,6 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif
+--}}

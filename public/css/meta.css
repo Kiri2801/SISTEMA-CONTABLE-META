@@ -80,6 +80,21 @@
     color: white
 }
 
+.background-th-azul-m{
+    background: #5f99f5;
+    color: black;
+}
+
+.background-th-azul-l{
+    background: #ADD8E6;
+    color: black;
+}
+
+.background-th-azul-ml{
+    background: #3bc4fa;
+    color: black;
+}
+
 .align-left-tb{
     text-align: left !important;
 }

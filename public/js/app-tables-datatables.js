@@ -82,8 +82,7 @@ var App = (function () {
 
             if (classList.contains('selected')) {
                 classList.remove('selected');
-            }
-            else {
+            } else {
                 tableplan.rows('.selected').nodes().each((row) => row.classList.remove('selected'));
                 classList.add('selected');
             }
@@ -127,7 +126,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"300px",
+            scrollY: "300px",
             ordering: false,
         });
 
@@ -136,7 +135,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"250px",
+            scrollY: "250px",
             ordering: false,
         });
 
@@ -145,7 +144,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"300px",
+            scrollY: "300px",
             ordering: false,
         });
 
@@ -154,7 +153,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"300px",
+            scrollY: "300px",
             ordering: false,
         });
 
@@ -163,7 +162,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"300px",
+            scrollY: "300px",
             ordering: false,
         });
 
@@ -172,7 +171,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"300px",
+            scrollY: "300px",
             ordering: false,
         });
 
@@ -181,7 +180,52 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"300px",
+            scrollY: "300px",
+            ordering: false,
+        });
+
+        $("#estadosituacion").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "400px",
+            ordering: false,
+        });
+
+        $("#divsinconcpea").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "300px",
+            ordering: false,
+        });
+
+        $("#ovdivos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "300px",
+            ordering: false,
+        });
+
+        $("#movcuenta").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "350px",
+            ordering: false,
+        });
+
+        $("#analisiscuenta").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "350px",
             ordering: false,
         });
 
@@ -190,7 +234,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"450px",
+            scrollY: "450px",
             ordering: false,
         });
 
@@ -199,7 +243,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"200px",
+            scrollY: "200px",
             ordering: false,
         });
 
@@ -230,6 +274,70 @@ var App = (function () {
             "scrollX": true
         });
          */
+
+        $("#asientomodelodetalle").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "300px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,
+        });
+
+        $("#serviciocontabilidad").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "300px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,
+        });
+
+        $("#categoriacontabilidad").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "300px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,
+        });
+
+        $("#tipocambioaux").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "300px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,
+        });
 
         $("#sincompras").dataTable({
             dom: 'Bfrtip',
@@ -267,7 +375,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"250px",
+            scrollY: "250px",
             ordering: false,
             /*
             dom: 'Bfrtip',
@@ -290,7 +398,7 @@ var App = (function () {
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
             scrollX: true,
-            scrollY:"250px",
+            scrollY: "250px",
             ordering: false,
             /*
             dom: 'Bfrtip',
@@ -308,7 +416,23 @@ var App = (function () {
             scrollX: true,*/
         });
 
+        $("#docret").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "400px",
+            ordering: false,
+        });
+
         $("#sordent").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+            /*
             dom: 'Bfrtip',
             buttons: [
                 'csv', 'excel', 'pdf'
@@ -318,9 +442,17 @@ var App = (function () {
             ordering: false,
             autoWidth: true,
             scrollX: true,
+             */
         });
 
         $("#cordent").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+            /*
             dom: 'Bfrtip',
             buttons: [
                 'csv', 'excel', 'pdf'
@@ -334,6 +466,7 @@ var App = (function () {
             ordering: false,
             autoWidth: true,
             scrollX: true,
+             */
         });
 
         /*
@@ -414,6 +547,41 @@ var App = (function () {
 
         });
 
+        $("#cajabancos").DataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            responsive: true,
+            select: {
+                style: 'os',
+                className: 'focusedRow',
+                selector: 'td:last-child a'
+            },
+            autoWidth: true,
+            lengthMenu: [[5000, 8000, 10000], [5000, 8000, 10000]],
+            scrollX: true,
+            scrollY: "500px",
+            ordering: false,
+        });
+
+        $("#asientomodelo").DataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            responsive: true,
+            select: {
+                style: 'os',
+                className: 'focusedRow',
+                selector: 'td:last-child a'
+            },
+            autoWidth: true,
+            lengthMenu: [[5000, 8000, 10000], [5000, 8000, 10000]],
+            scrollX: true,
+            scrollY: "500px",
+            ordering: false,
+        });
 
         $("#maux").dataTable({
             dom: 'Bfrtip',
@@ -514,17 +682,17 @@ var App = (function () {
                 "<'row be-datatable-footer'<'col-sm-5'i><'col-sm-7'p>>"
         });
 
-    $("#nso_check").dataTable({
-        dom: 'Bfrtip',
-        buttons: [
-            'csv', 'excel', 'pdf'
-        ],
-        "lengthMenu": [[2000, 3000, -1], [2000, 3000, "All"]],
-        columnDefs:[{
-            targets: "_all",
-            sortable: false
-        }]
-    });
+        $("#nso_check").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            "lengthMenu": [[2000, 3000, -1], [2000, 3000, "All"]],
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }]
+        });
 
     };
 

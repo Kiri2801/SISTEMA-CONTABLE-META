@@ -163,6 +163,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-generar-reversion-igv', 'ComprasController@actionAjaxGenerarReversion');
     Route::any('/ajax-quitar-reversion-igv', 'ComprasController@actionAjaxQuitarReversion');
 
+    Route::any('/gestion-documentos-retencion/{idopcion}', 'ComprasController@actionListarDocumentosRetencion');
+    Route::any('/ajax-listar-documentos-retencion', 'ComprasController@actionListarDocumentosRetencionAjax');
+    Route::any('/descargar-archivo-pagos-retencion', 'ComprasController@actionListarDocumentosRetencionExcel');
+
     Route::any('/ajax-combo-periodo-xanio-xempresa-gc', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresaGC');
     Route::any('/gestion-observacion-documentos/{tipo_asiento_id}/{anio}', 'MigrarVentaController@actionListarObservacionDocumentos');
     Route::any('/ajax-modal-detalle-producto-migracion-ventas', 'MigrarVentaController@actionAjaxModalDetalleProductoMigracionVentas');
@@ -250,7 +254,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
 
 	Route::any('/gestion-kardex-cascara/{idopcion}', 'ReporteContabilidadController@actionGestionKardexCascaraContabilidad');
-	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
+	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
     //Route::any('/gestion-kardex-cascara/{idopcion}', 'KardexCascaraController@actionListarKardexCascara');
     Route::any('/descargar-excel-kardex-cascara', 'KardexCascaraController@actionDescargarExcelKardexCascara');
     Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
@@ -289,7 +293,6 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-modal-reversion-cuenta-contable', 'ComprasController@actionAjaxModalReversionCuentaContable');
     Route::any('/reversion-guardar-data', 'ComprasController@actionReversionGuardarData');
     Route::any('/reversion-guardar-data/{idopcion}', 'ComprasController@actionGuardarReversionCuentaContable');
-
 
     Route::any('/gestion-asiento/{idopcion}', 'AsientoController@actionGestionarAsiento');
     Route::any('/ajax-modal-detalle-asiento-configuracion', 'AsientoController@actionAjaxModalDetalleAsiento');
@@ -438,6 +441,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/ajax-modal-asiento-vacaciones-crear', 'PlanillaController@actionAjaxModalListarVacaciones');
 
+    Route::any('/GenerarKardexPT', 'ReporteContabilidadController@GenerarKardexPT');
 
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');

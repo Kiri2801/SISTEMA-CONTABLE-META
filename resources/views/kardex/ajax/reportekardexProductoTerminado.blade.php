@@ -21,7 +21,7 @@
 	<table class="tabladet">
 	  <thead>
         <tr>
-	      <th colspan=9  style="text-align: center;">DATOS</th>	     
+	      <th colspan=10  style="text-align: center;">DATOS</th>	     
 	      <th colspan=3  style="text-align: center;">PRODUCCION</th>
 	      <th colspan=3  style="text-align: center;">SALIDAS</th>
 	      <th colspan=3  style="text-align: center;">INVENTARIO</th>
@@ -29,6 +29,7 @@
 	    <tr>
           <th style="text-align: center;">MES</th>
 	      <th style="text-align: center;">FECHA</th>
+          <th style="text-align: center;">CENTRO</th>
 	      <th style="text-align: center;">TIPO DOCUMENTO</th>
           <th style="text-align: center;">SERIE</th>
           <th style="text-align: center;">N PROCESO</th>
@@ -63,6 +64,7 @@
                 <tr>
                     <td></td>
                     <td>{{date_format(date_create($saldo_inicial["FEC_INICIAL"]), 'd-m-Y')}}</td>
+                    <td></td>
                     <td></td>
                     <td></td>
                     <td></td>
@@ -105,6 +107,7 @@
                 <tr>
                     <td>{{$item["MES"]}}</td>
                     <td>{{date_format(date_create($item['FEC_EMISION']), 'd-m-Y')}}</td>
+                    <td>{{$item["NOM_CENTRO"]}}</td>
                     <td>{{$item["TIP_DOC"]}}</td>
                     <td>{{$item["NRO_SERIE"]}}</td>
                     <td>{{$item["NRO_PROCESO"]}}</td>

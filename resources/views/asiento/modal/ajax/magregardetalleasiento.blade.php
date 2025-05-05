@@ -1,4 +1,3 @@
-
 <div class="modal-header">
 	<button type="button" data-dismiss="modal" aria-hidden="true" class="close modal-close"><span class="mdi mdi-close"></span></button>
 	<h3 class="modal-title">
@@ -50,8 +49,8 @@
 					    <div class="col-sm-12">
 
 					        <input  type="text"
-					                id="monto" 
-					                name='monto' 
+					                id="monto"
+					                name='monto'
 					                value=""
 					                placeholder="Monto"
 					                autocomplete="off" class="form-control dinero input-sm" data-aw="4"/>
@@ -78,10 +77,10 @@
 	      width: '100%'
 	    });
 
-	    $('.dinero').inputmask({ 'alias': 'numeric', 
-	      'groupSeparator': ',', 'autoGroup': true, 'digits': 4, 
-	      'digitsOptional': false, 
-	      'prefix': '', 
+	    $('.dinero').inputmask({ 'alias': 'numeric',
+	      'groupSeparator': ',', 'autoGroup': true, 'digits': 4,
+	      'digitsOptional': false,
+	      'prefix': '',
 	      'placeholder': '0'});
 
     });

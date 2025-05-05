@@ -45,7 +45,7 @@
             <div class="row">
                 <div class="col-sm-12">
                     <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Generacion del libro mayor y diario
+                        <div class="panel-heading">Generación del libro mayor y diario
                             <div class="tools tooltiptop">
 
                                 <div class="dropdown">

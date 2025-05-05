@@ -15,8 +15,8 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Gestión Sub Familia o Servicio Contabilidad - Osiris
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading negrita">Gestión Sub Familia o Servicio Contabilidad - Osiris
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
                                     <a href="#" class="tooltipcss opciones buscarserviciometaosiris">
@@ -79,7 +79,6 @@
                                                                 'id'          => 'anio',
                                                                 'required'    => '',
                                                                 'data-aw'     => '1',
-                                                                'disabled'    => 'disabled',
                                                               ]) !!}
                                         </div>
                                     </div>

@@ -13,7 +13,7 @@
 <div class="modal-body">
     <div class="tab-container">
         <ul class="nav nav-tabs">
-            <li class="active"><a href="#configuracion" data-toggle="tab">Comfiguración</a></li>
+            <li class="active"><a href="#configuracion" data-toggle="tab">Configuración</a></li>
         </ul>
         <div class="tab-content">
             <div id="configuracion" class="tab-pane active cont">
@@ -22,13 +22,13 @@
                     {{ csrf_field() }}
                     <div class="row regla-modal">
                         <input type="hidden" name="caja_banco_id" value="{{$cajabanco->COD_CAJA_BANCO}}">
-                        <div class="col-md-6">
+                        <div class="col-md-12">
                             <p class="titulo-contenedor-modal">Asociar caja y banco :</p>
                             <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                 <div class="form-group">
                                     <label class="col-sm-12 control-label labelleft negrita">Caja y banco :</label>
                                     <div class="col-sm-12 abajocaja">
-                                        {!! Form::select( 'cuenta_contable_id', $combo_cuenta_contable, '',
+                                        {!! Form::select( 'cuenta_contable_id', $combo_cuenta_contable, $cajabanco->TXT_TIPO_REFERENCIA,
                                                           [
                                                             'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'cuenta_contable_id',

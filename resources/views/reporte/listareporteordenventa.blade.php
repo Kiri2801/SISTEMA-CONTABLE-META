@@ -65,7 +65,7 @@
                                           id="formdescargar"
                                           target="_blank"
                                           action="{{ url('/descargar-archivo-reporte-ov') }}"
-                                          style="border-radius: 0px;"
+                                          style="border-radius: 0;"
                                     >
                                         {{ csrf_field() }}
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">

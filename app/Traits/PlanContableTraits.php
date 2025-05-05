@@ -224,6 +224,18 @@ trait PlanContableTraits
 
     }
 
+    private function generar_estado_situacion_financiera($codempresa, $periodos, $indicador){
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_ESTADO_FINANCIERO
+                                                            @CADENA_PERIODO = ?,
+                                                            @COD_EMPRESA = ?,
+                                                            @TIPO_REPORTE = ?');
+        $stmt->bindParam(1, $periodos, PDO::PARAM_STR);
+        $stmt->bindParam(2, $codempresa, PDO::PARAM_STR);
+        $stmt->bindParam(3, $indicador, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 
     private function pc_lista_cuentas_contable_balance_detallado_array_cuenta($empresa_id, $anio, $array_cuenta)
     {
@@ -244,7 +256,6 @@ trait PlanContableTraits
 
         $resultado = array_merge($array_cuenta, $array_id_dos);
 
-
         $listacuentacontable = WEBCuentaContable::leftJoin('CMP.CATEGORIA AS TC', 'TC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
             ->leftJoin('CMP.CATEGORIA AS BTC', 'BTC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
             ->where('empresa_id', '=', $empresa_id)
@@ -260,6 +271,8 @@ trait PlanContableTraits
             ->where('activo', '=', 1)
             ->orderBy('orden', 'asc')
             ->get();
+
+        //dd($listacuentacontable);
 
         return $listacuentacontable;
 

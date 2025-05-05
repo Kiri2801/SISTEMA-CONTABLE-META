@@ -373,4 +373,118 @@ class ReporteIntegridadController extends Controller
             ]);
     }
 
+    public function generarliquidacionimpuestos($path, $listaasiento)
+    {
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $firstSheet = $writer->getCurrentSheet();
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.000000')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $cells = [
+            WriterEntityFactory::createCell('CÓDIGO ORDEN VENTA'),
+            WriterEntityFactory::createCell('FECHA ORDEN VENTA'),
+            WriterEntityFactory::createCell('TIPO ORDEN VENTA'),
+            WriterEntityFactory::createCell('ESTADO ORDEN VENTA'),
+            WriterEntityFactory::createCell('NOMBRE CENTRO'),
+            WriterEntityFactory::createCell('CLIENTE'),
+            WriterEntityFactory::createCell('SUB TOTAL'),
+            WriterEntityFactory::createCell('IMPUESTO VENTA'),
+            WriterEntityFactory::createCell('TOTAL'),
+            WriterEntityFactory::createCell('FACTURAS'),
+            WriterEntityFactory::createCell('BOLETAS'),
+            WriterEntityFactory::createCell('FACTURAS SIC'),
+            WriterEntityFactory::createCell('BOLETAS SIC')
+        ];
+
+        $style_error = (new StyleBuilder())
+            ->setFontColor(Color::BLACK)
+            ->setBackgroundColor(Color::rgb(236, 82, 82))
+            ->build();
+
+        $style_sin_error = (new StyleBuilder())
+            ->setFontColor(Color::BLACK)
+            ->setBackgroundColor(Color::WHITE)
+            ->build();
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        foreach ($listaasiento as $item) {
+            $cells = [
+                WriterEntityFactory::createCell($item['COD_ORDEN'], $style_general),
+                WriterEntityFactory::createCell($item['FEC_ORDEN'], $style_fecha),
+                WriterEntityFactory::createCell($item['TXT_CATEGORIA_TIPO_ORDEN'], $style_general),
+                WriterEntityFactory::createCell($item['TXT_CATEGORIA_ESTADO_ORDEN'], $style_general),
+                WriterEntityFactory::createCell($item['NOM_CENTRO'], $style_general),
+                WriterEntityFactory::createCell($item['TXT_EMPR_CLIENTE'], $style_general),
+                WriterEntityFactory::createCell(number_format($item['CAN_SUB_TOTAL'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['CAN_IMPUESTO_VTA'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell(number_format($item['CAN_TOTAL'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell($item['FACTURA'], $style_general),
+                WriterEntityFactory::createCell($item['BOLETAS'], $style_general),
+                WriterEntityFactory::createCell($item['FACTURA_META'], $style_general),
+                WriterEntityFactory::createCell($item['BOLETAS_META'], $style_general)
+            ];
+            if ((count(explode(',,', $item["FACTURA"])) > count(explode(',,', $item["FACTURA_META"]))) or (count(explode(',,', $item["BOLETAS"])) > count(explode(',,', $item["BOLETAS_META"])))) {
+                $singleRow = WriterEntityFactory::createRow($cells, $style_error);
+            } else {
+                $singleRow = WriterEntityFactory::createRow($cells, $style_sin_error);
+            }
+            $writer->addRow($singleRow);
+        }
+
+        /*
+        $newSheet = $writer->addNewSheetAndMakeItCurrent();
+        $writer->addRow($rowForSheet2); // writes the row to the new sheet
+*/
+        $writer->close();
+
+    }
+
 }

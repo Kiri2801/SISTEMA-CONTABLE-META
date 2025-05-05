@@ -1,11 +1,12 @@
-<table id="nso" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-  <thead>
+<table id="cajabancos" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+  <thead class="background-th-azul">
     <tr>
-      <th>Banco</th>
-      <th>Nro Cuenta</th>
-      <th>Ind Caja</th>
-      <th>Ind Banco</th>
-      <th>Cuenta Asociado</th>
+      <th>BANCO</th>
+      <th>NRO. CUENTA</th>
+      <th>IND. CAJA</th>
+      <th>IND. BANCO</th>
+      <th>CUENTA ASOCIADA</th>
     </tr>
   </thead>
   <tbody>
@@ -20,7 +21,7 @@
             {{$item->TXT_BANCO}}
           @endif
         </td>
-        <td>{{'CCI: '.$item->TXT_NRO_CCI.' CUENTA:'.$item->TXT_CAJA_BANCO}}</td>
+        <td>{{$item->TXT_NRO_CCI}}</td>
         <td>{{$item->IND_CAJA}}</td>
         <td>{{$item->IND_BANCO}}</td>
 

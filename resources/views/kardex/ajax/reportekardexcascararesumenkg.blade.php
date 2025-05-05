@@ -92,9 +92,12 @@
                             $sumaPorMes[$i]['INI'] = $tot_ini;
                             $sumaPorMes[$i]['FIN'] = $tot_ini + ($sumaPorMes[$i]['CLQ'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0);
                         }elseif($i > $mes ){
-                            $sumaPorMes[$i]['INI'] = $tot_ini + ($sumaPorMes[$i-1]['CLQ'] ?? 0) - ($sumaPorMes[$i-1]['VCS'] ?? 0) -( $sumaPorMes[$i-1]['SPR'] ?? 0);
+                            $sumaPorMes[$i]['INI'] = $tot_ini; //+ ($sumaPorMes[$i-1]['CLQ'] ?? 0) - ($sumaPorMes[$i-1]['VCS'] ?? 0) -( $sumaPorMes[$i-1]['SPR'] ?? 0);
                             $sumaPorMes[$i]['FIN'] = $sumaPorMes[$i]['INI'] + ($sumaPorMes[$i]['CLQ'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0);
+
                         }
+                        
+                        $tot_ini = $sumaPorMes[$i]['FIN'];
                     }
 
                 @endphp

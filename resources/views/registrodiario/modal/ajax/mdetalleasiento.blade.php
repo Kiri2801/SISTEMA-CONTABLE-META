@@ -8,11 +8,11 @@
 	</div>
 
 	<div class="col-xs-2">
-		Año : {{$asiento->periodo->COD_ANIO}}
+		Año : {{$asiento->periodo->TXT_CODIGO}}
 	</div>
 	<div class="col-xs-2">
 		Fecha : {{date_format(date_create($asiento->FEC_ASIENTO), 'd-m-Y')}}
-	</div>	
+	</div>
 	<div class="col-xs-2">
 		Moneda : {{$asiento->TXT_CATEGORIA_MONEDA}}
 	</div>
@@ -26,7 +26,7 @@
 		Total haber : {{$asiento->CAN_TOTAL_HABER}}
 	</div>
 
-    @if($asiento->COD_CATEGORIA_MONEDA_CONVERSION == 'MON0000000000002') 
+    @if($asiento->COD_CATEGORIA_MONEDA_CONVERSION == 'MON0000000000002')
 		<div class="col-xs-4">
 			Moneda conversión : {{$asiento->TXT_CATEGORIA_MONEDA_CONVERSION}}
 		</div>
@@ -34,7 +34,7 @@
 
 	<div class="col-xs-3">
 		DOCUMENTO REFERENCIA : {{$asiento->TXT_CATEGORIA_TIPO_DOCUMENTO_REF}}
-	</div>	
+	</div>
 	<div class="col-xs-4">
 		DOCUMENTO REFERENCIA : {{$asiento->NRO_SERIE_REF}} - {{$asiento->NRO_DOC_REF}}
 	</div>
@@ -42,7 +42,7 @@
 </div>
 <div class="modal-body">
 
-	<div class="scroll_text scroll_text_heigth_aler" style = "padding: 0px !important;"> 
+	<div class="scroll_text scroll_text_heigth_aler" style = "padding: 0px !important;">
 
 	<table class="table table-condensed table-striped">
 	    <thead>
@@ -68,7 +68,7 @@
 		       <td>{{number_format($item->CAN_HABER_MN, $redondeo, '.', ',')}}</td>
 		       <td>{{number_format($item->CAN_DEBE_ME, $redondeo, '.', ',')}}</td>
 		       <td>{{number_format($item->CAN_HABER_ME, $redondeo, '.', ',')}}</td>
-	      	</tr>                  
+	      	</tr>
 	    @endforeach
 	    </tbody>
 
@@ -87,7 +87,6 @@
 </div>
 
 <div class="modal-footer">
-
 	<button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button>
 </div>
 

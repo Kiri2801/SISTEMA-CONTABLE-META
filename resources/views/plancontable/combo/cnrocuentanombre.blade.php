@@ -1,5 +1,5 @@
 <div class="form-group">
-<label class="col-sm-12 control-label labelleft negrita" >Cuenta contable : </label>
+<label class="col-sm-12 control-label izquierda negrita" >CUENTA CONTABLE : </label>
 <div class="col-sm-12 abajocaja" >
   {!! Form::select( 'cuenta_contable_id', $combo_cuenta, $defecto_cuenta,
                     [

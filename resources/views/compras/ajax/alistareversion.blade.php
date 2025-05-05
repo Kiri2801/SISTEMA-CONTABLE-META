@@ -65,6 +65,13 @@
         </tr>
     @endforeach
     </tbody>
+    <tfoot>
+    <tr>
+        <th colspan="7">Totales</th>
+        <th style="text-align: right">{{number_format($sum_igv, $redondeo, '.', ',')}}</th>
+        <th colspan="2"></th>
+    </tr>
+    </tfoot>
 </table>
 
 @if(isset($ajax))
