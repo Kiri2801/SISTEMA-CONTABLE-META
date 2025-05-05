@@ -86,6 +86,8 @@ class UserController extends Controller
                     Session::put('trabajador_meta', $ttrabajador);
                     Session::put('listamenu_meta', $listamenu);
                     Session::put('listaopciones_meta', $listaopciones);
+                    $databaseName = ($tusuario->id=='1CIX00000001')?DB::connection()->getDatabaseName():'';
+                    Session::put('database', $databaseName);
 
                     return Redirect::to('acceso');
 
