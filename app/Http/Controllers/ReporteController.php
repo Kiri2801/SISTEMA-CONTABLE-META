@@ -56,7 +56,6 @@ class ReporteController extends Controller
     use ArchivoTraits;
     use ReporteTraits;
 
-
     public function actionGestionResultadoNaturaleza($idopcion)
     {
 
@@ -92,6 +91,168 @@ class ReporteController extends Controller
             ]);
     }
 
+    public function actionListarReporteCompraArrozBlanco($idopcion)
+    {
+
+        $fecha_inicio = date('Y-m-d');
+        $fecha_fin = date('Y-m-d');
+
+        View::share('titulo', 'Reporte Compras Arroz Blanco');
+
+        return View::make('reporte/comprasarrozblanco',
+            [
+                'fecha_inicio' => $fecha_inicio,
+                'fecha_fin' => $fecha_fin,
+                'listacomprasarroz' => [],
+                'idopcion' => $idopcion,
+                'funcion' => $this,
+                'ajax' => true
+            ]);
+    }
+
+    public function actionAjaxListarReporteCompraArrozBlanco(Request $request)
+    {
+        $fecha_inicio = $request['fecha_inicio'];
+        $fecha_fin = $request['fecha_fin'];
+        $idopcion = $request['idopcion'];
+        $listacomprasarroz = $this->obtener_tabla_compras_arroz_blanco($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "DIV_SIN_CON_CPE_PA");
+        $funcion = $this;
+
+        return View::make('reporte/ajax/alistacomprasarrozblanco',
+            [
+                'listacomprasarroz' => $listacomprasarroz,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
+            ]);
+    }
+
+    public function actionAjaxListarReporteCompraArrozBlancoExcel(Request $request)
+    {
+        set_time_limit(0);
+        $fecha_inicio = $request['startDate'];
+        $fecha_fin = $request['endDate'];
+        $listacomprasarroz = $this->obtener_tabla_compras_arroz_blanco($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, "DIV_SIN_CON_CPE_PA");
+
+        $nombre = 'ReporteComprasArrozBlanco.xlsx';
+        $path = storage_path('reportesdiv/' . $nombre);
+
+        $this->llenarexcel($path, $listacomprasarroz);
+
+        if (file_exists($path)) {
+            return Response::download($path);
+        }
+    }
+
+    public function llenarexcel($path, $listacomprasarroz)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat(0.00)
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_sin_error = (new StyleBuilder())
+            ->setFontColor(Color::BLACK)
+            ->setBackgroundColor(Color::WHITE)
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('Compras Arroz Blanco');
+
+        $cells = [
+            WriterEntityFactory::createCell('CLIENTE'),
+            WriterEntityFactory::createCell('CENTRO'),
+            WriterEntityFactory::createCell('ORDEN COMPRA'),
+            WriterEntityFactory::createCell('TIPO DOCUMENTO'),
+            WriterEntityFactory::createCell('NRO. SERIE'),
+            WriterEntityFactory::createCell('NRO. DOCUMENTO'),
+            WriterEntityFactory::createCell('ESTADO DOCUMENTO'),
+            WriterEntityFactory::createCell('FECHA EMISIÓN'),
+            WriterEntityFactory::createCell('PROVEEDOR'),
+            WriterEntityFactory::createCell('TIPO PRODUCTO'),
+            WriterEntityFactory::createCell('NOMBRE PRODUCTO'),
+            WriterEntityFactory::createCell('CANTIDAD'),
+            WriterEntityFactory::createCell('PRECIO'),
+            WriterEntityFactory::createCell('SUBTOTAL'),
+            WriterEntityFactory::createCell('GLOSA')
+        ];
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        foreach ($listacomprasarroz as $item) {
+            $cells = [
+                WriterEntityFactory::createCell($item["CLIENTE"], $style_general),
+                WriterEntityFactory::createCell($item["CENTRO"], $style_general),
+                WriterEntityFactory::createCell($item["ORDEN_COMPRA"], $style_general),
+                WriterEntityFactory::createCell($item["TIP_DOCUMENTO"], $style_general),
+                WriterEntityFactory::createCell($item["NRO_SERIE"], $style_general),
+                WriterEntityFactory::createCell($item["NRO_DOC"], $style_general),
+                WriterEntityFactory::createCell($item["ESTADO_DOC"], $style_general),
+                WriterEntityFactory::createCell($item["FEC_EMISION"], $style_fecha),
+                WriterEntityFactory::createCell($item["PROVEEDOR"], $style_general),
+                WriterEntityFactory::createCell($item["TIPO_PRODUCTO"], $style_general),
+                WriterEntityFactory::createCell($item["NOMBRE_PRODUCTO"], $style_general),
+                WriterEntityFactory::createCell($item["CAN_PRODUCTO"], $style_number),
+                WriterEntityFactory::createCell($item["PRECIO"], $style_number),
+                WriterEntityFactory::createCell($item["SUBTOTAL"], $style_number),
+                WriterEntityFactory::createCell($item["GLOSA"], $style_general)
+            ];
+            $singleRow = WriterEntityFactory::createRow($cells);
+            $writer->addRow($singleRow);
+        }
+
+        $writer->close();
+
+    }
 
     public function actionAjaxBuscarResultadoNaturaleza(Request $request)
     {
@@ -277,7 +438,7 @@ class ReporteController extends Controller
 
     public function actionAjaxBuscarResultadoFuncion(Request $request)
     {
-
+        /*
         $anio = $request['anio'];
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
@@ -322,6 +483,61 @@ class ReporteController extends Controller
                 'anio' => $anio,
                 'ajax' => true,
             ]);
+        */
+
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        $listaperiodos = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+
+        $periodos = "";
+        $contador = 0;
+
+        foreach ($periodo_array as $periodo) {
+            if ($contador == 0) {
+                $periodos = $periodos . "'" . $periodo . "'";
+            } else {
+                $periodos = $periodos . ",'" . $periodo . "'";
+            }
+            $contador++;
+        }
+
+        $funcion = $this;
+
+        $listacuentacontable = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', '');
+
+        //dd($listacuentacontable);
+
+        return View::make('reporte/ajax/alistaresultadofuncion',
+            [
+                'listacuentacontable' => $listacuentacontable,
+                'listaperiodo' => $listaperiodos,
+                'periodo_inicio_id' => $periodo_inicio_id,
+                'periodo_fin_id' => $periodo_fin_id,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
+            ]);
+
 
     }
 
@@ -547,21 +763,17 @@ class ReporteController extends Controller
 
         $funcion = $this;
 
-        //DD($periodos);
-
         if ($reporte == 'DETALLADO') {
 
-            $listacuentacontabledetalle = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'Z');
-            $listacuentacontabledetallea = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'X');
-            $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'C');
+            //$listacuentacontabledetalle = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'Z');
+            //$listacuentacontabledetallea = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'X');
+            $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');//C
 
-            //dd($listacuentacontable);
-
-            return View::make('reporte/ajax/alistasituacionfinanciera',
+            return View::make('reporte/ajax/alistasituacionfinancieraa',
                 [
                     'listacuentacontable' => $listacuentacontable,
-                    'listacuentacontabledetalle' => $listacuentacontabledetalle,
-                    'listacuentacontabledetallecabecera' => $listacuentacontabledetallea,
+                    //'listacuentacontabledetalle' => $listacuentacontabledetalle,
+                    //'listacuentacontabledetallecabecera' => $listacuentacontabledetallea,
                     'listaperiodo' => $listaperiodos,
                     'periodo_inicio_id' => $periodo_inicio_id,
                     'periodo_fin_id' => $periodo_fin_id,
@@ -574,9 +786,9 @@ class ReporteController extends Controller
 
         } else {
 
-            $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'C');
+            $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, '');//C
 
-            return View::make('reporte/ajax/alistasituacionfinancieraconsolidado',
+            return View::make('reporte/ajax/alistasituacionfinancieraconsolidadoa',
                 [
                     'listacuentacontable' => $listacuentacontable,
                     'listaperiodo' => $listaperiodos,
@@ -712,21 +924,45 @@ class ReporteController extends Controller
         $newSheet1 = $writer->getCurrentSheet();
         $newSheet1->setName('SF');
         $letra = "";
-        switch (count($listaperiodo)){
-            case 1: $letra = "B"; break;
-            case 2: $letra = "C"; break;
-            case 3: $letra = "D"; break;
-            case 4: $letra = "E"; break;
-            case 5: $letra = "F"; break;
-            case 6: $letra = "G"; break;
-            case 7: $letra = "H"; break;
-            case 8: $letra = "I"; break;
-            case 9: $letra = "J"; break;
-            case 10: $letra = "K"; break;
-            case 11: $letra = "L"; break;
-            case 12: $letra = "M"; break;
+        switch (count($listaperiodo)) {
+            case 1:
+                $letra = "B";
+                break;
+            case 2:
+                $letra = "C";
+                break;
+            case 3:
+                $letra = "D";
+                break;
+            case 4:
+                $letra = "E";
+                break;
+            case 5:
+                $letra = "F";
+                break;
+            case 6:
+                $letra = "G";
+                break;
+            case 7:
+                $letra = "H";
+                break;
+            case 8:
+                $letra = "I";
+                break;
+            case 9:
+                $letra = "J";
+                break;
+            case 10:
+                $letra = "K";
+                break;
+            case 11:
+                $letra = "L";
+                break;
+            case 12:
+                $letra = "M";
+                break;
         }
-        $mergeRanges = array('A'.$contador.':'.$letra.$contador); // you can list the cells you want to merge like this ['A1:A4','A1:E1']
+        $mergeRanges = array('A' . $contador . ':' . $letra . $contador); // you can list the cells you want to merge like this ['A1:A4','A1:E1']
 
         $cells = array(
             WriterEntityFactory::createCell('ESTADO DE SITUACIÓN FINANCIERA')
@@ -764,7 +1000,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -796,13 +1032,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL ACTIVO CORRIENTE', $style_cabecera_sec)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000001'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000001') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_sec));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_sec));
             $sumatotal = 0.0;
         }
 
@@ -826,7 +1062,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -858,13 +1094,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL ACTIVO NO CORRIENTE', $style_cabecera_sec)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000002'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000002') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_sec));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_sec));
             $sumatotal = 0.0;
         }
 
@@ -877,13 +1113,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL ACTIVO', $style_cabecera_pr)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000001","MTC0000000000002"))){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000001", "MTC0000000000002"))) {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_pr));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_pr));
             $sumatotal = 0.0;
         }
 
@@ -904,7 +1140,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         //PASIVO
@@ -938,7 +1174,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -970,13 +1206,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PASIVO CORRIENTE', $style_cabecera_sec)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000003'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000003') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_sec));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_sec));
             $sumatotal = 0.0;
         }
 
@@ -1000,7 +1236,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -1032,13 +1268,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PASIVO NO CORRIENTE', $style_cabecera_sec)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000004'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000004') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_sec));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_sec));
             $sumatotal = 0.0;
         }
 
@@ -1051,13 +1287,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PASIVO', $style_cabecera_pr)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003","MTC0000000000004"))){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003", "MTC0000000000004"))) {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_pr));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_pr));
             $sumatotal = 0.0;
         }
 
@@ -1081,7 +1317,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -1113,13 +1349,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PATRIMONIO NETO', $style_cabecera_pr)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000005'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000005') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_pr));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_pr));
             $sumatotal = 0.0;
         }
 
@@ -1132,13 +1368,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PASIVO Y PATRIMONIO NETO', $style_cabecera_pr)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003","MTC0000000000004","MTC0000000000005"))){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003", "MTC0000000000004", "MTC0000000000005"))) {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_pr));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_pr));
             $sumatotal = 0.0;
         }
 
@@ -1261,7 +1497,7 @@ class ReporteController extends Controller
             ->setShouldWrapText(false)
             ->setCellAlignment(CellAlignment::LEFT)
             ->setBorder($border)
-            ->setBackgroundColor(Color::rgb(59,196,250))
+            ->setBackgroundColor(Color::rgb(59, 196, 250))
             ->build();
 
         $style_number_ter = (new StyleBuilder())
@@ -1273,7 +1509,7 @@ class ReporteController extends Controller
             ->setShouldWrapText(false)
             ->setCellAlignment(CellAlignment::RIGHT)
             ->setBorder($border)
-            ->setBackgroundColor(Color::rgb(59,196,250))
+            ->setBackgroundColor(Color::rgb(59, 196, 250))
             ->build();
 
         $cuenta = 0;
@@ -1290,21 +1526,45 @@ class ReporteController extends Controller
         $newSheet1 = $writer->getCurrentSheet();
         $newSheet1->setName('A SF');
         $letra = "";
-        switch (count($listaperiodo)){
-            case 1: $letra = "B"; break;
-            case 2: $letra = "C"; break;
-            case 3: $letra = "D"; break;
-            case 4: $letra = "E"; break;
-            case 5: $letra = "F"; break;
-            case 6: $letra = "G"; break;
-            case 7: $letra = "H"; break;
-            case 8: $letra = "I"; break;
-            case 9: $letra = "J"; break;
-            case 10: $letra = "K"; break;
-            case 11: $letra = "L"; break;
-            case 12: $letra = "M"; break;
+        switch (count($listaperiodo)) {
+            case 1:
+                $letra = "B";
+                break;
+            case 2:
+                $letra = "C";
+                break;
+            case 3:
+                $letra = "D";
+                break;
+            case 4:
+                $letra = "E";
+                break;
+            case 5:
+                $letra = "F";
+                break;
+            case 6:
+                $letra = "G";
+                break;
+            case 7:
+                $letra = "H";
+                break;
+            case 8:
+                $letra = "I";
+                break;
+            case 9:
+                $letra = "J";
+                break;
+            case 10:
+                $letra = "K";
+                break;
+            case 11:
+                $letra = "L";
+                break;
+            case 12:
+                $letra = "M";
+                break;
         }
-        $mergeRanges = array('A'.$contador.':'.$letra.$contador); // you can list the cells you want to merge like this ['A1:A4','A1:E1']
+        $mergeRanges = array('A' . $contador . ':' . $letra . $contador); // you can list the cells you want to merge like this ['A1:A4','A1:E1']
 
         $cells = array(
             WriterEntityFactory::createCell('ESTADO DE SITUACIÓN FINANCIERA')
@@ -1338,7 +1598,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -1380,7 +1640,7 @@ class ReporteController extends Controller
                                     }
                                 }
                             }
-                            if (!$encontradosecundario){
+                            if (!$encontradosecundario) {
                                 array_push($cells, WriterEntityFactory::createCell(0.00, $style_number));
                             }
                         }
@@ -1397,13 +1657,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL ACTIVO CORRIENTE', $style_cabecera_sec)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000001'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000001') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_sec));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_sec));
             $sumatotal = 0.0;
         }
 
@@ -1432,7 +1692,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -1474,7 +1734,7 @@ class ReporteController extends Controller
                                     }
                                 }
                             }
-                            if (!$encontradosecundario){
+                            if (!$encontradosecundario) {
                                 array_push($cells, WriterEntityFactory::createCell(0.00, $style_number));
                             }
                         }
@@ -1490,13 +1750,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL ACTIVO NO CORRIENTE', $style_cabecera_sec)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000002'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000002') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_sec));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_sec));
             $sumatotal = 0.0;
         }
 
@@ -1509,13 +1769,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL ACTIVO', $style_cabecera_pr)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000001","MTC0000000000002"))){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000001", "MTC0000000000002"))) {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_pr));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_pr));
             $sumatotal = 0.0;
         }
 
@@ -1536,7 +1796,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         //PASIVO
@@ -1575,7 +1835,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -1617,7 +1877,7 @@ class ReporteController extends Controller
                                     }
                                 }
                             }
-                            if (!$encontradosecundario){
+                            if (!$encontradosecundario) {
                                 array_push($cells, WriterEntityFactory::createCell(0.00, $style_number));
                             }
                         }
@@ -1634,13 +1894,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PASIVO CORRIENTE', $style_cabecera_sec)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000003'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000003') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_sec));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_sec));
             $sumatotal = 0.0;
         }
 
@@ -1669,7 +1929,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -1711,7 +1971,7 @@ class ReporteController extends Controller
                                     }
                                 }
                             }
-                            if (!$encontradosecundario){
+                            if (!$encontradosecundario) {
                                 array_push($cells, WriterEntityFactory::createCell(0.00, $style_number));
                             }
                         }
@@ -1728,13 +1988,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PASIVO NO CORRIENTE', $style_cabecera_sec)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000004'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000004') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_sec));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_sec));
             $sumatotal = 0.0;
         }
 
@@ -1747,13 +2007,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PASIVO', $style_cabecera_pr)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003","MTC0000000000004"))){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003", "MTC0000000000004"))) {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_pr));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_pr));
             $sumatotal = 0.0;
         }
 
@@ -1782,7 +2042,7 @@ class ReporteController extends Controller
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
         $writer->addRow($singleRow);
 
-        array_push($mergeRanges, 'A'.$contador.':'.$letra.$contador);
+        array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
         $contador = $contador + 1;
 
         foreach ($listacuentacontable as $cuentacontable) {
@@ -1824,7 +2084,7 @@ class ReporteController extends Controller
                                     }
                                 }
                             }
-                            if (!$encontradosecundario){
+                            if (!$encontradosecundario) {
                                 array_push($cells, WriterEntityFactory::createCell(0.00, $style_number));
                             }
                         }
@@ -1841,13 +2101,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PATRIMONIO NETO', $style_cabecera_pr)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000005'){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and $cuentacontableactivo['tipo_cuenta_balance_id'] === 'MTC0000000000005') {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_pr));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_pr));
             $sumatotal = 0.0;
         }
 
@@ -1860,13 +2120,13 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('TOTAL PASIVO Y PATRIMONIO NETO', $style_cabecera_pr)
         );
 
-        foreach($listaperiodo as $periodo) {
+        foreach ($listaperiodo as $periodo) {
             foreach ($listacuentacontable as $cuentacontableactivo) {
-                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003","MTC0000000000004","MTC0000000000005"))){
+                if ($periodo->COD_PERIODO === $cuentacontableactivo['COD_PERIODO'] and in_array($cuentacontableactivo['tipo_cuenta_balance_id'], array("MTC0000000000003", "MTC0000000000004", "MTC0000000000005"))) {
                     $sumatotal = $sumatotal + ($cuentacontableactivo['SUM_DEBE'] - $cuentacontableactivo['SUM_HABER']);
                 }
             }
-            array_push($cells, WriterEntityFactory::createCell($sumatotal,$style_number_pr));
+            array_push($cells, WriterEntityFactory::createCell($sumatotal, $style_number_pr));
             $sumatotal = 0.0;
         }
 
@@ -1881,6 +2141,1039 @@ class ReporteController extends Controller
 
     }
 
+    public function llenarexcelconsolidadoa($path, $listaperiodo, $listacuentacontable)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(29, 58, 109))
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_cabecera_pr = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(95, 153, 245))
+            ->build();
+
+        $style_number_pr = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(95, 153, 245))
+            ->build();
+
+        $style_cabecera_sec = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(173, 216, 230))
+            ->build();
+
+        $style_number_sec = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(173, 216, 230))
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('SF');
+        $letra = "";
+        switch (count($listaperiodo)) {
+            case 1:
+                $letra = "B";
+                break;
+            case 2:
+                $letra = "C";
+                break;
+            case 3:
+                $letra = "D";
+                break;
+            case 4:
+                $letra = "E";
+                break;
+            case 5:
+                $letra = "F";
+                break;
+            case 6:
+                $letra = "G";
+                break;
+            case 7:
+                $letra = "H";
+                break;
+            case 8:
+                $letra = "I";
+                break;
+            case 9:
+                $letra = "J";
+                break;
+            case 10:
+                $letra = "K";
+                break;
+            case 11:
+                $letra = "L";
+                break;
+            case 12:
+                $letra = "M";
+                break;
+        }
+
+        foreach ($listacuentacontable as $cuentacontable) {
+            $contador = $cuentacontable['INDICADOR'];
+            switch ($cuentacontable['IND_CAB']) {
+                case 'A':
+                    $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+                    break;
+                case 'B':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
+                    break;
+                case 'C':
+                    array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
+                    break;
+                case 'D':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'F':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_sec)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_sec));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'G':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_pr));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+            }
+            $writer->addRow($singleRow);
+        }
+
+        $newSheet1->setMergeRanges($mergeRanges);
+
+        $writer->close();
+
+    }
+
+    public function llenarexceldetalladoa($path, $listaperiodo, $listacuentacontable)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(29, 58, 109))
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_cabecera_pr = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(95, 153, 245))
+            ->build();
+
+        $style_number_pr = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(95, 153, 245))
+            ->build();
+
+        $style_cabecera_sec = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(173, 216, 230))
+            ->build();
+
+        $style_number_sec = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(173, 216, 230))
+            ->build();
+
+        $style_cabecera_ter = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(59, 196, 250))
+            ->build();
+
+        $style_number_ter = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(59, 196, 250))
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('SF');
+        $letra = "";
+        switch (count($listaperiodo)) {
+            case 1:
+                $letra = "B";
+                break;
+            case 2:
+                $letra = "C";
+                break;
+            case 3:
+                $letra = "D";
+                break;
+            case 4:
+                $letra = "E";
+                break;
+            case 5:
+                $letra = "F";
+                break;
+            case 6:
+                $letra = "G";
+                break;
+            case 7:
+                $letra = "H";
+                break;
+            case 8:
+                $letra = "I";
+                break;
+            case 9:
+                $letra = "J";
+                break;
+            case 10:
+                $letra = "K";
+                break;
+            case 11:
+                $letra = "L";
+                break;
+            case 12:
+                $letra = "M";
+                break;
+        }
+
+        foreach ($listacuentacontable as $cuentacontable) {
+            $contador = $cuentacontable['INDICADOR'];
+            switch ($cuentacontable['IND_CAB']) {
+                case 'A':
+                    $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+                    break;
+                case 'B':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
+                    break;
+                case 'C':
+                    array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
+                    break;
+                case 'D':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_ter));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_ter);
+                    break;
+                case 'E':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'F':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_sec)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_sec));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'G':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_pr));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+            }
+            $writer->addRow($singleRow);
+        }
+
+        $newSheet1->setMergeRanges($mergeRanges);
+
+        $writer->close();
+
+    }
+
+    public function llenarexcelestadosituacion($path, $listaperiodo, $listacuentacontable, $listacuentacontabledetalle)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(29, 58, 109))
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_cabecera_pr = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(95, 153, 245))
+            ->build();
+
+        $style_number_pr = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(95, 153, 245))
+            ->build();
+
+        $style_cabecera_sec = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(173, 216, 230))
+            ->build();
+
+        $style_number_sec = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(173, 216, 230))
+            ->build();
+
+        $style_cabecera_ter = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(59, 196, 250))
+            ->build();
+
+        $style_number_ter = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(59, 196, 250))
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('SF');
+        $letra = "";
+        switch (count($listaperiodo)) {
+            case 1:
+                $letra = "B";
+                break;
+            case 2:
+                $letra = "C";
+                break;
+            case 3:
+                $letra = "D";
+                break;
+            case 4:
+                $letra = "E";
+                break;
+            case 5:
+                $letra = "F";
+                break;
+            case 6:
+                $letra = "G";
+                break;
+            case 7:
+                $letra = "H";
+                break;
+            case 8:
+                $letra = "I";
+                break;
+            case 9:
+                $letra = "J";
+                break;
+            case 10:
+                $letra = "K";
+                break;
+            case 11:
+                $letra = "L";
+                break;
+            case 12:
+                $letra = "M";
+                break;
+        }
+
+        foreach ($listacuentacontable as $cuentacontable) {
+            $contador = $cuentacontable['INDICADOR'];
+            switch ($cuentacontable['IND_CAB']) {
+                case 'A':
+                    $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+                    break;
+                case 'B':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
+                    break;
+                case 'C':
+                    array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
+                    break;
+                case 'D':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'F':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_sec)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_sec));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'G':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_pr));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+            }
+            $writer->addRow($singleRow);
+        }
+
+        $newSheet1->setMergeRanges($mergeRanges);
+
+        $newSheet2 = $writer->addNewSheetAndMakeItCurrent();
+        $newSheet2->setName('A SF');
+
+        foreach ($listacuentacontabledetalle as $cuentacontable) {
+            $contador = $cuentacontable['INDICADOR'];
+            switch ($cuentacontable['IND_CAB']) {
+                case 'A':
+                    $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+                    break;
+                case 'B':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
+                    break;
+                case 'C':
+                    array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
+                    break;
+                case 'D':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_ter));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_ter);
+                    break;
+                case 'E':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'F':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_sec)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_sec));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'G':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_pr));
+                    }
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+            }
+            $writer->addRow($singleRow);
+        }
+
+        $newSheet2->setMergeRanges($mergeRanges);
+
+        $writer->close();
+
+    }
+
+    public function llenarexcelestadoresultado($path, $listaperiodo, $listacuentacontable, $listacuentacontabledetalle)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(29, 58, 109))
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_cabecera_pr = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(95, 153, 245))
+            ->build();
+
+        $style_number_pr = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(95, 153, 245))
+            ->build();
+
+        $style_cabecera_sec = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(173, 216, 230))
+            ->build();
+
+        $style_number_sec = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(173, 216, 230))
+            ->build();
+
+        $style_cabecera_ter = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(59, 196, 250))
+            ->build();
+
+        $style_number_ter = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('0.00000000')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(59, 196, 250))
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('GyP');
+        $letra = "";
+        switch (count($listaperiodo) + 2) {
+            case 1:
+                $letra = "B";
+                break;
+            case 2:
+                $letra = "C";
+                break;
+            case 3:
+                $letra = "D";
+                break;
+            case 4:
+                $letra = "E";
+                break;
+            case 5:
+                $letra = "F";
+                break;
+            case 6:
+                $letra = "G";
+                break;
+            case 7:
+                $letra = "H";
+                break;
+            case 8:
+                $letra = "I";
+                break;
+            case 9:
+                $letra = "J";
+                break;
+            case 10:
+                $letra = "K";
+                break;
+            case 11:
+                $letra = "L";
+                break;
+            case 12:
+                $letra = "M";
+                break;
+        }
+
+        foreach ($listacuentacontable as $cuentacontable) {
+            $contador = $cuentacontable['INDICADOR'];
+            switch ($cuentacontable['IND_CAB']) {
+                case 'A':
+                    $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+
+                    $writer->addRow($singleRow);
+
+                    $contador = $contador + 1;
+
+                    $cells = array(
+                        WriterEntityFactory::createCell("")
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO));
+                    }
+                    array_push($cells, WriterEntityFactory::createCell("ACUMULADO IMPORTE"));
+                    array_push($cells, WriterEntityFactory::createCell("ACUMULADO PORCENTAJE"));
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
+                    break;
+                case 'B':
+                    $contador = $contador + 1;
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number));
+                    }
+                    array_push($cells, WriterEntityFactory::createCell($cuentacontable['ACUMULADO'], $style_number));
+                    array_push($cells, WriterEntityFactory::createCell($cuentacontable['ACUMULADOP'], $style_number));
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'G':
+                    $contador = $contador + 1;
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_pr));
+                    }
+                    array_push($cells, WriterEntityFactory::createCell($cuentacontable['ACUMULADO'], $style_number_pr));
+                    array_push($cells, WriterEntityFactory::createCell($cuentacontable['ACUMULADOP'], $style_number_pr));
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+            }
+            $writer->addRow($singleRow);
+        }
+
+        $newSheet1->setMergeRanges($mergeRanges);
+
+        $newSheet2 = $writer->addNewSheetAndMakeItCurrent();
+        $newSheet2->setName('A GyP');
+
+        switch (count($listaperiodo) + 1) {
+            case 1:
+                $letra = "B";
+                break;
+            case 2:
+                $letra = "C";
+                break;
+            case 3:
+                $letra = "D";
+                break;
+            case 4:
+                $letra = "E";
+                break;
+            case 5:
+                $letra = "F";
+                break;
+            case 6:
+                $letra = "G";
+                break;
+            case 7:
+                $letra = "H";
+                break;
+            case 8:
+                $letra = "I";
+                break;
+            case 9:
+                $letra = "J";
+                break;
+            case 10:
+                $letra = "K";
+                break;
+            case 11:
+                $letra = "L";
+                break;
+            case 12:
+                $letra = "M";
+                break;
+        }
+
+        foreach ($listacuentacontabledetalle as $cuentacontable) {
+            $contador = $cuentacontable['INDICADOR'];
+            switch ($cuentacontable['IND_CAB']) {
+                case 'A':
+                    $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+                    break;
+                case 'B':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'])
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO));
+                    }
+                    array_push($cells, WriterEntityFactory::createCell("ACUMULADO IMPORTE"));
+                    $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
+                    break;
+                case 'C':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number));
+                    }
+                    array_push($cells, WriterEntityFactory::createCell($cuentacontable['ACUMULADO'], $style_number));
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+                case 'G':
+                    $cells = array(
+                        WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
+                    );
+                    foreach ($listaperiodo as $periodo) {
+                        array_push($cells, WriterEntityFactory::createCell($cuentacontable[$periodo->COD_PERIODO], $style_number_pr));
+                    }
+                    array_push($cells, WriterEntityFactory::createCell($cuentacontable['ACUMULADO'], $style_number_pr));
+                    $singleRow = WriterEntityFactory::createRow($cells);
+                    break;
+            }
+            $writer->addRow($singleRow);
+        }
+
+        $newSheet2->setMergeRanges($mergeRanges);
+
+        $writer->close();
+
+    }
 
     public function actionAjaxComboPeriodoAnioEmpresa(Request $request)
     {
@@ -1918,7 +3211,7 @@ class ReporteController extends Controller
     public function actionResutadoFuncionExcel(Request $request)
     {
 
-
+        /*
         set_time_limit(0);
 
         $anio = $request['anio'];
@@ -1965,7 +3258,56 @@ class ReporteController extends Controller
                     ->with('periodo_array', $periodo_array);
             });
         })->export('xls');
+        */
 
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $reporte = $request['reporte'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        $listaperiodos = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+
+        $periodos = "";
+        $contador = 0;
+
+        foreach ($periodo_array as $periodo) {
+            if ($contador == 0) {
+                $periodos = $periodos . "'" . $periodo . "'";
+            } else {
+                $periodos = $periodos . ",'" . $periodo . "'";
+            }
+            $contador++;
+        }
+
+        $listacuentacontable = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', '');
+        $listacuentacontabledetalle = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', 'D');
+
+        $nombre = 'ESTADORESULTADO_FUNCION(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
+        $path = storage_path('estadoresultado/funcion/' . $nombre);
+
+        $this->llenarexcelestadoresultado($path, $listaperiodos, $listacuentacontable, $listacuentacontabledetalle);
+
+        if (file_exists($path)) {
+            return Response::download($path);
+        }
 
     }
 
@@ -2013,118 +3355,136 @@ class ReporteController extends Controller
 
         //DD($periodos);
 
+        $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, '');
+        $listacuentacontabledetalle = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');
+
+        $nombre = 'SITUACION_FINANCIERA(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
+        $path = storage_path('estadosituacionfinanciera/' . $nombre);
+
+        $this->llenarexcelestadosituacion($path, $listaperiodos, $listacuentacontable, $listacuentacontabledetalle);
+
+        if (file_exists($path)) {
+            return Response::download($path);
+        }
+
+        /*
         if ($reporte == 'DETALLADO') {
 
+            /*
             $listacuentacontabledetalle = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');
             $listacuentacontabledetallea = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'A');
             $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'C');
+            */
+        /*
+                    $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');//C
 
-            $nombre = 'SF_DETALLADO('.Session::get('empresas_meta')->NOM_EMPR.').xlsx';
-            $path = storage_path('estadosituacionfinanciera/' . $nombre);
+                    $nombre = 'SF_DETALLADO(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
+                    $path = storage_path('estadosituacionfinanciera/' . $nombre);
 
-            $this->llenarexceldetallado($path, $listaperiodos, $listacuentacontable, $listacuentacontabledetalle, $listacuentacontabledetallea);
+                    $this->llenarexceldetalladoa($path, $listaperiodos, $listacuentacontable);
 
-            if (file_exists($path)) {
-                return Response::download($path);
-            }
+                    if (file_exists($path)) {
+                        return Response::download($path);
+                    }
 
-        } else {
+                } else {
 
-            $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'C');
+                    //$listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'C');
+                    $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, '');//C
 
-            $nombre = 'SF_CONSOLIDADO('.Session::get('empresas_meta')->NOM_EMPR.').xlsx';
-            $path = storage_path('estadosituacionfinanciera/' . $nombre);
+                    $nombre = 'SF_CONSOLIDADO(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
+                    $path = storage_path('estadosituacionfinanciera/' . $nombre);
 
-            $this->llenarexcelconsolidado($path, $listaperiodos, $listacuentacontable);
+                    $this->llenarexcelconsolidadoa($path, $listaperiodos, $listacuentacontable);
 
-            if (file_exists($path)) {
-                return Response::download($path);
-            }
-
-
-        }
-/*
-        set_time_limit(0);
-
-        $anio = $request['anio'];
-        $periodo_inicio_id = $request['periodo_inicio_id'];
-        $periodo_fin_id = $request['periodo_fin_id'];
-        $idopcion = $request['idopcion'];
-        $reporte = $request['reporte'];
-
-        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
-        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+                    if (file_exists($path)) {
+                        return Response::download($path);
+                    }
 
 
-        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
-            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
-            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
-            ->pluck('COD_PERIODO')->toArray();
+                }*/
+        /*
+                set_time_limit(0);
 
-        $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-            ->where('WEB.asientos.COD_ESTADO', '=', '1')
-            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
-            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
+                $anio = $request['anio'];
+                $periodo_inicio_id = $request['periodo_inicio_id'];
+                $periodo_fin_id = $request['periodo_fin_id'];
+                $idopcion = $request['idopcion'];
+                $reporte = $request['reporte'];
 
-
-        $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
-
-        $listacuentacontable = $this->pc_lista_cuentas_contable_balance_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
-
-        $sumat = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-            ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-            ->join('WEB.cuentacontables', 'WEB.cuentacontables.id', '=', 'WEB.asientomovimientos.COD_CUENTA_CONTABLE')
-            ->leftJoin('CMP.CATEGORIA AS TC', 'TC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
-            ->leftJoin('CMP.CATEGORIA AS BTC', 'BTC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
-            ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-            ->where('WEB.asientos.COD_ESTADO', '=', '1')
-            ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
-            ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-            ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)
-            ->selectRaw('WEB.asientomovimientos.*,
-	    										 WEB.asientos.*,
-	    										 CON.PERIODO.*,
-	    										 SUBSTRING(WEB.asientomovimientos.TXT_CUENTA_CONTABLE, 1, 2) as GRUPO,
-	    										 TC.NOM_CATEGORIA AS tipo_cuenta,
-	    										 BTC.NOM_CATEGORIA AS tipo_cuenta_balance,
-	    										 TC.COD_CATEGORIA AS tipo_cuenta_id,
-	    										 BTC.COD_CATEGORIA AS tipo_cuenta_balance_id')
-            //->get();
-            ->offset(0)->limit(10000)->get();
-
-        $funcion = $this;
+                $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+                $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
 
-        if ($reporte == 'DETALLADO') {
+                $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+                    ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+                    ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+                    ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+                    ->pluck('COD_PERIODO')->toArray();
 
-            $titulo = 'SITUACION-FINANCIERA-' . $reporte . '-' . Session::get('empresas_meta')->NOM_EMPR;
+                $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                    ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+                    ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+                    ->where('WEB.asientos.COD_ESTADO', '=', '1')
+                    ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+                    ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+                    ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
 
-            Excel::create($titulo, function ($excel) use ($sumat, $listacuentacontable, $funcion) {
-                $excel->sheet('situacionfinanciera', function ($sheet) use ($sumat, $listacuentacontable, $funcion) {
-                    $sheet->loadView('reporte/excel/listasituacionfinanciera')->with('listacuentacontable', $listacuentacontable)
-                        ->with('funcion', $funcion)
-                        ->with('sumat', $sumat);
-                });
-            })->export('xls');
 
-        } else {
+                $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
 
-            $titulo = 'SITUACION-FINANCIERA-' . $reporte . '-' . Session::get('empresas_meta')->NOM_EMPR;
+                $listacuentacontable = $this->pc_lista_cuentas_contable_balance_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
 
-            Excel::create($titulo, function ($excel) use ($sumat, $listacuentacontable, $funcion) {
-                $excel->sheet('situacionfinanciera', function ($sheet) use ($sumat, $listacuentacontable, $funcion) {
-                    $sheet->loadView('reporte/excel/listasituacionfinancieraconsolidado')->with('listacuentacontable', $listacuentacontable)
-                        ->with('funcion', $funcion)
-                        ->with('sumat', $sumat);
-                });
-            })->export('xls');
+                $sumat = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
+                    ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
+                    ->join('WEB.cuentacontables', 'WEB.cuentacontables.id', '=', 'WEB.asientomovimientos.COD_CUENTA_CONTABLE')
+                    ->leftJoin('CMP.CATEGORIA AS TC', 'TC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
+                    ->leftJoin('CMP.CATEGORIA AS BTC', 'BTC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
+                    ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+                    ->where('WEB.asientos.COD_ESTADO', '=', '1')
+                    ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
+                    ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+                    ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)
+                    ->selectRaw('WEB.asientomovimientos.*,
+                                                         WEB.asientos.*,
+                                                         CON.PERIODO.*,
+                                                         SUBSTRING(WEB.asientomovimientos.TXT_CUENTA_CONTABLE, 1, 2) as GRUPO,
+                                                         TC.NOM_CATEGORIA AS tipo_cuenta,
+                                                         BTC.NOM_CATEGORIA AS tipo_cuenta_balance,
+                                                         TC.COD_CATEGORIA AS tipo_cuenta_id,
+                                                         BTC.COD_CATEGORIA AS tipo_cuenta_balance_id')
+                    //->get();
+                    ->offset(0)->limit(10000)->get();
 
-        }
-*/
+                $funcion = $this;
+
+
+                if ($reporte == 'DETALLADO') {
+
+                    $titulo = 'SITUACION-FINANCIERA-' . $reporte . '-' . Session::get('empresas_meta')->NOM_EMPR;
+
+                    Excel::create($titulo, function ($excel) use ($sumat, $listacuentacontable, $funcion) {
+                        $excel->sheet('situacionfinanciera', function ($sheet) use ($sumat, $listacuentacontable, $funcion) {
+                            $sheet->loadView('reporte/excel/listasituacionfinanciera')->with('listacuentacontable', $listacuentacontable)
+                                ->with('funcion', $funcion)
+                                ->with('sumat', $sumat);
+                        });
+                    })->export('xls');
+
+                } else {
+
+                    $titulo = 'SITUACION-FINANCIERA-' . $reporte . '-' . Session::get('empresas_meta')->NOM_EMPR;
+
+                    Excel::create($titulo, function ($excel) use ($sumat, $listacuentacontable, $funcion) {
+                        $excel->sheet('situacionfinanciera', function ($sheet) use ($sumat, $listacuentacontable, $funcion) {
+                            $sheet->loadView('reporte/excel/listasituacionfinancieraconsolidado')->with('listacuentacontable', $listacuentacontable)
+                                ->with('funcion', $funcion)
+                                ->with('sumat', $sumat);
+                        });
+                    })->export('xls');
+
+                }
+        */
     }
 
 
@@ -2140,11 +3500,11 @@ class ReporteController extends Controller
         $periodo_fin_id = $request['periodo_fin_id'];
         //$idopcion = $request['idopcion'];
         $nivel = $request['digitos'];
-        $ind_nivel= $request['groupn'];
+        $ind_nivel = $request['groupn'];
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
-        if($ind_nivel == null or $ind_nivel == ''){
+        if ($ind_nivel == null or $ind_nivel == '') {
             $nivel = 1;
         }
 
@@ -2408,11 +3768,11 @@ class ReporteController extends Controller
         $periodo_fin_id = $request['periodo_fin_id'];
         $idopcion = $request['idopcion'];
         $nivel = $request['digitos'];
-        $ind_nivel= $request['nivelg'];
+        $ind_nivel = $request['nivelg'];
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
-        if($ind_nivel == null or $ind_nivel == ''){
+        if ($ind_nivel == null or $ind_nivel == '') {
             $nivel = 1;
         }
 
@@ -3192,10 +4552,10 @@ class ReporteController extends Controller
         $inicio = 0;
         $fin = 0;
 
-        if($paginacion_envio === null or $paginacion_envio === ''){
+        if ($paginacion_envio === null or $paginacion_envio === '') {
             $paginacion_envio = 0;
             $fin = 9999;
-        } else if($paginacion_envio === 0){
+        } else if ($paginacion_envio === 0) {
             $fin = 9999;
         } else {
             $inicio = 10000 * $paginacion_envio;
@@ -3245,7 +4605,7 @@ class ReporteController extends Controller
             for ($i = 1; $i <= $paginacion_manual; $i++) {
                 $inicio = 10000 * $i;
                 $fin = $inicio + 9999;
-                $cadena = $inicio. ' - ' . $fin;
+                $cadena = $inicio . ' - ' . $fin;
                 array_push($stack, $cadena);
             }
 
@@ -3301,7 +4661,7 @@ class ReporteController extends Controller
             for ($i = 1; $i <= $paginacion_manual; $i++) {
                 $inicio = 10000 * $i;
                 $fin = $inicio + 9999;
-                $cadena = $inicio. ' - ' . $fin;
+                $cadena = $inicio . ' - ' . $fin;
                 array_push($stack, $cadena);
             }
 
@@ -3353,7 +4713,7 @@ class ReporteController extends Controller
             for ($i = 1; $i <= $paginacion_manual; $i++) {
                 $inicio = 10000 * $i;
                 $fin = $inicio + 9999;
-                $cadena = $inicio. ' - ' . $fin;
+                $cadena = $inicio . ' - ' . $fin;
                 array_push($stack, $cadena);
             }
 

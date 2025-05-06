@@ -191,6 +191,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-lista-reporte-integridad-liquidacion', 'ReporteIntegridadController@actionAjaxListarReporteIntegridadLiquidacion');
     Route::any('/descargar-archivo-reporte-integridad-liquidacion', 'ReporteIntegridadController@actionAjaxListarReporteIntegridadLiquidacionExcel');
 
+    Route::any('/gestion-reporte-compra-arroz-blanco/{idopcion}', 'ReporteController@actionListarReporteCompraArrozBlanco');
+    Route::any('/ajax-lista-reporte-compra-arroz-blanco', 'ReporteController@actionAjaxListarReporteCompraArrozBlanco');
+    Route::any('/descargar-archivo-reporte-compra-arroz-blanco', 'ReporteController@actionAjaxListarReporteCompraArrozBlancoExcel');
+
     Route::any('/gestion-reporte-registro-ventas/{idopcion}', 'ReporteVentasController@actionGestionReporteRegistroVenta');
     Route::any('/ajax-buscar-reporte-registro-venta', 'ReporteVentasController@actionAjaxBuscarReporteRegistroVenta');
     Route::any('/descargar-registro-venta-excel', 'ReporteVentasController@actionDescargarRegistroVentaExcel');

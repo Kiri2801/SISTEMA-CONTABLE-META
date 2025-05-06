@@ -225,13 +225,47 @@ trait PlanContableTraits
     }
 
     private function generar_estado_situacion_financiera($codempresa, $periodos, $indicador){
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_ESTADO_FINANCIERO
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET ANSI_NULLS ON; SET ANSI_WARNINGS ON;SET NOCOUNT ON;EXEC WEB.GENERAR_ESTADO_FINANCIERO
                                                             @CADENA_PERIODO = ?,
                                                             @COD_EMPRESA = ?,
                                                             @TIPO_REPORTE = ?');
         $stmt->bindParam(1, $periodos, PDO::PARAM_STR);
         $stmt->bindParam(2, $codempresa, PDO::PARAM_STR);
         $stmt->bindParam(3, $indicador, PDO::PARAM_STR);
+        $stmt->execute();
+
+        //while($stmt->columnCount() === 0 && $stmt->nextRowset()) {
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        //}
+
+        //if($stmt->columnCount() > 0) {
+        //    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        //}
+    }
+
+    private function generar_estado_resultado($codempresa, $periodos, $clase, $indicador){
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ESTADO_DE_RESULTADOS
+                                                            @CADENA_PERIODO = ?,
+                                                            @COD_EMPRESA = ?,
+                                                            @CLASE_REPORTE = ?,
+                                                            @TIPO_REPORTE = ?');
+        $stmt->bindParam(1, $periodos, PDO::PARAM_STR);
+        $stmt->bindParam(2, $codempresa, PDO::PARAM_STR);
+        $stmt->bindParam(3, $clase, PDO::PARAM_STR);
+        $stmt->bindParam(4, $indicador, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    private function obtener_tabla_compras_arroz_blanco($fechaini, $fechafin, $codempresa){
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_COMPRAS_ARROZ_BLANCO
+                                                            @FECHA_INI = ?,
+                                                            @FECHA_FIN = ?,
+                                                            @COD_EMPR = ?');
+        $stmt->bindParam(1, $fechaini, PDO::PARAM_STR);
+        $stmt->bindParam(2, $fechafin, PDO::PARAM_STR);
+        $stmt->bindParam(3, $codempresa, PDO::PARAM_STR);
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
