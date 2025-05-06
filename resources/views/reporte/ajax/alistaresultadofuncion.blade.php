@@ -1,4 +1,51 @@
-<table id="ple" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
+<table id="estadosituacion" class="table table-bordered td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <thead>
+    <tr class="background-th-azul">
+        <th style="text-align: center">ESTADO DE RESULTADOS POR FUNCIÓN</th>
+        @foreach($listaperiodo as $periodo)
+            <th style="text-align: center">{{$periodo->TXT_NOMBRE . ' / ' . $periodo->COD_ANIO}}</th>
+        @endforeach
+        <th style="text-align: center">ACUMULADO IMPORTE</th>
+        <th style="text-align: center">ACUMULADO PORCENTAJE</th>
+    </tr>
+    </thead>
+    <tbody>
+
+    @foreach($listacuentacontable as $cuentacontable)
+        @if($cuentacontable['IND_CAB'] === 'B')
+            <tr>
+                <td>{{$cuentacontable['TITULO']}}</td>
+                @foreach($listaperiodo as $periodo)
+                    <td style="text-align: right">{{$cuentacontable[$periodo->COD_PERIODO]}}</td>
+                @endforeach
+                <td style="text-align: right">{{$cuentacontable['ACUMULADO']}}</td>
+                <td style="text-align: right">{{$cuentacontable['ACUMULADOP']}}</td>
+            </tr>
+        @endif
+        @if($cuentacontable['IND_CAB'] === 'G' OR $cuentacontable['IND_CAB'] === 'H')
+            <tr class="background-th-azul-m" style="border-bottom: double black">
+                <td><b>{{$cuentacontable['TITULO']}}</b></td>
+                @foreach($listaperiodo as $periodo)
+                    <td style="text-align: right"><b>{{$cuentacontable[$periodo->COD_PERIODO]}}</b></td>
+                @endforeach
+                <td style="text-align: right">{{$cuentacontable['ACUMULADO']}}</td>
+                <td style="text-align: right">{{$cuentacontable['ACUMULADOP']}}</td>
+            </tr>
+        @endif
+    @endforeach
+    </tbody>
+</table>
+
+@if(isset($ajax))
+    <script type="text/javascript">
+        $(document).ready(function () {
+            App.dataTables();
+        });
+    </script>
+@endif
+
+{{--<table id="ple" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
   <tbody>
 
     @php $totales     =   0; @endphp
@@ -13,7 +60,7 @@
           <td>{{number_format($monto*$item->IND_GEN_ASIENTO, $redondeo, '.', ',')}}</td>
         </tr>
 
-        @if($item->CODIGO_SUNAT == 1) 
+        @if($item->CODIGO_SUNAT == 1)
           <tr>
             <td class='center negrita'>{{$item->TXT_REFERENCIA}}</td>
             <td class='negrita'>{{number_format($totales, $redondeo, '.', ',')}}</td>
@@ -31,5 +78,6 @@
     $(document).ready(function(){
        App.dataTables();
     });
-  </script> 
+  </script>
 @endif
+--}}
