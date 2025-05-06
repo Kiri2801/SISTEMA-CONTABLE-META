@@ -10,6 +10,8 @@ use App\Modelos\WEBAsientoCompraActivoFijoMovimiento;
 use App\Modelos\WEBCategoriaActivoFijo;
 use App\Modelos\WEBDepreciacionActivoFijo;
 use App\Modelos\CONPeriodo;
+use App\Modelos\WEBDepreciacionActivosFijosAnio;
+
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +23,7 @@ use App\Traits\PlanContableTraits;
 use App\Traits\AsientoTraits;
 use App\Traits\CajaBancoTraits;
 use Illuminate\Support\Facades\Redirect;
+
 
 use Session;
 use View;
@@ -70,6 +73,7 @@ class DepreciacionActivoFijoController extends Controller
 					$lactivos = json_decode($request['hactivosfijos'],true);
 					$periodo 	=	CONPeriodo::where('COD_PERIODO',$request['hperiodo_id'])->first();
 					$j = 0;
+					// dd($lactivos);
 					foreach($lactivos as $index => $activo){
 						$activofijo =  WEBActivoFijo::find($activo['data_cod_activo']);
 						// $resultado_depreciacion = $this->depreciar($request, $activofijo,$periodo);
@@ -86,9 +90,9 @@ class DepreciacionActivoFijoController extends Controller
 					$resultado_asientos_af = array();
 					
 					if($request['asientos'] == 'on'){
-						// dd('sss');
-						$categoriasFijos =  WEBCategoriaActivoFijo::get()->toArray();
-						//dd($categoriasFijos);
+						// dd('sss');								//NO TOMA LA CATEGORIA TERRENOS XK NO SE DEPRECIAN
+						$categoriasFijos =  WEBCategoriaActivoFijo::where('id','<>','CAF0000000000004')->get()->toArray();
+						// dd($categoriasFijos);
 						
 						$asientos_id             =   $this->gn_encontrar_cod_asiento_af(
 			                                        Session::get('empresas_meta')->COD_EMPR, 
@@ -111,6 +115,7 @@ class DepreciacionActivoFijoController extends Controller
 							$fila_asientos_af = array();
 							// dd($categoriaFijo);
 							$rpta = $this->generarAsientosAF($categoriaFijo["id"],$periodo);
+							// dd('ssffa');
 							// dd($rpta);
 							if((int)$rpta['datos']['cantidad']>0){
 								// dd('sss');
@@ -131,17 +136,17 @@ class DepreciacionActivoFijoController extends Controller
 						
 						//-------------------------------------------------------------------------------
 						// COMENTADO 05-12-2024
-						// if(!$this->existe_asientos_apertura_anio($periodo)){ // Test date
-						// 	$this->generarAsientosCompraAF('APERTURA',$periodo);
-						// 	$this->generarAsientosCompraAF('SALDO',$periodo);
-						// }
+						if(!$this->existe_asientos_apertura_anio($periodo)){ // Test date
+							$this->generarAsientosCompraAF('APERTURA',$periodo);
+							$this->generarAsientosCompraAF('SALDO',$periodo);
+						}
 
-						// /*if(!$this->existe_asientos_adquisicion_anio()){ // Test date
-						// 	$this->generarAsientosCompraAF('ADQUISICION');
-						// }*/
+						if(!$this->existe_asientos_adquisicion_anio()){ // Test date
+							$this->generarAsientosCompraAF('ADQUISICION',$periodo);
+						}
 
 						// // COMENTADO 05-12-2024
-						// $resultado_asientos = $this->generarAsientosCompraAF('MOVIMIENTO',$periodo);
+						$resultado_asientosCAF = $this->generarAsientosCompraAF('MOVIMIENTO',$periodo);
 						// //dd($resultado_asientos);
 						// //dd($j);
 					}
@@ -220,6 +225,8 @@ class DepreciacionActivoFijoController extends Controller
 		$cod_empresa							=	Session::get('empresas_meta')->COD_EMPR;
 		$mes									=	$periodo->COD_MES;//$request['mes'];
 		$anio									=	$periodo->COD_ANIO;//date("Y"); //parametro anio
+		
+
 		$calculo								=	$request['calculo'];
 		$todos									=	'on';//$request['todos'];
 		$asientos								=	$request['asientos'];
@@ -242,6 +249,7 @@ class DepreciacionActivoFijoController extends Controller
 		//dd($fecha_inicio_depreciacion, $ultima_fecha_depreciacion, $saldo_inicio_depreciacion_acumulada);
 
 		if ($calculo == 'unico') { //periodo unico
+			$dep_anio							=	$this->gn_validarDepreciacionAnio($activofijo,$periodo,$condicion);
 
 			$fecha_inicio_periodo = date("Y-" . $mes . "-01"); //parametro anio
 			$fecha_fin_periodo = date("Y-" . $mes . "-t", strtotime($anio . "-" . $mes . "-01")); //parametro anio
@@ -277,6 +285,8 @@ class DepreciacionActivoFijoController extends Controller
 				$depreciacion_id 					=	$this->funciones->getCreateIdDepreciacionActivoFijo('WEB.depreciacionesactivosfijos');
 				$depreciacion->id 					=	$depreciacion_id;
 				$depreciacion->activo_fijo_id		=	$activo;
+				$depreciacion->depreciacion_anio_id	=	$dep_anio->id;
+
 				$depreciacion->mes 					=	$mes;
 				$depreciacion->anio 				=	$anio;
 				$depreciacion->tasa_depreciacion	=	$tasa_depreciacion;
@@ -313,6 +323,8 @@ class DepreciacionActivoFijoController extends Controller
 					"mes"									=>	$mes
 				);
 			}
+
+
 
 			$combo_mes = $this->funciones->combo_mes();
 			$combo_activo_fijo = $this->funciones->combo_activo_fijo();
@@ -370,7 +382,8 @@ class DepreciacionActivoFijoController extends Controller
 
 			//dd($anio_inicio_depreciacion, $anio, $activo);
 
-			for($a = $anio_inicio_depreciacion; $a <= $anio; $a++){            
+			for($a = $anio_inicio_depreciacion; $a <= $anio; $a++)
+			{            
 				if($a < $anio){
 					$mes_calculo = 12;
 				} else {
@@ -380,6 +393,8 @@ class DepreciacionActivoFijoController extends Controller
 				if($a > $anio_inicio_depreciacion){
 					$mes_inicio_depreciacion = 1;    
 				}
+
+				$dep_anio							=	$this->gn_validarDepreciacionAnio($activofijo,$periodo,$condicion);
 				
 				for ($m = $mes_inicio_depreciacion; $m <= $mes_calculo; $m++) {
 					$periodoAux		=	CONPeriodo::where('COD_ANIO','=',$a)
@@ -434,6 +449,7 @@ class DepreciacionActivoFijoController extends Controller
 							$depreciacion_id						=	$this->funciones->getCreateIdDepreciacionActivoFijo('WEB.depreciacionesactivosfijos');
 							$depreciacion->id						=	$depreciacion_id;
 							$depreciacion->activo_fijo_id			=	$activo;
+							$depreciacion->depreciacion_anio_id		=	$dep_anio->id;
 							$depreciacion->mes						=	$m;
 							$depreciacion->anio						=	$a; // date("Y");
 							$depreciacion->tasa_depreciacion		=	$tasa_depreciacion;
@@ -455,6 +471,8 @@ class DepreciacionActivoFijoController extends Controller
 						}
 					}
 				}
+
+				// $sw_dep_anio	=	$this->gn_UpdateDepreciacionAnio($activofijo,$periodo,$condicion);
 			}
 
 			if ($todos == 'on') {
@@ -499,9 +517,11 @@ class DepreciacionActivoFijoController extends Controller
 		$mensaje= '';
 		$error=false;
 		$resultado							=	array();
+		$contcategorias = 0; //almacena cuantos acientos segun categoria se crearon
 		try {
 			DB::beginTransaction();
 			$categoria	=	WEBCategoriaActivoFijo::where('id',$idcategoria)->first();
+			// dd($categoria);
 			// $txt_glosa = 'ASIENTO DEPRECIACIÓN '.$activoFijo->catnombre;
 			// $txt_glosa = 'ASIENTO DEPRECIACIÓN '.$activoFijo->catnombre;
 
@@ -537,33 +557,53 @@ class DepreciacionActivoFijoController extends Controller
 
 			$activosFijos =  DB::table('WEB.activosfijos')
 									->join('WEB.depreciacionesactivosfijos','WEB.activosfijos.id','=','WEB.depreciacionesactivosfijos.activo_fijo_id')
-									->join('WEB.categoriasactivosfijos','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriasactivosfijos.id')
-									//->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'), 'WEB.activosfijos.id', 'WEB.activosfijos.nombre','WEB.categoriasactivosfijos.id as catid', 'WEB.categoriasactivosfijos.nombre as catnombre', 'WEB.categoriasactivosfijos.cuenta_debe', 'WEB.categoriasactivosfijos.cuenta_haber')
+									->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
+									//->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'), 'WEB.activosfijos.id', 'WEB.activosfijos.nombre','WEB.categoriaactivofijo.id as catid', 'WEB.categoriaactivofijo.nombre as catnombre', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
+									
 									->select(
 											DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'),
-											'WEB.categoriasactivosfijos.id as catid', 
-											'WEB.categoriasactivosfijos.nombre as catnombre', 
-											'WEB.categoriasactivosfijos.cuenta_debe', 
-											'WEB.categoriasactivosfijos.cuenta_haber'
+											'WEB.categoriaactivofijo.id as catid', 
+											'WEB.categoriaactivofijo.nombre as catnombre', 
+											'WEB.activosfijos.cuenta_debe', 
+											'WEB.activosfijos.cuenta_haber'
 										)
 									->where('WEB.depreciacionesactivosfijos.mes','=',$mes)
 									->where('WEB.depreciacionesactivosfijos.anio','=',$anio)                        
-									->where('WEB.categoriasactivosfijos.id','=',$idcategoria)                        
-									->groupBy( 'WEB.categoriasactivosfijos.id',
-												'WEB.categoriasactivosfijos.nombre',
-												'WEB.categoriasactivosfijos.cuenta_debe',
-												'WEB.categoriasactivosfijos.cuenta_haber'
+									->where('WEB.categoriaactivofijo.id','=',$idcategoria)                        
+									->where('WEB.activosfijos.ESTADO','=','OPERATIVO')//SOLO OPERATIVOS
+									->groupBy( 'WEB.categoriaactivofijo.id',
+												'WEB.categoriaactivofijo.nombre',
+												'WEB.activosfijos.cuenta_debe',
+												'WEB.activosfijos.cuenta_haber'
 											)
 									->get();
+									// ->select(
+									// 		DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'),
+									// 		'WEB.categoriasactivosfijos.id as catid', 
+									// 		'WEB.categoriasactivosfijos.nombre as catnombre', 
+									// 		'WEB.categoriasactivosfijos.cuenta_debe', 
+									// 		'WEB.categoriasactivosfijos.cuenta_haber'
+									// 	)
+									// ->where('WEB.depreciacionesactivosfijos.mes','=',$mes)
+									// ->where('WEB.depreciacionesactivosfijos.anio','=',$anio)                        
+									// ->where('WEB.categoriasactivosfijos.id','=',$idcategoria)                        
+									// ->groupBy( 'WEB.categoriasactivosfijos.id',
+									// 			'WEB.categoriasactivosfijos.nombre',
+									// 			'WEB.categoriasactivosfijos.cuenta_debe',
+									// 			'WEB.categoriasactivosfijos.cuenta_haber'
+									// 		)
+									// ->get();
 			// dd($empresa_id);
 			// if($idcategoria=='CAF0000000000004'){
-			// 	dd($activosFijos);
+				// dd($activosFijos);
 			// }
 			// else{
 				// dd($idcategoria);
 			// }
 			$i = 0;
-			//	dd($categoriasFijos);
+			// if(count($activosFijos)>0){
+			// 	dd($activosFijos);
+			// }
 			// $asientos_desactivacion = WEBAsiento::where('COD_ESTADO','=','1')
 			// 							->where('COD_PERIODO','=',$cod_periodo)
 			// 							->where('TXT_TIPO_REFERENCIA','=','DEPRECIACION')
@@ -574,7 +614,6 @@ class DepreciacionActivoFijoController extends Controller
 			//dd($asientos_desactivacion);
 			// dd($activosFijos);
 			// idcategoria
-			$contcategorias = 0; //almacena cuantos acientos segun categoria se crearon
 			//
 			foreach ($activosFijos as $activoFijo) {            
 				// CHANGE Agregar anio en busqueda de cuenta
@@ -675,7 +714,7 @@ class DepreciacionActivoFijoController extends Controller
 				$asientoMovimiento->NRO_LINEA				=	1; 
 				$asientoMovimiento->IND_EXTORNO				=	0; 
 				$asientoMovimiento->COD_USUARIO_CREA_AUD	=	$usuario_id;
-				$asientoMovimiento->FEC_USUARIO_CREA_AUD	=	$fec_asiento;
+				$asientoMovimiento->FEC_USUARIO_CREA_AUD	=	date("Ymd H:i:s");//$fec_asiento;
 				$asientoMovimiento->COD_USUARIO_MODIF_AUD	=	$usuario_id;
 				$asientoMovimiento->FEC_USUARIO_MODIF_AUD	=	$fec_asiento;
 				$asientoMovimiento->COD_ESTADO				=	$cod_estado;
@@ -705,7 +744,7 @@ class DepreciacionActivoFijoController extends Controller
 				$asientoMovimiento->NRO_LINEA				=	2; 
 				$asientoMovimiento->IND_EXTORNO				=	0; 
 				$asientoMovimiento->COD_USUARIO_CREA_AUD	=	$usuario_id;
-				$asientoMovimiento->FEC_USUARIO_CREA_AUD	=	$fec_asiento;
+				$asientoMovimiento->FEC_USUARIO_CREA_AUD	=	date("Ymd H:i:s");//$fec_asiento;
 				$asientoMovimiento->COD_USUARIO_MODIF_AUD	=	$usuario_id;
 				$asientoMovimiento->FEC_USUARIO_MODIF_AUD	=	$fec_asiento;
 				$asientoMovimiento->COD_ESTADO				=	$cod_estado;
@@ -841,7 +880,16 @@ class DepreciacionActivoFijoController extends Controller
 		$fec_vencimiento					=	'';
 		$ind_afecto							=	0;
 
-		if(1 == 1){
+		$activosFijos =  DB::table('WEB.activosfijos')
+								->join('WEB.depreciacionesactivosfijos','WEB.activosfijos.id','=','WEB.depreciacionesactivosfijos.activo_fijo_id')
+								->join('WEB.categoriasactivosfijos','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriasactivosfijos.id')
+								->select('WEB.categoriasactivosfijos.id', 'WEB.categoriasactivosfijos.nombre', 'WEB.categoriasactivosfijos.cuenta_debe', 'WEB.categoriasactivosfijos.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
+								->where('WEB.depreciacionesactivosfijos.mes','=',$periodo->COD_MES)
+								->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)                        
+								->groupBy('WEB.categoriasactivosfijos.id', 'WEB.categoriasactivosfijos.nombre', 'WEB.categoriasactivosfijos.cuenta_debe', 'WEB.categoriasactivosfijos.cuenta_haber')
+								->get();
+
+		// if(1 == 1){
 			if($condicion_asiento == 'MOVIMIENTO'){
 				
 				$activosFijos =  DB::table('WEB.activosfijos')
@@ -880,16 +928,9 @@ class DepreciacionActivoFijoController extends Controller
 				//dd($activosFijos);
 			}
 
-		} else {
-			$activosFijos =  DB::table('WEB.activosfijos')
-								->join('WEB.depreciacionesactivosfijos','WEB.activosfijos.id','=','WEB.depreciacionesactivosfijos.activo_fijo_id')
-								->join('WEB.categoriasactivosfijos','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriasactivosfijos.id')
-								->select('WEB.categoriasactivosfijos.id', 'WEB.categoriasactivosfijos.nombre', 'WEB.categoriasactivosfijos.cuenta_debe', 'WEB.categoriasactivosfijos.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
-								->where('WEB.depreciacionesactivosfijos.mes','=',$periodo->COD_MES)
-								->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)                        
-								->groupBy('WEB.categoriasactivosfijos.id', 'WEB.categoriasactivosfijos.nombre', 'WEB.categoriasactivosfijos.cuenta_debe', 'WEB.categoriasactivosfijos.cuenta_haber')
-								->get();
-		}
+		// } else {
+			
+		// }
 	
 		$i = 0;
 		//dd($activosFijos);
@@ -959,7 +1000,7 @@ class DepreciacionActivoFijoController extends Controller
 			$asientoMovimiento->NRO_LINEA					=	1; 
 			$asientoMovimiento->IND_EXTORNO					=	0; 
 			$asientoMovimiento->COD_USUARIO_CREA_AUD		=	$usuario_id;
-			$asientoMovimiento->FEC_USUARIO_CREA_AUD		=	$fec_asiento;
+			$asientoMovimiento->FEC_USUARIO_CREA_AUD		=	date("Ymd H:i:s");//$fec_asiento;
 			$asientoMovimiento->COD_USUARIO_MODIF_AUD		=	$usuario_id;
 			$asientoMovimiento->FEC_USUARIO_MODIF_AUD		=	$fec_asiento;
 			$asientoMovimiento->COD_ESTADO					=	$cod_estado;
@@ -983,7 +1024,7 @@ class DepreciacionActivoFijoController extends Controller
 			$asientoMovimiento->NRO_LINEA = 2; 
 			$asientoMovimiento->IND_EXTORNO = 0; 
 			$asientoMovimiento->COD_USUARIO_CREA_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_CREA_AUD = $fec_asiento;
+			$asientoMovimiento->FEC_USUARIO_CREA_AUD = date("Ymd H:i:s");//$fec_asiento;
 			$asientoMovimiento->COD_USUARIO_MODIF_AUD = $usuario_id;
 			$asientoMovimiento->FEC_USUARIO_MODIF_AUD = $fec_asiento;
 			$asientoMovimiento->COD_ESTADO = $cod_estado;
@@ -1007,7 +1048,7 @@ class DepreciacionActivoFijoController extends Controller
 			$asientoMovimiento->NRO_LINEA = 3; 
 			$asientoMovimiento->IND_EXTORNO = 0; 
 			$asientoMovimiento->COD_USUARIO_CREA_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_CREA_AUD = $fec_asiento;
+			$asientoMovimiento->FEC_USUARIO_CREA_AUD = date("Ymd H:i:s");//$fec_asiento;
 			$asientoMovimiento->COD_USUARIO_MODIF_AUD = $usuario_id;
 			$asientoMovimiento->FEC_USUARIO_MODIF_AUD = $fec_asiento;
 			$asientoMovimiento->COD_ESTADO = $cod_estado;
@@ -1031,7 +1072,7 @@ class DepreciacionActivoFijoController extends Controller
 			$asientoMovimiento->NRO_LINEA = 4; 
 			$asientoMovimiento->IND_EXTORNO = 0; 
 			$asientoMovimiento->COD_USUARIO_CREA_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_CREA_AUD = $fec_asiento;
+			$asientoMovimiento->FEC_USUARIO_CREA_AUD = date("Ymd H:i:s");//$fec_asiento;
 			$asientoMovimiento->COD_USUARIO_MODIF_AUD = $usuario_id;
 			$asientoMovimiento->FEC_USUARIO_MODIF_AUD = $fec_asiento;
 			$asientoMovimiento->COD_ESTADO = $cod_estado;

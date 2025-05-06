@@ -61,12 +61,18 @@
                                         class='documentorb'
                                         name="formato" id="iach"  value='iach'>
                                         <label for="iach">Formato Contable IAII</label>
-
+                                      </div>
+                                </div>
+                                <div class="col-sm-12 abajocaja" style="align:justify;">
+                                    <div class="be-radio inline">
                                         <input type="radio" 
                                         class='documentorb'
                                         name="formato" id="pleuno"  value='pleuno'>
                                         <label for="pleuno">Formato PLE 7.1</label>
-                                        
+                                        <input type="radio" 
+                                        class='documentorb'
+                                        name="formato" id="pletres"  value='pletres'>
+                                        <label for="pletres">Formato PLE 7.3</label>
                                         <input type="radio" 
                                         class='documentorb'
                                         name="formato" id="plecuatro"  value='plecuatro'>

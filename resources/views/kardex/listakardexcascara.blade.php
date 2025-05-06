@@ -49,6 +49,7 @@
                                             placeholder="Fecha Inicio"
                                             id='fechainicio' 
                                             name='fechainicio' 
+                                            value='01-01-2025'
                                             class="form-control input-sm"/>
                                       <span class="input-group-addon btn btn-primary"><i class="icon-th mdi mdi-calendar"></i></span>
                                 </div>
@@ -68,8 +69,21 @@
                                             ]) !!}
                         </div>
                       </div>
+                       
+                      <div class="form-group quitar-tb">
+                        <label class="col-sm-12 control-label izquierda" >Proceso :</label>
+                        <div class="col-sm-12 abajocaja" >
+                          {!! Form::select( 'cod_proceso', $combo_proceso, $combo_pro_sel,
+                                            [
+                                              'class'       => 'select2 form-control control input-xs' ,
+                                              'id'          => 'cod_proceso',
+                                              'required'    => '',
+                                              'data-aw'     => '1',
+                                            ]) !!}
+                        </div>
+                      </div>
 
-
+                      
                     </div>
 
 

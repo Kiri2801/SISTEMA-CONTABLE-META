@@ -27,7 +27,7 @@
           <div  id="activos-fijos" class="panel-body">
             @if (isset($mensaje) && $mensaje != '') 
             <div class="alert {{ isset($alerta) ? $alerta : '' }} alert-dismissible">                          
-              {{ $mensaje }} hhhh
+              {{ $mensaje }}
               <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                 <span aria-hidden="true">&times;</span>
               </button>
