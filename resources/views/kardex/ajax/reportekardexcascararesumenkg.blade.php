@@ -44,7 +44,7 @@
                     }
 
                     if($tip_rep == 'SOLES'){
-                        $cos_prom = $stck_ini / $tot_can;
+                        $cos_prom = ($tot_can == 0) ? 0 : ($stck_ini / $tot_can);
                         $tot_saldo = $stck_ini;
                     }
                                         
@@ -68,7 +68,7 @@
                                 $can_producto   = (float) $item['CAN_PRODUCTO'] * (float) $item['CAN_PRECIO_COSTO'];                                
                                 $tot_can        += (float) $item['CAN_PRODUCTO'];
                                 $tot_saldo      += $can_producto;
-                                $cos_prom       = $tot_saldo / $tot_can;
+                                $cos_prom       = ($tot_can == 0) ? 0 : ($tot_saldo / $tot_can);
                             }else{                                                                
                                 $can_producto = (float) $item['CAN_PRODUCTO'] * $cos_prom;
                                 $tot_saldo      -= $can_producto;
@@ -90,10 +90,10 @@
                     for($i = 1; $i <= 12; $i++){
                         if($i == $mes ){
                             $sumaPorMes[$i]['INI'] = $tot_ini;
-                            $sumaPorMes[$i]['FIN'] = $tot_ini + ($sumaPorMes[$i]['CLQ'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0);
+                            $sumaPorMes[$i]['FIN'] = $tot_ini + ($sumaPorMes[$i]['CLQ'] ?? 0) + ($sumaPorMes[$i]['IUN'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0) - ( $sumaPorMes[$i]['SUN'] ?? 0);
                         }elseif($i > $mes ){
-                            $sumaPorMes[$i]['INI'] = $tot_ini; //+ ($sumaPorMes[$i-1]['CLQ'] ?? 0) - ($sumaPorMes[$i-1]['VCS'] ?? 0) -( $sumaPorMes[$i-1]['SPR'] ?? 0);
-                            $sumaPorMes[$i]['FIN'] = $sumaPorMes[$i]['INI'] + ($sumaPorMes[$i]['CLQ'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0);
+                            $sumaPorMes[$i]['INI'] = $tot_ini; 
+                            $sumaPorMes[$i]['FIN'] = $sumaPorMes[$i]['INI'] + ($sumaPorMes[$i]['CLQ'] ?? 0) + ($sumaPorMes[$i]['IUN'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0) - ( $sumaPorMes[$i]['SUN'] ?? 0);
 
                         }
                         
@@ -148,6 +148,13 @@
                     @endfor
                 </tr>
                 <tr>
+                    <td>(+) Ingreso Unión de Lotes</td>
+                    <td>{{$nombre}}</td>                 
+                    @for ($i = 1; $i <= 12; $i++)                
+                        <td>{{ isset($sumaPorMes[$i]["IUN"]) ? number_format($sumaPorMes[$i]["IUN"], 2, '.', ',') : '-' }}</td>                    
+                    @endfor
+                </tr>
+                <tr>
                     <td>(-) Ventas</td>
                     <td>{{$nombre}}</td>
                     @for ($i = 1; $i <= 12; $i++)  
@@ -166,6 +173,13 @@
                     <td>{{$nombre}}</td>                 
                     @for ($i = 1; $i <= 12; $i++)                
                         <td>{{ '-' }}</td>                    
+                    @endfor
+                </tr>
+                <tr>
+                    <td>(-) Salida Unión de Lotes</td>
+                    <td>{{$nombre}}</td>                 
+                    @for ($i = 1; $i <= 12; $i++)                
+                        <td>{{ isset($sumaPorMes[$i]["SUN"]) ? number_format($sumaPorMes[$i]["SUN"], 2, '.', ',') : '-' }}</td>                    
                     @endfor
                 </tr>
                 <tr>
