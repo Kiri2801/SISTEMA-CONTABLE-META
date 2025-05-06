@@ -47,6 +47,7 @@ class TipoCambioController extends Controller
 
     public function actionActualizarTipoCambioNormal()
     {
+        /*
         //$dia_f = date("d");
         $mes_f = date("n");
         $anio_f = date("Y");
@@ -133,57 +134,56 @@ class TipoCambioController extends Controller
 
             echo "NO EXISTE TIPO DE CAMBIO";
 
+        }*/
+        $anio = $this->anio;
+        $mes = $this->mes;
+        $dia = $this->dia;
+
+        $urltipocambio = file_get_contents("https://www.sunat.gob.pe/a/txt/tipoCambio.txt");
+        $porciones = explode("|", $urltipocambio);
+
+
+        if (isset($porciones[2])) {
+
+            // echo $porciones[1];//compra
+            // echo $porciones[2];//venta
+
+            $tc = CMPTipoCambio::whereRaw('YEAR(FEC_CAMBIO) = ?', [$anio])
+                ->whereRaw('MONTH(FEC_CAMBIO) = ?', [$mes])
+                ->whereRaw('DAY(FEC_CAMBIO) = ?', [$dia])
+                ->first();
+
+            if (count($tc) <= 0) {
+
+                $tipocambio = new CMPTipoCambio;
+                $tipocambio->COD_CATEGORIA_MONEDA_ORIG = 'MON0000000000001';
+                $tipocambio->COD_CATEGORIA_MONEDA_DEST = 'MON0000000000002';
+                $tipocambio->FEC_CAMBIO = date('Ymd');
+                $tipocambio->IND_DIARIO_MENSUAL = 'D';
+                $tipocambio->NRO_ANIO = $anio;
+                $tipocambio->NRO_MES = intval($mes);
+                $tipocambio->CAN_COMPRA = $porciones[1];
+                $tipocambio->CAN_VENTA = $porciones[2];
+                $tipocambio->COD_USUARIO_CREA_AUD = 'SUNAT';
+                $tipocambio->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                $tipocambio->COD_USUARIO_MODIF_AUD = 'SUNAT';
+                $tipocambio->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $tipocambio->COD_ESTADO = 1;
+                $tipocambio->CAN_COMPRA_SBS = NULL;
+                $tipocambio->CAN_VENTA_SBS = NULL;
+                $tipocambio->save();
+
+            }
+
+            echo "CREO INSERT exite";
+        } else {
+            echo "no exite";
         }
-        /*
-                $anio = $this->anio;
-                $mes = $this->mes;
-                $dia = $this->dia;
-
-                $urltipocambio = file_get_contents("https://www.sunat.gob.pe/a/txt/tipoCambio.txt");
-                $porciones = explode("|", $urltipocambio);
-
-
-                if (isset($porciones[2])) {
-
-                    // echo $porciones[1];//compra
-                    // echo $porciones[2];//venta
-
-                    $tc = CMPTipoCambio::whereRaw('YEAR(FEC_CAMBIO) = ?', [$anio])
-                        ->whereRaw('MONTH(FEC_CAMBIO) = ?', [$mes])
-                        ->whereRaw('DAY(FEC_CAMBIO) = ?', [$dia])
-                        ->first();
-
-                    if (count($tc) <= 0) {
-
-                        $tipocambio = new CMPTipoCambio;
-                        $tipocambio->COD_CATEGORIA_MONEDA_ORIG = 'MON0000000000001';
-                        $tipocambio->COD_CATEGORIA_MONEDA_DEST = 'MON0000000000002';
-                        $tipocambio->FEC_CAMBIO = date('Ymd');
-                        $tipocambio->IND_DIARIO_MENSUAL = 'D';
-                        $tipocambio->NRO_ANIO = $anio;
-                        $tipocambio->NRO_MES = intval($mes);
-                        $tipocambio->CAN_COMPRA = $porciones[1];
-                        $tipocambio->CAN_VENTA = $porciones[2];
-                        $tipocambio->COD_USUARIO_CREA_AUD = 'SUNAT';
-                        $tipocambio->FEC_USUARIO_CREA_AUD = $this->fechaactual;
-                        $tipocambio->COD_USUARIO_MODIF_AUD = 'SUNAT';
-                        $tipocambio->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-                        $tipocambio->COD_ESTADO = 1;
-                        $tipocambio->CAN_COMPRA_SBS = NULL;
-                        $tipocambio->CAN_VENTA_SBS = NULL;
-                        $tipocambio->save();
-
-                    }
-
-                    echo "CREO INSERT exite";
-                } else {
-                    echo "no exite";
-                }
-                */
     }
 
     public function actionActualizarTipoCambio()
     {
+        /*
         //$dia_f = date("d");
         $mes_f = date("n");
         $anio_f = date("Y");
@@ -222,7 +222,7 @@ class TipoCambioController extends Controller
         $res = $client->request('GET', '/v2/sbs/tipo-cambio', $parameters);
         $response = json_decode($res->getBody()->getContents(), true);
 
-        if(!is_null($response)){
+        if (!is_null($response)) {
 
             $venta = $response['precioVenta'];
             $compra = $response['precioCompra'];
@@ -268,7 +268,7 @@ class TipoCambioController extends Controller
 
             echo "NO EXISTE TIPO DE CAMBIO";
 
-        }
+        }*/
         /*
         dd($response['precioVenta']);
 
@@ -336,7 +336,7 @@ class TipoCambioController extends Controller
 
         //dd($venta);
 
-        /*
+
     	if($this->gr_is_connected()){
 
 
@@ -406,7 +406,6 @@ class TipoCambioController extends Controller
     	else{
    		 	$arraytc 		=	[];
     	}
-        */
 
     }
 
