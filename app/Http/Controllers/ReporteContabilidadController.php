@@ -23,7 +23,7 @@ use App\Modelos\SGDUsuario;
 use App\Modelos\WEBRol;
 use App\Modelos\ALMRegistroKardex;
 use App\Modelos\ALMSaldoInicialKardex;
-
+use App\Modelos\ALMProducto;
 
 use Greenter\Parser\DocumentParserInterface;
 use Greenter\Xml\Parser\InvoiceParser;
@@ -120,16 +120,7 @@ class ReporteContabilidadController extends Controller
         $inicial                =   $this->ListarArrozCascaraInicial($cod_empr,$cod_centro,$fecha_ini);
         $datos                  =   $this->ListarArrozCascara($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
         $datosArray             =   $datos->fetchAll(PDO::FETCH_ASSOC);
-   
-        $row = $inicial->fetch();
-        if ($row=== false) { 
-                $response[] = array(
-                    'error'                 => true,
-                    'mensaje'               => "No se encontró"
-                );
-            return $response;
-        }
-
+      
         // Agrupar productos por categoría
         $g_producto = [];
 
@@ -138,7 +129,30 @@ class ReporteContabilidadController extends Controller
             $cod_cen = $item['COD_CENTRO'];
             $g_producto[$cod_pro][$cod_cen][] = $item;
         } 
+
+        $producto_agregar_ini = [];
         
+        // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
+        $codigos = array_column($datosArray, 'COD_PRODUCTO');    
+        $codigosUnicos = array_unique($codigos);
+        // agregamos los productos que no se encuentran en el listado de inicial
+        foreach ($codigosUnicos as $codigo) {
+            if (!array_key_exists($codigo, $g_producto)) {
+                $producto_agregar_ini[$codigo] = [
+                    'COD_PRODUCTO' => $codigo,
+                    'CAN_FIN_MAT' => 0,
+                    'CAN_COSTO' => 0,
+                    'NOM_PRODUCTO' => ALMProducto::where('COD_PRODUCTO', $codigo)->value('NOM_PRODUCTO'),
+                ];
+            }
+        }
+        // agregamos los productos que no se encuentran en el listado de inicial al array de productos iniciales con este formato  $g_producto[$cod_pro][$cod_cen][] = $item;
+        foreach ($producto_agregar_ini as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+            $cod_cen = $cod_centro;
+            $g_producto[$cod_pro][$cod_cen][] = $item;
+        }
+      
         Excel::create($titulo, function($excel) use ($g_producto,$datosArray,$fecha_ini) {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
@@ -206,7 +220,8 @@ class ReporteContabilidadController extends Controller
                
                 $npestania =  str_replace("/", "%", (strlen($nombre) > 31) ? substr($nombre, 0, 31) : $nombre);
               
-                $cost_ini = $tota_cos /  $stck_ini;
+                //$cost_ini = $tota_cos /  $stck_ini;
+                $cost_ini = ($stck_ini == 0) ? 0 : ($tota_cos /  $stck_ini);
 
                 $saldo_inicial = [
                     "INICIAL" => "APERTURA",
@@ -422,19 +437,20 @@ class ReporteContabilidadController extends Controller
 
   /*************************************  REPORTE PT  ***********************************************/
     public function ObtenerNombreEmpCen($cod_empr,$cod_centro){
+   
         $nombre = '';
-        if($cod_empr = 'IACHEM0000010394'){
-            $nombre = 'II';
-        }elseif($cod_empr = 'IACHEM0000007086'){
+        if($cod_empr == 'IACHEM0000010394'){
+            $nombre == 'II';
+        }elseif($cod_empr == 'IACHEM0000007086'){
             $nombre = 'IS';
         }
-        if($centro = 'CEN0000000000001'){
+        if($cod_centro == 'CEN0000000000001'){
             $nombre .= 'CH';
-        }elseif($cod_centro = 'CEN0000000000004'){
+        }elseif($cod_centro == 'CEN0000000000004'){
             $nombre .= 'RJ';
-        }elseif($cod_centro = 'CEN0000000000002'){
+        }elseif($cod_centro == 'CEN0000000000002'){
             $nombre .= 'LM';
-        }elseif($cod_centro = 'CEN0000000000006'){
+        }elseif($cod_centro == 'CEN0000000000006'){
             $nombre .= 'BE';
         }
         return $nombre;
