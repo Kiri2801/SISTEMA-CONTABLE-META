@@ -225,7 +225,7 @@ trait PlanContableTraits
     }
 
     private function generar_estado_situacion_financiera($codempresa, $periodos, $indicador){
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET ANSI_NULLS ON; SET ANSI_WARNINGS ON;SET NOCOUNT ON;EXEC WEB.GENERAR_ESTADO_FINANCIERO
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_ESTADO_FINANCIERO_AUXILIAR
                                                             @CADENA_PERIODO = ?,
                                                             @COD_EMPRESA = ?,
                                                             @TIPO_REPORTE = ?');
@@ -235,11 +235,11 @@ trait PlanContableTraits
         $stmt->execute();
 
         //while($stmt->columnCount() === 0 && $stmt->nextRowset()) {
-            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+            //return $stmt->fetchAll(PDO::FETCH_ASSOC);
         //}
 
         //if($stmt->columnCount() > 0) {
-        //    return $stmt->fetchAll(PDO::FETCH_ASSOC);
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
         //}
     }
 
