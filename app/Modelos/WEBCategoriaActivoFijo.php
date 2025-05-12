@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 
 class WEBCategoriaActivoFijo extends Model
 {
-    // protected $table = 'WEB.categoriasactivosfijos';
+    // protected $table = 'WEB.categoriaactivofijo';
     protected $table = 'WEB.categoriaactivofijo';
     public $timestamps=false;
     protected $primaryKey = 'id';

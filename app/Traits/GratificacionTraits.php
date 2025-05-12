@@ -51,7 +51,7 @@ trait GratificacionTraits
         //dd($total);
 
         $DEBE_MN=$total;
-        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
         $IND_TIPO_OPERACION='I';
         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -162,7 +162,7 @@ trait GratificacionTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -243,7 +243,7 @@ trait GratificacionTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -310,6 +310,9 @@ trait GratificacionTraits
     private function gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
     {
 
+
+
+
         $asientomodelo      =   WEBAsientoModelo::where('anio','=',$periodo->COD_ANIO)
                                 ->where('nombre','=','PROV_HABERES_GRATIFICACION')
                                 ->where('empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
@@ -326,8 +329,6 @@ trait GratificacionTraits
 
         $total              =   0;
 
-        //print_r(count($datosplanilla));
-
         foreach ($cuentacontable as $index => $item) {
             $cc = 'PRODUCCION';
             //VENTAS
@@ -340,41 +341,24 @@ trait GratificacionTraits
                 }
             }
 
-
             if($cc != 'PRODUCCION'){
 
                 
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
-
                     $rm    =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
                                 +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
-
                     if($itempla['CentroCosto'] == $cc){
                         $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
                                             + (float)$itempla['U'] + (float)$itempla['V']);
-                        //$total  =   $total  + ((float)$rm);
 
                     }
                 }
 
-
-                // $total = collect($datosplanilla)
-                //     ->filter(function ($datosplanilla) use($cc) {
-                //         return $datosplanilla['CentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
-                //     })
-                //     ->reduce(function ($carry, $datosplanilla) {
-                //         return $carry + (  
-                //                             ((float)$datosplanilla['AT']/180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])   
-                //                         );
-                //     }, 0);
-
-
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -443,28 +427,16 @@ trait GratificacionTraits
 
                         $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
                                 +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
-                        //$total  =   $total  + ((float)$rm);
                         $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
                                             + (float)$itempla['U'] + (float)$itempla['V']);
                     }
                 }
 
-                // //dd($datosplanilla);
-                // $total = collect($datosplanilla)
-                //     ->filter(function ($datosplanilla) use($excluirCentros) {
-                //         return !in_array($datosplanilla['CentroCosto'], $excluirCentros);
-                //     })
-                //     ->reduce(function ($carry, $datosplanilla) {
-                //         return $carry + (  
-                //                             ((float)$datosplanilla['AT']/180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])   
-                //                         );
-                //     }, 0);
 
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -550,6 +522,9 @@ trait GratificacionTraits
         $datosSumTotalHExtrasTrab       =  $valores_planilla['datosSumTotalHExtrasTrab'];
         $l_ingrBaseAFP                  =  $valores_planilla['l_ingrBaseAFP'];
         $VALOR_PORC_SENT                =  $valores_planilla['VALOR_PORC_SENT'];
+
+
+
 
 
         $array_cabecera                 =   array();
@@ -787,6 +762,14 @@ trait GratificacionTraits
                     }
                 }
 
+
+
+            //CENTRO DE COSTOS
+            $centrocostoreal = $item['CentroCostoPla'];
+            if($periodo['codigo'] == '2025-01' || $periodo['codigo'] == '2025-02'|| $periodo['codigo'] == '2025-03'|| $periodo['codigo'] == '2025-04'){
+                $centrocostoreal = $item['CentroCostoConta'];
+            }
+
             $array_nuevo        =   [
                                     'A' => $index + 1,
                                     'B' => $item['appat'].' '.$item['apmat'].' '.$item['nomt'],
@@ -818,7 +801,7 @@ trait GratificacionTraits
                 // Asignar el último valor
                 $array_nuevo['AT'] = $sumimporteingr;
                 $array_nuevo['GrupoCentroCosto'] = $item['GrupoCentroCosto'];
-                $array_nuevo['CentroCosto'] = $item['CentroCosto'];
+                $array_nuevo['CentroCosto'] = $centrocostoreal;
 
                 array_push($array_cabecera,$array_nuevo);
 
