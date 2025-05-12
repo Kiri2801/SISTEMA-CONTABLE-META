@@ -313,15 +313,6 @@ class ReporteContabilidadController extends Controller
         }  
         $datosArray             =   $datos->fetchAll(PDO::FETCH_ASSOC);
 
-        $row = $inicial->fetch();
-        if ($row=== false) { 
-                $response[] = array(
-                    'error'                 => true,
-                    'mensaje'               => "No se encontró"
-                );
-            return $response;
-        }
-
         // Agrupar productos por categoría
         $g_producto = [];
 
@@ -331,6 +322,29 @@ class ReporteContabilidadController extends Controller
             $g_producto[$cod_pro][$cod_cen][] = $item;
         } 
       
+        $producto_agregar_ini = [];
+        
+        // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
+        $codigos = array_column($datosArray, 'COD_PRODUCTO');    
+        $codigosUnicos = array_unique($codigos);
+        // agregamos los productos que no se encuentran en el listado de inicial
+        foreach ($codigosUnicos as $codigo) {
+            if (!array_key_exists($codigo, $g_producto)) {
+                $producto_agregar_ini[$codigo] = [
+                    'COD_PRODUCTO' => $codigo,
+                    'CAN_FIN_MAT' => 0,
+                    'CAN_COSTO' => 0,
+                    'NOM_PRODUCTO' => ALMProducto::where('COD_PRODUCTO', $codigo)->value('NOM_PRODUCTO'),
+                ];
+            }
+        }
+        // agregamos los productos que no se encuentran en el listado de inicial al array de productos iniciales con este formato  $g_producto[$cod_pro][$cod_cen][] = $item;
+        foreach ($producto_agregar_ini as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+            $cod_cen = $cod_centro;
+            $g_producto[$cod_pro][$cod_cen][] = $item;
+        }      
+        
         Excel::create($titulo, function($excel) use ($g_producto,$datosArray,$fecha_ini) {
 
             foreach($g_producto as $index => $item){
@@ -350,7 +364,7 @@ class ReporteContabilidadController extends Controller
                 
                 $npestania = str_replace("/", "%",substr($nombre, 0, 31));
 
-                $cost_ini = $tota_cos /  $stck_ini;
+                $cost_ini = ($stck_ini == 0) ? 0 : ($tota_cos /  $stck_ini);
 
                 $saldo_inicial = [
                     "INICIAL" => "APERTURA",
@@ -440,7 +454,7 @@ class ReporteContabilidadController extends Controller
    
         $nombre = '';
         if($cod_empr == 'IACHEM0000010394'){
-            $nombre == 'II';
+            $nombre = 'II';
         }elseif($cod_empr == 'IACHEM0000007086'){
             $nombre = 'IS';
         }
