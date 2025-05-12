@@ -584,6 +584,18 @@ trait GeneralesTraits
         return $tipo_cambio;
     }
 
+    public function gn_tipo_cambio_($fecha)
+    {
+        $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO', '<=', $fecha)
+                ->whereNotNull('CAN_VENTA_SBS')
+                ->orderBy('FEC_CAMBIO', 'DESC')
+                ->first();
+        return $tipo_cambio;
+    }
+
+
+
+
     public function gn_array_meses()
     {
         $meses = array('1' => 'ENERO', '2' => 'FEBRERO', '3' => 'MARZO', '4' => 'ABRIL', '5' => 'MAYO', '6' => 'JUNIO', '7' => 'JULIO', '8' => 'AGOSTO', '9' => 'SETIEMBRE', '10' => 'OCTUBRE', '11' => 'NOVIEMBRE', '12' => 'DICIEMBRE');

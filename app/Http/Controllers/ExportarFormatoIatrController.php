@@ -62,8 +62,8 @@ class ExportarFormatoIatrController extends Controller
                                     ->where('WEB.depreciacionesactivosfijos.anio','=',$anio)
                                     ->where('WEB.activosfijos.cod_empresa','=',$empresa_id);
                                     })
-							 ->join('WEB.categoriasactivosfijos', function($join){
-                                    $join->on('WEB.activosfijos.categoria_activo_fijo_id', '=', 'WEB.categoriasactivosfijos.id');
+							 ->join('WEB.categoriaactivofijo', function($join){
+                                    $join->on('WEB.activosfijos.categoria_activo_fijo_id', '=', 'WEB.categoriaactivofijo.id');
                                     })			
 							 ->leftJoin('CMP.DOCUMENTO_CTBLE', function($join){
                                     $join->on('WEB.activosfijos.cod_documento_ctble', '=', 'CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE');
@@ -71,7 +71,7 @@ class ExportarFormatoIatrController extends Controller
 							 ->leftJoin('STD.EMPRESA', function($join){
                                     $join->on('CMP.DOCUMENTO_CTBLE.COD_EMPR_EMISOR', '=', 'STD.EMPRESA.COD_EMPR');
                                     })
-                                    ->select('WEB.activosfijos.*', 'WEB.categoriasactivosfijos.nombre as categoria', 'WEB.categoriasactivosfijos.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR')
+                                    ->select('WEB.activosfijos.*', 'WEB.categoriaactivofijo.nombre as categoria', 'WEB.categoriaactivofijo.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR')
                              ->get();
 
         } 
@@ -85,8 +85,8 @@ class ExportarFormatoIatrController extends Controller
                                     ->where('WEB.depreciacionesactivosfijos.anio','=',$anio)
                                     ->where('WEB.activosfijos.cod_empresa','=',$empresa_id);
                                     }) */
-							 ->join('WEB.categoriasactivosfijos', function($join){
-                                    $join->on('WEB.activosfijos.categoria_activo_fijo_id', '=', 'WEB.categoriasactivosfijos.id');
+							 ->join('WEB.categoriaactivofijo', function($join){
+                                    $join->on('WEB.activosfijos.categoria_activo_fijo_id', '=', 'WEB.categoriaactivofijo.id');
                                     })
                              ->leftJoin('WEB.asientoscompraactivosfijos', function($join) use ($anio){
                                     $join->on('WEB.activosfijos.id', '=', 'WEB.asientoscompraactivosfijos.COD_ACTIVO_FIJO')
@@ -99,8 +99,8 @@ class ExportarFormatoIatrController extends Controller
 							 ->leftJoin('STD.EMPRESA', function($join){
                                     $join->on('CMP.DOCUMENTO_CTBLE.COD_EMPR_EMISOR', '=', 'STD.EMPRESA.COD_EMPR');
                                     })
-                             //->select('WEB.activosfijos.*', 'WEB.categoriasactivosfijos.nombre as categoria', 'WEB.categoriasactivosfijos.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientos.*')                             
-                             ->select('WEB.activosfijos.*', 'WEB.categoriasactivosfijos.nombre as categoria', 'WEB.categoriasactivosfijos.cuenta_activo', 'WEB.categoriasactivosfijos.tasa_depreciacion', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientoscompraactivosfijos.*')
+                             //->select('WEB.activosfijos.*', 'WEB.categoriaactivofijo.nombre as categoria', 'WEB.categoriaactivofijo.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientos.*')                             
+                             ->select('WEB.activosfijos.*', 'WEB.categoriaactivofijo.nombre as categoria', 'WEB.categoriaactivofijo.cuenta_activo', 'WEB.categoriaactivofijo.tasa_depreciacion', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientoscompraactivosfijos.*')
                              ->get();                             
         }
             // dd($activosfijos);

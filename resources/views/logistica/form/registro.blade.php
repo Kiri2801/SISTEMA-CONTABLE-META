@@ -538,7 +538,7 @@
 									<span class="tooltiptext">Saldo Inicial de Depreciaci&oacute;n Acumulada</span>
 								</div>
 							</label>
-							<input type="text" id="saldoiniciodepreciacionacumulada" 
+							<input type="number" id="saldoiniciodepreciacionacumulada" 
 							name='saldoiniciodepreciacionacumulada' 
 							value="{{ isset($activofijo) ? old('saldoiniciodepreciacionacumulada', $activofijo->depreciacion_acumulada) : old('saldoiniciodepreciacionacumulada', 0) }}" 
 							placeholder="Saldo Inicial Dep. Acumulada" 
