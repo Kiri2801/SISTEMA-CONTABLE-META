@@ -656,6 +656,42 @@ class ReporteController extends Controller
             ]);
     }
 
+    public function actionGestionSituacionFinancieraOperativo($idopcion)
+    {
+
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Estado de situación financiera');
+        $sel_periodo = '';
+
+
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+        $lista_situacion_fin = array();
+
+        $combo_reporte = array('DETALLADO' => 'DETALLADO', 'CONSOLIDADO' => 'CONSOLIDADO');
+
+
+        return View::make('reporte/situacionfinancieraoperativo',
+            [
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'combo_reporte' => $combo_reporte,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'lista_situacion_fin' => $lista_situacion_fin,
+            ]);
+    }
 
     public function actionAjaxBuscarSituacionFinanciera(Request $request)
     {
@@ -799,6 +835,86 @@ class ReporteController extends Controller
                     'idopcion' => $idopcion,
                     //'suma' => $suma,
                     //'sumat' => $sumat,
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                ]);
+
+
+        }
+
+
+    }
+
+    public function actionAjaxBuscarSituacionFinancieraOperativo(Request $request)
+    {
+
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $reporte = $request['reporte'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        $listaperiodos = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+
+        $periodos = "";
+        $contador = 0;
+
+        foreach ($periodo_array as $periodo) {
+            if ($contador == 0) {
+                $periodos = $periodos . "'" . $periodo . "'";
+            } else {
+                $periodos = $periodos . ",'" . $periodo . "'";
+            }
+            $contador++;
+        }
+
+        $funcion = $this;
+
+        if ($reporte == 'DETALLADO') {
+
+            $listacuentacontable = $this->generar_estado_situacion_financiera_operativo(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');
+
+            return View::make('reporte/ajax/alistasituacionfinancieraaoperativo',
+                [
+                    'listacuentacontable' => $listacuentacontable,
+                    'listaperiodo' => $listaperiodos,
+                    'periodo_inicio_id' => $periodo_inicio_id,
+                    'periodo_fin_id' => $periodo_fin_id,
+                    'idopcion' => $idopcion,
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                ]);
+
+        } else {
+
+            $listacuentacontable = $this->generar_estado_situacion_financiera_operativo(Session::get('empresas_meta')->COD_EMPR, $periodos, '');
+
+            return View::make('reporte/ajax/alistasituacionfinancieraconsolidadoaoperativo',
+                [
+                    'listacuentacontable' => $listacuentacontable,
+                    'listaperiodo' => $listaperiodos,
+                    'periodo_inicio_id' => $periodo_inicio_id,
+                    'periodo_fin_id' => $periodo_fin_id,
+                    'idopcion' => $idopcion,
                     'funcion' => $funcion,
                     'ajax' => true,
                 ]);
@@ -3055,7 +3171,7 @@ class ReporteController extends Controller
             $contador = $cuentacontable['INDICADOR'];
             switch ($cuentacontable['IND_CAB']) {
                 case 'A':
-                    $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
+                    $mergeRanges = array('A1:' . $letra . '1');
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
                     );
@@ -3151,7 +3267,7 @@ class ReporteController extends Controller
             $contador = $cuentacontable['INDICADOR'];
             switch ($cuentacontable['IND_CAB']) {
                 case 'A':
-                    $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
+                    $mergeRanges = array('A1:' . $letra . '1');
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
                     );
@@ -3333,6 +3449,61 @@ class ReporteController extends Controller
 
     }
 
+    public function actionSituacionFinancieraOperativoExcel(Request $request)
+    {
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $reporte = $request['reporte'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        $listaperiodos = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+
+        $periodos = "";
+        $contador = 0;
+
+        foreach ($periodo_array as $periodo) {
+            if ($contador == 0) {
+                $periodos = $periodos . "'" . $periodo . "'";
+            } else {
+                $periodos = $periodos . ",'" . $periodo . "'";
+            }
+            $contador++;
+        }
+
+        $funcion = $this;
+
+        $lista = $this->generar_estado_situacion_financiera_operativo(Session::get('empresas_meta')->COD_EMPR, $periodos, '');
+        $listacuentacontable = $lista;
+        $listacuentacontabledetalle = $lista;
+
+        $nombre = 'SITUACION_FINANCIERA(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
+        $path = storage_path('estadosituacionfinanciera/' . $nombre);
+
+        $this->llenarexcelestadosituacion($path, $listaperiodos, $listacuentacontable, $listacuentacontabledetalle);
+
+        if (file_exists($path)) {
+            return Response::download($path);
+        }
+
+    }
 
     public function actionSituacionFinancieraExcel(Request $request)
     {

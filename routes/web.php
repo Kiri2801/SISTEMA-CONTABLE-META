@@ -327,6 +327,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-buscar-situacion-financiera', 'ReporteController@actionAjaxBuscarSituacionFinanciera');
     Route::any('/descargar-situacion-financiera-excel', 'ReporteController@actionSituacionFinancieraExcel');
 
+    Route::any('/gestion-situacion-financiera-operativo/{idopcion}', 'ReporteController@actionGestionSituacionFinancieraOperativo');
+    Route::any('/ajax-buscar-situacion-financiera-operativo', 'ReporteController@actionAjaxBuscarSituacionFinancieraOperativo');
+    Route::any('/descargar-situacion-financiera-operativo-excel', 'ReporteController@actionSituacionFinancieraOperativoExcel');
+
     Route::any('/gestion-resultado-funcion/{idopcion}', 'ReporteController@actionGestionResultadoFuncion');
     Route::any('/ajax-buscar-resultado-funcion', 'ReporteController@actionAjaxBuscarResultadoFuncion');
     Route::any('/descargar-resultado-funcion-excel', 'ReporteController@actionResutadoFuncionExcel');
