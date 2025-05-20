@@ -137,16 +137,33 @@ class DepreciacionActivoFijoController extends Controller
 						//-------------------------------------------------------------------------------
 						// COMENTADO 05-12-2024
 						if(!$this->existe_asientos_apertura_anio($periodo)){ // Test date
-							$this->generarAsientosCompraAF('APERTURA',$periodo);
-							$this->generarAsientosCompraAF('SALDO',$periodo);
+
+							$rpta = $this->generarAsientosCompraAF('APERTURA',$periodo);
+							if(array_key_exists('error', $rpta)){
+								$mensaje = $rpta['mensaje'];
+								goto Error_Depreciar_Con_Asientos;
+							}
+							$rpta = $this->generarAsientosCompraAF('SALDO',$periodo);
+							if(array_key_exists('error', $rpta)){
+								$mensaje = $rpta['mensaje'];
+								goto Error_Depreciar_Con_Asientos;
+							}
 						}
 
 						if(!$this->existe_asientos_adquisicion_anio()){ // Test date
-							$this->generarAsientosCompraAF('ADQUISICION',$periodo);
+							$rpta = $this->generarAsientosCompraAF('ADQUISICION',$periodo);
+							if(array_key_exists('error', $rpta)){
+								$mensaje = $rpta['mensaje'];
+								goto Error_Depreciar_Con_Asientos;
+							}
 						}
 
 						// // COMENTADO 05-12-2024
-						$resultado_asientosCAF = $this->generarAsientosCompraAF('MOVIMIENTO',$periodo);
+						$rpta = $resultado_asientosCAF = $this->generarAsientosCompraAF('MOVIMIENTO',$periodo);
+						if(array_key_exists('error', $rpta)){
+							$mensaje = $rpta['mensaje'];
+							goto Error_Depreciar_Con_Asientos;
+						}
 						// //dd($resultado_asientos);
 						// //dd($j);
 					}
@@ -558,7 +575,7 @@ class DepreciacionActivoFijoController extends Controller
 			$activosFijos =  DB::table('WEB.activosfijos')
 									->join('WEB.depreciacionesactivosfijos','WEB.activosfijos.id','=','WEB.depreciacionesactivosfijos.activo_fijo_id')
 									->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
-									//->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'), 'WEB.activosfijos.id', 'WEB.activosfijos.nombre','WEB.categoriaactivofijo.id as catid', 'WEB.categoriaactivofijo.nombre as catnombre', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
+									//->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'), 'WEB.activosfijos.id', 'WEB.activosfijos.nombre','WEB.categoriaactivofijo.id as catid', 'WEB.categoriaactivofijo.nombre as catnombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									
 									->select(
 											DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'),
@@ -581,7 +598,7 @@ class DepreciacionActivoFijoController extends Controller
 									// 		DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'),
 									// 		'WEB.categoriaactivofijo.id as catid', 
 									// 		'WEB.categoriaactivofijo.nombre as catnombre', 
-									// 		'WEB.categoriaactivofijo.cuenta_debe', 
+									// 		'WEB.activosfijos.cuenta_debe', 
 									// 		'WEB.categoriaactivofijo.cuenta_haber'
 									// 	)
 									// ->where('WEB.depreciacionesactivosfijos.mes','=',$mes)
@@ -589,7 +606,7 @@ class DepreciacionActivoFijoController extends Controller
 									// ->where('WEB.categoriaactivofijo.id','=',$idcategoria)                        
 									// ->groupBy( 'WEB.categoriaactivofijo.id',
 									// 			'WEB.categoriaactivofijo.nombre',
-									// 			'WEB.categoriaactivofijo.cuenta_debe',
+									// 			'WEB.activosfijos.cuenta_debe',
 									// 			'WEB.categoriaactivofijo.cuenta_haber'
 									// 		)
 									// ->get();
@@ -883,10 +900,10 @@ class DepreciacionActivoFijoController extends Controller
 		$activosFijos =  DB::table('WEB.activosfijos')
 								->join('WEB.depreciacionesactivosfijos','WEB.activosfijos.id','=','WEB.depreciacionesactivosfijos.activo_fijo_id')
 								->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
-								->select('WEB.categoriaactivofijo.id', 'WEB.categoriaactivofijo.nombre', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
+								->select('WEB.categoriaactivofijo.id', 'WEB.categoriaactivofijo.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
 								->where('WEB.depreciacionesactivosfijos.mes','=',$periodo->COD_MES)
 								->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)                        
-								->groupBy('WEB.categoriaactivofijo.id', 'WEB.categoriaactivofijo.nombre', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
+								->groupBy('WEB.categoriaactivofijo.id', 'WEB.categoriaactivofijo.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 								->get();
 
 		// if(1 == 1){
@@ -895,10 +912,10 @@ class DepreciacionActivoFijoController extends Controller
 				$activosFijos =  DB::table('WEB.activosfijos')
 									->join('WEB.depreciacionesactivosfijos','WEB.activosfijos.id','=','WEB.depreciacionesactivosfijos.activo_fijo_id')
 									->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
-									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
+									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
 									->where('WEB.depreciacionesactivosfijos.mes','=',$periodo->COD_MES)
 									->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)                        
-									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
+									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
 
 			}
@@ -908,9 +925,9 @@ class DepreciacionActivoFijoController extends Controller
 									->join('WEB.depreciacionesactivosfijos','WEB.activosfijos.id','=','WEB.depreciacionesactivosfijos.activo_fijo_id')
 									->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
 									->join('CMP.DOCUMENTO_CTBLE','WEB.activosfijos.cod_documento_ctble','=','CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE')
-									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.base_de_calculo as monto', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')                                 
+									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.base_de_calculo as monto', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')                                 
 									->where('CMP.DOCUMENTO_CTBLE.FEC_EMISION','<',$periodo->COD_ANIO.'-01-01')                        
-									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.base_de_calculo', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
+									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.base_de_calculo', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
 				//dd($activosFijos);
 			}
@@ -920,10 +937,10 @@ class DepreciacionActivoFijoController extends Controller
 									->join('WEB.depreciacionesactivosfijos','WEB.activosfijos.id','=','WEB.depreciacionesactivosfijos.activo_fijo_id')
 									->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
 									->join('CMP.DOCUMENTO_CTBLE','WEB.activosfijos.cod_documento_ctble','=','CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE')
-									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'), 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')                                 
+									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'), 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')                                 
 									->where('CMP.DOCUMENTO_CTBLE.FEC_EMISION','<',$periodo->COD_ANIO.'-01-01')  
 									->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO-1)                                                                               
-									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.categoriaactivofijo.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
+									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
 				//dd($activosFijos);
 			}
@@ -939,8 +956,17 @@ class DepreciacionActivoFijoController extends Controller
 			// CHANGE Agregar anio en busqueda de cuenta
 			$datos_cuenta_debe = DB::table('WEB.cuentacontables')->select('id', 'nro_cuenta', 'cuenta_contable_transferencia_debe', 'cuenta_contable_transferencia_haber')->where('nro_cuenta','=',$activoFijo->cuenta_debe)->where('empresa_id','=',$empresa_id)->first();
 			$datos_cuenta_haber = DB::table('WEB.cuentacontables')->select('id', 'nro_cuenta')->where('nro_cuenta','=',$activoFijo->cuenta_haber)->where('empresa_id','=',$empresa_id)->first();
+
 			$datos_cuenta_transferencia_debe = DB::table('WEB.cuentacontables')->select('id', 'nro_cuenta')->where('nro_cuenta','=',$datos_cuenta_debe->cuenta_contable_transferencia_debe)->where('empresa_id','=',$empresa_id)->first();
 			$datos_cuenta_transferencia_haber = DB::table('WEB.cuentacontables')->select('id', 'nro_cuenta')->where('nro_cuenta','=',$datos_cuenta_debe->cuenta_contable_transferencia_haber)->where('empresa_id','=',$empresa_id)->first();
+			if(empty($datos_cuenta_transferencia_debe)){
+				$mensaje	=	"No existe la cuenta Contable DEBE # {$datos_cuenta_debe->nro_cuenta} para el Tipo: ".$condicion_asiento;
+				return	 ['error'=>true,'mensaje'=>$mensaje];
+			}
+			if(empty($datos_cuenta_transferencia_haber)){
+				$mensaje	=	"No existe la cuenta Contable HABER # {$datos_cuenta_haber->nro_cuenta} para el Tipo: ".$condicion_asiento;
+				return	 ['error'=>true,'mensaje'=>$mensaje];
+			}
 			
 			$txt_glosa = 'ASIENTO DEPRECIACIÓN '.$condicion_asiento.' ';
 			$txt_glosa .= $activoFijo->nombre; 
