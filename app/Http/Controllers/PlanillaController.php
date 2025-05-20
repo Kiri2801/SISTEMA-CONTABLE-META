@@ -557,6 +557,92 @@ class PlanillaController extends Controller
 						 ]);
 	}
 
+
+
+	public function actionCrearAcumuladoPlanilla(Request $request)
+	{
+
+		//$idopcion 			=   $request['data_opcion'];
+		$idperiodoinicio 	=   'PRMAECEN000000000313';
+		$idperiodo 			=   'IICHPE0000000087';
+
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+		$periodoinicio		=   CONPeriodo::where('COD_ANIO','=',$periodo->COD_ANIO)->where('COD_MES','=','1')->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)->first();		
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+
+		$periodos 			=	DB::table('CON.PERIODO')
+							    ->whereBetween('COD_PERIODO', [$periodoinicio->COD_PERIODO, $periodo->COD_PERIODO])
+							    ->get();
+
+        $array_detalle     	=   array();
+        $array_cabecera    	=   array();
+
+        foreach ($periodos as $index => $item) {
+
+			$periodo_p			=   Periodo::where('anio','=',$item->COD_ANIO)->where('mes','=',$item->COD_MES)->where('codempresa','=',$empresa_id)->first();
+			$periodoid 			=   $periodo_p->id;
+	        $values      		=   [$periodoid,$empresa_id];
+	        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+	        						->where('importe','>', 0)
+	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+			$glosa 				= 	'ASIENTO DE PLANILLAS';
+			$funcion 			= 	$this;
+
+	        if($objplanilla != 0 ){
+
+				$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
+		        $linea 				=	1;
+		        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($item->FEC_FIN), 'd-m-Y'));
+				//SUELDOS
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldo_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_salud_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_senati_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_vacaciones_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_renta_quinta($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_onp($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_contribucion_senati($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud_vida($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_habitad($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_integra($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_profuturo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);		
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_prima($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_ocpd($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_otcpd($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		       	list($linea, $array_detalle) =   $this->gn_generar_planilla_prestamo_personal($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_convenios_seguros($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_retencion_judicial($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_adelanto_remuneracion($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_prestamos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_subsidio($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+
+		        //crear destinos de los asientos
+				list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        //crear CABECERA
+				$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
+
+	        }
+        }
+
+        dd($array_detalle);
+
+
+		return View::make('planilla/modal/ajax/amplanillacc',
+						 [		 	
+						 	'array_cabecera' 		=> $array_cabecera,
+						 	'array_detalle' 		=> $array_detalle,
+						 	'periodo' 				=> $periodo,
+						 	'glosa' 				=> $glosa,
+						 	'funcion' 				=> $funcion,
+						 	'idopcion' 				=> $idopcion,
+						 	'ajax' 					=> true,						 	
+						 ]);
+	}
+
+
+
 	public function actionAjaxModalListarCrearLiquidacion(Request $request)
 	{
 
