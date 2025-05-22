@@ -68,7 +68,7 @@ class ReporteContabilidadController extends Controller
 																 'CEN0000000000006' => 'BELLAVISTA',
 																 'CEN0000000000002' => 'LIMA' );
    
-        $combo_proceso           =   array( 'NIN' => 'NINGUNO', 
+        $combo_proceso           =   array( 'NIN' => 'NINGUNO',  'COMERCIAL' => 'COMERCIAL',
                                                                  'AÑEJAMIENTO' => 'AÑEJAMIENTO',
 																 'DESCASCARADO' => 'DESCASCARADO',
 																 'EMBOLSADO' => 'EMBOLSADO',
@@ -454,18 +454,18 @@ class ReporteContabilidadController extends Controller
    
         $nombre = '';
         if($cod_empr == 'IACHEM0000010394'){
-            $nombre = 'II';
+            $nombre = 'INTERNACIONAL - ';
         }elseif($cod_empr == 'IACHEM0000007086'){
-            $nombre = 'IS';
+            $nombre = 'COMERCIAL - ';
         }
         if($cod_centro == 'CEN0000000000001'){
-            $nombre .= 'CH';
+            $nombre .= 'CHICLAYO';
         }elseif($cod_centro == 'CEN0000000000004'){
-            $nombre .= 'RJ';
+            $nombre .= 'RIOJA';
         }elseif($cod_centro == 'CEN0000000000002'){
-            $nombre .= 'LM';
+            $nombre .= 'LIMA';
         }elseif($cod_centro == 'CEN0000000000006'){
-            $nombre .= 'BE';
+            $nombre .= 'BELLAVISTA';
         }
         return $nombre;
     }
@@ -475,6 +475,7 @@ class ReporteContabilidadController extends Controller
         $titulo                 =   ''; 
         $datos                  =    [];
 
+
         $titulo                 =   'REPORTE PT - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro)  .' - ' . $codProceso .' ('.$fecha_ini.' hasta '.$fecha_fin.')' ; 
         //dd($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
         $inicial                =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
@@ -483,18 +484,47 @@ class ReporteContabilidadController extends Controller
                                     ->Where('COD_EMPR', $cod_empr)
                                     ->Centro($cod_centro)
                                     ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini,$fecha_fin])
+                                    ->Where('TIPO_KX', $codProceso)
                                     ->get()
                                     ->toArray();
-    
+        
+      
+
         // Agrupar productos por categoría
         $g_producto = [];
 
         foreach ($inicial as $item) {
             $cod_pro = $item["COD_PRODUCTO"];
             $cod_cen = $item["COD_CENTRO"];
-            $g_producto[$cod_pro][$cod_cen][] = $item;
-            
+            $g_producto[$cod_pro][$cod_cen][] = $item;            
         } 
+     
+        $producto_agregar_ini = [];
+        // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
+        $codigos = array_column($datos, 'COD_PRODUCTO');    
+        $codigosUnicos = array_unique($codigos);
+        // agregamos los productos que no se encuentran en el listado de inicial
+        foreach ($codigosUnicos as $codigo) {
+            if (!array_key_exists($codigo, $g_producto)) {
+                $producto_agregar_ini[$codigo] = [
+                    'COD_PRODUCTO' => $codigo,
+                    'CAN_FIN_MAT' => 0,
+                    'CAN_COSTO' => 0,
+                    'NOM_PRODUCTO' => ALMProducto::where('COD_PRODUCTO', $codigo)->value('NOM_PRODUCTO'),
+                ];
+            }
+        }
+        // agregamos los productos que no se encuentran en el listado de inicial al array de productos iniciales con este formato  $g_producto[$cod_pro][$cod_cen][] = $item;
+        foreach ($producto_agregar_ini as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+            $cod_cen = $cod_centro;
+            $g_producto[$cod_pro][$cod_cen][] = $item;
+        }  
+
+        // validamos si $g_producto esta vacio retornamos un mensaje de no hay datos
+        if (empty($g_producto)) {
+            return response()->json(['message' => 'No hay datos para mostrar'], 404);
+        }
 
         Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini) {
 
@@ -515,7 +545,8 @@ class ReporteContabilidadController extends Controller
 
                 $npestania = str_replace("/", "%",substr($nombre, 0, 31));
 
-                $cost_ini = $tota_cos /  $stck_ini;
+                $cost_ini = ($stck_ini == 0) ? 0 : ($tota_cos /  $stck_ini);
+                //$cost_ini = $tota_cos /  $stck_ini;
 
                 $saldo_inicial = [
                     "INICIAL" => "APERTURA",
@@ -542,10 +573,10 @@ class ReporteContabilidadController extends Controller
                     $sheet->setWidth('D', 20);
                     $sheet->setWidth('E', 20);
                     $sheet->setWidth('F', 30);
-                    $sheet->setWidth('G', 40);
-                    $sheet->setWidth('H', 20);
+                    $sheet->setWidth('G', 60);
+                    $sheet->setWidth('H', 60);
                     $sheet->setWidth('I', 20);
-                    $sheet->setWidth('J', 20);
+                    $sheet->setWidth('J', 40);
                     $sheet->setWidth('K', 20);
                     $sheet->setWidth('L', 20);
                     $sheet->setWidth('M', 20);
@@ -554,6 +585,7 @@ class ReporteContabilidadController extends Controller
                     $sheet->setWidth('P', 20);
                     $sheet->setWidth('Q', 20);
                     $sheet->setWidth('R', 20);
+                    $sheet->setWidth('S', 20);
 
                     $sheet->loadView('kardex/ajax/reportekardexProductoTerminado')->with('lskardex',$ls_producto)
                                                             ->with('saldo_inicial',$saldo_inicial);       
@@ -615,6 +647,7 @@ class ReporteContabilidadController extends Controller
         $registro->COD_ACTIVO = 1;     
         $registro->FEC_USUARIO_CREADO = $row["FEC_USUARIO_CREA_AUD"]; 
         $registro->save();
+        return $registro;
     }
     
     public function GenerarKardexPT(){       
@@ -622,13 +655,13 @@ class ReporteContabilidadController extends Controller
            // DB::beginTransaction(); 
 
           // $fecha                  =   '2024-11-02'; //$this->fechaactual;
-             $fec            = new DateTime('2025-01-02');
-             $fec2            = new DateTime('2025-01-31');
+             $fec               = new DateTime('2025-04-01');
+             $fec2              = new DateTime('2025-04-30');
 
              $fecha 			= date_format($fec, 'd-m-Y');
              $fech22 			= date_format($fec2, 'd-m-Y');
 
-            $codFamilia     = "FAM0000000000008";
+            $codFamilia         = "FAM0000000000008";
 
             //$fecha = date('Y-m-d', strtotime($fec));
             
@@ -639,7 +672,7 @@ class ReporteContabilidadController extends Controller
             foreach ($datos as $row) {      
                 
                 if($row["TIPO"] == "E"){    
-                    $this->LlenarRegistroKx($row); 
+                    $registroKX = $this->LlenarRegistroKx($row); 
                   
                     $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
                                                             ->Where('IND_ACTIVO',1)
@@ -658,6 +691,10 @@ class ReporteContabilidadController extends Controller
                         $inicial->CAN_FIN_MAT = $canActual+$cantidadARestar; 
                         $inicial->FEC_MODIF = $this->fechaactual;
                         $inicial->save();  
+
+                        // Colocamos el registro kardex a que proceso pertenece
+                        $registroKX->TIPO_KX = str_replace(' ', '', $inicial->NOM_MAQ);
+                        $registroKX->save();  
                     }else{
                         $registro = new ALMSaldoInicialKardex();
                         $registro->COD_EMPR = $row["COD_EMPR"];
@@ -669,7 +706,7 @@ class ReporteContabilidadController extends Controller
                         $registro->COD_ALMACEN = $row["COD_ALMACEN"];
                         $registro->NOM_ALMACEN = $row["NOM_ALMACEN"];
 
-                        if (substr($row["COD_OPERACION"], 0, 3) === "PRO") {
+                        if (substr($row["COD_OPERACION"], 0, 3) === "PRO" || substr($row["COD_OPERACION"], 0, 3) === "CPR") {
                             $registro->NOM_MAQ = $row["OPERACION"];  
                         }else{
                             $registro->NOM_MAQ = "MEZCLAARTESANAL"; 
@@ -681,6 +718,10 @@ class ReporteContabilidadController extends Controller
                         $registro->FEC_ACTIVO = $fecha;
                         $registro->FEC_MODIF = $this->fechaactual;
                         $registro->save();
+
+                        // Colocamos el registro kardex a que proceso pertenece
+                        $registroKX->TIPO_KX = str_replace(' ', '', $registro->NOM_MAQ);
+                        $registroKX->save(); 
                     }
                 
                 }                        
@@ -732,7 +773,7 @@ class ReporteContabilidadController extends Controller
             foreach ($datos as $row) {      
                 
                 if($row["TIPO"] == "S"){    
-                    $this->LlenarRegistroKx($row); 
+                    $registroKX = $this->LlenarRegistroKx($row); 
                                         
                     $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
                                                             ->Where('IND_ACTIVO',1)
@@ -771,7 +812,13 @@ class ReporteContabilidadController extends Controller
                             $nuevoRegistro->IND_ACTIVO = 1;
                             $nuevoRegistro->FEC_MODIF = $this->fechaactual;
                             $nuevoRegistro->save();  
-                        }                        
+
+                        } 
+                        
+                        // Colocamos el registro kardex a que proceso pertenece
+                        $registroKX->TIPO_KX = str_replace(' ', '', $inicial->NOM_MAQ);
+                        $registroKX->save();  
+
                     }else{
                         array_push($sinEncontrar,$row);                      
                     }
