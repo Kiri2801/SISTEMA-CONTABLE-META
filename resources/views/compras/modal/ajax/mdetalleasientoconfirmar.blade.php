@@ -49,7 +49,9 @@
             DOCUMENTO REFERENCIA : {{$asiento->TXT_CATEGORIA_TIPO_DOCUMENTO_REF}}
         </div>
         <div class="col-xs-3">
-            DOCUMENTO REFERENCIA : {{$asiento->NRO_SERIE_REF}} - {{$asiento->NRO_DOC_REF}}
+            DOCUMENTO REFERENCIA : @if($asiento->NRO_SERIE_REF <> '' and $asiento->NRO_DOC_REF <> '')
+                {{$asiento->NRO_SERIE_REF}} - {{$asiento->NRO_DOC_REF}}
+            @endif
         </div>
 
 
@@ -102,11 +104,8 @@
                                                         <span class="input-group-addon btn btn-primary"><i
                                                                     class="icon-th mdi mdi-calendar"></i></span>
                                                     </div>
-
                                                 </div>
                                             </div>
-
-
                                         </div>
 
                                         <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
@@ -145,6 +144,28 @@
                                 <div class="panel panel-flat">
                                     <div class="panel-heading negrita">Periodo</div>
                                     <div class="panel-body">
+
+                                        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label izquierda">Fecha Emisión :</label>
+                                                <div class="col-sm-12">
+                                                    <div data-min-view="2"
+                                                         data-date-format="dd-mm-yyyy"
+                                                         class="input-group date datetimepicker2"
+                                                         style='padding: 0px 0;margin-top: -3px;'>
+                                                        <input size="16" type="text"
+                                                               placeholder="Fecha emision"
+                                                               id='fechaemisionperiodo'
+                                                               name='fechaemisionperiodo'
+                                                               value="{{date_format(date_create($asiento->FEC_ASIENTO), 'd-m-Y')}}"
+                                                               class="form-control input-sm"/>
+                                                        <span class="input-group-addon btn btn-primary"><i
+                                                                    class="icon-th mdi mdi-calendar"></i></span>
+                                                    </div>
+
+                                                </div>
+                                            </div>
+                                        </div>
 
                                         <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                             <div class="form-group">
@@ -268,9 +289,21 @@
         <!--button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button-->
         @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
             <button type="button" data-dismiss="modal"
-                    class="btn btn-lg btn-primary btn-space terminarasiento">Terminar Asiento
+                    class="btn btn-lg btn-primary terminarasiento">Terminar Asiento
             </button>
-            <button type="submit" data-dismiss="modal" class="btn btn-lg btn-success btn-modificar-asiento">Guardar
+            <button type="button" data-dismiss="modal" class="btn btn-lg btn-success btn-modificar-asiento">Guardar Configuración
+            </button>
+            <button type="button" data-dismiss="modal" class="btn btn-lg btn-warning btn-recalcular-asiento">Recalcular Asiento
+            </button>
+            <button type="button" data-dismiss="modal"
+                    class="btn btn-lg btn-danger anularasiento">Anular Asiento
+            </button>
+        @else
+            <button type="button" data-dismiss="modal"
+                    class="btn btn-lg btn-warning transitoasiento">Regresar Transito
+            </button>
+            <button type="button" data-dismiss="modal"
+                    class="btn btn-lg btn-danger extornarasiento">Extornar Asiento
             </button>
         @endif
     </div>

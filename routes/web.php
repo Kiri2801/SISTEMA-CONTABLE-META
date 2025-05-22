@@ -222,6 +222,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-modal-cambiar-asiento-fechaemision', 'ComprasController@actionAjaxModalCambiarAsientoFechaEmision');
     Route::any('/asiento-contables-confirmado-configuracion-xdocumentos/{idopcion}/{idasiento}', 'ComprasController@actionGonfirmarConfiguracionAsientoContablesXDocumentos');
     Route::any('/terminar-asiento-compra', 'ComprasController@actionGonfirmarConfiguracionAsientoContablesXDocumentos');
+    Route::any('/registro-modificacion-asiento', 'ComprasController@actionModificarAsientoBasico');
 
     Route::any('/ajax-modal-detalle-asiento-transicion', 'ComprasController@actionAjaxModalDetalleAsientoTransicion');
     Route::any('/asiento-contables-transicion-configuracion-xdocumentos/{idopcion}/{idasiento}', 'ComprasController@actionTransicionConfiguracionAsientoContablesXDocumentos');

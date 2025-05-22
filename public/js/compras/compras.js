@@ -537,17 +537,38 @@ $(document).ready(function () {
     $(".compras").on('click', '.terminarasiento', function (e) {
 
         event.preventDefault();
+        let ind_operacion = 'T'
         let id_opcion = $('#idopcion').val();
         let _token = $('#token').val();
         let asiento_id_configuracion = $('#asiento_id_configuracion').val();
 
         data = {
             _token: _token,
-            idopcion: id_opcion,
-            asiento_id_configuracion: asiento_id_configuracion
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion
         };
 
-        ajax_normal_guardar_lista(data, "/terminar-asiento-compra", "")
+        ajax_normal_guardar_lista(data, "/registro-modificacion-asiento", "")
+
+    });
+
+    $(".compras").on('click', '.transitoasiento', function (e) {
+
+        event.preventDefault();
+        let ind_operacion = 'R'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion
+        };
+
+        ajax_normal_guardar_lista(data, "/registro-modificacion-asiento", "")
 
     });
 
