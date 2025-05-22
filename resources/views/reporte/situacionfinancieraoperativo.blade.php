@@ -31,7 +31,7 @@
             <div class="row">
                 <div class="col-sm-12">
                     <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
-                        <div class="panel-heading">ESTADO DE SITUACIÓN FINANCIERA
+                        <div class="panel-heading">ESTADO DE SITUACIÓN FINANCIERA OPERATIVO
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
                                     {{--
@@ -39,7 +39,7 @@
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span>
                                           --}}
                                     <a href="#" class="tooltipcss opciones buscarsf">
-                                        <span class="tooltiptext">ESTADO DE SITUACIÓN FINANCIERA GENERAR</span>
+                                        <span class="tooltiptext">ESTADO DE SITUACIÓN FINANCIERA OPERATIVO GENERAR</span>
                                         <span class="icon mdi mdi-search"></span>
                                     </a>
                                     <a href="#" class="tooltipcss opciones descargararchivo"
@@ -112,6 +112,10 @@
                                     </form>
                                 </div>
                             </div>
+                            <br>
+                            <span style="color:red"><b>* ADVERTENCIA: SOLO SELECCIONAR TRES PERIODOS (VOLCADO DE DATOS) *</b></span>
+                            <br>
+                            <a href="http://10.1.50.2:8080/meta/" target="_blank"><b>** IR A SELECCIONAR DE TRES A MAS PERIODOS (SOLO SI ESTA CONECTADO A LA RED INDUAMERICA) **</b></a>
                             <div class='listajax'>
                             </div>
                         </div>
