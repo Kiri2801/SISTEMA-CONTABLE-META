@@ -514,29 +514,29 @@ class PlanillaController extends Controller
 	        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
 
-			//list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldo_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldo_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_planilla_salud_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_senati_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_vacaciones_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_senati_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_vacaciones_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_renta_quinta($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_onp($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        // list($linea, $array_detalle) =   $this->gn_generar_contribucion_senati($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        // list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud_vida($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_habitad($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_integra($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_profuturo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);		
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_prima($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_ocpd($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        // list($linea, $array_detalle) =   $this->gn_generar_otcpd($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	       	// list($linea, $array_detalle) =   $this->gn_generar_planilla_prestamo_personal($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			// list($linea, $array_detalle) =   $this->gn_generar_planilla_convenios_seguros($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        // list($linea, $array_detalle) =   $this->gn_generar_planilla_retencion_judicial($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        // list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        // list($linea, $array_detalle) =   $this->gn_generar_adelanto_remuneracion($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        // list($linea, $array_detalle) =   $this->gn_generar_prestamos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-	        // list($linea, $array_detalle) =   $this->gn_generar_subsidio($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_renta_quinta($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_onp($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_contribucion_senati($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud_vida($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_habitad($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_integra($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_profuturo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);		
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_prima($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_ocpd($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_otcpd($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	       	list($linea, $array_detalle) =   $this->gn_generar_planilla_prestamo_personal($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) =   $this->gn_generar_planilla_convenios_seguros($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_planilla_retencion_judicial($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_adelanto_remuneracion($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_prestamos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+	        list($linea, $array_detalle) =   $this->gn_generar_subsidio($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
@@ -672,7 +672,7 @@ class PlanillaController extends Controller
 			//SUELDOS
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_sueldo_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 
-
+			
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_salud_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_vacaciones_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
