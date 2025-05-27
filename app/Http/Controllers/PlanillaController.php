@@ -510,6 +510,9 @@ class PlanillaController extends Controller
         if($objplanilla != 0 ){
 
 			$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
+
+			//dd($datosplanilla);
+
 	        $linea 				=	1;
 	        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
