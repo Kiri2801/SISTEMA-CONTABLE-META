@@ -1678,7 +1678,7 @@ trait PlanillasTraits
             $total = collect($datosplanilla)
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
-                                            (float)$datosplanilla->BE - (float)$datosplanilla->AD - (float)$datosplanilla->AB - (float)$datosplanilla->AC
+                                            (float)$datosplanilla->BE - (float)$datosplanilla->AD - (float)$datosplanilla->AB - (float)$datosplanilla->AC - (float)$datosplanilla->AD2
                                         );
                     }, 0);
 
