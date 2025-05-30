@@ -170,6 +170,18 @@
                       </a>  
                     </li>
 
+                    <li>
+                      <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "LIN">
+                        Reporte Produccion Lineal
+                      </a>  
+                    </li>
+
+                    <li>
+                      <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "LIH">
+                        Reporte Produccion Lineal Historico
+                      </a>  
+                    </li>
+
                   </ul>
 
                     <br>
