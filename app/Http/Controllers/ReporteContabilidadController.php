@@ -45,9 +45,11 @@ use PDO;
 use DateTime;
 use Carbon\Carbon;
 
+use App\Traits\ProduccionLineal;
 // @DPZ1
 class ReporteContabilidadController extends Controller
 {
+	use ProduccionLineal;
     
 	 public function actionGestionKardexCascaraContabilidad($idopcion)
 	 {
@@ -60,7 +62,10 @@ class ReporteContabilidadController extends Controller
    
 		 $funcion 				 = 	$this;
 		 $idopcion 				 =   0;
-		 $combo_empresa          =   array('' => 'Seleccionar' , 'IACHEM0000007086' => 'INDUAMERICA COMERCIAL S.A.C.', 'IACHEM0000010394' => 'INDUAMERICA INTERNACIONAL S.A.C.');
+		 $combo_empresa          =   array('' => 'Seleccionar' , 'IACHEM0000007086' => 'INDUAMERICA COMERCIAL S.A.C.', 
+                                                                  'IACHEM0000010394' => 'INDUAMERICA INTERNACIONAL S.A.C.',
+                                                                  'IACHEM0000001339' => 'INDUAMERICA CHICLAYO SAC',
+                                                                  'EMP0000000000007' => 'INDUAMERICA TRADE SA');
    
 		 $combo_centro           =   array('' => 'Seleccionar' , 'TOD' => 'TODOS', 
                                                                  'CEN0000000000001' => 'CHICLAYO', 
@@ -108,6 +113,9 @@ class ReporteContabilidadController extends Controller
 
         }elseif($tipo == "PRT"){
             $this->GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
+            
+        }elseif($tipo == "LIN" || $tipo == "LIH"){
+            $this->GenerarReportePL($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
         }   
     }
 
@@ -561,7 +569,17 @@ class ReporteContabilidadController extends Controller
                     return $obj['COD_PRODUCTO'] === $index;
                 });
                 usort($ls_producto, function ($a, $b) {
-                    return strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']); // Orden alfabético ascendente
+                    //return strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']); // Orden alfabético ascendente
+                    
+                     // Primero comparar por fecha
+                    $dateCompare = strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']);
+                    
+                    if ($dateCompare === 0) {
+                        // Si las fechas son iguales, ordenar por TIPO: 'E' antes que 'S'
+                        return strcmp($a['TIPO'], $b['TIPO']);
+                    }
+
+                    return $dateCompare;
                 });
 
                
@@ -653,7 +671,7 @@ class ReporteContabilidadController extends Controller
     public function GenerarKardexPT(){       
         try {
            // DB::beginTransaction(); 
-
+            $fec_temp_formatted = ""; $fecha_formatted="";$registroKX="";$inicial;
           // $fecha                  =   '2024-11-02'; //$this->fechaactual;
              $fec               = new DateTime('2025-04-01');
              $fec2              = new DateTime('2025-04-30');
@@ -673,7 +691,9 @@ class ReporteContabilidadController extends Controller
                 
                 if($row["TIPO"] == "E"){    
                     $registroKX = $this->LlenarRegistroKx($row); 
-                  
+                    
+                    //$fecha = $row["FEC_EMISION"];
+
                     $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
                                                             ->Where('IND_ACTIVO',1)
                                                             ->Where('COD_EMPR', $row["COD_EMPR"])
@@ -724,57 +744,16 @@ class ReporteContabilidadController extends Controller
                         $registroKX->save(); 
                     }
                 
-                }                        
-                // }else{     
-                    
-                //     $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
-                //                                             ->Where('IND_ACTIVO',1)
-                //                                             ->Where('COD_EMPR', $row["COD_EMPR"])
-                //                                             ->Where('COD_CENTRO', $row["COD_CENTRO"])
-                //                                             ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
-                //                                             ->Where('COD_LOTE', $row["COD_LOTE"])
-                //                                             ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
-                //                                             ->Where('COD_FAMILIA','FAM0000000000008')
-                //                                             ->first();
-
-                //     if($inicial){      
-
-                //         $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;          
-                //         $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0; 
-                //         $fec_mov = $inicial->FEC_ACTIVO;
-                //         //dd($fec_mov, $fecha);
-
-                //         $fec_temp_formatted = DateTime::createFromFormat('Y-m-d', $fec_mov)->format('Y-m-d');
-                //         $fecha_formatted = DateTime::createFromFormat('d-m-Y', $fecha)->format('Y-m-d');
-
-                //         if($fec_temp_formatted === $fecha_formatted){
-                //             $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
-                //             $inicial->FEC_MODIF = $this->fechaactual;
-                //             $inicial->save();  
-
-                //         }else{
-                //             $inicial->IND_ACTIVO = 0;
-                //             $inicial->FEC_MODIF = $this->fechaactual;
-                //             $inicial->save();
-        
-                //             $nuevoRegistro = new ALMSaldoInicialKardex();
-                //             $nuevoRegistro->fill($inicial->getAttributes());      
-                //             $nuevoRegistro->CAN_FIN_MAT = $canActual-$cantidadARestar; 
-                //             $nuevoRegistro->FEC_ACTIVO = $fecha;
-                //             $nuevoRegistro->IND_ACTIVO = 1;
-                //             $nuevoRegistro->FEC_MODIF = $this->fechaactual;
-                //             $nuevoRegistro->save();  
-                //         }                        
-                //     }else{
-                //         array_push($sinEncontrar,$row);                      
-                //     }
-                // }
+                }     
             }
+
             foreach ($datos as $row) {      
                 
                 if($row["TIPO"] == "S"){    
                     $registroKX = $this->LlenarRegistroKx($row); 
                                         
+                    //$fecha = $row["FEC_EMISION"];
+
                     $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
                                                             ->Where('IND_ACTIVO',1)
                                                             ->Where('COD_EMPR', $row["COD_EMPR"])
@@ -790,11 +769,11 @@ class ReporteContabilidadController extends Controller
                         $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;          
                         $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0; 
                         $fec_mov = $inicial->FEC_ACTIVO;
-                        //dd($fec_mov, $fecha);
 
                         $fec_temp_formatted = DateTime::createFromFormat('Y-m-d', $fec_mov)->format('Y-m-d');
+                        //$fecha_formatted = DateTime::createFromFormat('Y-m-d', $fecha)->format('Y-m-d');
                         $fecha_formatted = DateTime::createFromFormat('d-m-Y', $fecha)->format('Y-m-d');
-
+                      
                         if($fec_temp_formatted === $fecha_formatted){
                             $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
                             $inicial->FEC_MODIF = $this->fechaactual;
@@ -831,6 +810,7 @@ class ReporteContabilidadController extends Controller
         } catch (\Exception $e) {
             //DB::rollBack(); // Deshace las operaciones en caso de error
             // Manejar el error
+            //dd($fec_temp_formatted, $fecha_formatted,$registroKX,$inicial);    
             return response()->json(['error' => $e->getMessage()], 500);
         }
 
