@@ -154,8 +154,10 @@ trait GratificacionTraits
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
-                                            (((float)$datosplanilla['AT']/180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                                            + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
+                                            ((   ( (float)$datosplanilla['AA'] +(float)$datosplanilla['AB'] + (float)$datosplanilla['AC'] + (float)$datosplanilla['AD'] + (float)$datosplanilla['AE'] + (float)$datosplanilla['AF'] + (float)$datosplanilla['AG'] + 
+                                                    (float)$datosplanilla['AH'] +(float)$datosplanilla['AI'] + (float)$datosplanilla['AJ'] + (float)$datosplanilla['AK'] + (float)$datosplanilla['AL'] + (float)$datosplanilla['AM'] + (float)$datosplanilla['AN']+ (float)$datosplanilla['AO'] )   /180) 
+                                                * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
+                                                + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
                                         );
                     }, 0);
 
@@ -233,7 +235,8 @@ trait GratificacionTraits
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
-                                            (((float)$datosplanilla['AT']/180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
+                                            (( ( (float)$datosplanilla['AA'] +(float)$datosplanilla['AB'] + (float)$datosplanilla['AC'] + (float)$datosplanilla['AD'] + (float)$datosplanilla['AE'] + (float)$datosplanilla['AF'] + (float)$datosplanilla['AG'] + 
+                                                    (float)$datosplanilla['AH'] +(float)$datosplanilla['AI'] + (float)$datosplanilla['AJ'] + (float)$datosplanilla['AK'] + (float)$datosplanilla['AL'] + (float)$datosplanilla['AM'] + (float)$datosplanilla['AN']+ (float)$datosplanilla['AO'] ) /180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
                                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
                                         );
                     }, 0);
