@@ -168,8 +168,8 @@
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "PRT">
                         Reporte Kardex Producto Terminado
                       </a>  
-                    </li>
-
+                    </li> 
+  <hr>
                     <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "LIN">
                         Reporte Produccion Lineal
@@ -179,6 +179,18 @@
                     <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "LIH">
                         Reporte Produccion Lineal Historico
+                      </a>  
+                    </li>
+
+                    <li>
+                      <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "VER">
+                        Reporte Produccion Vertical
+                      </a>  
+                    </li>
+
+                    <li>
+                      <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "VEH">
+                        Reporte Produccion Vertical Historico
                       </a>  
                     </li>
 

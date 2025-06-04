@@ -114,7 +114,7 @@ class ReporteContabilidadController extends Controller
         }elseif($tipo == "PRT"){
             $this->GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
             
-        }elseif($tipo == "LIN" || $tipo == "LIH"){
+        }elseif($tipo == "LIN" || $tipo == "LIH" || $tipo == "VER" || $tipo == "VEH"){
             $this->GenerarReportePL($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
         }   
     }
