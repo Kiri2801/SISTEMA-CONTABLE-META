@@ -1121,6 +1121,41 @@ trait ComprasTraits
         return $array_lista_formato;
     }
 
+    public function anular_extornar_asiento($tipo_operacion, $cod_empr, $cod_contable, $usuario_anulacion)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ANULAR_EXTORNAR_ASIENTO @TIPO_OPERACION = ?,
+                                                @COD_EMPR = ?,
+                                                @COD_CONTABLE = ?,
+                                                @USUARIO_ANULACION = ?');
+
+        $stmt->bindParam(1, $tipo_operacion, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_contable, PDO::PARAM_STR);
+        $stmt->bindParam(4, $usuario_anulacion, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return true;
+    }
+
+    public function recalcular_asiento_compra($cod_empr, $cod_anio, $cod_mes, $cod_categoria, $cod_cantable)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[GENERAR_ASIENTOS_COMPRAS_EMITIDAS_ANULADAS] @COD_EMPR = ?,
+                                                                    @COD_ANIO = ?,
+                                                                    @COD_MES = ?,
+                                                                    @COD_CATEGORIA_TIPO_ASIENTO = ?,
+                                                                    @COD_CONTABLE_RECALCULAR = ?');
+
+        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_anio, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_mes, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_categoria, PDO::PARAM_STR);
+        $stmt->bindParam(5, $cod_categoria, PDO::PARAM_STR);
+        $stmt->bindParam(6, $cod_cantable, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return true;
+    }
+
     public function obetener_compras_igv($cod_empresa, $tipo_asiento, $cod_periodo)
     {
 

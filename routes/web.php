@@ -69,6 +69,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-de-permisos/{idopcion}', 'UserController@actionListarPermisos');
     Route::any('/ajax-listado-de-opciones', 'UserController@actionAjaxListarOpciones');
     Route::any('/ajax-activar-permisos', 'UserController@actionAjaxActivarPermisos');
+    Route::any('/pruebitaexcel', 'ReporteController@actionAjaxPruebitaExcel');
 
     Route::any('/gestion-plan-contable/{idopcion}', 'PlanContableController@actionListarPlanContable');
     Route::any('/ajax-plan-contable', 'PlanContableController@actionAjaxListarPlanContable');
@@ -166,6 +167,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-documentos-retencion/{idopcion}', 'ComprasController@actionListarDocumentosRetencion');
     Route::any('/ajax-listar-documentos-retencion', 'ComprasController@actionListarDocumentosRetencionAjax');
     Route::any('/descargar-archivo-pagos-retencion', 'ComprasController@actionListarDocumentosRetencionExcel');
+
+    Route::any('/reporte-caja-contabilidad/{idopcion}', 'ReporteController@actionListarReporteCajaContabilidad');
+    Route::any('/ajax-reporte-caja-contabilidad', 'ReporteController@actionListarReporteCajaContabilidadAjax');
+    Route::any('/descargar-archivo-reporte-caja-contabilidad', 'ReporteController@actionListarReporteCajaContabilidadExcel');
+    Route::any('/cargar-caja-centro', 'ReporteController@actionListarCajaCentro');;
 
     Route::any('/ajax-combo-periodo-xanio-xempresa-gc', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresaGC');
     Route::any('/gestion-observacion-documentos/{tipo_asiento_id}/{anio}', 'MigrarVentaController@actionListarObservacionDocumentos');

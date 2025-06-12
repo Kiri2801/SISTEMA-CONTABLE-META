@@ -34,7 +34,9 @@
         <th>ID_REF</th>
         <th>RAZÓN SOCIAL</th>
         <th>RUC</th>
-        <th>EDITAR</th>
+        @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+            <th>EDITAR</th>
+        @endif
     </tr>
     </thead>
     <tbody>
@@ -68,7 +70,9 @@
             <td>{{$asiento->COD_ASIENTO}}</td>
             <td>{{$asiento->empresa->NOM_EMPR}}</td>
             <td>{{$asiento->empresa->NRO_DOCUMENTO}}</td>
-            <td><span class="mdi mdi-edit cursor editar-cuenta"></span></td>
+            @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+                <td><span class="mdi mdi-edit cursor editar-cuenta"></span></td>
+            @endif
         </tr>
     @endforeach
     </tbody>
@@ -80,7 +84,11 @@
         <th colspan="3"></th>
         <th style="text-align: right">{{number_format($listaasientomovimiento->sum("CAN_DEBE_ME"), $redondeo, '.', ',')}}</th>
         <th style="text-align: right">{{number_format($listaasientomovimiento->sum("CAN_HABER_ME"), $redondeo, '.', ',')}}</th>
-        <th colspan="4"></th>
+        @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+            <th colspan="4"></th>
+        @else
+            <th colspan="3"></th>
+        @endif
     </tr>
     </tfoot>
 </table>

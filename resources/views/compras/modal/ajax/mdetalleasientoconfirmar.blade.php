@@ -1,3 +1,45 @@
+<style>
+    .anularasiento-outline {
+        border: 2px solid darkred;
+        border-radius: 10px;
+        background-color: transparent;
+        color: darkred;
+    }
+    .anularasiento-outline:hover {
+        background-color: darkred;
+        color: white;
+    }
+    .transito-outline {
+        border: 2px solid yellowgreen;
+        border-radius: 10px;
+        background-color: transparent;
+        color: yellowgreen;
+    }
+    .transito-outline:hover {
+        background-color: yellowgreen;
+        color: white;
+    }
+    .guardar-outline {
+        border: 2px solid darkgreen;
+        border-radius: 10px;
+        background-color: transparent;
+        color: darkgreen;
+    }
+    .guardar-outline:hover {
+        background-color: darkgreen;
+        color: white;
+    }
+    .terminar-outline {
+        border: 2px solid darkblue;
+        border-radius: 10px;
+        background-color: transparent;
+        color: darkblue;
+    }
+    .terminar-outline:hover {
+        background-color: darkblue;
+        color: white;
+    }
+</style>
 <form method="POST"
       action="{{ url('/asiento-contables-confirmado-configuracion-xdocumentos/'.$idopcion.'/'.$asiento->COD_ASIENTO) }}">
     {{ csrf_field() }}
@@ -285,25 +327,38 @@
             </div>
         </div>
     </div>
-    <div class="modal-footer">
+    <div id="modelfooter" class="modal-footer">
         <!--button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cerrar</button-->
         @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
             <button type="button" data-dismiss="modal"
-                    class="btn btn-lg btn-primary terminarasiento">Terminar Asiento
+                    class="btn btn-lg terminar-outline terminarasiento">
+                <i class="mdi mdi-check"></i> Terminar Asiento
             </button>
-            <button type="button" data-dismiss="modal" class="btn btn-lg btn-success btn-modificar-asiento">Guardar Configuración
+            <button type="button" data-dismiss="modal" class="btn btn-lg guardar-outline btn-modificar-asiento">
+                <i class="mdi mdi-save"></i> Guardar Configuración
             </button>
-            <button type="button" data-dismiss="modal" class="btn btn-lg btn-warning btn-recalcular-asiento">Recalcular Asiento
-            </button>
-            <button type="button" data-dismiss="modal"
-                    class="btn btn-lg btn-danger anularasiento">Anular Asiento
-            </button>
-        @else
-            <button type="button" data-dismiss="modal"
-                    class="btn btn-lg btn-warning transitoasiento">Regresar Transito
+            <button type="button" data-dismiss="modal" class="btn btn-lg transito-outline btn-recalcular-asiento">
+                <i class="mdi mdi-refresh"></i> Recalcular Asiento
             </button>
             <button type="button" data-dismiss="modal"
-                    class="btn btn-lg btn-danger extornarasiento">Extornar Asiento
+                    class="btn btn-lg anularasiento-outline anularasiento">
+                <i class="mdi mdi-delete"></i> Anular Asiento
+            </button>
+        @elseif($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000025' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+            <button type="button" data-dismiss="modal"
+                    class="btn btn-lg transito-outline transitoasiento">
+                <i class="mdi mdi-arrow-left"></i> Regresar Transito
+            </button>
+            <button type="button" data-dismiss="modal" class="btn btn-lg guardar-outline btn-modificar-asiento">
+                <i class="mdi mdi-save"></i> Guardar Configuración
+            </button>
+            <button type="button" data-dismiss="modal"
+                    class="btn btn-lg anularasiento-outline anularasiento">
+                <i class="mdi mdi-delete"></i> Anular Asiento
+            </button>
+            <button type="button" data-dismiss="modal"
+                    class="btn btn-lg anularasiento-outline extornarasiento">
+                <i class="mdi mdi-minus"></i> Extornar Asiento
             </button>
         @endif
     </div>

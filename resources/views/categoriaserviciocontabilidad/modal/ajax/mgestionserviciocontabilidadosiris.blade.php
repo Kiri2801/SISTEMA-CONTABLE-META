@@ -829,10 +829,10 @@
 
                         <div id="energia"
                              class="tab-pane cont @if(isset($servicio_meta_osiris)) @if($servicio_meta_osiris->IND_ENERGIA == 0) ocultar @endif @endif">
-                            <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6">
+                            <div class="col-xs-12 col-sm-8 col-md-8 col-lg-8">
                                 <div class="form-group">
-                                    <label class="col-sm-12 control-label labelleft negrita">Cuenta Energía (Gasto
-                                        Producción): </label>
+                                    <label class="col-sm-12 control-label labelleft negrita">Cuenta Gasto
+                                        Producción: </label>
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'cuenta_contable_energia_prod_id', $combo_cuentas, trim($cat_energia_prod->TXT_TIPO_REFERENCIA),
                                                           [
@@ -844,23 +844,23 @@
                                 </div>
                             </div>
 
-                            <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6">
+                            <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
                                 <div class="form-group">
-                                    <label class="col-sm-12 control-label labelleft negrita">% Energía Producción
+                                    <label class="col-sm-12 control-label labelleft negrita">% Producción
                                         : </label>
                                     <div class="col-sm-12 abajocaja">
                                         <input required id="porcentaje_producccion" name="porcentaje_producccion"
-                                               class="form-control control input-xs" type="number" min="0"
+                                               class="form-control control input-sm" type="number" min="0"
                                                max="100" step="1"
                                                value="{{is_null($cat_energia_prod->NRO_ORDEN) ? 0 : $cat_energia_prod->NRO_ORDEN}}">
                                     </div>
                                 </div>
                             </div>
 
-                            <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6">
+                            <div class="col-xs-12 col-sm-8 col-md-8 col-lg-8">
                                 <div class="form-group">
-                                    <label class="col-sm-12 control-label labelleft negrita">Cuenta Energía (Gasto
-                                        Administrativo): </label>
+                                    <label class="col-sm-12 control-label labelleft negrita">Cuenta Gasto
+                                        Administrativo: </label>
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'cuenta_contable_energia_admi_id', $combo_cuentas, trim($cat_energia_admi->TXT_TIPO_REFERENCIA),
                                                           [
@@ -872,13 +872,13 @@
                                 </div>
                             </div>
 
-                            <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6">
+                            <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
                                 <div class="form-group">
-                                    <label class="col-sm-12 control-label labelleft negrita">% Energía Administrativo
+                                    <label class="col-sm-12 control-label labelleft negrita">% Administrativo
                                         : </label>
                                     <div class="col-sm-12 abajocaja">
                                         <input required id="porcentaje_administracion" name="porcentaje_administracion"
-                                               class="form-control control input-xs" type="number" min="0"
+                                               class="form-control control input-sm" type="number" min="0"
                                                max="100" step="1"
                                                value="{{is_null($cat_energia_admi->NRO_ORDEN) ? 0 : $cat_energia_admi->NRO_ORDEN}}">
                                     </div>

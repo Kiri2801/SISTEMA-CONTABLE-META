@@ -227,7 +227,7 @@ class  PlanContableController extends Controller
                         ->where('empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
                         ->where('activo','=',1)
                         ->first();
-                    $cuenta_superior_id = $cuenta_contable_superior->nro_cuenta;
+                    $cuenta_superior_id = $cuenta_contable_superior->id;
                 }
                 $cuenta_contable = WEBCuentaContable::where('id', '=', $cuenta_contable_id)->first();
                 $cuenta_contable->nombre = $des_cuenta;
