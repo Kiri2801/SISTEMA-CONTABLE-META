@@ -35,11 +35,11 @@ $(document).ready(function () {
         switch (nro_cuenta_superior.length) {
             case 2:
                 min = 2;
-                max = 3;
+                max = 6;
                 break;
             case 3:
                 min = 3;
-                max = 4;
+                max = 6;
                 break;
             case 4:
                 min = 4;

@@ -283,6 +283,32 @@ trait PlanContableTraits
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    private function obtener_tabla_reporte_caja($tipo_operacion, $codempresa, $cod_centro, $fechaini, $fechafin, $tipo_movimiento, $ind_caja, $ind_banco, $cod_caja_banco)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[REPORTE_CAJA_CONTABILIDAD]
+                                                                             @TIPO_OPERACION = ?,
+                                                                             @COD_EMPR = ?,
+                                                                             @COD_CENTRO = ?,
+                                                                             @PERIODO_INI = ?,
+                                                                             @PERIODO_FIN = ?,
+                                                                             @COD_CONCEPTO_CUENTA = ?,
+                                                                             @IND_CAJA = ?,
+                                                                             @IND_BANCO = ?,
+                                                                             @COD_CAJA_BANCO = ?');
+        $stmt->bindParam(1, $tipo_operacion, PDO::PARAM_STR);
+        $stmt->bindParam(2, $codempresa, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro, PDO::PARAM_STR);
+        $stmt->bindParam(4, $fechaini, PDO::PARAM_STR);
+        $stmt->bindParam(5, $fechafin, PDO::PARAM_STR);
+        $stmt->bindParam(6, $tipo_movimiento, PDO::PARAM_STR);
+        $stmt->bindParam(7, $ind_caja, PDO::PARAM_STR);
+        $stmt->bindParam(8, $ind_banco, PDO::PARAM_STR);
+        $stmt->bindParam(9, $cod_caja_banco, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     private function pc_lista_cuentas_contable_balance_detallado_array_cuenta($empresa_id, $anio, $array_cuenta)
     {
 

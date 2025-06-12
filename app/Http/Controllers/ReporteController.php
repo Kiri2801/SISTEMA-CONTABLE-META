@@ -35,6 +35,7 @@ use App\Traits\PlanContableTraits;
 use App\Traits\ArchivoTraits;
 use App\Traits\ReporteTraits;
 
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 use SSRS\Object\ExecutionParameters;
 use SSRS\Report;
 use View;
@@ -45,6 +46,7 @@ use Keygen;
 use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
 use PDO;
+use DateTime;
 
 
 class ReporteController extends Controller
@@ -127,6 +129,73 @@ class ReporteController extends Controller
             ]);
     }
 
+    public function actionListarReporteCajaContabilidad($idopcion)
+    {
+        $fecha_inicio = date('Y-m-d');
+        $fecha_fin = date('Y-m-d');
+        $combo_caja = $this->gn_array_caja(Session::get('empresas_meta')->COD_EMPR);
+        $combo_centro = $this->gn_array_centro();
+
+        View::share('titulo', 'Reporte Caja Contabilidad');
+
+        return View::make('reporte/reportecajacontabilidad',
+            [
+                'fecha_inicio' => $fecha_inicio,
+                'fecha_fin' => $fecha_fin,
+                'listareportecajacontabilidad' => [],
+                'combo_caja' => $combo_caja,
+                'combo_centro' => $combo_centro,
+                'idopcion' => $idopcion,
+                'funcion' => $this,
+                'ajax' => true
+            ]);
+    }
+
+    public function actionListarCajaCentro(Request $request)
+    {
+        $cod_centro = is_null($request['centro']) ? '' : $request['centro'];;
+
+        if($cod_centro <> '') {
+            $combo_caja = $this->gn_array_caja_centro(Session::get('empresas_meta')->COD_EMPR, $cod_centro);
+        } else {
+            $combo_caja = $this->gn_array_caja(Session::get('empresas_meta')->COD_EMPR);
+        }
+
+        return View::make('general/combo/ccajareporte',
+            [
+                'combo_caja' => $combo_caja,
+                'funcion' => $this,
+                'ajax' => true
+            ]);
+    }
+
+    public function actionListarReporteCajaContabilidadAjax(Request $request)
+    {
+        $tipo_operacion = 'MOV';
+        $codempresa = Session::get('empresas_meta')->COD_EMPR;
+        $fechaini = $request['startDate'];
+        $fechafin = $request['endDate'];
+        $cod_centro = $request['centro'];
+        $tipo_movimiento = '';
+        $cod_caja_banco = $request['caja'];
+        $ind_caja = 1;
+        $ind_banco = 0;
+        $idopcion = $request['idopcion'];
+
+        $listareportecajacontabilidad = $this->obtener_tabla_reporte_caja($tipo_operacion, $codempresa, $cod_centro,
+            $fechaini, $fechafin, $tipo_movimiento, $ind_caja, $ind_banco, $cod_caja_banco);
+
+        $funcion = $this;
+
+        return View::make('reporte/ajax/alistareportecajacontabilidad',
+            [
+                'listareportecajacontabilidad' => $listareportecajacontabilidad,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
+            ]);
+    }
+
     public function actionAjaxListarReporteCompraArrozBlancoExcel(Request $request)
     {
         set_time_limit(0);
@@ -142,6 +211,158 @@ class ReporteController extends Controller
         if (file_exists($path)) {
             return Response::download($path);
         }
+    }
+
+    // Convierte un DateTime a número de serie compatible con Excel
+    private function dateToExcelSerialNumber(DateTime $date)
+    {
+        $unixTime = $date->getTimestamp();
+        $excelStart = (new DateTime('1899-12-30'))->getTimestamp(); // Excel base
+        return ($unixTime - $excelStart) / 86400;
+    }
+
+    public function actionListarReporteCajaContabilidadExcel(Request $request)
+    {
+        set_time_limit(0);
+
+        $tipo_operacion = 'MOV';
+        $codempresa = Session::get('empresas_meta')->COD_EMPR;
+        $fechaini = $request['startDate'];
+        $fechafin = $request['endDate'];
+        $cod_centro = is_null($request['centro']) ? '' : $request['centro'];
+        $tipo_movimiento = '';
+        $cod_caja_banco = is_null($request['caja']) ? '' : $request['caja'];;
+        $ind_caja = 1;
+        $ind_banco = 0;
+        $funcion = $this;
+
+        $listareportecajacontabilidad = $this->obtener_tabla_reporte_caja($tipo_operacion, $codempresa, $cod_centro,
+            $fechaini, $fechafin, $tipo_movimiento, $ind_caja, $ind_banco, $cod_caja_banco);
+
+        $titulo = 'REPORTE-CAJA-' . Session::get('empresas_meta')->NOM_EMPR;
+
+        Excel::create($titulo, function ($excel) use ($listareportecajacontabilidad, $funcion) {
+            $excel->sheet('Reporte Caja', function ($sheet) use ($listareportecajacontabilidad, $funcion) {
+                $sheet->setStyle(array(
+                    'font' => array(
+                        'name'      =>  'Calibri',
+                        'size'      =>  9
+                    )
+                ));
+                $sheet->setColumnFormat(array(
+                    'K:L' => '#,##0.00',
+                    'A:B' => NumberFormat::FORMAT_DATE_YYYYMMDD
+                ));
+                $sheet->setAutoSize(true);
+                $sheet->loadView('reporte/excel/alistareportecajacontabilidad')
+                    ->with('funcion', $funcion)
+                    ->with('listareportecajacontabilidad', $listareportecajacontabilidad);
+            });
+        })->export('xlsx');
+    }
+
+    public function actionAjaxPruebitaExcel(Request $request)
+    {
+        set_time_limit(0);
+
+        $nombre = 'pruebitaexcel.xlsx';
+        $path = storage_path('reportesdiv/' . $nombre);
+
+        $this->prueba_excel_fecha($path);
+
+        if (file_exists($path)) {
+            return Response::download($path);
+        }
+    }
+
+    public function prueba_excel_fecha($path)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('#,##0.00')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('yyyy-mm-dd')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_sin_error = (new StyleBuilder())
+            ->setFontColor(Color::BLACK)
+            ->setBackgroundColor(Color::WHITE)
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('Compras Arroz Blanco');
+
+        $cells = [
+            WriterEntityFactory::createCell('CLIENTE'),
+            WriterEntityFactory::createCell('CENTRO')
+        ];
+
+        /** AGREGAR CABECERA EXCEL */
+        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+        $writer->addRow($singleRow);
+
+        $date = new DateTime('2025-06-06');
+        $date01 = new DateTime('2025-07-06');
+
+        // Convertir a número de serie Excel
+        $excelDate = $this->dateToExcelSerialNumber($date);
+        $excelDate01 = $this->dateToExcelSerialNumber($date01);
+
+        for ($i = 0; $i < 1000; $i++) {
+            if ($i > 50) {
+                $cells = [
+                    WriterEntityFactory::createCell(250000000.56, $style_number),
+                    WriterEntityFactory::createCell($excelDate01, $style_fecha)
+                ];
+            } else {
+                $cells = [
+                    WriterEntityFactory::createCell(25000000.56, $style_number),
+                    WriterEntityFactory::createCell($excelDate, $style_fecha)
+                ];
+            }
+            $singleRow = WriterEntityFactory::createRow($cells);
+            $writer->addRow($singleRow);
+        }
+
+        $writer->close();
+
     }
 
     public function llenarexcel($path, $listacomprasarroz)
@@ -181,7 +402,7 @@ class ReporteController extends Controller
 
         $style_number = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFormat(0.00)
+            ->setFormat('0.00')
             ->setFontSize(8)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
@@ -3494,7 +3715,7 @@ class ReporteController extends Controller
         $listacuentacontable = $lista;
         $listacuentacontabledetalle = $lista;
 
-        $nombre = 'SITUACION_FINANCIERA(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
+        $nombre = 'SITUACION_FINANCIERA_OPERATIVO(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
         $path = storage_path('estadosituacionfinanciera/' . $nombre);
 
         $this->llenarexcelestadosituacion($path, $listaperiodos, $listacuentacontable, $listacuentacontabledetalle);

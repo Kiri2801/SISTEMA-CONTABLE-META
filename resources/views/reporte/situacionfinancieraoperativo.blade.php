@@ -115,7 +115,7 @@
                             <br>
                             <span style="color:red"><b>* ADVERTENCIA: SOLO SELECCIONAR TRES PERIODOS (VOLCADO DE DATOS) *</b></span>
                             <br>
-                            <a href="http://10.1.50.2:8080/meta/" target="_blank"><b>** IR A SELECCIONAR DE TRES A MAS PERIODOS (SOLO SI ESTA CONECTADO A LA RED INDUAMERICA) **</b></a>
+                            <a href="http://10.1.50.2:8080/meta/" target="_blank"><b>** CLIC AQUÍ PARA IR A SELECCIONAR DE TRES A MAS PERIODOS (SOLO SI ESTA CONECTADO A LA RED INDUAMERICA) **</b></a>
                             <div class='listajax'>
                             </div>
                         </div>

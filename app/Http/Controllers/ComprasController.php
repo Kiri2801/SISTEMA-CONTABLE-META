@@ -1824,14 +1824,24 @@ class ComprasController extends Controller
             $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
             $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
             $asiento->save();
-            return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' TERMINADO CON EXITO');
+            //return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' TERMINADO CON EXITO');
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' TERMINADO CON EXITO';
         } else if ($ind_operacion === 'R'){
             $asiento->COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000032';
             $asiento->TXT_CATEGORIA_ESTADO_ASIENTO = 'TRANSICION';;
             $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
             $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
             $asiento->save();
-            return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' REGRESADO A TRANSICCIÓN CON EXITO');
+            //return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' REGRESADO A TRANSICCIÓN CON EXITO');
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' REGRESADO A TRANSICCIÓN CON EXITO';
+        } else if ($ind_operacion === 'A' OR $ind_operacion === 'E'){
+            $mensaje = $ind_operacion === 'A' ? 'ANULADO':'EXTORNADO';
+            $this->anular_extornar_asiento($ind_operacion, $asiento->COD_EMPR, $asiento->TXT_REFERENCIA, Session::get('usuario_meta')->id);
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' ' . $mensaje . ' CON EXITO';
+            //return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' ' . $mensaje . ' CON EXITO');
+        } else if ($ind_operacion === 'C'){
+
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' RECALCULADO CON EXITO';
         } else {
             $fecha_emision_asiento = $request['fecha_emision_asiento'];;
             $cod_periodo_asiento = $request['periodo_asiento_id'];
@@ -1847,8 +1857,18 @@ class ComprasController extends Controller
             $asiento->CAN_DESCUENTO_DETRACCION = $porcentaje_detraccion;
             $asiento->CAN_TOTAL_DETRACCION = $total_detraccion;
             $asiento->save();
-            return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' CONFIRMADO CON EXITO');
+            //return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' CONFIRMADO CON EXITO');
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' CONFIRMADO CON EXITO';
         }
+        $funcion = $this;
+
+        return View::make('compras/ajax/alistacompras',
+            [
+                'funcion' => $funcion,
+                'ajax' => true,
+                'bienhecho' => $mensaje,
+                'idopcion' => $id_opcion
+            ]);
     }
 
     public function actionGonfirmarConfiguracionAsientoContablesXDocumentos($idopcion, $idasiento, Request $request)
