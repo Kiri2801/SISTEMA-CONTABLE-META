@@ -112,10 +112,8 @@
                                 </div>
                             </div>
                             <br>
-                            <span style="color:red"><b>* ADVERTENCIA: SOLO SELECCIONAR TRES PERIODOS (VOLCADO DE DATOS) *</b></span>
+                            <span style="color:red"><b>* ADVERTENCIA: EL COMPARATIVO SOLO DEBE SER DE UN PERIODO DEBIDO A LA LECTURA DEL EXCEL PERIODO INICIO Y FIN DEBEN SER IGUALES *</b></span>
                             <br>
-                            <a href="http://10.1.50.2:8080/meta/" target="_blank"><b>** CLIC AQUÍ PARA IR A SELECCIONAR
-                                    DE TRES A MAS PERIODOS (SOLO SI ESTA CONECTADO A LA RED INDUAMERICA) **</b></a>
                             <div class='listajax'>
                             </div>
                         </div>
