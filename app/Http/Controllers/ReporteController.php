@@ -47,6 +47,7 @@ use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
 use PDO;
 use DateTime;
+use PHPExcel_Cell;
 
 
 class ReporteController extends Controller
@@ -155,7 +156,7 @@ class ReporteController extends Controller
     {
         $cod_centro = is_null($request['centro']) ? '' : $request['centro'];;
 
-        if($cod_centro <> '') {
+        if ($cod_centro <> '') {
             $combo_caja = $this->gn_array_caja_centro(Session::get('empresas_meta')->COD_EMPR, $cod_centro);
         } else {
             $combo_caja = $this->gn_array_caja(Session::get('empresas_meta')->COD_EMPR);
@@ -245,8 +246,8 @@ class ReporteController extends Controller
             $excel->sheet('Reporte Caja', function ($sheet) use ($listareportecajacontabilidad, $funcion) {
                 $sheet->setStyle(array(
                     'font' => array(
-                        'name'      =>  'Calibri',
-                        'size'      =>  9
+                        'name' => 'Calibri',
+                        'size' => 9
                     )
                 ));
                 $sheet->setColumnFormat(array(
@@ -914,6 +915,43 @@ class ReporteController extends Controller
             ]);
     }
 
+    public function actionCompararSituacionFinancieraOperativo($idopcion)
+    {
+
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Estado de situación financiera');
+        $sel_periodo = '';
+
+
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $funcion = $this;
+        $lista_situacion_fin = array();
+
+        $combo_reporte = array('DETALLADO' => 'DETALLADO', 'CONSOLIDADO' => 'CONSOLIDADO');
+
+
+        return View::make('reporte/situacionfinancieraoperativocomparacion',
+            [
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'combo_reporte' => $combo_reporte,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'lista_situacion_fin' => $lista_situacion_fin,
+            ]);
+    }
+
     public function actionAjaxBuscarSituacionFinanciera(Request $request)
     {
 
@@ -1066,6 +1104,812 @@ class ReporteController extends Controller
 
     }
 
+    public function actionAjaxCompararSituacionFinancieraOperativo(Request $request)
+    {
+
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $reporte = $request['reporte'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        $listaperiodos = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+
+        $periodos = "";
+        $contador = 0;
+
+        foreach ($periodo_array as $periodo) {
+            if ($contador == 0) {
+                $periodos = $periodos . "'" . $periodo . "'";
+            } else {
+                $periodos = $periodos . ",'" . $periodo . "'";
+            }
+            $contador++;
+        }
+
+        $funcion = $this;
+
+        $this->validate($request, [
+            'select_file' => 'required|file|mimes:xls,xlsx'
+        ]);
+
+        if ($request->hasFile('select_file')) {
+            $file = $request->file('select_file');
+
+            // Procesa el archivo
+            $filename = $file->getClientOriginalName();
+            //$file->storeAs('storage/imports', $filename);
+
+
+            $array_excel = array();
+
+            /*
+            Excel::load($file, function($reader) use (&$array_excel) {
+                $reader->getSheet(0)->getCell('A1')->getValue(); // Leer celda específica
+
+                $sheet = $reader->getSheet(0);
+
+                $highestRow = $sheet->getHighestRow();
+                $highestCol = $sheet->getHighestColumn();
+
+                for ($row = 1; $row <= $highestRow; $row++) {
+                    for ($col = 'A'; $col <= $highestCol; $col++) {
+                        $value = $sheet->getCell($col . $row)->getValue();
+                        $array_aux = array("columna"=>$col, "fila"=>$row, "valor"=>$value);
+                        array_push($array_excel, $array_aux);
+                        //\Log::info("Celda $col$row: $value");
+                    }
+                }
+            });
+
+            dd($array_excel);
+
+            */
+
+            /*
+            Excel::load($file, function($reader) use (&$array_excel) {
+                $sheet = $reader->getSheet(0);
+
+                $highestRow = $sheet->getHighestRow();                         // Número de filas
+                $highestCol = $sheet->getHighestColumn();                      // Última columna (ej. "AA")
+                $highestColIndex = PHPExcel_Cell::columnIndexFromString($highestCol); // índice numérico
+
+                for ($row = 1; $row <= $highestRow; $row++) {
+                    $fila_data = [];
+
+                    for ($col = 0; $col < $highestColIndex; $col++) {
+                        $cell = $sheet->getCellByColumnAndRow($col, $row);
+                        $value = $cell->getValue();
+
+                        $colLetter = PHPExcel_Cell::stringFromColumnIndex($col); // A, B, C...
+                        $cellRef = $colLetter . $row;
+
+                        $fila_data[$cellRef] = $value;
+                    }
+
+                    $array_excel[] = $fila_data; // Agrega la fila al array principal
+                }
+            });
+            */
+
+            Excel::load($file, function ($reader) use (&$array_excel) {
+
+                $sheetCount = $reader->getSheetCount();
+
+                for ($i = 0; $i < $sheetCount; $i++) {
+                    $sheet = $reader->getSheet($i);
+                    $sheetTitle = $sheet->getTitle(); // Nombre de la hoja
+
+                    $highestRow = $sheet->getHighestRow();
+                    $highestCol = $sheet->getHighestColumn();
+                    $highestColIndex = PHPExcel_Cell::columnIndexFromString($highestCol);
+
+                    $hoja_data = []; // Datos de una sola hoja
+
+                    for ($row = 1; $row <= $highestRow; $row++) {
+                        $fila_data = [];
+
+                        for ($col = 0; $col < $highestColIndex; $col++) {
+                            $cell = $sheet->getCellByColumnAndRow($col, $row);
+                            $value = $cell->getValue();
+
+                            /*
+                            if (is_string($value)) {
+                                $value = utf8_decode($value); // o usar mb_convert_encoding
+                            }
+
+                            $value_utf8 = is_string($value) ? mb_convert_encoding($value, 'UTF-8') : $value;
+                            */
+
+                            $colLetter = PHPExcel_Cell::stringFromColumnIndex($col);
+                            //$cellRef = $colLetter . $row;
+
+                            array_push($fila_data, array("columna" => $colLetter, "fila" => $row, "valor" => $value));
+
+                            //$fila_data[$cellRef] = $value;
+                        }
+
+                        array_push($hoja_data, $fila_data);
+
+                        //$hoja_data[] = $fila_data;
+                    }
+
+                    // Guardamos los datos de la hoja en el array principal, con el nombre de la hoja
+                    $array_excel[$sheetTitle] = $hoja_data;
+                }
+
+            });
+
+            $array_cuenta_terceros = array();
+            $array_cuenta_letra_terceros = array();
+            $array_cuenta_relacionadas = array();
+            $array_cuenta_otras_relacionadas = array();
+            $array_cuenta_otras = array();
+            $array_cuenta_anticipos = array();
+            $array_nombres_cliente_terceros = array();
+            $array_nombres_cliente_relacionados = array();
+
+            $array_cuenta_proveedor_terceros = array();
+            $array_cuenta_proveedor_relacionadas = array();
+            $array_cuenta_proveedor_otras = array();
+            $array_cuenta_proveedor_anticipos = array();
+            $array_nombres_proveedor_terceros = array();
+            $array_nombres_proveedor_relacionados = array();
+
+            $ind_cuentas_cobrar = 0;
+            $ind_cuenta_terceros = 0;
+            $ind_cuenta_letra_terceros = 0;
+            $ind_cuenta_relacionadas = 0;
+            $ind_cuenta_otras_relacionadas = 0;
+            $ind_cuenta_otras = 0;
+            $ind_cuenta_anticipos = 0;
+            $ind_existencias = 0;
+
+            $ind_cuenta_pagar_terceros = 0;
+            $ind_cuenta_pagar_relacionada = 0;
+            $ind_cuenta_pagar_otras = 0;
+            $ind_remuneraciones = 0;
+            $ind_anticipo = 0;
+            $ind_costo = 0;
+
+            foreach ($array_excel as $key => $value) {
+                foreach ($value as $key2 => $value2) {
+                    $nombre_cliente = "";
+                    $monto_cliente = "0.00";
+                    $nombre_cliente_letra = "";
+                    $monto_cliente_letra = "0.00";
+                    $nombre_cliente_relacionadas = "";
+                    $monto_cliente_relacionadas = "0.00";
+                    $nombre_cliente_relacionadas_otras = "";
+                    $monto_cliente_relacionadas_otras = "0.00";
+                    $nombre_cliente_otras_cuentas = "";
+                    $monto_cliente_otras_cuentas = "0.00";
+                    $nombre_cliente_anticipos = "";
+                    $monto_cliente_anticipos = "0.00";
+
+                    $nombre_proveedor = "";
+                    $monto_proveedor = "0.00";
+                    $nombre_proveedor_rel = "";
+                    $monto_proveedor_rel = "0.00";
+                    $nombre_proveedor_otros = "";
+                    $monto_proveedor_otros = "0.00";
+                    $nombre_proveedor_anticipos = "";
+                    $monto_proveedor_anticipos = "0.00";
+
+                    foreach ($value2 as $key3 => $value3) {
+                        $fila_data = $value3["fila"];
+                        $columna_data = $value3["columna"];
+                        if($columna_data == 'A') {
+                            $value_data = is_null($value3["valor"]) ? "" : trim($value3["valor"]);
+                        } else {
+                            $value_data = is_null($value3["valor"]) ? "" : mb_strtoupper(trim($value3["valor"]), 'UTF-8');
+                        }
+                        if ($columna_data == 'A' && $value_data == 'CUENTAS POR COBRAR COMERCIALES (NETO)') {
+                            $ind_cuentas_cobrar = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'ARROZ , SUBPRODUCTOS' && $ind_cuentas_cobrar > 0) {
+                            $ind_cuenta_terceros = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'LETRAS' && $ind_cuentas_cobrar > 0) {
+                            $ind_cuenta_letra_terceros = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'CUENTAS POR COBRAR PARTES RELACIONADAS') {
+                            $ind_cuenta_relacionadas = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'OTRAS CUENTAS POR COBRAR PARTES RELACIONADAS') {
+                            $ind_cuenta_otras_relacionadas = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'OTRAS CUENTAS POR COBRAR') {
+                            $ind_cuenta_otras = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'Anticipos a proveedores') {
+                            $ind_cuenta_anticipos = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'EXISTENCIAS') {
+                            $ind_existencias = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'CUENTAS POR PAGAR COMERCIALES') {
+                            $ind_cuenta_pagar_terceros = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'CUENTAS POR PAGAR PARTES RELACIONADAS.') {
+                            $ind_cuenta_pagar_relacionada = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'OTRAS CUENTAS POR PAGAR PARTES RELACIONADAS.') {
+                            $ind_cuenta_pagar_otras = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'REMUNERACIONES Y PARTICIPACIONES POR PAGAR') {
+                            $ind_remuneraciones = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'ANTICIPOS CLIENTES') {
+                            $ind_anticipo = $fila_data;
+                        }
+                        if ($columna_data == 'A' && $value_data == 'COSTO FINANCIERO') {
+                            $ind_costo = $fila_data;
+                        }
+
+                        if ($ind_cuenta_terceros > 0 && $fila_data > $ind_cuenta_terceros && $ind_cuenta_letra_terceros == 0 && $columna_data == 'B') {
+                            if ($value_data != "") {
+                                $nombre_cliente = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_terceros > 0 && $fila_data > $ind_cuenta_terceros && $ind_cuenta_letra_terceros == 0 && $columna_data == 'C' && $nombre_cliente != "") {
+                            if ($value_data != "") {
+                                $monto_cliente = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_letra_terceros > 0 && $fila_data > $ind_cuenta_letra_terceros && $ind_cuenta_relacionadas == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_cliente_letra = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_letra_terceros > 0 && $fila_data > $ind_cuenta_letra_terceros && $ind_cuenta_relacionadas == 0 && $columna_data == 'C' && $nombre_cliente_letra != "") {
+                            if ($value_data != "") {
+                                $monto_cliente_letra = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_relacionadas > 0 && $fila_data > $ind_cuenta_relacionadas && $ind_cuenta_otras_relacionadas == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_cliente_relacionadas = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_relacionadas > 0 && $fila_data > $ind_cuenta_relacionadas && $ind_cuenta_otras_relacionadas == 0 && $columna_data == 'C' && $nombre_cliente_relacionadas != "") {
+                            if ($value_data != "") {
+                                $monto_cliente_relacionadas = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_otras_relacionadas > 0 && $fila_data > $ind_cuenta_otras_relacionadas && $ind_cuenta_otras == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_cliente_relacionadas_otras = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_otras_relacionadas > 0 && $fila_data > $ind_cuenta_otras_relacionadas && $ind_cuenta_otras == 0 && $columna_data == 'C' && $nombre_cliente_relacionadas_otras != "") {
+                            if ($value_data != "") {
+                                $monto_cliente_relacionadas_otras = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_otras > 0 && $fila_data > $ind_cuenta_otras && $ind_cuenta_anticipos == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_cliente_otras_cuentas = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_otras > 0 && $fila_data > $ind_cuenta_otras && $ind_cuenta_anticipos == 0 && $columna_data == 'C' && $nombre_cliente_otras_cuentas != "") {
+                            if ($value_data != "") {
+                                $monto_cliente_otras_cuentas = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_anticipos > 0 && $fila_data > $ind_cuenta_anticipos && $ind_existencias == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_cliente_anticipos = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_anticipos > 0 && $fila_data > $ind_cuenta_anticipos && $ind_existencias == 0 && $columna_data == 'C' && $nombre_cliente_anticipos != "") {
+                            if ($value_data != "") {
+                                $monto_cliente_anticipos = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_pagar_terceros > 0 && $fila_data > $ind_cuenta_pagar_terceros && $ind_cuenta_pagar_relacionada == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_proveedor = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_pagar_terceros > 0 && $fila_data > $ind_cuenta_pagar_terceros && $ind_cuenta_pagar_relacionada == 0 && $columna_data == 'C' && $nombre_proveedor != "") {
+                            if ($value_data != "") {
+                                $monto_proveedor = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_pagar_relacionada > 0 && $fila_data > $ind_cuenta_pagar_relacionada && $ind_cuenta_pagar_otras == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_proveedor_rel = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_pagar_relacionada > 0 && $fila_data > $ind_cuenta_pagar_relacionada && $ind_cuenta_pagar_otras == 0 && $columna_data == 'C' && $nombre_proveedor_rel != "") {
+                            if ($value_data != "") {
+                                $monto_proveedor_rel = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_pagar_otras > 0 && $fila_data > $ind_cuenta_pagar_otras && $ind_remuneraciones == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_proveedor_otros = $value_data;
+                            }
+                        }
+
+                        if ($ind_cuenta_pagar_otras > 0 && $fila_data > $ind_cuenta_pagar_otras && $ind_remuneraciones == 0 && $columna_data == 'C' && $nombre_proveedor_otros != "") {
+                            if ($value_data != "") {
+                                $monto_proveedor_otros = $value_data;
+                            }
+                        }
+
+                        if ($ind_anticipo > 0 && $fila_data > $ind_anticipo && $ind_costo == 0 && $columna_data == 'B') {
+                            if ($value_data != "" && !str_contains($value_data, 'TOTAL')) {
+                                $nombre_proveedor_anticipos = $value_data;
+                            }
+                        }
+
+                        if ($ind_anticipo > 0 && $fila_data > $ind_anticipo && $ind_costo == 0 && $columna_data == 'C' && $nombre_proveedor_anticipos != "") {
+                            if ($value_data != "") {
+                                $monto_proveedor_anticipos = $value_data;
+                            }
+                        }
+
+                    }
+                    if ($nombre_cliente != "" && $monto_cliente != "") {
+                        $array_cuenta_terceros[] = array("nombre_cliente" => $nombre_cliente, "monto_cliente" => $monto_cliente);
+                        array_push($array_nombres_cliente_terceros, $nombre_cliente);
+                    }
+                    if ($nombre_cliente_letra != "" && $monto_cliente_letra != "") {
+                        $array_cuenta_letra_terceros[] = array("nombre_cliente" => $nombre_cliente_letra, "monto_cliente" => $monto_cliente_letra);
+                        array_push($array_nombres_cliente_terceros, $nombre_cliente_letra);
+                    }
+                    if ($nombre_cliente_relacionadas != "" && $monto_cliente_relacionadas != "") {
+                        $array_cuenta_relacionadas[] = array("nombre_cliente" => $nombre_cliente_relacionadas, "monto_cliente" => $monto_cliente_relacionadas);
+                        array_push($array_nombres_cliente_relacionados, $nombre_cliente_relacionadas);
+                    }
+                    if ($nombre_cliente_relacionadas_otras != "" && $monto_cliente_relacionadas_otras != "") {
+                        $array_cuenta_otras_relacionadas[] = array("nombre_cliente" => $nombre_cliente_relacionadas_otras, "monto_cliente" => $monto_cliente_relacionadas_otras);
+                        array_push($array_nombres_cliente_relacionados, $nombre_cliente_relacionadas_otras);
+                    }
+                    if ($nombre_cliente_otras_cuentas != "" && $monto_cliente_otras_cuentas != "") {
+                        $array_cuenta_otras[] = array("nombre_cliente" => $nombre_cliente_otras_cuentas, "monto_cliente" => $monto_cliente_otras_cuentas);
+                        array_push($array_nombres_cliente_terceros, $nombre_cliente_otras_cuentas);
+                    }
+                    if ($nombre_cliente_anticipos != "" && $monto_cliente_anticipos != "") {
+                        $array_cuenta_anticipos[] = array("nombre_cliente" => $nombre_cliente_anticipos, "monto_cliente" => $monto_cliente_anticipos);
+                        array_push($array_nombres_cliente_terceros, $nombre_cliente_anticipos);
+                    }
+                    if ($nombre_proveedor != "" && $monto_proveedor != "") {
+                        $array_cuenta_proveedor_terceros[] = array("nombre_cliente" => $nombre_proveedor, "monto_cliente" => $monto_proveedor);
+                        array_push($array_nombres_proveedor_terceros, $nombre_proveedor);
+                    }
+                    if ($nombre_proveedor_rel != "" && $monto_proveedor_rel != "") {
+                        $array_cuenta_proveedor_relacionadas[] = array("nombre_cliente" => $nombre_proveedor_rel, "monto_cliente" => $monto_proveedor_rel);
+                        array_push($array_nombres_proveedor_relacionados, $nombre_proveedor_rel);
+                    }
+                    if ($nombre_proveedor_otros != "" && $monto_proveedor_otros != "") {
+                        $array_cuenta_proveedor_otras[] = array("nombre_cliente" => $nombre_proveedor_otros, "monto_cliente" => $monto_proveedor_otros);
+                        array_push($array_nombres_proveedor_relacionados, $nombre_proveedor_otros);
+                    }
+                    if ($nombre_proveedor_anticipos != "" && $monto_proveedor_anticipos!= "") {
+                        $array_cuenta_proveedor_anticipos[] = array("nombre_cliente" => $nombre_proveedor_anticipos, "monto_cliente" => $monto_proveedor_anticipos);
+                        array_push($array_nombres_proveedor_terceros, $nombre_proveedor_anticipos);
+                    }
+                }
+            }
+
+            if ($reporte == 'DETALLADO') {
+
+                $listacuentacontable = $this->generar_estado_situacion_financiera_operativo(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');
+
+            } else {
+
+                $listacuentacontable = $this->generar_estado_situacion_financiera_operativo(Session::get('empresas_meta')->COD_EMPR, $periodos, '');
+
+            }
+
+            $arraySinDuplicadosT = array_unique($array_nombres_cliente_terceros);
+            $arraySinDuplicadosR = array_unique($array_nombres_cliente_relacionados);
+            $arraySinDuplicadosTP = array_unique($array_nombres_proveedor_terceros);
+            $arraySinDuplicadosRP = array_unique($array_nombres_proveedor_relacionados);
+
+            $array_final_clientes_terceros = array();
+            $array_final_clientes_relacionados = array();
+            $array_final_proveedores_terceros = array();
+            $array_final_proveedores_relacionados = array();
+            $array_final_solo_osiris_terceros = array();
+            $array_final_solo_osiris_relacionados = array();
+            $array_final_solo_osiris_terceros_p = array();
+            $array_final_solo_osiris_relacionados_p = array();
+
+            foreach ($listacuentacontable as $key6 => $value6) {
+                $nombre_cuenta = $value6["TITULO"];
+                $indicador = $value6["INDICADOR"];
+                $monto_cuenta = $value6[$periodo_inicio_id];
+                $encontrado = false;
+                if ($indicador == '1.101212') {
+                    foreach ($arraySinDuplicadosT as $key7 => $value7) {
+                        if ($nombre_cuenta == $value7) {
+                            $encontrado = true;
+                        }
+                    }
+                    if(!$encontrado) {
+                        array_push($array_final_solo_osiris_terceros, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
+                    }
+                }
+                if ($indicador == '1.101313') {
+                    foreach ($arraySinDuplicadosR as $key8 => $value8) {
+                        if ($nombre_cuenta == $value8) {
+                            $encontrado = true;
+                        }
+                    }
+                    if(!$encontrado) {
+                        array_push($array_final_solo_osiris_relacionados, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
+                    }
+                }
+                if ($indicador == '2.104242') {
+                    foreach ($arraySinDuplicadosTP as $key9 => $value9) {
+                        if ($nombre_cuenta == $value9) {
+                            $encontrado = true;
+                        }
+                    }
+                    if(!$encontrado) {
+                        array_push($array_final_solo_osiris_terceros_p, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
+                    }
+                }
+                if ($indicador == '2.104343') {
+                    foreach ($arraySinDuplicadosRP as $key10 => $value10) {
+                        if ($nombre_cuenta == $value10) {
+                            $encontrado = true;
+                        }
+                    }
+                    if(!$encontrado) {
+                        array_push($array_final_solo_osiris_relacionados_p, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
+                    }
+                }
+            }
+
+            foreach ($arraySinDuplicadosT as $key => $value5) {
+                $nombre_cliente_pr = $value5;
+                $monto_cliente_pr = "0.00";
+                $monto_cliente_letra_pr = "0.00";
+                $monto_cliente_anticipo_pr = "0.00";
+                $monto_cliente_osiris_pr = "0.00";
+                foreach ($array_cuenta_terceros as $key => $value) {
+                    $nombre_cliente = $value["nombre_cliente"];
+                    $monto_cliente = $value["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_cliente) {
+                        $monto_cliente_pr = $monto_cliente;
+                        break;
+                    }
+                }
+                foreach ($array_cuenta_otras as $key4 => $value4) {
+                    $nombre_cliente_otros = $value4["nombre_cliente"];
+                    $monto_cliente_otros = $value4["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_cliente_otros) {
+                        $monto_cliente_pr = $monto_cliente_otros;
+                        break;
+                    }
+                }
+                foreach ($array_cuenta_letra_terceros as $key2 => $value2) {
+                    $nombre_letra = $value2["nombre_cliente"];
+                    $monto_letra = $value2["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_letra) {
+                        $monto_cliente_letra_pr = $monto_letra;
+                        break;
+                    }
+                }
+                foreach ($array_cuenta_anticipos as $key3 => $value3) {
+                    $nombre_anticipos = $value3["nombre_cliente"];
+                    $monto_anticipos = $value3["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_anticipos) {
+                        $monto_cliente_anticipo_pr = $monto_anticipos;
+                        break;
+                    }
+                }
+                foreach ($listacuentacontable as $key6 => $value6) {
+                    $nombre_cuenta = $value6["TITULO"];
+                    $indicador = $value6["INDICADOR"];
+                    $monto_cuenta = $value6[$periodo_inicio_id];
+                    if ($nombre_cliente_pr == $nombre_cuenta && ($indicador == '1.101212' || $indicador == '1.101313')) {
+                        $monto_cliente_osiris_pr = $monto_cuenta;
+                        break;
+                    }
+                }
+                array_push($array_final_clientes_terceros, array("nombre_cliente" => $nombre_cliente_pr,
+                    "monto_cliente" => $monto_cliente_pr, "monto_letra_cliente" => $monto_cliente_letra_pr,
+                    "monto_anticipos_cliente" => $monto_cliente_anticipo_pr, "monto_osiris" => $monto_cliente_osiris_pr));
+            }
+
+            foreach ($arraySinDuplicadosR as $key => $value5) {
+                $nombre_cliente_pr = $value5;
+                $monto_cliente_pr = "0.00";
+                $monto_cliente_letra_pr = "0.00";
+                $monto_cliente_anticipo_pr = "0.00";
+                $monto_cliente_osiris_pr = "0.00";
+                foreach ($array_cuenta_relacionadas as $key => $value) {
+                    $nombre_cliente = $value["nombre_cliente"];
+                    $monto_cliente = $value["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_cliente) {
+                        $monto_cliente_pr = $monto_cliente;
+                        break;
+                    }
+                }
+                foreach ($array_cuenta_otras_relacionadas as $key4 => $value4) {
+                    $nombre_cliente_otros = $value4["nombre_cliente"];
+                    $monto_cliente_otros = $value4["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_cliente_otros) {
+                        $monto_cliente_pr = $monto_cliente_otros;
+                        break;
+                    }
+                }
+                foreach ($array_cuenta_anticipos as $key3 => $value3) {
+                    $nombre_anticipos = $value3["nombre_cliente"];
+                    $monto_anticipos = $value3["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_anticipos) {
+                        $monto_cliente_anticipo_pr = $monto_anticipos;
+                        break;
+                    }
+                }
+                foreach ($listacuentacontable as $key6 => $value6) {
+                    $nombre_cuenta = $value6["TITULO"];
+                    $indicador = $value6["INDICADOR"];
+                    $monto_cuenta = $value6[$periodo_inicio_id];
+                    if ($nombre_cliente_pr == $nombre_cuenta && ($indicador == '1.101212' || $indicador == '1.101313')) {
+                        $monto_cliente_osiris_pr = $monto_cuenta;
+                        break;
+                    }
+                }
+                array_push($array_final_clientes_relacionados, array("nombre_cliente" => $nombre_cliente_pr,
+                    "monto_cliente" => $monto_cliente_pr, "monto_letra_cliente" => $monto_cliente_letra_pr,
+                    "monto_anticipos_cliente" => $monto_cliente_anticipo_pr, "monto_osiris" => $monto_cliente_osiris_pr));
+            }
+
+            foreach ($arraySinDuplicadosTP as $key => $value5) {
+                $nombre_cliente_pr = $value5;
+                $monto_cliente_pr = "0.00";
+                $monto_cliente_anticipo_pr = "0.00";
+                $monto_cliente_osiris_pr = "0.00";
+                foreach ($array_cuenta_proveedor_terceros as $key => $value) {
+                    $nombre_cliente = $value["nombre_cliente"];
+                    $monto_cliente = $value["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_cliente) {
+                        $monto_cliente_pr = $monto_cliente;
+                        break;
+                    }
+                }
+                foreach ($array_cuenta_proveedor_anticipos as $key3 => $value3) {
+                    $nombre_anticipos = $value3["nombre_cliente"];
+                    $monto_anticipos = $value3["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_anticipos) {
+                        $monto_cliente_anticipo_pr = $monto_anticipos;
+                        break;
+                    }
+                }
+                foreach ($listacuentacontable as $key6 => $value6) {
+                    $nombre_cuenta = $value6["TITULO"];
+                    $indicador = $value6["INDICADOR"];
+                    $monto_cuenta = $value6[$periodo_inicio_id];
+                    if ($nombre_cliente_pr == $nombre_cuenta && ($indicador == '2.104242' || $indicador == '2.104343')) {
+                        $monto_cliente_osiris_pr = $monto_cuenta;
+                        break;
+                    }
+                }
+                array_push($array_final_proveedores_terceros, array("nombre_cliente" => $nombre_cliente_pr,
+                    "monto_cliente" => $monto_cliente_pr, "monto_anticipos_cliente" => $monto_cliente_anticipo_pr,
+                    "monto_osiris" => $monto_cliente_osiris_pr));
+            }
+
+            foreach ($arraySinDuplicadosRP as $key => $value5) {
+                $nombre_cliente_pr = $value5;
+                $monto_cliente_pr = "0.00";
+                $monto_cliente_anticipo_pr = "0.00";
+                $monto_cliente_osiris_pr = "0.00";
+                foreach ($array_cuenta_proveedor_relacionadas as $key => $value) {
+                    $nombre_cliente = $value["nombre_cliente"];
+                    $monto_cliente = $value["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_cliente) {
+                        $monto_cliente_pr = $monto_cliente;
+                        break;
+                    }
+                }
+                foreach ($array_cuenta_proveedor_otras as $key4 => $value4) {
+                    $nombre_cliente_otros = $value4["nombre_cliente"];
+                    $monto_cliente_otros = $value4["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_cliente_otros) {
+                        $monto_cliente_pr = $monto_cliente_otros;
+                        break;
+                    }
+                }
+                foreach ($array_cuenta_proveedor_anticipos as $key3 => $value3) {
+                    $nombre_anticipos = $value3["nombre_cliente"];
+                    $monto_anticipos = $value3["monto_cliente"];
+                    if ($nombre_cliente_pr == $nombre_anticipos) {
+                        $monto_cliente_anticipo_pr = $monto_anticipos;
+                        break;
+                    }
+                }
+                foreach ($listacuentacontable as $key6 => $value6) {
+                    $nombre_cuenta = $value6["TITULO"];
+                    $indicador = $value6["INDICADOR"];
+                    $monto_cuenta = $value6[$periodo_inicio_id];
+                    if ($nombre_cliente_pr == $nombre_cuenta && ($indicador == '2.104242' || $indicador == '2.104343')) {
+                        $monto_cliente_osiris_pr = $monto_cuenta;
+                        break;
+                    }
+                }
+                array_push($array_final_proveedores_relacionados, array("nombre_cliente" => $nombre_cliente_pr,
+                    "monto_cliente" => $monto_cliente_pr, "monto_anticipos_cliente" => $monto_cliente_anticipo_pr,
+                    "monto_osiris" => $monto_cliente_osiris_pr));
+            }
+
+            $funcion = $this;
+
+
+            $titulo = 'COMPARATIVO_CONTABILIDAD_OSIRIS(' . Session::get('empresas_meta')->NOM_EMPR . ')';
+
+            Excel::create($titulo, function ($excel) use ($funcion, $array_final_clientes_terceros,
+                $array_final_clientes_relacionados, $array_final_proveedores_terceros, $array_final_proveedores_relacionados,
+                $array_final_solo_osiris_terceros, $array_final_solo_osiris_relacionados, $array_final_solo_osiris_terceros_p,
+                $array_final_solo_osiris_relacionados_p
+            ) {
+                $excel->sheet('CLI. TER. CONTA.', function ($sheet) use ($array_final_clientes_terceros, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteclientesmeta')->with('listaanalisis', $array_final_clientes_terceros)
+                        ->with('funcion', $funcion);
+                });
+                $excel->sheet('CLI. REL. CONTA.', function ($sheet) use ($array_final_clientes_relacionados, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteclientesmeta')->with('listaanalisis', $array_final_clientes_relacionados)
+                        ->with('funcion', $funcion);
+                });
+                $excel->sheet('PROV. TER. CONTA.', function ($sheet) use ($array_final_proveedores_terceros, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteproveedoresmeta')->with('listaanalisis', $array_final_proveedores_terceros)
+                        ->with('funcion', $funcion);
+                });
+                $excel->sheet('PROV. REL. CONTA.', function ($sheet) use ($array_final_proveedores_relacionados, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteproveedoresmeta')->with('listaanalisis', $array_final_proveedores_relacionados)
+                        ->with('funcion', $funcion);
+                });
+                $excel->sheet('CLI. TER. OSIRIS', function ($sheet) use ($array_final_solo_osiris_terceros, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteclientesproveedoresosiris')->with('listaanalisis', $array_final_solo_osiris_terceros)
+                        ->with('funcion', $funcion);
+                });
+                $excel->sheet('CLI. REL. OSIRIS', function ($sheet) use ($array_final_solo_osiris_relacionados, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteclientesproveedoresosiris')->with('listaanalisis', $array_final_solo_osiris_relacionados)
+                        ->with('funcion', $funcion);
+                });
+                $excel->sheet('PROV. TER. OSIRIS', function ($sheet) use ($array_final_solo_osiris_terceros_p, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteclientesproveedoresosiris')->with('listaanalisis', $array_final_solo_osiris_terceros_p)
+                        ->with('funcion', $funcion);
+                });
+                $excel->sheet('PROV. REL. OSIRIS', function ($sheet) use ($array_final_solo_osiris_relacionados_p, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteclientesproveedoresosiris')->with('listaanalisis', $array_final_solo_osiris_relacionados_p)
+                        ->with('funcion', $funcion);
+                });
+            })->export('xlsx');
+
+            // Puedes retornar, guardar o mostrar el array:
+            //return response()->json($array_final_solo_osiris_terceros);
+
+            //return response()->json(['ok' => true, 'archivo' => $filename]);
+        }
+
+        //return response()->json(['error' => 'Archivo no recibido'], 400);
+
+
+    }
+
     public function actionAjaxBuscarSituacionFinancieraOperativo(Request $request)
     {
 
@@ -1142,7 +1986,6 @@ class ReporteController extends Controller
 
 
         }
-
 
     }
 
@@ -2613,10 +3456,13 @@ class ReporteController extends Controller
                 break;
         }
 
+        $contador = 0;
+
         foreach ($listacuentacontable as $cuentacontable) {
-            $contador = $cuentacontable['INDICADOR'];
+            //$contador = $cuentacontable['INDICADOR'];
             switch ($cuentacontable['IND_CAB']) {
                 case 'A':
+                    $contador = $contador + 1;
                     $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
@@ -2624,6 +3470,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
                     break;
                 case 'B':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
                     );
@@ -2633,6 +3480,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
                     break;
                 case 'C':
+                    $contador = $contador + 1;
                     array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
@@ -2640,6 +3488,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
                     break;
                 case 'D':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
                     );
@@ -2649,6 +3498,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells);
                     break;
                 case 'F':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_sec)
                     );
@@ -2658,6 +3508,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells);
                     break;
                 case 'G':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
                     );
@@ -2841,10 +3692,13 @@ class ReporteController extends Controller
                 break;
         }
 
+        $contador = 0;
+
         foreach ($listacuentacontable as $cuentacontable) {
-            $contador = $cuentacontable['INDICADOR'];
+            //$contador = $cuentacontable['INDICADOR'];
             switch ($cuentacontable['IND_CAB']) {
                 case 'A':
+                    $contador = $contador + 1;
                     $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
@@ -2852,6 +3706,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
                     break;
                 case 'B':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
                     );
@@ -2861,6 +3716,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_pr);
                     break;
                 case 'C':
+                    $contador = $contador + 1;
                     array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
@@ -2868,6 +3724,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_sec);
                     break;
                 case 'D':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
                     );
@@ -2877,6 +3734,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera_ter);
                     break;
                 case 'E':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
                     );
@@ -2886,6 +3744,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells);
                     break;
                 case 'F':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_sec)
                     );
@@ -2895,6 +3754,7 @@ class ReporteController extends Controller
                     $singleRow = WriterEntityFactory::createRow($cells);
                     break;
                 case 'G':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
                     );
@@ -3154,9 +4014,9 @@ class ReporteController extends Controller
 
         $contador = 0;
         foreach ($listacuentacontabledetalle as $cuentacontable) {
-            $contador = $contador + 1;
             switch ($cuentacontable['IND_CAB']) {
                 case 'A':
+                    $contador = $contador + 1;
                     $mergeRanges = array('A' . $contador . ':' . $letra . $contador);
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
@@ -3165,6 +4025,7 @@ class ReporteController extends Controller
                     $writer->addRow($singleRow);
                     break;
                 case 'B':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
                     );
@@ -3175,6 +4036,7 @@ class ReporteController extends Controller
                     $writer->addRow($singleRow);
                     break;
                 case 'C':
+                    $contador = $contador + 1;
                     array_push($mergeRanges, 'A' . $contador . ':' . $letra . $contador);
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
@@ -3183,6 +4045,7 @@ class ReporteController extends Controller
                     $writer->addRow($singleRow);
                     break;
                 case 'D':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'])
                     );
@@ -3193,6 +4056,7 @@ class ReporteController extends Controller
                     $writer->addRow($singleRow);
                     break;
                 case 'E':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_general)
                     );
@@ -3203,6 +4067,7 @@ class ReporteController extends Controller
                     $writer->addRow($singleRow);
                     break;
                 case 'F':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_sec)
                     );
@@ -3214,6 +4079,7 @@ class ReporteController extends Controller
                     break;
                 case 'G':
                 case 'H':
+                    $contador = $contador + 1;
                     $cells = array(
                         WriterEntityFactory::createCell($cuentacontable['TITULO'], $style_cabecera_pr)
                     );

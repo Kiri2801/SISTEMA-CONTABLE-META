@@ -23,7 +23,7 @@ class AppServiceProvider extends ServiceProvider
         Schema::defaultStringLength(191);
         View::share('capeta', '/meta');
 
-        View::share('version', '8.26');
+        View::share('version', '8.31');
 
         View::share('titulo', '');
         View::share('redondeo', 4);
