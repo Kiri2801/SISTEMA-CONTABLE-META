@@ -1259,6 +1259,8 @@ class ReporteController extends Controller
 
             });
 
+            $array_caja = array();
+
             $array_cuenta_terceros = array();
             $array_cuenta_letra_terceros = array();
             $array_cuenta_relacionadas = array();
@@ -1274,6 +1276,8 @@ class ReporteController extends Controller
             $array_cuenta_proveedor_anticipos = array();
             $array_nombres_proveedor_terceros = array();
             $array_nombres_proveedor_relacionados = array();
+
+            $ind_caja = 0;
 
             $ind_cuentas_cobrar = 0;
             $ind_cuenta_terceros = 0;
@@ -1315,6 +1319,9 @@ class ReporteController extends Controller
                     $nombre_proveedor_anticipos = "";
                     $monto_proveedor_anticipos = "0.00";
 
+                    $nombre_caja = "";
+                    $monto_caja = "0.00";
+
                     foreach ($value2 as $key3 => $value3) {
                         $fila_data = $value3["fila"];
                         $columna_data = $value3["columna"];
@@ -1322,6 +1329,10 @@ class ReporteController extends Controller
                             $value_data = is_null($value3["valor"]) ? "" : trim($value3["valor"]);
                         } else {
                             $value_data = is_null($value3["valor"]) ? "" : mb_strtoupper(trim($value3["valor"]), 'UTF-8');
+                        }
+
+                        if ($columna_data == 'A' && $value_data == 'EFECTIVO Y EQUIVALENTE DE EFECTIVO') {
+                            $ind_caja = $fila_data;
                         }
                         if ($columna_data == 'A' && $value_data == 'CUENTAS POR COBRAR COMERCIALES (NETO)') {
                             $ind_cuentas_cobrar = $fila_data;
@@ -1364,6 +1375,18 @@ class ReporteController extends Controller
                         }
                         if ($columna_data == 'A' && $value_data == 'COSTO FINANCIERO') {
                             $ind_costo = $fila_data;
+                        }
+
+                        if ($ind_caja > 0 && $fila_data > $ind_caja && $ind_cuentas_cobrar == 0 && $columna_data == 'B') {
+                            if ($value_data != "") {
+                                $nombre_caja = $value_data;
+                            }
+                        }
+
+                        if ($ind_caja > 0 && $fila_data > $ind_caja && $ind_cuentas_cobrar == 0 && $columna_data == 'C' && $nombre_caja != "") {
+                            if ($value_data != "") {
+                                $monto_caja = $value_data;
+                            }
                         }
 
                         if ($ind_cuenta_terceros > 0 && $fila_data > $ind_cuenta_terceros && $ind_cuenta_letra_terceros == 0 && $columna_data == 'B') {
@@ -1487,6 +1510,9 @@ class ReporteController extends Controller
                         }
 
                     }
+                    if ($nombre_caja != "" && $monto_caja != "") {
+                        $array_caja[] = array("nombre_caja" => $nombre_caja, "monto_caja" => $monto_caja);
+                    }
                     if ($nombre_cliente != "" && $monto_cliente != "") {
                         $array_cuenta_terceros[] = array("nombre_cliente" => $nombre_cliente, "monto_cliente" => $monto_cliente);
                         array_push($array_nombres_cliente_terceros, $nombre_cliente);
@@ -1553,12 +1579,41 @@ class ReporteController extends Controller
             $array_final_solo_osiris_relacionados = array();
             $array_final_solo_osiris_terceros_p = array();
             $array_final_solo_osiris_relacionados_p = array();
+            $array_final_caja = array();
+            $array_final_caja_osiris = array();
+
+            foreach ($array_caja as $key => $value) {
+                $nombre_caja_pr = $value["nombre_caja"];
+                $monto_caja_pr = $value["monto_caja"];
+                $monto_caja_osiris_pr = "0.00";
+                foreach ($listacuentacontable as $key2 => $value2) {
+                    $nombre_caja = $value2["TITULO"];
+                    $indicador = $value2["INDICADOR"];
+                    $monto_caja = $value2[$periodo_inicio_id];
+                    if ($nombre_caja_pr == $nombre_caja && ($indicador == '1.101000' || $indicador == '1.101010')) {
+                        $monto_caja_osiris_pr = $monto_caja;
+                        break;
+                    }
+                }
+                array_push($array_final_caja, array("nombre_caja" => $nombre_caja_pr,
+                    "monto_caja" => $monto_caja_pr, "monto_osiris" => $monto_caja_osiris_pr));
+            }
 
             foreach ($listacuentacontable as $key6 => $value6) {
                 $nombre_cuenta = $value6["TITULO"];
                 $indicador = $value6["INDICADOR"];
                 $monto_cuenta = $value6[$periodo_inicio_id];
                 $encontrado = false;
+                if ($indicador == '1.101000' || $indicador == '1.101010') {
+                    foreach ($array_caja as $key11 => $value11) {
+                        if ($nombre_cuenta == $value11) {
+                            $encontrado = true;
+                        }
+                    }
+                    if(!$encontrado) {
+                        array_push($array_final_caja_osiris, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
+                    }
+                }
                 if ($indicador == '1.101212') {
                     foreach ($arraySinDuplicadosT as $key7 => $value7) {
                         if ($nombre_cuenta == $value7) {
@@ -1780,11 +1835,39 @@ class ReporteController extends Controller
 
             $titulo = 'COMPARATIVO_CONTABILIDAD_OSIRIS(' . Session::get('empresas_meta')->NOM_EMPR . ')';
 
-            Excel::create($titulo, function ($excel) use ($funcion, $array_final_clientes_terceros,
+            Excel::create($titulo, function ($excel) use ($funcion, $array_final_caja, $array_final_caja_osiris, $array_final_clientes_terceros,
                 $array_final_clientes_relacionados, $array_final_proveedores_terceros, $array_final_proveedores_relacionados,
                 $array_final_solo_osiris_terceros, $array_final_solo_osiris_relacionados, $array_final_solo_osiris_terceros_p,
                 $array_final_solo_osiris_relacionados_p
             ) {
+                $excel->sheet('CAJA BANCO CONTA', function ($sheet) use ($array_final_caja, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reportecajameta')->with('listaanalisis', $array_final_caja)
+                        ->with('funcion', $funcion);
+                });
+                $excel->sheet('CAJA BANCO OSIRIS', function ($sheet) use ($array_final_caja_osiris, $funcion) {
+                    $sheet->setAutoSize(true);
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name'      =>  'Calibri',
+                            'size'      =>  9
+                        )
+                    ));
+                    $sheet->setColumnFormat(array(
+                        'B:G' => '#,##0.00'
+                    ));
+                    $sheet->loadView('reporte/excel/reporteclientesproveedoresosiris')->with('listaanalisis', $array_final_caja_osiris)
+                        ->with('funcion', $funcion);
+                });
                 $excel->sheet('CLI. TER. CONTA.', function ($sheet) use ($array_final_clientes_terceros, $funcion) {
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
