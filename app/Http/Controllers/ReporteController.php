@@ -1325,7 +1325,7 @@ class ReporteController extends Controller
                     foreach ($value2 as $key3 => $value3) {
                         $fila_data = $value3["fila"];
                         $columna_data = $value3["columna"];
-                        if($columna_data == 'A') {
+                        if ($columna_data == 'A') {
                             $value_data = is_null($value3["valor"]) ? "" : trim($value3["valor"]);
                         } else {
                             $value_data = is_null($value3["valor"]) ? "" : mb_strtoupper(trim($value3["valor"]), 'UTF-8');
@@ -1549,7 +1549,7 @@ class ReporteController extends Controller
                         $array_cuenta_proveedor_otras[] = array("nombre_cliente" => $nombre_proveedor_otros, "monto_cliente" => $monto_proveedor_otros);
                         array_push($array_nombres_proveedor_relacionados, $nombre_proveedor_otros);
                     }
-                    if ($nombre_proveedor_anticipos != "" && $monto_proveedor_anticipos!= "") {
+                    if ($nombre_proveedor_anticipos != "" && $monto_proveedor_anticipos != "") {
                         $array_cuenta_proveedor_anticipos[] = array("nombre_cliente" => $nombre_proveedor_anticipos, "monto_cliente" => $monto_proveedor_anticipos);
                         array_push($array_nombres_proveedor_terceros, $nombre_proveedor_anticipos);
                     }
@@ -1610,7 +1610,7 @@ class ReporteController extends Controller
                             $encontrado = true;
                         }
                     }
-                    if(!$encontrado) {
+                    if (!$encontrado) {
                         array_push($array_final_caja_osiris, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
                     }
                 }
@@ -1620,7 +1620,7 @@ class ReporteController extends Controller
                             $encontrado = true;
                         }
                     }
-                    if(!$encontrado) {
+                    if (!$encontrado) {
                         array_push($array_final_solo_osiris_terceros, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
                     }
                 }
@@ -1630,7 +1630,7 @@ class ReporteController extends Controller
                             $encontrado = true;
                         }
                     }
-                    if(!$encontrado) {
+                    if (!$encontrado) {
                         array_push($array_final_solo_osiris_relacionados, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
                     }
                 }
@@ -1640,7 +1640,7 @@ class ReporteController extends Controller
                             $encontrado = true;
                         }
                     }
-                    if(!$encontrado) {
+                    if (!$encontrado) {
                         array_push($array_final_solo_osiris_terceros_p, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
                     }
                 }
@@ -1650,7 +1650,7 @@ class ReporteController extends Controller
                             $encontrado = true;
                         }
                     }
-                    if(!$encontrado) {
+                    if (!$encontrado) {
                         array_push($array_final_solo_osiris_relacionados_p, array("nombre_cuenta" => $nombre_cuenta, "monto_cuenta" => $monto_cuenta));
                     }
                 }
@@ -1835,7 +1835,8 @@ class ReporteController extends Controller
 
             $titulo = 'COMPARATIVO_CONTABILIDAD_OSIRIS(' . Session::get('empresas_meta')->NOM_EMPR . ')';
 
-            Excel::create($titulo, function ($excel) use ($funcion, $array_final_caja, $array_final_caja_osiris, $array_final_clientes_terceros,
+            Excel::create($titulo, function ($excel) use (
+                $funcion, $array_final_caja, $array_final_caja_osiris, $array_final_clientes_terceros,
                 $array_final_clientes_relacionados, $array_final_proveedores_terceros, $array_final_proveedores_relacionados,
                 $array_final_solo_osiris_terceros, $array_final_solo_osiris_relacionados, $array_final_solo_osiris_terceros_p,
                 $array_final_solo_osiris_relacionados_p
@@ -1844,8 +1845,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1858,8 +1859,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1872,8 +1873,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1886,8 +1887,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1900,8 +1901,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1914,8 +1915,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1928,8 +1929,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1942,8 +1943,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1956,8 +1957,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -1970,8 +1971,8 @@ class ReporteController extends Controller
                     $sheet->setAutoSize(true);
                     $sheet->setStyle(array(
                         'font' => array(
-                            'name'      =>  'Calibri',
-                            'size'      =>  9
+                            'name' => 'Calibri',
+                            'size' => 9
                         )
                     ));
                     $sheet->setColumnFormat(array(
@@ -4907,6 +4908,7 @@ class ReporteController extends Controller
         $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
 
         if ($nivel != '1') {
+
             $sum_01 = 0.0000;
             $sum_02 = 0.0000;
             $sum_03 = 0.0000;
@@ -4946,7 +4948,7 @@ class ReporteController extends Controller
             $sum_bal_11 = 0.0000;
             $sum_bal_12 = 0.0000;
 
-            foreach ($listabalancecomprobaciondetail as $detalle) {
+            foreach ($listabalancecomprobaciondetail as $key => $detalle) {
                 $sum_01 = $sum_01 + $detalle[2];
                 $sum_02 = $sum_02 + $detalle[3];
                 $sum_03 = $sum_03 + $detalle[4];

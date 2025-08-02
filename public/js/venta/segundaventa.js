@@ -43,8 +43,8 @@ $(document).ready(function(){
         var _token                  =   $('#token').val();
         var data_producto      		=   $(this).attr('data_producto');
         var data_periodo      		=   $(this).attr('data_periodo');
-        var data_filtro      		=   $(this).attr('data_filtro'); 
-        var data_anio      			=   $(this).attr('data_anio');        
+        var data_filtro      		=   $(this).attr('data_filtro');
+        var data_anio      			=   $(this).attr('data_anio');
         var data_monto      		=   $(this).attr('data_monto');
         var data_asociada      		=   $(this).attr('data_asociada');
 
@@ -66,7 +66,7 @@ $(document).ready(function(){
                   "modal-configuracion-segunda-venta","modal-configuracion-segunda-venta-container");
 
     });
- 
+
 
     $(".segundaventa").on('click','.guardarasociar', function() {
 
@@ -77,12 +77,167 @@ $(document).ready(function(){
         $('#cantidad_documento').val(suma_seleccionado);
 
         if(cantidad_descuento != 0){
-            if(cantidad_descuento <= suma_seleccionado){alerterrorajax('Las filas seleccionadas superan la cantidad asociar'); return false;}	
+            if(cantidad_descuento <= suma_seleccionado){alerterrorajax('Las filas seleccionadas superan la cantidad asociar'); return false;}
         }
         var array_item      =   dataenviar();
         datastring = JSON.stringify(array_item);
         $('#data_archivo').val(datastring);
         $('#formguardar').submit();
+
+    });
+
+    $(".ventarecalculo").on('click', '.btn-upload', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        if (periodo_id == '') {
+            alerterrorajax("Seleccione un periodo.");
+            return false;
+        }
+
+        abrircargando();
+
+    });
+
+    $(".ventarecalculo").on('click', '.buscarventasmigracion', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        if (periodo_id == '') {
+            alerterrorajax("Seleccione un periodo.");
+            return false;
+        }
+
+        data = {
+            _token: _token,
+            anio: anio,
+            periodo_id: periodo_id,
+            idopcion: idopcion,
+        };
+
+        ajax_normal(data, "/ajax-listado-ventas-migracion");
+
+    });
+
+    $(".ventas").on('click', '.buscarventas', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let serie = $('#serie').val();
+        let documento = $('#documento').val();
+        let numero = 0;
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        if (periodo_id == '') {
+            alerterrorajax("Seleccione un periodo.");
+            return false;
+        }
+
+        if (serie != '') {
+            let arrayDeCadenas = serie.split("-");
+            console.log(arrayDeCadenas);
+            if (arrayDeCadenas.length == 2) {
+                if (arrayDeCadenas[0] == '') {
+                    serie = "";
+                    alerterrorajax("El formato para la serie de documento es F000");
+                    return false;
+                } else {
+                    //serie = arrayDeCadenas[0];
+                    numero = parseInt(arrayDeCadenas[0], 10);
+                    if (numero == NaN) {
+                        serie = "";
+                        alerterrorajax("El numero de documento no es un numero valido");
+                        return false;
+                    } else {
+                        serie = numero.toString();
+                    }
+                }
+                if (arrayDeCadenas[1] == '') {
+                    documento = "";
+                    alerterrorajax("El formato para el correlativo de documento es 00000000");
+                    return false;
+                } else {
+                    numero = parseInt(arrayDeCadenas[1], 10);
+                    if (numero == NaN) {
+                        documento = "";
+                        alerterrorajax("El correlativo de documento no es un numero valido");
+                        return false;
+                    } else {
+                        documento = numero.toString();
+                    }
+                }
+            } else {
+                alerterrorajax("El formato para el numero de documento es F000-00000000");
+                return false;
+            }
+        }
+
+        data = {
+            _token: _token,
+            anio: anio,
+            periodo_id: periodo_id,
+            serie: serie,
+            documento: documento,
+            idopcion: idopcion,
+        };
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/ajax-listado-ventas");
+
+    });
+
+    $(".ventas").on('click', '.dobleclickpc', function (e) {
+
+        let _token = $('#token').val();
+        let asiento_id = $(this).attr('data_asiento_id');
+        let idopcion = $('#idopcion').val();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let serie = $('#serie').val();
+        let documento = $('#documento').val();
+        let ruta = '/ajax-modal-detalle-asiento-confirmar';
+
+        data = {
+            _token: _token,
+            asiento_id: asiento_id,
+            idopcion: idopcion,
+            anio: anio,
+            periodo_id: periodo_id,
+            serie: serie,
+            documento: documento,
+            ruta: ruta,
+        };
+
+        //ajax_modal(data, "/ajax-modal-detalle-asiento-rd",
+        //    "modal-detalle-asiento", "modal-detalle-asiento-container");
+        ajax_normal_combo(data, "/ajax-modal-detalle-asiento-confirmar", "listadetalleajax")
 
     });
 
@@ -131,7 +286,7 @@ function suma_seleccionado_asi(){
             check            	= $(this).find('.input_asignar');
             if($(check).is(':checked')){
             	suma = suma + cantidad;
-            }	
+            }
 
 
     });

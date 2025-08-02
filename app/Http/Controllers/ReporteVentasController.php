@@ -34,9 +34,11 @@ use Session;
 use Hashids;
 Use Nexmo;
 use Keygen;
+use Yajra\Datatables\Datatables;
 use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
-
+use PDO;
+use Validator;
 
 class ReporteVentasController extends Controller
 {
@@ -80,10 +82,10 @@ class ReporteVentasController extends Controller
 						 	'combo_tran_gratuita'	=> $combo_tran_gratuita,
 						 	'anio'					=> $anio,
 						 	'sel_tipo_asiento'	 	=> $sel_tipo_asiento,
-						 	'sel_periodo'	 		=> $sel_periodo,					 	
+						 	'sel_periodo'	 		=> $sel_periodo,
 						 	'idopcion' 				=> $idopcion,
 						 	'funcion' 				=> $funcion,
-						 	'lista_asiento' 		=> $lista_asiento,						 	
+						 	'lista_asiento' 		=> $lista_asiento,
 						 ]);
 	}
 
@@ -162,11 +164,11 @@ class ReporteVentasController extends Controller
 		    // 							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
 		    // 							->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO','=',$tipo_asiento_id)
 		    // 							//->select('WEB.asientomovimientos.*','')
-		    // 							->select(DB::raw("WEB.asientomovimientos.* , 
+		    // 							->select(DB::raw("WEB.asientomovimientos.* ,
 		    // 												(CAN_DEBE_MN + CAN_HABER_MN) as CAN_DB_T,
-						// 									CASE WHEN TXT_CUENTA_CONTABLE LIKE '4%' THEN '1' 
-						// 									     ELSE '0' 
-						// 									     END 
+						// 									CASE WHEN TXT_CUENTA_CONTABLE LIKE '4%' THEN '1'
+						// 									     ELSE '0'
+						// 									     END
 						// 									AS ind_ivap
 		    // 												"))
 		    // 							->get()
@@ -191,11 +193,11 @@ class ReporteVentasController extends Controller
 
 			return View::make('reporteventa/ajax/alistaregisroventas',
 							 [
-							 	'lista_asiento'			=> $lista_asiento,					 	
+							 	'lista_asiento'			=> $lista_asiento,
 							 	'idopcion' 				=> $idopcion,
 							 	'funcion' 				=> $funcion,
 							 	'ajax' 					=> true,
-							 	'pantalla' 				=> true,					 	
+							 	'pantalla' 				=> true,
 							 ]);
 
 
@@ -220,9 +222,9 @@ class ReporteVentasController extends Controller
 		$tipo_asiento_id 		=   'TAS0000000000003';
 
 		$periodo 				= 	CONPeriodo::where('COD_PERIODO','=',$periodo_id)->first();
-	   	$mes 					= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT); 
+	   	$mes 					= 	str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
 
-	    //ventas 
+	    //ventas
 	    if($tipo_asiento_id == 'TAS0000000000003'){
 
 
@@ -285,11 +287,11 @@ class ReporteVentasController extends Controller
 		    // 							->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO','=','IACHTE0000000025')
 		    // 							->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO','=',$tipo_asiento_id)
 		    // 							->select('WEB.asientomovimientos.*','')
-		    // 							->select(DB::raw("WEB.asientomovimientos.* , 
+		    // 							->select(DB::raw("WEB.asientomovimientos.* ,
 		    // 												(CAN_DEBE_MN + CAN_HABER_MN) as CAN_DB_T,
-						// 									CASE WHEN TXT_CUENTA_CONTABLE LIKE '4%' THEN '1' 
-						// 									     ELSE '0' 
-						// 									     END 
+						// 									CASE WHEN TXT_CUENTA_CONTABLE LIKE '4%' THEN '1'
+						// 									     ELSE '0'
+						// 									     END
 						// 									AS ind_ivap
 		    // 												"))
 		    // 							->get()
@@ -368,12 +370,324 @@ class ReporteVentasController extends Controller
 					});
 
 		            $sheet->loadView('reporteventa/ajax/alistaregisroventas')->with('lista_asiento',$lista_asiento)
-		            														 ->with('pantalla',false);         
+		            														 ->with('pantalla',false);
 		        });
 		    })->export('xls');
 	    }
 	}
 
+    public function actionListarVentas($idopcion)
+    {
 
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Estado Ventas');
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        if (Session::has('periodo_id_confirmar')) {
+
+            $sel_periodo = Session::get('periodo_id_confirmar');
+            $sel_serie = Session::get('nro_serie_confirmar');
+            $sel_nrodoc = Session::get('nro_doc_confirmar');
+            $anio = Session::get('anio_confirmar');
+
+            $array_terminado_diario = $this->co_array_terminado_diario($sel_periodo, $empresa_id);
+            $listacompras = $this->co_lista_compras_asiento($anio, $sel_periodo, Session::get('empresas_meta')->COD_EMPR, $sel_serie, $sel_nrodoc, $array_terminado_diario);
+            $listacomprasterminado = $this->co_lista_compras_terminado_asiento($anio, $sel_periodo, Session::get('empresas_meta')->COD_EMPR, $sel_serie, $sel_nrodoc, $array_terminado_diario);
+            $listadiariosterminado = $this->co_lista_diarios_terminado_asiento($anio, $sel_periodo, Session::get('empresas_meta')->COD_EMPR, $sel_serie, $sel_nrodoc, $array_terminado_diario);
+
+        } else {
+
+            $sel_periodo = '';
+            $sel_serie = '';
+            $sel_nrodoc = '';
+            $anio = $this->anio;
+            $listacompras = array();
+            $listacomprasterminado = array();
+            $listadiariosterminado = array();
+
+        }
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $funcion = $this;
+
+        return View::make('venta/listaventas',
+            [
+                'listacompras' => $listacompras,
+                'listacomprasterminado' => $listacomprasterminado,
+                'listadiariosterminado' => $listadiariosterminado,
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
+                'sel_serie' => $sel_serie,
+                'sel_nrodoc' => $sel_nrodoc,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+            ]);
+    }
+
+    public function actionListarVentasRecalcular($idopcion)
+    {
+
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Estado Ventas');
+
+        if (Session::has('periodo_id_confirmar')) {
+
+            $sel_periodo = Session::get('periodo_id_confirmar');
+            $anio = Session::get('anio_confirmar');
+
+        } else {
+            $sel_periodo = '';
+            $anio = $this->anio;
+        }
+
+        $listasegundaventa = array();
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $funcion = $this;
+
+        return View::make('venta/listamigracion',
+            [
+                'listasegundaventa' => $listasegundaventa,
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionAjaxListarVentasMigracion(Request $request)
+    {
+        $anio = $request['anio'];
+        $periodo_id = $request['periodo_id'];
+        $serie = 'IVAP';
+        $documento = 'IGV';
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $tipo_asiento_id = 'TAS0000000000003';
+        $cod_estado = 'IACHTE0000000025';
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
+                                                                        @COD_EMPR = ?,
+                                                                        @COD_PERIODO = ?,
+                                                                        @COD_ESTADO_ASIENTO = ?,
+                                                                        @NRO_SERIE = ?,
+                                                                        @NRO_DOC = ?');
+
+        $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $empresa_id, PDO::PARAM_STR);
+        $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
+        $stmt->bindParam(5, $serie, PDO::PARAM_STR);
+        $stmt->bindParam(6, $documento, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return View::make('venta/ajax/alistaventasmigracion',
+            [
+                'listasegundaventa' => $listaasiento,
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionMigrarVentasImport(Request $request){
+
+        $validator = Validator::make($request->all(), [
+            'select_file' => 'required|file|mimes:xlsx,xls,csv'
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        $path = $request->file('select_file')->getRealPath();
+
+        $datos = Excel::load($path)->toArray();
+
+        $ind_operacion = '';
+
+        foreach ($datos as $key => $value) {
+            if($key > 0){
+                $asiento = WEBAsiento::where('NRO_SERIE','=', $value['nro._serie'])
+                    ->where('NRO_DOC','=', str_pad($value['nro._comprobante'], 8, "0", STR_PAD_LEFT))
+                    ->where('COD_ESTADO', '=', 1)
+                    ->where('COD_EMPR','=', Session::get('empresas_meta')->COD_EMPR)
+                        ->where('COD_CATEGORIA_TIPO_ASIENTO', '=', 'TAS0000000000003')
+                    ->where('COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+                    ->first();
+
+                if($value['base_inafecto'] <> 0.0000 and $asiento->TOTAL_BASE_IMPONIBLE > 0.0000){
+                    $ind_operacion = 'QIGV';
+                }
+
+                if($value['base_igv_18'] <> 0.0000 and ($asiento->TOTAL_BASE_INAFECTA > 0.0000 or $asiento->TOTAL_BASE_EXONERADA > 0.0000)){
+                    $ind_operacion = 'AIGV';
+                }
+
+                if($value['base_inafecto'] <> 0.0000 and $asiento->TOTAL_AFECTO_IVAP > 0.0000){
+                    $ind_operacion = 'QIVAP';
+                }
+
+                if($value['base_ivap'] <> 0.0000 and ($asiento->TOTAL_BASE_INAFECTA > 0.0000 or $asiento->TOTAL_BASE_EXONERADA > 0.0000)){
+                    $ind_operacion = 'AIVAP';
+                }
+
+                $asiento->CODIGO_CONTABLE = $ind_operacion;
+                $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+                $asiento->save();
+            }
+        }
+
+        return redirect()->back();
+    }
+
+    public function actionDescargarFormatoVentasMigracion(Request $request){
+        $ruta = storage_path('exports/Formato_Migracion_Ventas.xlsx');
+        return response()->download($ruta);
+    }
+
+    public function actionAjaxListarVentas(Request $request)
+    {
+
+        $anio = $request['anio'];
+        $periodo_id = $request['periodo_id'];
+        $serie = $request['serie'];
+        $documento = $request['documento'];
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        $funcion = $this;
+
+        return View::make('venta/ajax/alistaventas',
+            [
+                'funcion' => $funcion,
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionAjaxListarVentasTransicion(Request $request)
+    {
+
+        //$anio = $request['anio'];
+        $periodo_id = $request['periodo_id'];
+        $serie = $request['serie'];
+        $documento = $request['documento'];
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $tipo_asiento_id = 'TAS0000000000003';
+        $cod_estado = 'IACHTE0000000032';
+
+        /*
+        $array_terminado_diario =   $this->co_array_terminado_diario($periodo_id,$empresa_id);
+
+        $listacompras     		= 	$this->co_lista_compras_asiento($anio,$periodo_id,Session::get('empresas_meta')->COD_EMPR,$serie,$documento,$array_terminado_diario);
+*/
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
+                                                                        @COD_EMPR = ?,
+                                                                        @COD_PERIODO = ?,
+                                                                        @COD_ESTADO_ASIENTO = ?,
+                                                                        @NRO_SERIE = ?,
+                                                                        @NRO_DOC = ?');
+
+        $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $empresa_id, PDO::PARAM_STR);
+        $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
+        $stmt->bindParam(5, $serie, PDO::PARAM_STR);
+        $stmt->bindParam(6, $documento, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return Datatables::of(collect($listaasiento))
+            //->editColumn('FEC_ASIENTO', '{{date_format(date_create($FEC_ASIENTO), "d-m-Y")}}')
+            //->setRowClass('dobleclickpc seleccionar')
+            ->setRowClass(function ($item) {
+                if ($item['IND_EXTORNO'] === '1') {
+                    $class_row = 'dobleclickpc seleccionar fila-desactivada';
+                } else if ($item['IND_ANULADO'] === '1') {
+                    $class_row = 'dobleclickpc seleccionar fila-desactivada';
+                } else {
+                    $class_row = ' dobleclickpc seleccionar';
+                }
+                return $class_row;
+                //return 'dobleclickpc seleccionar fila-desactivada';
+                //return $item->IND_EXTORNO . ' aqui';
+            })
+            ->setRowAttr([
+                'style' => 'cursor: pointer;',
+                'data_asiento_id' => '{{$COD_ASIENTO}}'
+            ])
+            ->make(true);
+    }
+
+    public function actionAjaxListarVentasTerminado(Request $request)
+    {
+
+        //$anio = $request['anio'];
+        $periodo_id = $request['periodo_id'];
+        $serie = $request['serie'];
+        $documento = $request['documento'];
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $tipo_asiento_id = 'TAS0000000000003';
+        $cod_estado = 'IACHTE0000000025';
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
+                                                                        @COD_EMPR = ?,
+                                                                        @COD_PERIODO = ?,
+                                                                        @COD_ESTADO_ASIENTO = ?,
+                                                                        @NRO_SERIE = ?,
+                                                                        @NRO_DOC = ?');
+
+        $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $empresa_id, PDO::PARAM_STR);
+        $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
+        $stmt->bindParam(5, $serie, PDO::PARAM_STR);
+        $stmt->bindParam(6, $documento, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return Datatables::of(collect($listaasiento))
+            //->editColumn('FEC_ASIENTO', '{{date_format(date_create($FEC_ASIENTO), "d-m-Y")}}')
+            //->setRowClass('dobleclickpc seleccionar')
+            ->setRowClass(function ($item) {
+                if ($item['IND_EXTORNO'] === '1') {
+                    $class_row = 'dobleclickpc seleccionar fila-desactivada';
+                } else if ($item['IND_ANULADO'] === '1') {
+                    $class_row = 'dobleclickpc seleccionar fila-desactivada';
+                } else {
+                    $class_row = ' dobleclickpc seleccionar';
+                }
+                return $class_row;
+                //return 'dobleclickpc seleccionar fila-desactivada';
+                //return $item->IND_EXTORNO . ' aqui';
+            })
+            ->setRowAttr([
+                'style' => 'cursor: pointer;',
+                'data_asiento_id' => '{{$COD_ASIENTO}}'
+            ])
+            ->make(true);
+    }
 
 }
