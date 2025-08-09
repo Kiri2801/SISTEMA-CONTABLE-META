@@ -34,33 +34,47 @@
                                     <span class="tooltiptext">Agregar Cuenta Plan Contable</span>
                                     <span class="icon mdi mdi-plus-circle-o"></span>
                                 </a>
+                                <a href="#" class="tooltipcss opciones descargarplancontable">
+                                    <span class="tooltiptext">Descargar Plan Contable</span>
+                                    <span class="icon mdi mdi-download"></span>
+                                </a>
+                                <!--a href="#" class="tooltipcss opciones subirplancontable">
+                                    <span class="tooltiptext">Subir Plan Contable</span>
+                                    <span class="icon mdi mdi-upload btn-upload"></span>
+                                </a-->
                             </div>
                             <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
                         </div>
                         <div class="panel-body">
-                            <div class='filtrotabla row'>
-                                <div class="col-xs-12">
-
-
-                                    <div class="col-xs-12 col-sm-12 col-md-3 col-lg-3 cajareporte">
-                                        <div class="form-group">
-                                            <label class="col-sm-12 control-label labelleft negrita">Año :</label>
-                                            <div class="col-sm-12 abajocaja">
-                                                {!! Form::select( 'anio', $combo_anio_pc, $anio,
-                                                                  [
-                                                                    'class'       => 'select2 form-control control input-xs' ,
-                                                                    'id'          => 'anio',
-                                                                    'required'    => '',
-                                                                    'data-aw'     => '1',
-                                                                  ]) !!}
+                            <form method="POST"
+                                  id="formdescargar"
+                                  target="_blank"
+                                  action="{{ url('/descargar-plan-contable') }}"
+                                  style="border-radius: 0px;"
+                            >
+                                {{ csrf_field() }}
+                                <div class='filtrotabla row'>
+                                    <div class="col-xs-12">
+                                        <div class="col-xs-12 col-sm-12 col-md-3 col-lg-3 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">Año :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::select( 'anio', $combo_anio_pc, $anio,
+                                                                      [
+                                                                        'class'       => 'select2 form-control control input-xs' ,
+                                                                        'id'          => 'anio',
+                                                                        'required'    => '',
+                                                                        'data-aw'     => '1',
+                                                                      ]) !!}
+                                                </div>
                                             </div>
                                         </div>
+
+                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+
                                     </div>
-
-                                    <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
-
                                 </div>
-                            </div>
+                            </form>
                             <div class='listajax'>
                                 @include('plancontable.ajax.alistaplancontable')
                             </div>
