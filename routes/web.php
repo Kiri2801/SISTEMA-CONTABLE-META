@@ -73,6 +73,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/gestion-plan-contable/{idopcion}', 'PlanContableController@actionListarPlanContable');
     Route::any('/ajax-plan-contable', 'PlanContableController@actionAjaxListarPlanContable');
+    Route::any('/descargar-plan-contable', 'PlanContableController@actionPlanContableExcel');
     Route::any('/ajax-modal-configuracion-plan-contable', 'PlanContableController@actionAjaxConfiguracionPlanContable');
     Route::any('/ajax-modal-configuracion-plan-contable-fijo', 'PlanContableController@actionAjaxConfiguracionPlanContableFijo');
     Route::any('/guardar-configuracion-cuenta-contable/{idopcion}', 'PlanContableController@actionGuardarConfiguracionPlanContable');
@@ -142,6 +143,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-guardar-cuenta-contable-inter', 'ConfiguracioProductoController@actionAjaxGuardarCuentaContableInter');
 
     Route::any('/gestion-configuracion-tipo-cambio/{idopcion}', 'ConfiguracioTipoCambioController@actionListarTipoCambio');
+    Route::any('/gestion-configuracion-tipo-cambio/{idopcion}/import', 'ConfiguracioTipoCambioController@actionMigrarTCImport');
+    Route::any('/descargar-formato-tc-migracion', 'ConfiguracioTipoCambioController@actionDescargarFormatoTCMigracion');
     Route::any('/ajax-tipo-cambio', 'ConfiguracioTipoCambioController@actionAjaxListarTipoCambio');
     Route::any('/ajax-guardar-configuracion-tipo-cambio', 'ConfiguracioTipoCambioController@actionAjaxGuardarTipoCambio');
 

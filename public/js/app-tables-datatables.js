@@ -60,10 +60,10 @@ var App = (function () {
         });
 
         let tableplan = $("#plancontable").DataTable({
-            dom: 'Bfrtip',
-            buttons: [
-                'csv', 'excel', 'pdf'
-            ],
+            //dom: 'Bfrtip',
+            //buttons: [
+            //    'csv', 'excel', 'pdf'
+            //],
             responsive: true,
             select: {
                 style: 'os',

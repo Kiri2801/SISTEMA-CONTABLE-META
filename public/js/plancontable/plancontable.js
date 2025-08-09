@@ -24,6 +24,28 @@ $(document).ready(function () {
 
     });
 
+    $(".plancontable").on('click', '.descargarplancontable', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+
+        //validacioones
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        data = {
+            _token: _token,
+            anio: anio,
+            idopcion: idopcion,
+        };
+        $("#formdescargar").submit();
+
+    });
+
     $(document).on('change', '#cuenta_contable_superior', function(event) {
         //console.log($("#cuenta_contable_superior option:selected").text());
         //console.log($('#cuenta_contable_superior').val());

@@ -75,12 +75,12 @@
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-2 ">
                                             <button type="submit" id="upload" name="upload"
                                                     class="btn btn-primary btn-lg btn-block"><i
-                                                        class="icon mdi mdi-upload btn-upload"></i> SUBIR ARCHIVO
+                                                        class="icon mdi mdi-upload btn-upload"></i> SUBIR
                                             </button>
                                             <a id="download" name="download"
                                                href="{{ url('/descargar-formato-ventas-migracion') }}"
                                                class="btn btn-success btn-lg btn-block"><i
-                                                        class="icon mdi mdi-download"></i> DESCARGAR FORMATO
+                                                        class="icon mdi mdi-download"></i> FORMATO
                                             </a>
                                         </div>
 

@@ -14,6 +14,7 @@ use Session;
 use Hashids;
 use Nexmo;
 use Keygen;
+use Maatwebsite\Excel\Facades\Excel;
 
 use App\Traits\PlanContableTraits;
 
@@ -102,6 +103,7 @@ class  PlanContableController extends Controller
         $combo_tipo_cuenta_balance = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_BALANCE', 'SELECCIONE TIPO', '');
         $combo_tipo_cuenta_funcion = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_FUNCION', 'SELECCIONE TIPO', '');
         $combo_tipo_cuenta_naturaleza = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_NATURALEZA', 'SELECCIONE TIPO', '');
+        $combo_tipo_flujo_efectivo = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_FLUJO_EFECTIVO', 'SELECCIONE TIPO', '');
 
         $array_cuenta_pc = $this->pc_array_nro_cuenta_nro_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio);
 
@@ -128,6 +130,7 @@ class  PlanContableController extends Controller
                 'combo_cuenta_tran_debe02' => $combo_cuenta_tran_debe02,
                 'combo_cuenta_tran_haber' => $combo_cuenta_tran_haber,
                 'combo_cuenta_superior' => $combo_cuenta_superior,
+                'combo_tipo_flujo_efectivo' => $combo_tipo_flujo_efectivo,
                 'nro_cuenta_superior' => $cuenta_superior_id,
                 'envio' => $envio,
                 'ajax' => true,
@@ -169,6 +172,7 @@ class  PlanContableController extends Controller
         $combo_tipo_cuenta_balance = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_BALANCE', 'SELECCIONE TIPO', '');
         $combo_tipo_cuenta_funcion = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_FUNCION', 'SELECCIONE TIPO', '');
         $combo_tipo_cuenta_naturaleza = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_CUENTA_NATURALEZA', 'SELECCIONE TIPO', '');
+        $combo_tipo_flujo_efectivo = $this->gn_generacion_combo_categoria('CONTABILIDAD_TIPO_FLUJO_EFECTIVO', 'SELECCIONE TIPO', '');
 
         $array_cuenta_pc = $this->pc_array_nro_cuenta_nro_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio);
 
@@ -196,11 +200,33 @@ class  PlanContableController extends Controller
                 'combo_cuenta_tran_haber' => $combo_cuenta_tran_haber,
                 'combo_cuenta_superior' => $combo_cuenta_superior,
                 'nro_cuenta_superior' => $cuenta_superior_id,
+                'combo_tipo_flujo_efectivo' => $combo_tipo_flujo_efectivo,
                 'envio' => $envio,
                 'ajax' => true,
             ]);
     }
 
+    public function actionPlanContableExcel(Request $request)
+    {
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $idopcion = $request['idopcion'];
+        $listacuentacontable = $this->pc_lista_cuentas_contable(Session::get('empresas_meta')->COD_EMPR, $anio);
+        $funcion = $this;
+
+        $titulo = 'PLAN_CONTABLE_'.$anio.'(' . Session::get('empresas_meta')->NOM_EMPR . ')';
+
+        Excel::create($titulo, function ($excel) use ($listacuentacontable, $funcion, $anio) {
+            $excel->sheet('PLAN CONTABLE', function ($sheet) use ($listacuentacontable, $funcion, $anio) {
+                $sheet->loadView('plancontable/excel/contenedor_migracion')
+                    ->with('listacuentacontable', $listacuentacontable)
+                    ->with('funcion', $funcion)
+                    ->with('anio', $anio);
+            });
+        })->export('xlsx');
+
+    }
 
     public function actionGuardarConfiguracionPlanContable($idopcion, Request $request)
     {
@@ -217,6 +243,7 @@ class  PlanContableController extends Controller
             $tipocuenta_balance_id = $request['tipocuenta_balance_id'];
             $tipocuenta_funcion_id = $request['tipocuenta_funcion_id'];
             $tipocuenta_naturaleza_id = $request['tipocuenta_naturaleza_id'];
+            $tipoflujo_efectivo_id = $request['tipoflujo_efectivo_id'];
             $envio = $request['envio'];
 
             if($envio == 'M') {
@@ -239,6 +266,7 @@ class  PlanContableController extends Controller
                 $cuenta_contable->tipo_cuenta_balance_id = $tipocuenta_balance_id;
                 $cuenta_contable->tipo_cuenta_funcion_id = $tipocuenta_funcion_id;
                 $cuenta_contable->tipo_cuenta_naturaleza_id = $tipocuenta_naturaleza_id;
+                $cuenta_contable->tipo_flujo_efectivo_id = $tipoflujo_efectivo_id;
                 $cuenta_contable->fecha_mod = $this->fechaactual;
                 $cuenta_contable->usuario_mod = Session::get('usuario_meta')->id;
             } else {
@@ -272,6 +300,7 @@ class  PlanContableController extends Controller
                 $cuenta_contable->tipo_cuenta_balance_id = $tipocuenta_balance_id;
                 $cuenta_contable->tipo_cuenta_funcion_id = $tipocuenta_funcion_id;
                 $cuenta_contable->tipo_cuenta_naturaleza_id = $tipocuenta_naturaleza_id;
+                $cuenta_contable->tipo_flujo_efectivo_id = $tipoflujo_efectivo_id;
                 $cuenta_contable->cuenta_contable_transferencia_debe = '';
                 $cuenta_contable->transferencia_debe_porcentaje = 0;
                 $cuenta_contable->cuenta_contable_transferencia_debe02 = '';
@@ -339,6 +368,8 @@ class  PlanContableController extends Controller
             $cuenta_contable_id = $request['cuenta_contable_id'];
             $anio = $request['anio'];
 
+//            $this->reordenar_plan_contable($anio, Session::get('empresas_meta')->COD_EMPR);
+
             $cuenta_contable_tran_debe01_id = $request['cuenta_contable_tran_debe01_id'];
             $cuenta_contable_por_debe01_id = $request['cuenta_contable_por_debe01_id'];
             $cuenta_contable_tran_debe02_id = $request['cuenta_contable_tran_debe02_id'];
@@ -375,6 +406,7 @@ class  PlanContableController extends Controller
 
             Session::flash('anio_pc', $anio);
             return Redirect::to('/gestion-plan-contable/' . $idopcion)->with('bienhecho', 'Cuenta Contable ' . $cuenta_contable->nombre . ' modificada con exito');
+//            return Redirect::to('/gestion-plan-contable/' . $idopcion)->with('bienhecho', 'Cuenta Contable modificada con exito');
 
         }
 
