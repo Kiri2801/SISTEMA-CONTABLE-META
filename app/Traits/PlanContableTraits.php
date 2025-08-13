@@ -283,6 +283,32 @@ trait PlanContableTraits
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    private function obtener_tabla_reporte_caja($tipo_operacion, $codempresa, $cod_centro, $fechaini, $fechafin, $tipo_movimiento, $ind_caja, $ind_banco, $cod_caja_banco)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[REPORTE_CAJA_CONTABILIDAD]
+                                                                             @TIPO_OPERACION = ?,
+                                                                             @COD_EMPR = ?,
+                                                                             @COD_CENTRO = ?,
+                                                                             @PERIODO_INI = ?,
+                                                                             @PERIODO_FIN = ?,
+                                                                             @COD_CONCEPTO_CUENTA = ?,
+                                                                             @IND_CAJA = ?,
+                                                                             @IND_BANCO = ?,
+                                                                             @COD_CAJA_BANCO = ?');
+        $stmt->bindParam(1, $tipo_operacion, PDO::PARAM_STR);
+        $stmt->bindParam(2, $codempresa, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro, PDO::PARAM_STR);
+        $stmt->bindParam(4, $fechaini, PDO::PARAM_STR);
+        $stmt->bindParam(5, $fechafin, PDO::PARAM_STR);
+        $stmt->bindParam(6, $tipo_movimiento, PDO::PARAM_STR);
+        $stmt->bindParam(7, $ind_caja, PDO::PARAM_STR);
+        $stmt->bindParam(8, $ind_banco, PDO::PARAM_STR);
+        $stmt->bindParam(9, $cod_caja_banco, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     private function pc_lista_cuentas_contable_balance_detallado_array_cuenta($empresa_id, $anio, $array_cuenta)
     {
 
@@ -345,12 +371,20 @@ trait PlanContableTraits
         $listacuentacontable = WEBCuentaContable::leftJoin('CMP.CATEGORIA as clase', 'clase.COD_CATEGORIA', '=', 'WEB.cuentacontables.clase_categoria_id')
             ->leftJoin('CMP.CATEGORIA as tiposaldo', 'tiposaldo.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_saldo_categoria_id')
             ->leftJoin('CMP.CATEGORIA as tipocuenta', 'tipocuenta.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
+            ->leftJoin('CMP.CATEGORIA as tipobalance', 'tipobalance.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
+            ->leftJoin('CMP.CATEGORIA as tipofuncion', 'tipofuncion.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_funcion_id')
+            ->leftJoin('CMP.CATEGORIA as tiponaturaleza', 'tiponaturaleza.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_naturaleza_id')
+            ->leftJoin('CMP.CATEGORIA as tipoflujo', 'tipoflujo.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_flujo_efectivo_id')
             ->where('WEB.cuentacontables.empresa_id', '=', $empresa_id)
             ->where('WEB.cuentacontables.anio', '=', $anio)
             ->where('WEB.cuentacontables.activo', '=', 1)
             ->select('WEB.cuentacontables.*', 'clase.NOM_CATEGORIA as nclase',
                 'tiposaldo.NOM_CATEGORIA as ntiposaldo',
-                'tipocuenta.NOM_CATEGORIA as ntipocuenta')
+                'tipocuenta.NOM_CATEGORIA as ntipocuenta',
+                'tipobalance.NOM_CATEGORIA as ntipobalance',
+                'tipofuncion.NOM_CATEGORIA as ntipofuncion',
+                'tiponaturaleza.NOM_CATEGORIA as ntiponaturaleza',
+                'tipoflujo.NOM_CATEGORIA as ntipoflujo')
             ->orderBy('WEB.cuentacontables.orden', 'asc')
             ->get();
 

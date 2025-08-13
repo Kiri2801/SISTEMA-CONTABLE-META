@@ -72,6 +72,7 @@ class ExportarFormatoIatrController extends Controller
                                     $join->on('CMP.DOCUMENTO_CTBLE.COD_EMPR_EMISOR', '=', 'STD.EMPRESA.COD_EMPR');
                                     })
                                     ->select('WEB.activosfijos.*', 'WEB.categoriaactivofijo.nombre as categoria', 'WEB.categoriaactivofijo.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR')
+                             
                              ->get();
 
         } 
@@ -101,6 +102,7 @@ class ExportarFormatoIatrController extends Controller
                                     })
                              //->select('WEB.activosfijos.*', 'WEB.categoriaactivofijo.nombre as categoria', 'WEB.categoriaactivofijo.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientos.*')                             
                              ->select('WEB.activosfijos.*', 'WEB.categoriaactivofijo.nombre as categoria', 'WEB.categoriaactivofijo.cuenta_activo', 'WEB.categoriaactivofijo.tasa_depreciacion', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientoscompraactivosfijos.*')
+                            
                              ->get();                             
         }
             // dd($activosfijos);

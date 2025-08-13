@@ -27,24 +27,24 @@
         @if($cuentacontable['IND_CAB'] === 'D')
             <tr>
                 <td>{{$cuentacontable['TITULO']}}</td>
-                @foreach($listaperiodo as $periodo)
-                    <td style="text-align: right">{{$cuentacontable[$periodo->COD_PERIODO]}}</td>
+                @foreach($listaperiodo as $periodo2)
+                    <td style="text-align: right">{{$cuentacontable[$periodo2->COD_PERIODO]}}</td>
                 @endforeach
             </tr>
         @endif
         @if($cuentacontable['IND_CAB'] === 'F')
             <tr class="background-th-azul-l" style="border-top: double black; border-bottom: 2px solid black">
                 <td><b>{{$cuentacontable['TITULO']}}</b></td>
-                @foreach($listaperiodo as $periodo)
-                    <td style="text-align: right"><b>{{$cuentacontable[$periodo->COD_PERIODO]}}</b></td>
+                @foreach($listaperiodo as $periodo3)
+                    <td style="text-align: right"><b>{{$cuentacontable[$periodo3->COD_PERIODO]}}</b></td>
                 @endforeach
             </tr>
         @endif
         @if($cuentacontable['IND_CAB'] === 'G' OR $cuentacontable['IND_CAB'] === 'H')
             <tr class="background-th-azul-m" style="border-bottom: double black">
                 <td><b>{{$cuentacontable['TITULO']}}</b></td>
-                @foreach($listaperiodo as $periodo)
-                    <td style="text-align: right"><b>{{$cuentacontable[$periodo->COD_PERIODO]}}</b></td>
+                @foreach($listaperiodo as $periodo4)
+                    <td style="text-align: right"><b>{{$cuentacontable[$periodo4->COD_PERIODO]}}</b></td>
                 @endforeach
             </tr>
         @endif

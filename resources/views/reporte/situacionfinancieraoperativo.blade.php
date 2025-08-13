@@ -22,6 +22,11 @@
             -webkit-mask-size: 100% 100%;
             mask-size: 100% 100%;
         }
+        .comparison-icon {
+            font-size: 24px;
+            color: #333;
+            margin: 0 10px;
+        }
     </style>
 @stop
 @section('section')
@@ -31,7 +36,7 @@
             <div class="row">
                 <div class="col-sm-12">
                     <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
-                        <div class="panel-heading">ESTADO DE SITUACIÓN FINANCIERA OPERATIVO
+                        <div class="panel-heading negrita">ESTADO DE SITUACIÓN FINANCIERA OPERATIVO
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
                                     {{--
@@ -77,7 +82,7 @@
 
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Año :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Año :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'anio', $combo_anio_pc, array(),
                                                                       [
@@ -96,7 +101,7 @@
 
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft">Reporte :</label>
+                                                <label class="col-sm-12 control-label labelleft negrita">Reporte :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'reporte', $combo_reporte, 'DETALLADO',
                                                                       [
@@ -108,6 +113,7 @@
                                                 </div>
                                             </div>
                                         </div>
+
                                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
                                     </form>
                                 </div>
@@ -115,7 +121,8 @@
                             <br>
                             <span style="color:red"><b>* ADVERTENCIA: SOLO SELECCIONAR TRES PERIODOS (VOLCADO DE DATOS) *</b></span>
                             <br>
-                            <a href="http://10.1.50.2:8080/meta/" target="_blank"><b>** IR A SELECCIONAR DE TRES A MAS PERIODOS (SOLO SI ESTA CONECTADO A LA RED INDUAMERICA) **</b></a>
+                            <a href="http://10.1.50.2:8080/meta/" target="_blank"><b>** CLIC AQUÍ PARA IR A SELECCIONAR
+                                    DE TRES A MAS PERIODOS (SOLO SI ESTA CONECTADO A LA RED INDUAMERICA) **</b></a>
                             <div class='listajax'>
                             </div>
                         </div>
@@ -185,6 +192,7 @@
         });
 
     </script>
-    <script src="{{ asset('public/js/reporte/situacionfinancieraoperativo.js?v='.$version) }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/reporte/situacionfinancieraoperativo.js?v='.$version) }}"
+            type="text/javascript"></script>
 
 @stop

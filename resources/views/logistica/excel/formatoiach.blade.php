@@ -51,26 +51,26 @@
                         <td>{{$activo['numero_serie']}}</td>
                         <td>{{$activo['categoria']}}</td>
                         <td>{{($activo['mes_adquisicion'] != '') ? date("m",$activo['mes_adquisicion']) : ''}}</td>
-                        <td>S/. {{number_format($activo['saldo_inicial'], 4, '.', ',')}}</td>
-                        <td>S/. {{number_format($activo['adquisicion'], 4, '.', ',')}}</td>
+                        <td>{{number_format($activo['saldo_inicial'], 4, '.', '')}}</td>
+                        <td>{{number_format($activo['adquisicion'], 4, '.', '')}}</td>
                         <td></td>
                         <td></td>
                         <td></td>
-                        <td>S/. {{number_format($activo['base_de_calculo'], 4, '.', ',')}}</td>                        
+                        <td>{{number_format($activo['base_de_calculo'], 4, '.', '')}}</td>                        
                         <td>{{($activo['fecha_adquisicion'] != '') ? $activo['fecha_adquisicion'] : ''}}</td>                        
                         <td>{{$activo['fecha_inicio_depreciacion']}}</td>
-                        <td>% {{number_format($activo['tasa_depreciacion'], 4, '.', ',')}}</td>
-                        <td>S/. {{number_format($activo['depreciacion_acumulada_anio_anterior'], 4, '.', ',')}}</td>
+                        <td>% {{number_format($activo['tasa_depreciacion'], 4, '.', '')}}</td>
+                        <td>{{number_format($activo['depreciacion_acumulada_anio_anterior'], 4, '.', '')}}</td>
                         @for ($i=1; $i<=$mes; $i++)                         
                             <td>
                                 @isset($activo['meses'][$i])
-                                S/. {{number_format($activo['meses'][$i], 4, '.', ',')}}
+                                {{number_format($activo['meses'][$i], 4, '.', '')}}
                                 @endisset
                             </td>
                         @endfor
-                        <td>S/. {{number_format($activo['depreciacion_anio'], 4, '.', ',')}}</td>
-                        <td>S/. {{number_format($activo['depreciacion_acumulada_total'], 4, '.', ',')}}</td>
-                        <td>S/. {{number_format($activo['saldo_a_depreciar'], 4, '.', ',')}}</td>
+                        <td>{{number_format($activo['depreciacion_anio'], 4, '.', '')}}</td>
+                        <td>{{number_format($activo['depreciacion_acumulada_total'], 4, '.', '')}}</td>
+                        <td>{{number_format($activo['saldo_a_depreciar'], 4, '.', '')}}</td>
                       </tr>
                 @else 
                     <tr>

@@ -170,6 +170,21 @@
                                 </div>
                             </div>
 
+                            <div class="col-xs-12 col-sm-12 col-md-6 col-lg-4">
+                                <div class="form-group">
+                                    <label class="col-sm-12 control-label labelleft negrita">TIPO FLUJO EFECTIVO
+                                        :</label>
+                                    <div class="col-sm-12 abajocaja">
+                                        {!! Form::select( 'tipoflujo_efectivo_id', $combo_tipo_flujo_efectivo, $cuenta_contable->tipo_flujo_efectivo_id,
+                                                          [
+                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'id'          => 'tipoflujo_efectivo_id',
+                                                            'data-aw'     => '1',
+                                                          ]) !!}
+                                    </div>
+                                </div>
+                            </div>
+
 
                         </div>
 

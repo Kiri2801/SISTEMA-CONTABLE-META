@@ -69,9 +69,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-de-permisos/{idopcion}', 'UserController@actionListarPermisos');
     Route::any('/ajax-listado-de-opciones', 'UserController@actionAjaxListarOpciones');
     Route::any('/ajax-activar-permisos', 'UserController@actionAjaxActivarPermisos');
+    Route::any('/pruebitaexcel', 'ReporteController@actionAjaxPruebitaExcel');
 
     Route::any('/gestion-plan-contable/{idopcion}', 'PlanContableController@actionListarPlanContable');
     Route::any('/ajax-plan-contable', 'PlanContableController@actionAjaxListarPlanContable');
+    Route::any('/descargar-plan-contable', 'PlanContableController@actionPlanContableExcel');
     Route::any('/ajax-modal-configuracion-plan-contable', 'PlanContableController@actionAjaxConfiguracionPlanContable');
     Route::any('/ajax-modal-configuracion-plan-contable-fijo', 'PlanContableController@actionAjaxConfiguracionPlanContableFijo');
     Route::any('/guardar-configuracion-cuenta-contable/{idopcion}', 'PlanContableController@actionGuardarConfiguracionPlanContable');
@@ -82,6 +84,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-segunda-ventas', 'SegundaVentaController@actionAjaxSegundaVenta');
     Route::any('/ajax-modal-configuracion-segunda-venta', 'SegundaVentaController@actionAjaxModalConfiguracionSV');
     Route::any('/guardar-configuracio-segunda-venta/{idopcion}', 'SegundaVentaController@actionGuardarConfiguracionSV');
+
+    Route::any('/migracion-segunda-venta/{idopcion}', 'ReporteVentasController@actionListarVentasRecalcular');
 
     Route::any('/gestion-asiento-modelo/{idopcion}', 'AsientoModeloController@actionListarAsientoModelo');
     Route::any('/ajax-asiento-modelo', 'AsientoModeloController@actionAjaxListarAsientoModelo');
@@ -139,6 +143,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-guardar-cuenta-contable-inter', 'ConfiguracioProductoController@actionAjaxGuardarCuentaContableInter');
 
     Route::any('/gestion-configuracion-tipo-cambio/{idopcion}', 'ConfiguracioTipoCambioController@actionListarTipoCambio');
+    Route::any('/gestion-configuracion-tipo-cambio/{idopcion}/import', 'ConfiguracioTipoCambioController@actionMigrarTCImport');
+    Route::any('/descargar-formato-tc-migracion', 'ConfiguracioTipoCambioController@actionDescargarFormatoTCMigracion');
     Route::any('/ajax-tipo-cambio', 'ConfiguracioTipoCambioController@actionAjaxListarTipoCambio');
     Route::any('/ajax-guardar-configuracion-tipo-cambio', 'ConfiguracioTipoCambioController@actionAjaxGuardarTipoCambio');
 
@@ -166,6 +172,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-documentos-retencion/{idopcion}', 'ComprasController@actionListarDocumentosRetencion');
     Route::any('/ajax-listar-documentos-retencion', 'ComprasController@actionListarDocumentosRetencionAjax');
     Route::any('/descargar-archivo-pagos-retencion', 'ComprasController@actionListarDocumentosRetencionExcel');
+
+    Route::any('/reporte-caja-contabilidad/{idopcion}', 'ReporteController@actionListarReporteCajaContabilidad');
+    Route::any('/ajax-reporte-caja-contabilidad', 'ReporteController@actionListarReporteCajaContabilidadAjax');
+    Route::any('/descargar-archivo-reporte-caja-contabilidad', 'ReporteController@actionListarReporteCajaContabilidadExcel');
+    Route::any('/cargar-caja-centro', 'ReporteController@actionListarCajaCentro');;
 
     Route::any('/ajax-combo-periodo-xanio-xempresa-gc', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresaGC');
     Route::any('/gestion-observacion-documentos/{tipo_asiento_id}/{anio}', 'MigrarVentaController@actionListarObservacionDocumentos');
@@ -212,10 +223,19 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-editar-asiento-contable-movimiento-rh', 'ReciboHonorarioController@actionAjaxEditarAsientoContableMovimientoRH');
 
     Route::any('/gestion-listado-compras/{idopcion}', 'ComprasController@actionListarCompras');
+    Route::any('/gestion-listado-ventas/{idopcion}', 'ReporteVentasController@actionListarVentas');
     Route::any('/ajax-combo-periodo-xanio-xempresa', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresa');
     Route::any('/ajax-listado-compras', 'ComprasController@actionAjaxListarCompras');
     Route::any('/ajax-listado-compras-transicion', 'ComprasController@actionAjaxListarComprasTransicion');
     Route::any('/ajax-listado-compras-terminado', 'ComprasController@actionAjaxListarComprasTerminado');
+
+    Route::any('/ajax-listado-ventas', 'ReporteVentasController@actionAjaxListarVentas');
+    Route::any('/ajax-listado-ventas-transicion', 'ReporteVentasController@actionAjaxListarVentasTransicion');
+    Route::any('/ajax-listado-ventas-terminado', 'ReporteVentasController@actionAjaxListarVentasTerminado');
+    Route::any('/ajax-listado-ventas-migracion', 'ReporteVentasController@actionAjaxListarVentasMigracion');
+    Route::any('/descargar-formato-ventas-migracion', 'ReporteVentasController@actionDescargarFormatoVentasMigracion');
+    Route::any('/migracion-segunda-venta/{idopcion}/import', 'ReporteVentasController@actionMigrarVentasImport');;
+
     Route::any('/ajax-buscar-compra-seleccionada', 'ComprasController@actionAjaxBuscarCompraseleccionada');
     Route::any('/asiento-contables-confirmado-xdocumentos', 'ComprasController@actionGonfirmarAsientoContablesXDocumentos');
     Route::any('/ajax-modal-detalle-asiento-confirmar', 'ComprasController@actionAjaxModalDetalleAsientoConfirmar');
@@ -223,6 +243,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/asiento-contables-confirmado-configuracion-xdocumentos/{idopcion}/{idasiento}', 'ComprasController@actionGonfirmarConfiguracionAsientoContablesXDocumentos');
     Route::any('/terminar-asiento-compra', 'ComprasController@actionGonfirmarConfiguracionAsientoContablesXDocumentos');
     Route::any('/registro-modificacion-asiento', 'ComprasController@actionModificarAsientoBasico');
+    Route::any('/modificar-tributo-asiento', 'ComprasController@actionModificarAsientoTributo');
 
     Route::any('/ajax-modal-detalle-asiento-transicion', 'ComprasController@actionAjaxModalDetalleAsientoTransicion');
     Route::any('/asiento-contables-transicion-configuracion-xdocumentos/{idopcion}/{idasiento}', 'ComprasController@actionTransicionConfiguracionAsientoContablesXDocumentos');
@@ -329,7 +350,9 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-situacion-financiera-excel', 'ReporteController@actionSituacionFinancieraExcel');
 
     Route::any('/gestion-situacion-financiera-operativo/{idopcion}', 'ReporteController@actionGestionSituacionFinancieraOperativo');
+    Route::any('/gestion-comparacion-situacion-financiera-operativo/{idopcion}', 'ReporteController@actionCompararSituacionFinancieraOperativo');
     Route::any('/ajax-buscar-situacion-financiera-operativo', 'ReporteController@actionAjaxBuscarSituacionFinancieraOperativo');
+    Route::any('/descargar-comparar-situacion-financiera-operativo', 'ReporteController@actionAjaxCompararSituacionFinancieraOperativo');
     Route::any('/descargar-situacion-financiera-operativo-excel', 'ReporteController@actionSituacionFinancieraOperativoExcel');
 
     Route::any('/gestion-resultado-funcion/{idopcion}', 'ReporteController@actionGestionResultadoFuncion');

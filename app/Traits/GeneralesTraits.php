@@ -2,6 +2,7 @@
 
 namespace App\Traits;
 
+use App\Modelos\ALMCentro;
 use App\Modelos\CMPCategoria;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -91,6 +92,55 @@ trait GeneralesTraits
             ->toArray();
 
         return $array_banco_pc;
+
+    }
+
+    private function gn_array_caja($empresa_id)
+    {
+        $array_banco_pc = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
+            ->where('COD_ESTADO', '=', 1)
+            ->where('IND_BANCO', '=', 0)
+            ->where('IND_CAJA', '=', 1)
+            ->pluck('TXT_CAJA_BANCO', 'COD_CAJA_BANCO')
+            ->toArray();
+
+        $array_general = ['' => 'TODOS'];
+
+        $resultado = array_merge($array_general, $array_banco_pc);
+
+        return $resultado;
+
+    }
+
+    private function gn_array_caja_centro($empresa_id, $cod_centro)
+    {
+        $array_banco_pc = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
+            ->where('COD_CENTRO', '=', $cod_centro)
+            ->where('COD_ESTADO', '=', 1)
+            ->where('IND_BANCO', '=', 0)
+            ->where('IND_CAJA', '=', 1)
+            ->pluck('TXT_CAJA_BANCO', 'COD_CAJA_BANCO')
+            ->toArray();
+
+        $array_general = ['' => 'TODOS'];
+
+        $resultado = array_merge($array_general, $array_banco_pc);
+
+        return $resultado;
+
+    }
+
+    private function gn_array_centro()
+    {
+        $array_centro_pc = ALMCentro::where('COD_ESTADO', '=', 1)
+            ->pluck('NOM_CENTRO', 'COD_CENTRO')
+            ->toArray();
+
+        $array_general = ['' => 'TODOS'];
+
+        $resultado = array_merge($array_general, $array_centro_pc);
+
+        return $resultado;
 
     }
 

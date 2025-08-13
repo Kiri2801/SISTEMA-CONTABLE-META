@@ -1121,6 +1121,72 @@ trait ComprasTraits
         return $array_lista_formato;
     }
 
+    public function anular_extornar_asiento($tipo_operacion, $cod_empr, $cod_contable, $usuario_anulacion, $fecha_anulacion)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ANULAR_EXTORNAR_ASIENTO @TIPO_OPERACION = ?,
+                                                @COD_EMPR = ?,
+                                                @COD_CONTABLE = ?,
+                                                @USUARIO_ANULACION = ?,
+                                                @FEC_ANULACION_AUX = ?');
+
+        $stmt->bindParam(1, $tipo_operacion, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_contable, PDO::PARAM_STR);
+        $stmt->bindParam(4, $usuario_anulacion, PDO::PARAM_STR);
+        $stmt->bindParam(5, $fecha_anulacion, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return true;
+    }
+
+    public function recalcular_asiento_ivap_igv($tipo_ivap, $tipo_igv, $cod_empr, $cod_contable, $tipo_doc, $fec_asiento)
+    {
+        //dd($tipo_ivap, $tipo_igv, $cod_empr, $cod_contable, $tipo_doc, $fec_asiento);
+        if($tipo_doc <> 'TDO0000000000007') {
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[APLICAR_ASIENTO_VENTA_EMITIDO_MASIVO] @COD_EMPRESA = ?,
+                                                              @FECHA_INICIO = ?,
+                                                              @FECHA_FIN = ?,
+                                                              @COD_DOCUMENTO_RECALCULAR = ?,
+                                                              @IND_RECALCULAR_IGV = ?,
+                                                              @IND_RECALCULAR_IVAP = ?');
+        } else {
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[APLICAR_ASIENTO_VENTA_NC_MASIVO] @COD_EMPRESA = ?,
+                                                              @FECHA_INICIO = ?,
+                                                              @FECHA_FIN = ?,
+                                                              @COD_DOCUMENTO_RECALCULAR = ?,
+                                                              @IND_RECALCULAR_IGV = ?,
+                                                              @IND_RECALCULAR_IVAP = ?');
+
+        }
+        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(2, $fec_asiento, PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_asiento, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_contable, PDO::PARAM_STR);
+        $stmt->bindParam(5, $tipo_igv, PDO::PARAM_STR);
+        $stmt->bindParam(6, $tipo_ivap, PDO::PARAM_STR);
+        $stmt->execute();
+        return true;
+    }
+
+    public function recalcular_asiento_compra($cod_empr, $cod_anio, $cod_mes, $cod_categoria, $cod_cantable)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[GENERAR_ASIENTOS_COMPRAS_EMITIDAS_ANULADAS] @COD_EMPR = ?,
+                                                                    @COD_ANIO = ?,
+                                                                    @COD_MES = ?,
+                                                                    @COD_CATEGORIA_TIPO_ASIENTO = ?,
+                                                                    @COD_CONTABLE_RECALCULAR = ?');
+
+        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_anio, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_mes, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_categoria, PDO::PARAM_STR);
+        $stmt->bindParam(5, $cod_categoria, PDO::PARAM_STR);
+        $stmt->bindParam(6, $cod_cantable, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return true;
+    }
+
     public function obetener_compras_igv($cod_empresa, $tipo_asiento, $cod_periodo)
     {
 
