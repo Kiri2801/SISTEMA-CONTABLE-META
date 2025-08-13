@@ -44,7 +44,7 @@
                     <td>{{number_format($activo['adquisicion'],2, '.', ',')}}</td>
                     <td>{{number_format($activo['saldo_inicial'], 2, '.', ',')}}</td>
                     <td>{{number_format($activo['depreciacion_anio'], 2, '.', ',')}}</td>
-                    <td>{{number_format(0,2, '.', ',')}}</td>
+                    <td>{{number_format(0,2, '.', '')}}</td>
                     <td>1</td>
                 </tr>
             @else 
