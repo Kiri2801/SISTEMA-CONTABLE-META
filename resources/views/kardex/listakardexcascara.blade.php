@@ -179,8 +179,9 @@
                     <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "HOC">
                         Reporte Hoja de Costos
-                      </a>  
+                      </a>   
                     </li> 
+
   <hr>
                     <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "LIN">

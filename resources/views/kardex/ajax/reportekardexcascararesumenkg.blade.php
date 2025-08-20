@@ -18,7 +18,7 @@
                 <th colspan=7 style="text-align: center;"> RESUMEN DE CONTROL DE ARROZ CASCARA EN {{ $tip_rep }} </th>
             </tr>
             <tr></tr>
-            <tr></tr>
+            <tr></tr> 
 
             @foreach($lsData as $index => $item)       
                 @php    

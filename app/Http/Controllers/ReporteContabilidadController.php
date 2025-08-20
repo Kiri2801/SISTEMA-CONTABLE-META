@@ -45,7 +45,7 @@ use Excel;
 use PDO;
 use DateTime;
 use Carbon\Carbon;
-
+ 
 use App\Traits\ProduccionLineal;
 // @DPZ1
 class ReporteContabilidadController extends Controller

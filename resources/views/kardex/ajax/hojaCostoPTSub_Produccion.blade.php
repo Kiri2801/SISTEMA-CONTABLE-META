@@ -18,7 +18,7 @@
 
 	<table class="tabladet">
     <thead>
-        <tr>
+        <tr> 
             @foreach(array_keys($lsData[0] ?? []) as $columna)
                 <th style="text-align: center;">{{ $columna }}</th>
             @endforeach

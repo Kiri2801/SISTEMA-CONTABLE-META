@@ -81,7 +81,7 @@
                     </tr>
                 </thead>
 
-            <tbody>                
+            <tbody>                 
 
                 @foreach($sumaProductoMesCV as $index => $item)    
                     <tr>

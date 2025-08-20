@@ -231,7 +231,7 @@ trait HojaCostoTraits
                     }
                 }            
             });
-
+ 
             // Produccion y ventas en KG
              $excel->sheet('Determiación CU', function($sheet) use ($g_ptsub,$mes,$stck_ini,$g_venta,$sumaTotalPorMesGeneral){                    
                 $sheet->setWidth('A', 10);
