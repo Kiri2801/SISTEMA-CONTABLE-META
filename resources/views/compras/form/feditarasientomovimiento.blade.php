@@ -39,7 +39,7 @@
                                   [
                                     'class'       => 'select2 form-control control input-xs combo' ,
                                     'id'          => 'cuenta_contable_id',
-                                    'data-aw'     => '1',
+                                    'data-aw'     => '3',
                                   ]) !!}
             </div>
         </div>
@@ -49,7 +49,6 @@
         <div class="form-group">
             <label class="col-sm-12 control-label labelleft negrita">Monto :</label>
             <div class="col-sm-12">
-
                 <input type="text"
                        id="monto"
                        name='monto'
@@ -61,6 +60,33 @@
         </div>
     </div>
 
+    <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
+        <div class="form-group">
+            <label class="col-sm-12 control-label labelleft negrita">Tipo igv</label>
+            <div class="col-sm-12 abajocaja">
+                {!! Form::select( 'tipo_igv_id', $combo_tipo_igv, $defecto_tipo_igv,
+                                  [
+                                    'class'       => 'select2 form-control control input-xs combo' ,
+                                    'id'          => 'tipo_igv_id',
+                                    'data-aw'     => '4'
+                                  ]) !!}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
+        <div class="form-group">
+            <label class="col-sm-12 control-label labelleft negrita">% IGV</label>
+            <div class="col-sm-12 abajocaja">
+                {!! Form::select( 'porc_tipo_igv_id', $combo_porc_tipo_igv, $defecto_porc_tipo_igv,
+                                  [
+                                    'class'       => 'select2 form-control control input-xs combo' ,
+                                    'id'          => 'porc_tipo_igv_id',
+                                    'data-aw'     => '4'
+                                  ]) !!}
+            </div>
+        </div>
+    </div>
 
     <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
         <div class="form-group">
@@ -70,7 +96,7 @@
                                   [
                                     'class'       => 'select2 form-control control input-xs combo' ,
                                     'id'          => 'activo',
-                                    'data-aw'     => '2',
+                                    'data-aw'     => '5',
                                   ]) !!}
             </div>
         </div>
