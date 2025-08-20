@@ -442,6 +442,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-modal-asiento-vacaciones-crear', 'PlanillaController@actionAjaxModalListarVacaciones');
 
     Route::any('/GenerarKardexPT', 'ReporteContabilidadController@GenerarKardexPT');
+    Route::any('/GenerarHojaCostos', 'HojaCostosController@GenerarHojaCostos');
 
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');

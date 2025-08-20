@@ -38,6 +38,7 @@ use Session;
 use View;
 use App\Traits\GeneralesTraits;
 use App\Traits\ComprobanteTraits;
+use App\Traits\HojaCostoTraits;
 use Hashids;
 use SplFileInfo;
 use Excel;
@@ -50,6 +51,7 @@ use App\Traits\ProduccionLineal;
 class ReporteContabilidadController extends Controller
 {
 	use ProduccionLineal;
+	use HojaCostoTraits;
     
 	 public function actionGestionKardexCascaraContabilidad($idopcion)
 	 {
@@ -106,13 +108,19 @@ class ReporteContabilidadController extends Controller
     {
         if ($cod_centro == "TOD" ){ $cod_centro = ""; }
         if ($tipo == "CAS"){
-            $this->GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);
+            $this->GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,0);
+
+        }if ($tipo == "UNI"){
+            $this->GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,1);
 
         }elseif($tipo == "ENV" || $tipo == "BOB"){
             $this->GenerarReporteEnvases($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo);
 
         }elseif($tipo == "PRT"){
             $this->GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
+
+        }elseif($tipo == "HOC"){
+            $this->GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
             
         }elseif($tipo == "LIN" || $tipo == "LIH" || $tipo == "VER" || $tipo == "VEH"){
             $this->GenerarReportePL($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
@@ -121,12 +129,13 @@ class ReporteContabilidadController extends Controller
 
 
     /*************************************  REPORTE CASCARA ***********************************************/
-    public function GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro){
-        
-        $titulo                 =   'REPORTE ARROZ CASCARA - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+    public function GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$ind_union){
+     
+        $titulo                 =   'REPORTE ARROZ CASCARA '. ($ind_union==1 ? 'UNION' : '').'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+       
+        $inicial                =   $this->ListarArrozCascaraInicial($cod_empr,$cod_centro,$fecha_ini,$ind_union);
+        $datos                  =   $this->ListarArrozCascara($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$ind_union); 
 
-        $inicial                =   $this->ListarArrozCascaraInicial($cod_empr,$cod_centro,$fecha_ini);
-        $datos                  =   $this->ListarArrozCascara($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
         $datosArray             =   $datos->fetchAll(PDO::FETCH_ASSOC);
       
         // Agrupar productos por categoría
@@ -275,26 +284,28 @@ class ReporteContabilidadController extends Controller
         })->export('xls');
     }
 
-    public function ListarArrozCascaraInicial($cod_empr,$cod_centro,$fec_ini){         
+    public function ListarArrozCascaraInicial($cod_empr,$cod_centro,$fec_ini,$ind_union){         
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_CASCARA_INICIAL @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_HASTA = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_CASCARA_INICIAL @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_HASTA = ?,  @IND_UNION = ?');
                 
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);       
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);   
+        $stmt->bindParam(4, $ind_union ,PDO::PARAM_STR);        
         $stmt->execute();
         return $stmt;
     }
     
-    public function ListarArrozCascara($cod_empr,$cod_centro,$fec_ini, $fec_fin){          
+    public function ListarArrozCascara($cod_empr,$cod_centro,$fec_ini, $fec_fin,$ind_union){          
+        $tabla = $ind_union == 1 ? "WEB.MR_LISTAR_KARDEX_CASCARA_UNION" : "WEB.MR_LISTAR_KARDEX_CASCARA";
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_CASCARA @COD_EMPR = ?,
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC '. $tabla .' @COD_EMPR = ?,
                                     @COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
                 
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);       
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);        
         $stmt->execute();
         return $stmt;
     }
@@ -319,7 +330,7 @@ class ReporteContabilidadController extends Controller
             $inicial                =   $this->ListarPTEnvBobInicial($cod_empr,$cod_centro,'FAM0000000000069',$fecha_ini);
             $datos                  =   $this->ListarBobinas($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
         }  
-        $datosArray             =   $datos->fetchAll(PDO::FETCH_ASSOC);
+        $datosArray                 =   $datos->fetchAll(PDO::FETCH_ASSOC);
 
         // Agrupar productos por categoría
         $g_producto = [];

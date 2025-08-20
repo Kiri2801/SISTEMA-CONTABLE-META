@@ -153,6 +153,12 @@
                     </li>
 
                     <li>
+                      <a  href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}" class="btn-listar-reporte-cascara" m_tipo = "UNI">
+                        Reporte Kardex Unión Cascara 
+                      </a>  
+                    </li>
+
+                    <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "ENV">
                         Reporte Kardex Envases
                       </a>  
@@ -167,6 +173,12 @@
                     <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "PRT">
                         Reporte Kardex Producto Terminado
+                      </a>  
+                    </li> 
+                    
+                    <li>
+                      <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "HOC">
+                        Reporte Hoja de Costos
                       </a>  
                     </li> 
   <hr>
