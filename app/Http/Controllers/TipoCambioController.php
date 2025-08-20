@@ -37,6 +37,7 @@ use Keygen;
 use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
 use GuzzleHttp\Client;
+use Carbon\Carbon;
 
 
 class TipoCambioController extends Controller
@@ -183,7 +184,7 @@ class TipoCambioController extends Controller
 
     public function actionActualizarTipoCambio()
     {
-        /*
+
         //$dia_f = date("d");
         $mes_f = date("n");
         $anio_f = date("Y");
@@ -204,63 +205,152 @@ class TipoCambioController extends Controller
         $ind_encontrado = false;
         $contador = 0;
 
-        $token = 'apis-token-12648.5HtGMILjR2ssqjJNnxRq41uV9BiKKSdH';
+        $token = 'YYNTs7NRHtbf5ScpqXAqRhy7Z4HcxLwoqQ10AZgeqrcEGqYxCYQOHJ8sEvmM';
 
-        $client = new Client(['base_uri' => 'https://api.apis.net.pe', 'verify' => false]);
+//        $client = new Client(['base_uri' => 'https://api.migo.pe', 'verify' => false]);
+//        $parameters = [
+//            'http_errors' => false,
+//            'connect_timeout' => 5,
+//            'headers' => [
+//                'User-Agent' => 'laravel/guzzle',
+//                'Accept' => 'application/json',
+//                'Content-Type' => 'application/json'
+//            ],
+//            'json' => [ // ← usar 'json' en vez de 'body'
+//                "token" => "YYNTs7NRHtbf5ScpqXAqRhy7Z4HcxLwoqQ10AZgeqrcEGqYxCYQOHJ8sEvmM",
+//                "fecha_inicio" => "2025-01-01",
+//                "fecha_fin" => "2025-07-31"
+//            ]
+//        ];
+//        $res = $client->request('POST', '/api/v1/exchange', $parameters);
+
+        $client = new Client(['base_uri' => 'https://api.migo.pe', 'verify' => false]);
         $parameters = [
             'http_errors' => false,
             'connect_timeout' => 5,
             'headers' => [
-                'Authorization' => 'Bearer ' . $token,
-                'Referer' => 'https://apis.net.pe/api-sunat-tipo-de-cambio',
                 'User-Agent' => 'laravel/guzzle',
+                'Authorization' => 'Bearer ' . $token,
                 'Accept' => 'application/json',
+                'Content-Type' => 'application/json'
             ],
-            'query' => ['date' => $fecha_letra]
-            //'query' => ['month' => '1', 'year' => '2025'],
+            'query' => [ // ← usar 'json' en vez de 'body'
+                "fecha_inicio" => "2024-04-30",
+                "fecha_fin" => "2025-07-31",
+                "moneda" => "USD"
+            ]
         ];
-        $res = $client->request('GET', '/v2/sbs/tipo-cambio', $parameters);
+        $res = $client->request('GET', '/api/v2/tipo-cambio/sunat/historico', $parameters);
+
         $response = json_decode($res->getBody()->getContents(), true);
 
         if (!is_null($response)) {
 
-            $venta = $response['precioVenta'];
-            $compra = $response['precioCompra'];
+//            foreach ($response["data"] as $item) {
+//
+//                $venta = $item['precio_venta'];
+//                $compra = $item['precio_compra'];
+//
+//
+//                $fecha = Carbon::parse($item['fecha']);
+//
+//                DB::connection('sqlsrv')->table('CMP.TIPO_CAMBIO')->whereRaw('CONVERT(date, FEC_CAMBIO) = ?', $fecha->format('Y-m-d'))
+//                    ->update(['CAN_COMPRA_SBS' => $compra,'CAN_VENTA_SBS' => $venta, 'FEC_USUARIO_MODIF_AUD' => $this->fechaactual, 'COD_USUARIO_MODIF_AUD' => 'SBS']);
+//
+//
+//            }
 
-            $tc = CMPTipoCambio::whereRaw('YEAR(FEC_CAMBIO) = ?', [$anio])
-                ->whereRaw('MONTH(FEC_CAMBIO) = ?', [$mes])
-                ->whereRaw('DAY(FEC_CAMBIO) = ?', [$dia])
-                ->first();
+            $inicio = Carbon::parse('2025-05-01');
+            $fin = Carbon::parse('2025-07-31');
 
-            if (count($tc) <= 0) {
+            $fecha = $inicio->copy();
 
-                $tipocambio = new CMPTipoCambio;
-                $tipocambio->COD_CATEGORIA_MONEDA_ORIG = 'MON0000000000001';
-                $tipocambio->COD_CATEGORIA_MONEDA_DEST = 'MON0000000000002';
-                $tipocambio->FEC_CAMBIO = date('Ymd');
-                $tipocambio->IND_DIARIO_MENSUAL = 'D';
-                $tipocambio->NRO_ANIO = $anio;
-                $tipocambio->NRO_MES = intval($mes);
-                $tipocambio->CAN_COMPRA = $compra;
-                $tipocambio->CAN_VENTA = $venta;
-                $tipocambio->COD_USUARIO_CREA_AUD = 'SBS';
-                $tipocambio->FEC_USUARIO_CREA_AUD = $this->fechaactual;
-                $tipocambio->COD_USUARIO_MODIF_AUD = 'SBS';
-                $tipocambio->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-                $tipocambio->COD_ESTADO = 1;
-                $tipocambio->CAN_COMPRA_SBS = $compra;
-                $tipocambio->CAN_VENTA_SBS = $venta;
-                $tipocambio->save();
+            while ($fecha->lte($fin)) {
 
-            } else {
-                $tc->CAN_COMPRA = $compra;
-                $tc->CAN_VENTA = $venta;
-                $tc->COD_USUARIO_MODIF_AUD = 'SBS';
-                $tc->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-                $tc->CAN_COMPRA_SBS = $compra;
-                $tc->CAN_VENTA_SBS = $venta;
-                $tc->save();
+                $ind_encontrado = false;
+
+                $fecha_aux = null;
+
+                foreach ($response["data"] as $item) {
+
+                    $fecha_aux = Carbon::parse($item['fecha']);
+
+                    if ($fecha->eq($fecha_aux)) {
+                        $venta = $item['precio_venta'];
+                        $compra = $item['precio_compra'];
+                        $ind_encontrado = true;
+                        break;
+                    }
+
+                }
+
+                if ($ind_encontrado === false) {
+                    foreach ($response["data"] as $item) {
+
+                        $fecha_aux = Carbon::parse($item['fecha']);
+
+                        if ($fecha_aux->lt($fecha)) {
+                            $venta = $item['precio_venta'];
+                            $compra = $item['precio_compra'];
+                            $ind_encontrado = true;
+                        }
+
+                    }
+                }
+
+                //dd($ind_encontrado, $venta, $compra, $fecha_aux);
+
+                DB::connection('sqlsrv')->table('CMP.TIPO_CAMBIO')->whereRaw('CONVERT(date, FEC_CAMBIO) = ?', $fecha->format('Y-m-d'))
+                    ->update(['CAN_COMPRA_SBS' => $compra, 'CAN_VENTA_SBS' => $venta, 'FEC_USUARIO_MODIF_AUD' => $this->fechaactual, 'COD_USUARIO_MODIF_AUD' => 'SUNAT']);
+
+
+                // Avanza un día
+                $fecha->addDay();
             }
+
+//            $inicio = Carbon::parse('2025-01-01');
+//            $fin = Carbon::parse('2025-04-30');
+//
+//            $periodo = CarbonPeriod::create($inicio, $fin);
+//
+//            foreach ($periodo as $fecha) {
+//
+//                dd($fecha);
+//
+//                $ind_encontrado = false;
+//
+//                foreach ($response["data"] as $item) {
+//
+//                    $fecha_aux = Carbon::parse($item['fecha']);
+//
+//                    if ($fecha->eq($fecha_aux)) {
+//                        $venta = $item['precio_venta'];
+//                        $compra = $item['precio_compra'];
+//                        $ind_encontrado = true;
+//                        break;
+//                    }
+//
+//                }
+//
+//                if ($ind_encontrado === false) {
+//                    foreach ($response["data"] as $item) {
+//
+//                        $fecha_aux = Carbon::parse($item['fecha']);
+//
+//                        if ($fecha_aux->lt($fecha)) {
+//                            $venta = $item['precio_venta'];
+//                            $compra = $item['precio_compra'];
+//                            $ind_encontrado = true;
+//                            break;
+//                        }
+//
+//                    }
+//                }
+//
+//                DB::connection('sqlsrv')->table('CMP.TIPO_CAMBIO')->whereRaw('CONVERT(date, FEC_CAMBIO) = ?', $fecha->format('Y-m-d'))
+//                    ->update(['CAN_COMPRA_SBS' => $compra, 'CAN_VENTA_SBS' => $venta, 'FEC_USUARIO_MODIF_AUD' => $this->fechaactual, 'COD_USUARIO_MODIF_AUD' => 'SBS']);
+//
+//            }
 
             echo "EXISTE TIPO DE CAMBIO REGISTRADO";
 
@@ -268,7 +358,7 @@ class TipoCambioController extends Controller
 
             echo "NO EXISTE TIPO DE CAMBIO";
 
-        }*/
+        }
         /*
         dd($response['precioVenta']);
 
@@ -332,10 +422,11 @@ class TipoCambioController extends Controller
 
             echo "NO EXISTE TIPO DE CAMBIO";
 
-        }*/
+        }
 
         //dd($venta);
 
+        /*
 
     	if($this->gr_is_connected()){
 
@@ -405,7 +496,7 @@ class TipoCambioController extends Controller
     	}
     	else{
    		 	$arraytc 		=	[];
-    	}
+    	}*/
 
     }
 

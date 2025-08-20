@@ -49,6 +49,8 @@
             data_debe_me='{{$item->CAN_DEBE_ME}}'
             data_haber_me='{{$item->CAN_HABER_ME}}'
             data_moneda='{{$asiento->COD_CATEGORIA_MONEDA}}'
+            data_afecto='{{!is_null($asiento->COD_DOC_CTBLE_REF)?$asiento->COD_DOC_CTBLE_REF:''}}'
+            data_porc_afecto='{{!is_null($asiento->COD_ORDEN_REF)?$asiento->COD_ORDEN_REF:''}}'
             data_registro='editar'>
             <td>{{$item->TXT_CUENTA_CONTABLE}}</td>
             <td>{{$item->TXT_GLOSA}}</td>

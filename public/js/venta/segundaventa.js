@@ -105,6 +105,7 @@ $(document).ready(function(){
         }
 
         abrircargando();
+        $('#formsubir').submit();
 
     });
 

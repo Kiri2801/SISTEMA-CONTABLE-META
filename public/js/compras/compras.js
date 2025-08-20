@@ -2,6 +2,58 @@ $(document).ready(function () {
 
     var carpeta = $("#carpeta").val();
 
+    $(".comprasrecalculo").on('click', '.btn-upload', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let opcion = $('#opcion').val();
+
+        if(opcion === 1) {
+            if (anio === '') {
+                alerterrorajax("Seleccione un año.");
+                return false;
+            }
+
+            if (periodo_id === '') {
+                alerterrorajax("Seleccione un periodo.");
+                return false;
+            }
+        }
+
+        abrircargando();
+
+    });
+
+    $(".comprasrecalculo").on('click', '.buscarcomprasmigracion', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        if (periodo_id == '') {
+            alerterrorajax("Seleccione un periodo.");
+            return false;
+        }
+
+        data = {
+            _token: _token,
+            anio: anio,
+            periodo_id: periodo_id,
+            idopcion: idopcion,
+        };
+
+        ajax_normal(data, "/ajax-listado-compras-migracion");
+
+    });
+
     $(".compras").on('click', '.cargando', function () {
         abrircargando();
     });
@@ -99,8 +151,20 @@ $(document).ready(function () {
         data_haber_me = $(this).parents('.fila').attr('data_haber_me');
         data_moneda = $(this).parents('.fila').attr('data_moneda');
         data_registro = $(this).parents('.fila').attr('data_registro');
+        data_afecto = $(this).parents('.fila').attr('data_afecto');
+        data_porc_afecto = $(this).parents('.fila').attr('data_porc_afecto');
 
-        if (data_registro == 'editar') {
+        if(data_afecto === 'AIGV'){
+            afecto = 'CTI0000000000001';
+        } else {
+            if(data_afecto === 'IIGV'){
+                afecto = 'CTI0000000000002';
+            } else {
+                afecto = '';
+            }
+        }
+
+        if (data_registro === 'editar') {
             partida = 'COP0000000000001';
             if (parseFloat(data_haber_mn) > 0) {
                 partida = 'COP0000000000002';
@@ -109,7 +173,7 @@ $(document).ready(function () {
             partida = '';
         }
 
-        if (data_registro == 'editar') {
+        if (data_registro === 'editar') {
             monto = parseFloat(data_debe_me) + parseFloat(data_haber_me);
             if (data_moneda == 'MON0000000000001') {
                 monto = parseFloat(data_debe_mn) + parseFloat(data_haber_mn);
@@ -121,7 +185,8 @@ $(document).ready(function () {
 
         $('#cuenta_contable_id').val(data_cuenta_id.trim()).trigger('change');
         $('#partida_id').val(partida.trim()).trigger('change');
-
+        $('#tipo_igv_id').val(afecto.trim()).trigger('change');
+        $('#porc_tipo_igv_id').val(data_porc_afecto.trim()).trigger('change');
         $('#monto').val(monto);
         $('#asiento_movimiento_id').val(data_id);
         $('#partida_id').val(partida);
@@ -136,21 +201,23 @@ $(document).ready(function () {
 
     $(".compras").on('click', '.btn-editar-asiento', function (e) {
 
-        var _token = $('#token').val();
-        var cuenta_contable_id = $('#cuenta_contable_id').val();
-        var monto = $('#monto').val();
+        let _token = $('#token').val();
+        let cuenta_contable_id = $('#cuenta_contable_id').val();
+        let afecto_igv = $('#tipo_igv_id').val();
+        let porc_afecto_igv = $('#porc_tipo_igv_id').val();
+        let monto = $('#monto').val();
         monto = monto.replace(",", "");
-        var anio = $('#anio_configuracion').val();
-        var asiento_movimiento_id = $('#asiento_movimiento_id').val();
-        var asiento_id_editar = $('#asiento_id_editar').val();
-        var partida_id = $('#partida_id').val();
-        var activo = $('#activo').val();
-        var ruta = $('#ruta').val();
-        var accion = $('#accion').val();
-        var idopcion = $('#opcion_configuracion').val();
-        var periodo_id = $('#periodo_id_configuracion').val();
-        var serie = $('#serie_configuracion').val();
-        var documento = $('#documento_configuracion').val();
+        let anio = $('#anio_configuracion').val();
+        let asiento_movimiento_id = $('#asiento_movimiento_id').val();
+        let asiento_id_editar = $('#asiento_id_editar').val();
+        let partida_id = $('#partida_id').val();
+        let activo = $('#activo').val();
+        let ruta = $('#ruta').val();
+        let accion = $('#accion').val();
+        let idopcion = $('#opcion_configuracion').val();
+        let periodo_id = $('#periodo_id_configuracion').val();
+        let serie = $('#serie_configuracion').val();
+        let documento = $('#documento_configuracion').val();
 
 
         $('#modal-detalle-asiento-confirmar').niftyModal('hide');
@@ -179,6 +246,8 @@ $(document).ready(function () {
             serie: serie,
             documento: documento,
             ruta: ruta,
+            afecto_igv: afecto_igv,
+            porc_afecto_igv: porc_afecto_igv
         };
 
 

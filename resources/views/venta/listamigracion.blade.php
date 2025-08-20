@@ -33,7 +33,7 @@
                             <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}}</span>
                         </div>
 
-                        <form method="post" enctype="multipart/form-data"
+                        <form method="post" enctype="multipart/form-data" id="formsubir"
                               action="{{ url('/migracion-segunda-venta/'.$idopcion.'/import') }}">
                             {{ csrf_field() }}
                             <div class="panel-body">
@@ -73,7 +73,7 @@
                                         </div>
 
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-2 ">
-                                            <button type="submit" id="upload" name="upload"
+                                            <button id="upload" name="upload"
                                                     class="btn btn-primary btn-lg btn-block"><i
                                                         class="icon mdi mdi-upload btn-upload"></i> SUBIR
                                             </button>
