@@ -47,7 +47,94 @@ class TipoCambioController extends Controller
 
     public function actionActualizarTipoCambioNormal()
     {
+        /*
+        //$dia_f = date("d");
+        $mes_f = date("n");
+        $anio_f = date("Y");
+        $mes_i = date("m");
 
+        $anio = $this->anio;
+        $mes = $this->mes;
+        $dia = $this->dia;
+
+        //dd($dia);
+
+        $fecha_letra = $anio . "-" . $mes_i . "-" . $dia;
+
+        //dd($fecha_letra);
+
+        $venta = 0.0000;
+        $compra = 0.0000;
+        $ind_encontrado = false;
+        $contador = 0;
+
+        $token = 'apis-token-12648.5HtGMILjR2ssqjJNnxRq41uV9BiKKSdH';
+
+        $client = new Client(['base_uri' => 'https://api.apis.net.pe', 'verify' => false]);
+        $parameters = [
+            'http_errors' => false,
+            'connect_timeout' => 5,
+            'headers' => [
+                'Authorization' => 'Bearer ' . $token,
+                'Referer' => 'https://apis.net.pe/api-sunat-tipo-de-cambio',
+                'User-Agent' => 'laravel/guzzle',
+                'Accept' => 'application/json',
+            ],
+            'query' => ['date' => $fecha_letra]
+            //'query' => ['month' => '1', 'year' => '2025'],
+        ];
+        $res = $client->request('GET', '/v2/sbs/tipo-cambio', $parameters);
+        $response = json_decode($res->getBody()->getContents(), true);
+
+        //dd($response);
+
+        if(!is_null($response)){
+
+            $venta = $response['precioVenta'];
+            $compra = $response['precioCompra'];
+
+            $tc = CMPTipoCambio::whereRaw('YEAR(FEC_CAMBIO) = ?', [$anio])
+                ->whereRaw('MONTH(FEC_CAMBIO) = ?', [$mes])
+                ->whereRaw('DAY(FEC_CAMBIO) = ?', [$dia])
+                ->first();
+
+            if (count($tc) <= 0) {
+
+                $tipocambio = new CMPTipoCambio;
+                $tipocambio->COD_CATEGORIA_MONEDA_ORIG = 'MON0000000000001';
+                $tipocambio->COD_CATEGORIA_MONEDA_DEST = 'MON0000000000002';
+                $tipocambio->FEC_CAMBIO = date('Ymd');
+                $tipocambio->IND_DIARIO_MENSUAL = 'D';
+                $tipocambio->NRO_ANIO = $anio;
+                $tipocambio->NRO_MES = intval($mes);
+                $tipocambio->CAN_COMPRA = $compra;
+                $tipocambio->CAN_VENTA = $venta;
+                $tipocambio->COD_USUARIO_CREA_AUD = 'SBS';
+                $tipocambio->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                $tipocambio->COD_USUARIO_MODIF_AUD = 'SBS';
+                $tipocambio->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $tipocambio->COD_ESTADO = 1;
+                $tipocambio->CAN_COMPRA_SBS = $compra;
+                $tipocambio->CAN_VENTA_SBS = $venta;
+                $tipocambio->save();
+
+            } else {
+                $tc->CAN_COMPRA = $compra;
+                $tc->CAN_VENTA = $venta;
+                $tc->COD_USUARIO_MODIF_AUD = 'SBS';
+                $tc->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $tc->CAN_COMPRA_SBS = $compra;
+                $tc->CAN_VENTA_SBS = $venta;
+                $tc->save();
+            }
+
+            echo "EXISTE TIPO DE CAMBIO REGISTRADO";
+
+        } else {
+
+            echo "NO EXISTE TIPO DE CAMBIO";
+
+        }*/
         $anio = $this->anio;
         $mes = $this->mes;
         $dia = $this->dia;
@@ -96,6 +183,7 @@ class TipoCambioController extends Controller
 
     public function actionActualizarTipoCambio()
     {
+        /*
         //$dia_f = date("d");
         $mes_f = date("n");
         $anio_f = date("Y");
@@ -134,7 +222,7 @@ class TipoCambioController extends Controller
         $res = $client->request('GET', '/v2/sbs/tipo-cambio', $parameters);
         $response = json_decode($res->getBody()->getContents(), true);
 
-        if(!is_null($response)){
+        if (!is_null($response)) {
 
             $venta = $response['precioVenta'];
             $compra = $response['precioCompra'];
@@ -164,6 +252,14 @@ class TipoCambioController extends Controller
                 $tipocambio->CAN_VENTA_SBS = $venta;
                 $tipocambio->save();
 
+            } else {
+                $tc->CAN_COMPRA = $compra;
+                $tc->CAN_VENTA = $venta;
+                $tc->COD_USUARIO_MODIF_AUD = 'SBS';
+                $tc->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $tc->CAN_COMPRA_SBS = $compra;
+                $tc->CAN_VENTA_SBS = $venta;
+                $tc->save();
             }
 
             echo "EXISTE TIPO DE CAMBIO REGISTRADO";
@@ -172,7 +268,7 @@ class TipoCambioController extends Controller
 
             echo "NO EXISTE TIPO DE CAMBIO";
 
-        }
+        }*/
         /*
         dd($response['precioVenta']);
 
@@ -240,7 +336,7 @@ class TipoCambioController extends Controller
 
         //dd($venta);
 
-        /*
+
     	if($this->gr_is_connected()){
 
 
@@ -310,7 +406,6 @@ class TipoCambioController extends Controller
     	else{
    		 	$arraytc 		=	[];
     	}
-        */
 
     }
 

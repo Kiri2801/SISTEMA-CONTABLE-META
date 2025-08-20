@@ -60,10 +60,10 @@ var App = (function () {
         });
 
         let tableplan = $("#plancontable").DataTable({
-            dom: 'Bfrtip',
-            buttons: [
-                'csv', 'excel', 'pdf'
-            ],
+            //dom: 'Bfrtip',
+            //buttons: [
+            //    'csv', 'excel', 'pdf'
+            //],
             responsive: true,
             select: {
                 style: 'os',
@@ -230,6 +230,15 @@ var App = (function () {
         });
 
         $("#reporteintegridad").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "450px",
+            ordering: false,
+        });
+
+        $("#reportecaja").dataTable({
             responsive: true,
             autoWidth: true,
             lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],

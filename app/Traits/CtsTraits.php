@@ -55,7 +55,7 @@ trait CtsTraits
         //dd($total);
 
         $DEBE_MN=$total;
-        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
         $IND_TIPO_OPERACION='I';
         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -134,25 +134,25 @@ trait CtsTraits
 
         $total              =   0;
 
-        $dnis = array_column($datosplanilla, 'C');
+        $dnis               =   array_column($datosplanilla, 'C');
 
-        $lgratificaciones    =   DB::connection('sqlsrv_p')->table('planillagratificacionesdetalles')
-                                            ->join('trabajadores', 'trabajadores.id', '=', 'planillagratificacionesdetalles.trabajador_id')
-                                            ->join('cargos', 'cargos.id', '=', 'trabajadores.cargo_id')
-                                            ->join('centrocostos', 'centrocostos.id', '=', 'cargos.centrocostos_id')
-                                            ->where('planillagratificacionesdetalles.activo','=', 1)
-                                            //->where('centrocostos.descripcion','=', $cc)
-                                            ->whereIn('trabajadores.dni', $dnis) 
-                                            ->where('planillagratificacionesdetalles.planillagratificacion_id', '=', $planillaGratificacion->id)
-                                            ->select('planillagratificacionesdetalles.netototal','planillagratificacionesdetalles.dni')
-                                            ->get()
-                                            ->toArray();
+        $lgratificaciones   =   DB::connection('sqlsrv_p')->table('planillagratificacionesdetalles')
+                                ->join('trabajadores', 'trabajadores.id', '=', 'planillagratificacionesdetalles.trabajador_id')
+                                ->join('cargos', 'cargos.id', '=', 'trabajadores.cargo_id')
+                                ->join('centrocostos', 'centrocostos.id', '=', 'cargos.centrocostos_id')
+                                ->where('planillagratificacionesdetalles.activo','=', 1)
+                                //->where('centrocostos.descripcion','=', $cc)
+                                ->whereIn('trabajadores.dni', $dnis) 
+                                ->where('planillagratificacionesdetalles.planillagratificacion_id', '=', $planillaGratificacion->id)
+                                ->select('planillagratificacionesdetalles.netototal','planillagratificacionesdetalles.total','planillagratificacionesdetalles.dni')
+                                ->get()
+                                ->toArray();
 
         foreach ($datosplanilla as &$persona) {
             $encontrado = false; // Bandera para comprobar coincidencias
             foreach ($lgratificaciones as $valorNeto) {
                 if ($persona["C"] === $valorNeto->dni) {
-                    $persona["netototal"] = $valorNeto->netototal; // Guardamos el valor
+                    $persona["netototal"] = $valorNeto->total; // Guardamos el valor
                     $encontrado = true; // Coincidencia encontrada
                     break; // Salimos del bucle
                 }
@@ -164,6 +164,9 @@ trait CtsTraits
 
 
         foreach ($cuentacontable as $index => $item) {
+
+
+
             $cc = 'PRODUCCION';
             //VENTAS
             if(trim($item->nro_cuenta)=='629102'){
@@ -180,6 +183,8 @@ trait CtsTraits
 
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
+                    //dd($itempla['netototal']);
+
                     if($itempla['CentroCosto'] == $cc){
 
                         $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
@@ -208,7 +213,7 @@ trait CtsTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -300,7 +305,7 @@ trait CtsTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;

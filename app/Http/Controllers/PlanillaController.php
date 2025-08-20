@@ -450,22 +450,21 @@ class PlanillaController extends Controller
 	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
 	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
 
-
-
 	        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
 	        $datosplanilla   			 	=  $this->gn_array_calculo($valores_planilla);
-
-
+	        //dd($datosplanilla);
 	        $linea 						 	=	 1;
 	        $tipo_cambio_cp   			 	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
 
         	//dd($datosplanilla);
 			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			
 			list($linea, $array_detalle) 	=   $this->gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 
-			//dd($array_detalle);
+
 
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) 	=   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
@@ -511,6 +510,9 @@ class PlanillaController extends Controller
         if($objplanilla != 0 ){
 
 			$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
+
+			//dd($datosplanilla);
+
 	        $linea 				=	1;
 	        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
@@ -558,6 +560,92 @@ class PlanillaController extends Controller
 						 ]);
 	}
 
+
+
+	public function actionCrearAcumuladoPlanilla(Request $request)
+	{
+
+		//$idopcion 			=   $request['data_opcion'];
+		$idperiodoinicio 	=   'PRMAECEN000000000313';
+		$idperiodo 			=   'IICHPE0000000087';
+
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+		$periodoinicio		=   CONPeriodo::where('COD_ANIO','=',$periodo->COD_ANIO)->where('COD_MES','=','1')->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)->first();		
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+
+		$periodos 			=	DB::table('CON.PERIODO')
+							    ->whereBetween('COD_PERIODO', [$periodoinicio->COD_PERIODO, $periodo->COD_PERIODO])
+							    ->get();
+
+        $array_detalle     	=   array();
+        $array_cabecera    	=   array();
+
+        foreach ($periodos as $index => $item) {
+
+			$periodo_p			=   Periodo::where('anio','=',$item->COD_ANIO)->where('mes','=',$item->COD_MES)->where('codempresa','=',$empresa_id)->first();
+			$periodoid 			=   $periodo_p->id;
+	        $values      		=   [$periodoid,$empresa_id];
+	        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+	        						->where('importe','>', 0)
+	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+			$glosa 				= 	'ASIENTO DE PLANILLAS';
+			$funcion 			= 	$this;
+
+	        if($objplanilla != 0 ){
+
+				$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
+		        $linea 				=	1;
+		        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($item->FEC_FIN), 'd-m-Y'));
+				//SUELDOS
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldo_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_salud_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_senati_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_vacaciones_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_renta_quinta($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_onp($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_contribucion_senati($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud_vida($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_habitad($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_integra($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_profuturo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);		
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_prima($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_ocpd($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_otcpd($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		       	list($linea, $array_detalle) =   $this->gn_generar_planilla_prestamo_personal($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_convenios_seguros($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_retencion_judicial($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_adelanto_remuneracion($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_prestamos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_subsidio($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+
+		        //crear destinos de los asientos
+				list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        //crear CABECERA
+				$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
+
+	        }
+        }
+
+        dd($array_detalle);
+
+
+		return View::make('planilla/modal/ajax/amplanillacc',
+						 [		 	
+						 	'array_cabecera' 		=> $array_cabecera,
+						 	'array_detalle' 		=> $array_detalle,
+						 	'periodo' 				=> $periodo,
+						 	'glosa' 				=> $glosa,
+						 	'funcion' 				=> $funcion,
+						 	'idopcion' 				=> $idopcion,
+						 	'ajax' 					=> true,						 	
+						 ]);
+	}
+
+
+
 	public function actionAjaxModalListarCrearLiquidacion(Request $request)
 	{
 
@@ -583,13 +671,17 @@ class PlanillaController extends Controller
 
         	$datosplanilla 				 =   DB::connection('sqlsrv_p')->select('exec sp_plame_liquidaciones_meta ?,?',$values);
 	        $linea 						 =	 1;
-	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
+	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio_(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_sueldo_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_salud_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_vacaciones_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+
 
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_quinta_categoria($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_essalud($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
@@ -646,21 +738,27 @@ class PlanillaController extends Controller
 								->where('trabajadores.codempresa','=',$empresa_id)
 								//->whereIn('situacion_id',['PRMAECEN000000000003','PRMAECEN000000000002'])
 								->orderBy('apellidopaterno','asc')
-								->select(
-									'trabajadores.id',
-									'apellidopaterno',
-									'apellidomaterno',
-									'nombres',
-									'fechaingreso',
-									'dni',
-									'cargos.descripcion as cargo',
-									'gerencias.descripcion as gerencia',
-									'areas.descripcion as area',
-									'locales.nombre as sede',
-									'centrocostos.descripcion as centrocosto',
-									'grupocentrocostos.descripcion as grupocentrocosto',
-									'situaciones.descripcionabreviada as estadotrabajador'
-								)
+								->selectRaw("trabajadores.id,
+									apellidopaterno,
+									apellidomaterno,
+									nombres,
+									fechaingreso,
+									dni,
+									cargos.descripcion as cargo,
+									gerencias.descripcion as gerencia,
+									areas.descripcion as area,
+									locales.nombre as sede,
+									centrocostos.descripcion as centrocosto,
+									grupocentrocostos.descripcion as grupocentrocosto,
+									situaciones.descripcionabreviada as estadotrabajador,
+								    (
+								        SELECT TOP 1 CENTROCOSTO 
+								        FROM centrocostosconta 
+								        WHERE centrocostosconta.dni = trabajadores.dni 
+								          AND EMPRESA_ID = ?
+								    ) AS CentroCostoConta
+																")
+								->setBindings([$empresa_id], 'select') // dos veces porque hay dos ?
 								->get();
 
 		return View::make('trabajador/lista/listatrabajadores',
@@ -679,7 +777,7 @@ class PlanillaController extends Controller
 	    /******************************************************/
         View::share('titulo', 'Lista de asiento planilla');
 		$listaperiodo		=   CONPeriodo::where('CON.PERIODO.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-								->where('COD_ANIO','>=','2024')
+								->where('COD_ANIO','>=','2025')
 								->orderBy('COD_ANIO','desc')
 								->orderBy('COD_MES','desc')
 								->get();
@@ -1222,7 +1320,7 @@ class PlanillaController extends Controller
         $urlxml = 'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
 
         $valores_planilla = $this->buscar_planilla_curl($urlxml);
-		//dd($valores_planilla);
+		//dd($urlxml);
 
         $listatrabajadores 				=  collect($valores_planilla['listatrabajadores']);
         $datosListaTrabPla 				=  $valores_planilla['datosListaTrabPla'];

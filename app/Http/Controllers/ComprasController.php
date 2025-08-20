@@ -1813,6 +1813,130 @@ class ComprasController extends Controller
     }
 
 
+    public function actionModificarAsientoBasico(Request $request)
+    {
+        $ind_operacion = $request['ind_operacion'];
+        $id_opcion = $request['id_opcion'];
+        $id_asiento = $request['id_asiento'];
+        $fec_anulacion = $request['fec_anulacion'];
+        $mostrar_opcion = $request['mostrar_opcion'];
+        $asiento = WEBAsiento::where('COD_ASIENTO', '=', $id_asiento)->first();
+
+        if ($ind_operacion === 'T') {
+            $asiento->COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000025';
+            $asiento->TXT_CATEGORIA_ESTADO_ASIENTO = 'CONFIRMADO';
+            $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+            $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+            $asiento->save();
+            //return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' TERMINADO CON EXITO');
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' TERMINADO CON EXITO';
+        } else if ($ind_operacion === 'R') {
+            $asiento->COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000032';
+            $asiento->TXT_CATEGORIA_ESTADO_ASIENTO = 'TRANSICION';;
+            $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+            $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+            $asiento->save();
+            //return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' REGRESADO A TRANSICCIÓN CON EXITO');
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' REGRESADO A TRANSICCIÓN CON EXITO';
+        } else if ($ind_operacion === 'A' or $ind_operacion === 'E') {
+            $mensaje = $ind_operacion === 'A' ? 'ANULADO' : 'EXTORNADO';
+            $this->anular_extornar_asiento($ind_operacion, $asiento->COD_EMPR, $asiento->TXT_REFERENCIA, Session::get('usuario_meta')->id, $fec_anulacion);
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' ' . $mensaje . ' CON EXITO';
+            //return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' ' . $mensaje . ' CON EXITO');
+        } else if ($ind_operacion === 'C') {
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' RECALCULADO CON EXITO';
+        } else {
+            $fecha_emision_asiento = $request['fecha_emision_asiento'];;
+            $cod_periodo_asiento = $request['periodo_asiento_id'];
+            $tipo_descuento = $request['tipo_descuento'];
+            $porcentaje_detraccion = $request['porcentaje_detraccion'];
+            $total_detraccion = $request['total_detraccion'];
+
+            $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+            $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+            $asiento->FEC_ASIENTO = $fecha_emision_asiento;
+            $asiento->COD_PERIODO = $cod_periodo_asiento;
+            $asiento->COD_CATEGORIA_TIPO_DETRACCION = $tipo_descuento;
+            $asiento->CAN_DESCUENTO_DETRACCION = $porcentaje_detraccion;
+            $asiento->CAN_TOTAL_DETRACCION = $total_detraccion;
+            $asiento->save();
+            //return Redirect::to('/gestion-listado-compras/' . $id_opcion)->with('bienhecho', 'ASIENTO: ' . $id_asiento . ' CONFIRMADO CON EXITO');
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' CONFIRMADO CON EXITO';
+        }
+
+        $funcion = $this;
+
+        if ($mostrar_opcion === 'venta.ajax.alistaventas') {
+            return View::make('venta.ajax.alistaventas',
+                [
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                    'bienhecho' => $mensaje,
+                    'idopcion' => $id_opcion
+                ]);
+        } else {
+            return View::make('compras.ajax.alistacompras',
+                [
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                    'bienhecho' => $mensaje,
+                    'idopcion' => $id_opcion
+                ]);
+        }
+    }
+
+    public function actionModificarAsientoTributo(Request $request)
+    {
+        $ind_operacion = $request['ind_operacion'];
+        $id_opcion = $request['id_opcion'];
+        $id_asiento = $request['id_asiento'];
+        $mostrar_opcion = $request['mostrar_opcion'];
+        $asiento = WEBAsiento::where('COD_ASIENTO', '=', $id_asiento)->first();
+        $ind_igv = 0;
+        $ind_ivap = 0;
+
+        if ($ind_operacion === 'AIVAP') {
+            $ind_ivap = 2;
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' RECALCULADO CON IVAP';
+        } else if ($ind_operacion === 'QIVAP') {
+            $ind_ivap = 1;
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' RECALCULADO SIN IVAP';
+        } else if ($ind_operacion === 'QIGV') {
+            $ind_igv = 2;
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' RECALCULADO CON IGV';
+        } else if ($ind_operacion === 'AIGV') {
+            $ind_igv = 1;
+            $mensaje = 'ASIENTO: ' . $id_asiento . ' RECALCULADO SIN IGV';
+        }
+
+        $asiento->CODIGO_CONTABLE = $ind_operacion;
+        $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+        $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+        $asiento->save();
+
+        //$this->recalcular_asiento_ivap_igv($ind_ivap, $ind_igv, $asiento->COD_EMPR, $asiento->TXT_REFERENCIA, $asiento->COD_CATEGORIA_TIPO_DOCUMENTO, $asiento->FEC_ASIENTO);
+
+        $funcion = $this;
+
+        if ($mostrar_opcion === 'venta.ajax.alistaventas') {
+            return View::make('venta.ajax.alistaventas',
+                [
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                    'bienhecho' => $mensaje,
+                    'idopcion' => $id_opcion
+                ]);
+        } else {
+            return View::make('compras.ajax.alistacompras',
+                [
+                    'funcion' => $funcion,
+                    'ajax' => true,
+                    'bienhecho' => $mensaje,
+                    'idopcion' => $id_opcion
+                ]);
+        }
+    }
+
     public function actionGonfirmarConfiguracionAsientoContablesXDocumentos($idopcion, $idasiento, Request $request)
     {
 

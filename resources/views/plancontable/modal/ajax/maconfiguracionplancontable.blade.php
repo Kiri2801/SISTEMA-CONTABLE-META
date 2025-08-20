@@ -14,8 +14,8 @@
 <div class="modal-body">
     <div class="tab-container">
         <ul class="nav nav-tabs">
-            <li class="active"><a href="#configuracion" data-toggle="tab">Configuración</a></li>
-            <li class="@if($envio == 'A') ocultar @endif"><a href="#compras" data-toggle="tab">Cuentas Destino</a></li>
+            <li class="active"><a href="#configuracion" data-toggle="tab">CONFIGURACIÓN Y CLASIFICACIÓN</a></li>
+            <li class="@if($envio == 'A') ocultar @endif"><a href="#compras" data-toggle="tab">CUENTAS DESTINO</a></li>
         </ul>
         <div class="tab-content">
             <div id="configuracion" class="tab-pane active cont">
@@ -89,7 +89,7 @@
 
                         <div class="col-md-6">
 
-                            <p class="titulo-contenedor-modal">Clasificación :</p>
+                            <p class="titulo-contenedor-modal">CLASIFICACIÓN :</p>
 
                             <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
                                 <div class="form-group">
@@ -162,6 +162,21 @@
                                                           [
                                                             'class'       => 'select2 form-control control input-xs combo' ,
                                                             'id'          => 'tipocuenta_naturaleza_id',
+                                                            'data-aw'     => '1',
+                                                          ]) !!}
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                                <div class="form-group">
+                                    <label class="col-sm-12 control-label labelleft negrita">TIPO FLUJO EFECTIVO
+                                        :</label>
+                                    <div class="col-sm-12 abajocaja">
+                                        {!! Form::select( 'tipoflujo_efectivo_id', $combo_tipo_flujo_efectivo, $cuenta_contable->tipo_flujo_efectivo_id,
+                                                          [
+                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'id'          => 'tipoflujo_efectivo_id',
                                                             'data-aw'     => '1',
                                                           ]) !!}
                                     </div>

@@ -75,7 +75,7 @@ trait VacacionTraits
         //dd($total);
 
         $DEBE_MN=$total;
-        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
         $IND_TIPO_OPERACION='I';
         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -275,7 +275,7 @@ trait VacacionTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -435,7 +435,7 @@ trait VacacionTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;

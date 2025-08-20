@@ -99,7 +99,7 @@ trait PlanillasTraits
                     if($total>0){
 
                         $DEBE_MN=$total;
-                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                         $IND_TIPO_OPERACION='I';
                         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -208,7 +208,7 @@ trait PlanillasTraits
 
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -284,7 +284,7 @@ trait PlanillasTraits
 
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -399,7 +399,7 @@ trait PlanillasTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -485,7 +485,7 @@ trait PlanillasTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -602,7 +602,7 @@ trait PlanillasTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -680,7 +680,7 @@ trait PlanillasTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -973,7 +973,7 @@ trait PlanillasTraits
             if($total>0){
 
                 $DEBE_MN=$total;
-                $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
                 $HABER_MN=0;
                 $HABER_ME=0;   
 
@@ -1078,7 +1078,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1182,7 +1182,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1285,7 +1285,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1387,7 +1387,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1487,7 +1487,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1586,7 +1586,7 @@ trait PlanillasTraits
             if($total>0){
 
                 $DEBE_MN=$total;
-                $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
                 $HABER_MN=0;
                 $HABER_ME=0;  
 
@@ -1678,7 +1678,7 @@ trait PlanillasTraits
             $total = collect($datosplanilla)
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
-                                            (float)$datosplanilla->BE - (float)$datosplanilla->AD - (float)$datosplanilla->AB - (float)$datosplanilla->AC
+                                            (float)$datosplanilla->BE - (float)$datosplanilla->AD - (float)$datosplanilla->AB - (float)$datosplanilla->AC - (float)$datosplanilla->AD2
                                         );
                     }, 0);
 
@@ -1688,7 +1688,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1790,7 +1790,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1891,7 +1891,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -1991,7 +1991,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -2092,7 +2092,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -2195,7 +2195,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -2295,7 +2295,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -2398,7 +2398,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;   
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;   
 
 
                 $IND_TIPO_OPERACION='I';
@@ -2502,7 +2502,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;  
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;  
 
 
 
@@ -2607,7 +2607,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;  
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;  
 
 
                 $IND_TIPO_OPERACION='I';
@@ -2713,7 +2713,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;  
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;  
 
 
 
@@ -2818,7 +2818,7 @@ trait PlanillasTraits
                 $DEBE_MN=0;
                 $DEBE_ME=0;
                 $HABER_MN=$total;
-                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;  
+                $HABER_ME=$total/$tipo_cambio_cp->CAN_VENTA;  
 
 
                 $IND_TIPO_OPERACION='I';
@@ -2916,7 +2916,7 @@ trait PlanillasTraits
             if($total>0){
 
                 $DEBE_MN=$total;
-                $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                 $IND_TIPO_OPERACION='I';
                 $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3019,7 +3019,7 @@ trait PlanillasTraits
                     if($total>0){
 
                         $DEBE_MN=$total;
-                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                         $IND_TIPO_OPERACION='I';
                         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3132,7 +3132,7 @@ trait PlanillasTraits
 
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3224,7 +3224,7 @@ trait PlanillasTraits
                     if($total>0){
 
                         $DEBE_MN=$total;
-                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                         $IND_TIPO_OPERACION='I';
                         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3334,7 +3334,7 @@ trait PlanillasTraits
 
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3426,7 +3426,7 @@ trait PlanillasTraits
                     if($total>0){
 
                         $DEBE_MN=$total;
-                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                         $IND_TIPO_OPERACION='I';
                         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3542,7 +3542,7 @@ trait PlanillasTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3635,7 +3635,7 @@ trait PlanillasTraits
 
                       
                         $DEBE_MN=$total;
-                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                         $IND_TIPO_OPERACION='I';
                         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3751,7 +3751,7 @@ trait PlanillasTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -3837,7 +3837,7 @@ trait PlanillasTraits
                     if($total>0){
 
                         $DEBE_MN=$total;
-                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                         $IND_TIPO_OPERACION='I';
                         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
