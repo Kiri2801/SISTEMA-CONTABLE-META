@@ -18,7 +18,7 @@
                 <th colspan=7 style="text-align: center;"> RESUMEN DE CONTROL DE ARROZ CASCARA EN {{ $tip_rep }} </th>
             </tr>
             <tr></tr>
-            <tr></tr>
+            <tr></tr> 
 
             @foreach($lsData as $index => $item)       
                 @php    
@@ -130,14 +130,14 @@
                     <td>IoH</td>
                     <td>{{$nombre}}</td>
                     @for ($i = 1; $i <= 12; $i++)                
-                        <td>{{ isset($sumaPorMes[$i]["INI"]) ? number_format($sumaPorMes[$i]["INI"], 2, '.', ',') : '-' }}</td>
+                        <td style="text-align:right;">{{ isset($sumaPorMes[$i]["INI"]) ? number_format($sumaPorMes[$i]["INI"], 2, '.', ',') : '-' }}</td>
                     @endfor
                 </tr>
                 <tr>
                     <td>(+) Compras de A Cascara LQ</td>
                     <td>{{$nombre}}</td>                 
                     @for ($i = 1; $i <= 12; $i++)                
-                        <td>{{ isset($sumaPorMes[$i]["CLQ"]) ? number_format($sumaPorMes[$i]["CLQ"], 2, '.', ',') : '-' }}</td>                    
+                        <td style="text-align:right;">{{ isset($sumaPorMes[$i]["CLQ"]) ? number_format($sumaPorMes[$i]["CLQ"], 2, '.', ',') : '-' }}</td>                    
                     @endfor
                 </tr>
                 <tr>
@@ -151,21 +151,21 @@
                     <td>(+) Ingreso Unión de Lotes</td>
                     <td>{{$nombre}}</td>                 
                     @for ($i = 1; $i <= 12; $i++)                
-                        <td>{{ isset($sumaPorMes[$i]["IUN"]) ? number_format($sumaPorMes[$i]["IUN"], 2, '.', ',') : '-' }}</td>                    
+                        <td style="text-align:right;">{{ isset($sumaPorMes[$i]["IUN"]) ? number_format($sumaPorMes[$i]["IUN"], 2, '.', ',') : '-' }}</td>                    
                     @endfor
                 </tr>
                 <tr>
                     <td>(-) Ventas</td>
                     <td>{{$nombre}}</td>
                     @for ($i = 1; $i <= 12; $i++)  
-                        <td>{{ isset($sumaPorMes[$i]["VCS"]) ? number_format($sumaPorMes[$i]["VCS"], 2, '.', ',') : '-' }}</td>
+                        <td style="text-align:right;">{{ isset($sumaPorMes[$i]["VCS"]) ? number_format($sumaPorMes[$i]["VCS"], 2, '.', ',') : '-' }}</td>
                     @endfor
                 </tr>
                 <tr>
                     <td>(-) Salida Produccion</td>
                     <td>{{$nombre}}</td>
                     @for ($i = 1; $i <= 12; $i++)  
-                        <td>{{ isset($sumaPorMes[$i]["SPR"]) ? number_format($sumaPorMes[$i]["SPR"], 2, '.', ',') : '-' }}</td>
+                        <td style="text-align:right;">{{ isset($sumaPorMes[$i]["SPR"]) ? number_format($sumaPorMes[$i]["SPR"], 2, '.', ',') : '-' }}</td>
                     @endfor                 
                 </tr>
                 <tr>
@@ -179,14 +179,14 @@
                     <td>(-) Salida Unión de Lotes</td>
                     <td>{{$nombre}}</td>                 
                     @for ($i = 1; $i <= 12; $i++)                
-                        <td>{{ isset($sumaPorMes[$i]["SUN"]) ? number_format($sumaPorMes[$i]["SUN"], 2, '.', ',') : '-' }}</td>                    
+                        <td style="text-align:right;">{{ isset($sumaPorMes[$i]["SUN"]) ? number_format($sumaPorMes[$i]["SUN"], 2, '.', ',') : '-' }}</td>                    
                     @endfor
                 </tr>
                 <tr>
                     <th>IF HUMEDO  Cascara</th>
                     <td></td>
                     @for ($i = 1; $i <= 12; $i++)                
-                        <td>{{ isset($sumaPorMes[$i]["FIN"]) ? number_format($sumaPorMes[$i]["FIN"], 2, '.', ',') : '-' }}</td>
+                        <td style="text-align:right;">{{ isset($sumaPorMes[$i]["FIN"]) ? number_format($sumaPorMes[$i]["FIN"], 2, '.', ',') : '-' }}</td>
                     @endfor
 
                 </tr>
