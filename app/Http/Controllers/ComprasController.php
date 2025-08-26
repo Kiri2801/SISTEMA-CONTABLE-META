@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Modelos\CMPCategoria;
 use Box\Spout\Common\Entity\Style\Border;
 use Box\Spout\Common\Entity\Style\CellAlignment;
 use Box\Spout\Common\Entity\Style\Color;
@@ -35,13 +36,15 @@ use App\Traits\ComprasTraits;
 use App\Traits\MovilidadTraits;
 use App\Traits\MigrarCompraTraits;
 
+use Maatwebsite\Excel\Facades\Excel;
 use View;
 use Session;
 use Hashids;
 use Nexmo;
 use Keygen;
 use PDO;
-
+use Validator;
+use Carbon\Carbon;
 
 use Illuminate\Support\Facades\Storage;
 use Yajra\Datatables\Datatables;
@@ -483,6 +486,12 @@ class ComprasController extends Controller
         $combo_activo = array('1' => 'ACTIVO', '0' => 'ELIMINAR');
         $defecto_activo = '1';
 
+        $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
+        $defecto_tipo_igv = '';
+
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+        $defecto_porc_tipo_igv = '';
+
         $asiento = WEBAsiento::where('TXT_REFERENCIA', '=', $asiento2->TXT_REFERENCIA)
             ->where('COD_CATEGORIA_ESTADO_ASIENTO', '<>', 'IACHTE0000000024')
             ->where('COD_CATEGORIA_TIPO_ASIENTO', '=', 'TAS0000000000004')
@@ -515,6 +524,11 @@ class ComprasController extends Controller
                 'combo_partida' => $combo_partida,
                 'combo_activo' => $combo_activo,
 
+                'combo_tipo_igv' => $combo_tipo_igv,
+                'defecto_tipo_igv' => $defecto_tipo_igv,
+                'combo_porc_tipo_igv' => $combo_porc_tipo_igv,
+                'defecto_porc_tipo_igv' => $defecto_porc_tipo_igv,
+
                 'defecto_nivel' => $defecto_nivel,
                 'defecto_cuenta' => $defecto_cuenta,
                 'defecto_partida' => $defecto_partida,
@@ -543,7 +557,8 @@ class ComprasController extends Controller
         $serie = $request['serie'];
         $documento = $request['documento'];
         $ruta = $request['ruta'];
-
+        $afecto_igv = $request['afecto_igv'];
+        $porc_afecto_igv = $request['porc_afecto_igv'];
 
         if ($accion == 'editar') {
 
@@ -551,12 +566,11 @@ class ComprasController extends Controller
             $asientomovimiento = WEBAsientoMovimiento::where('COD_ASIENTO_MOVIMIENTO', '=', $asiento_movimiento_id)->first();
             $cuentacontable = WEBCuentaContable::where('id', '=', $cuenta_contable_id)->first();
             $asiento = WEBAsiento::where('COD_ASIENTO', '=', $asientomovimiento->COD_ASIENTO)->first();
-            $cuenta_sinmodificar = WEBCuentaContable::where('id', '=', $asientomovimiento->COD_CUENTA_CONTABLE)->first();
+//            $cuenta_sinmodificar = WEBCuentaContable::where('id', '=', $asientomovimiento->COD_CUENTA_CONTABLE)->first();
 
-            $periodo = CONPeriodo::where('COD_PERIODO', '=', $asiento->COD_PERIODO)->first();
+//            $periodo = CONPeriodo::where('COD_PERIODO', '=', $asiento->COD_PERIODO)->first();
 
             $COD_ASIENTO = $asientomovimiento->COD_ASIENTO;
-
 
             $m_debe_mn = 0;
             $m_haber_mn = 0;
@@ -586,7 +600,6 @@ class ComprasController extends Controller
                 $glosa_editar = $asientomovimiento->TXT_GLOSA;
             }
 
-
             $asientomovimiento->COD_CUENTA_CONTABLE = $cuentacontable->id;
             $asientomovimiento->TXT_CUENTA_CONTABLE = $cuentacontable->nro_cuenta;
             $asientomovimiento->TXT_GLOSA = $glosa_editar;
@@ -594,151 +607,166 @@ class ComprasController extends Controller
             $asientomovimiento->CAN_HABER_MN = $m_haber_mn;
             $asientomovimiento->CAN_DEBE_ME = $m_debe_me;
             $asientomovimiento->CAN_HABER_ME = $m_haber_me;
+            $asientomovimiento->COD_DOC_CTBLE_REF = $afecto_igv !== ''
+                ? ($afecto_igv === 'CTI0000000000001' ? 'AIGV' : 'IIGV')
+                : '';
+            $asientomovimiento->COD_ORDEN_REF = $porc_afecto_igv;
             $asientomovimiento->COD_ESTADO = $activo;
             $asientomovimiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
             $asientomovimiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
             $asientomovimiento->save();
 
+            $this->generar_destinos_compras($anio, Session::get('empresas_meta')->COD_EMPR, $COD_ASIENTO, $asiento_movimiento_id, Session::get('usuario_meta')->id);
+            $this->gn_generar_total_asientos($COD_ASIENTO);
+            $this->calcular_totales_compras($COD_ASIENTO);
 
             //CREAR DESTINOS
             //tiene destino la cuenta anterior?
-            $sw_tiene_destino = 0;
-            $cuenta_destino_debe = '';
-            $cuenta_destino_haber = '';
-            $sw_destino_debe = 0;
-            $sw_destino_haber = 0;
-            $monto_original = 0;
-            $monto = 0;
+//            $sw_tiene_destino = 0;
+//            $cuenta_destino_debe = '';
+//            $cuenta_destino_debe_02 = '';
+//            $cuenta_destino_haber = '';
+//            $sw_destino_debe = 0;
+//            $sw_destino_debe_02 = 0;
+//            $sw_destino_haber = 0;
+//            $monto_original = 0;
+//            $monto = 0;
+//            $monto_02 = 0;
 
+//            DB::statement("UPDATE WEB.asientomovimientos SET COD_ESTADO = 0, CAN_DEBE_ME = 0.0000, CAN_DEBE_MN = 0.0000,
+//                              CAN_HABER_ME = 0.0000, CAN_HABER_MN = 0.0000, TXT_GLOSA = 'RECALCULADO', FEC_USUARIO_MODIF_AUD = ?, COD_USUARIO_MODIF_AUD = ?
+//                              WHERE COD_ASIENTO = ? AND TXT_REFERENCIA = ? AND COD_ESTADO = 1 AND IND_PRODUCTO = 2 ",
+//                [$this->fechaactual, Session::get('usuario_meta')->id, $asientomovimiento->COD_ASIENTO, $asientomovimiento->COD_ASIENTO_MOVIMIENTO]);
 
-            if ($cuenta_sinmodificar->cuenta_contable_transferencia_debe <> '' and $cuenta_sinmodificar->cuenta_contable_transferencia_haber <> '') {
-                $sw_tiene_destino = 1;
-                $cuenta_destino_debe = $cuenta_sinmodificar->cuenta_contable_transferencia_debe;
-                $cuenta_destino_haber = $cuenta_sinmodificar->cuenta_contable_transferencia_haber;
-                $monto_original = $cuenta_sinmodificar->CAN_DEBE_MN + $cuenta_sinmodificar->CAN_HABER_MN;
+//            if ($cuenta_sinmodificar->cuenta_contable_transferencia_debe <> '' and $cuenta_sinmodificar->cuenta_contable_transferencia_haber <> '') {
+//                $sw_tiene_destino = 1;
+//                $cuenta_destino_debe = $cuenta_sinmodificar->cuenta_contable_transferencia_debe;
+//                $cuenta_destino_debe_02 = $cuenta_sinmodificar->cuenta_contable_transferencia_debe_02;
+//                $cuenta_destino_haber = $cuenta_sinmodificar->cuenta_contable_transferencia_haber;
+//                $monto_original = $cuenta_sinmodificar->CAN_DEBE_MN + $cuenta_sinmodificar->CAN_HABER_MN;
+//
+//            }
 
-            }
-
-            if ($sw_tiene_destino == 1) {
-
-                $listaasientomovimientoer = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asientomovimiento->COD_ASIENTO)
-                    ->where('COD_ESTADO', '=', '1')
-                    ->where('IND_PRODUCTO', '=', '2')
-                    ->where('TXT_REFERENCIA', '=', $asientomovimiento->COD_ASIENTO_MOVIMIENTO)
-                    ->orderBy('NRO_LINEA', 'ASC')
-                    ->get();
-                //existe referencia
-                if (count($listaasientomovimientoer) <= 0) {
-                    //agregar referencia
-                    $listaasientomovimientoar = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asientomovimiento->COD_ASIENTO)
-                        ->where('COD_ESTADO', '=', '1')
-                        ->where('IND_PRODUCTO', '=', '2')
-                        ->orderBy('NRO_LINEA', 'ASC')
-                        ->get();
-                    //asignarreferencia
-                    foreach ($listaasientomovimientoar as $key => $item) {
-
-
-                        $monto = $item->CAN_DEBE_MN + $item->CAN_HABER_MN;
-
-                        if ($item->TXT_CUENTA_CONTABLE == $cuenta_destino_debe and $monto_original = $monto and $sw_destino_debe == 0) {
-                            $item->TXT_TIPO_REFERENCIA = 'WEB.asientomovimientos';
-                            $item->TXT_REFERENCIA = $asientomovimiento->COD_ASIENTO_MOVIMIENTO;
-                            $item->save();
-                            $sw_destino_debe = 1;
-
-                        }
-                        if ($item->TXT_CUENTA_CONTABLE == $cuenta_destino_haber and $monto_original = $monto and $sw_destino_haber == 0) {
-                            $item->TXT_TIPO_REFERENCIA = 'WEB.asientomovimientos';
-                            $item->TXT_REFERENCIA = $asientomovimiento->COD_ASIENTO_MOVIMIENTO;
-                            $item->save();
-                            $sw_destino_haber = 1;
-                        }
-
-                    }
-
-
-                }
-
-                //cambiar cuenta destino
-                $listaasientomovimientocc = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asientomovimiento->COD_ASIENTO)
-                    ->where('COD_ESTADO', '=', '1')
-                    ->where('IND_PRODUCTO', '=', '2')
-                    ->where('TXT_REFERENCIA', '=', $asientomovimiento->COD_ASIENTO_MOVIMIENTO)
-                    ->orderBy('NRO_LINEA', 'ASC')
-                    ->get();
-                $sw_destino_debe = 0;
-                $sw_destino_haber = 0;
-
-                $cuentacontable_seleccionado = WEBCuentaContable::where('id', '=', $cuenta_contable_id)
-                    ->first();
-
-                $nrocuentadebe = trim($cuentacontable_seleccionado->cuenta_contable_transferencia_debe);
-                $nrocuentahaber = trim($cuentacontable_seleccionado->cuenta_contable_transferencia_haber);
-
-
-                foreach ($listaasientomovimientocc as $key => $item) {
-
-
-                    if ($nrocuentadebe <> '' and $nrocuentahaber <> '') {
-
-
-                        $monto = $item->CAN_DEBE_MN + $item->CAN_HABER_MN;
-                        //debe
-                        if ($item->TXT_CUENTA_CONTABLE == $cuenta_destino_debe and $monto_original = $monto and $sw_destino_debe == 0) {
-
-                            $cuentacontable_debe = WEBCuentaContable::where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
-                                ->where('anio', '=', $periodo->COD_ANIO)
-                                ->where('nro_cuenta', '=', $nrocuentadebe)
-                                ->first();
-
-                            $item->COD_CUENTA_CONTABLE = $cuentacontable_debe->id;
-                            $item->TXT_CUENTA_CONTABLE = $cuentacontable_debe->nro_cuenta;
-                            $item->TXT_GLOSA = $cuentacontable_debe->nombre;
-                            $item->CAN_DEBE_MN = $m_debe_mn + $m_haber_mn;
-                            $item->CAN_HABER_MN = 0;
-                            $item->CAN_DEBE_ME = $m_debe_me + $m_haber_me;
-                            $item->CAN_HABER_ME = 0;
-                            $item->COD_ESTADO = $activo;
-                            $item->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-                            $item->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
-                            $item->save();
-                            $sw_destino_debe = 1;
-
-                        }
-
-                        //haber
-                        if ($item->TXT_CUENTA_CONTABLE == $cuenta_destino_haber and $monto_original = $monto and $sw_destino_haber == 0) {
-
-                            $cuentacontable_haber = WEBCuentaContable::where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
-                                ->where('anio', '=', $periodo->COD_ANIO)
-                                ->where('nro_cuenta', '=', $nrocuentahaber)
-                                ->first();
-
-                            $item->COD_CUENTA_CONTABLE = $cuentacontable_haber->id;
-                            $item->TXT_CUENTA_CONTABLE = $cuentacontable_haber->nro_cuenta;
-                            $item->TXT_GLOSA = $cuentacontable_haber->nombre;
-                            $item->CAN_DEBE_MN = 0;
-                            $item->CAN_HABER_MN = $m_debe_mn + $m_haber_mn;
-                            $item->CAN_DEBE_ME = 0;
-                            $item->CAN_HABER_ME = $m_debe_me + $m_haber_me;
-                            $item->COD_ESTADO = $activo;
-                            $item->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-                            $item->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
-                            $item->save();
-
-                            $sw_destino_haber = 1;
-                        }
-                    } else {
-
-                        $item->COD_ESTADO = 0;
-                        $item->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
-                        $item->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
-                        $item->save();
-
-                    }
-                }
-            }
+//            if ($sw_tiene_destino == 1) {
+//
+//                $listaasientomovimientoer = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asientomovimiento->COD_ASIENTO)
+//                    ->where('COD_ESTADO', '=', '1')
+//                    ->where('IND_PRODUCTO', '=', '2')
+//                    ->where('TXT_REFERENCIA', '=', $asientomovimiento->COD_ASIENTO_MOVIMIENTO)
+//                    ->orderBy('NRO_LINEA', 'ASC')
+//                    ->get();
+//                //existe referencia
+//                if (count($listaasientomovimientoer) <= 0) {
+//                    //agregar referencia
+//                    $listaasientomovimientoar = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asientomovimiento->COD_ASIENTO)
+//                        ->where('COD_ESTADO', '=', '1')
+//                        ->where('IND_PRODUCTO', '=', '2')
+//                        ->orderBy('NRO_LINEA', 'ASC')
+//                        ->get();
+//                    //asignarreferencia
+//                    foreach ($listaasientomovimientoar as $key => $item) {
+//
+//
+//                        $monto = $item->CAN_DEBE_MN + $item->CAN_HABER_MN;
+//
+//                        if ($item->TXT_CUENTA_CONTABLE == $cuenta_destino_debe and $monto_original = $monto and $sw_destino_debe == 0) {
+//                            $item->TXT_TIPO_REFERENCIA = 'WEB.asientomovimientos';
+//                            $item->TXT_REFERENCIA = $asientomovimiento->COD_ASIENTO_MOVIMIENTO;
+//                            $item->save();
+//                            $sw_destino_debe = 1;
+//
+//                        }
+//                        if ($item->TXT_CUENTA_CONTABLE == $cuenta_destino_haber and $monto_original = $monto and $sw_destino_haber == 0) {
+//                            $item->TXT_TIPO_REFERENCIA = 'WEB.asientomovimientos';
+//                            $item->TXT_REFERENCIA = $asientomovimiento->COD_ASIENTO_MOVIMIENTO;
+//                            $item->save();
+//                            $sw_destino_haber = 1;
+//                        }
+//
+//                    }
+//
+//
+//                }
+//
+//                //cambiar cuenta destino
+//                $listaasientomovimientocc = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asientomovimiento->COD_ASIENTO)
+//                    ->where('COD_ESTADO', '=', '1')
+//                    ->where('IND_PRODUCTO', '=', '2')
+//                    ->where('TXT_REFERENCIA', '=', $asientomovimiento->COD_ASIENTO_MOVIMIENTO)
+//                    ->orderBy('NRO_LINEA', 'ASC')
+//                    ->get();
+//                $sw_destino_debe = 0;
+//                $sw_destino_haber = 0;
+//
+//                $cuentacontable_seleccionado = WEBCuentaContable::where('id', '=', $cuenta_contable_id)
+//                    ->first();
+//
+//                $nrocuentadebe = trim($cuentacontable_seleccionado->cuenta_contable_transferencia_debe);
+//                $nrocuentahaber = trim($cuentacontable_seleccionado->cuenta_contable_transferencia_haber);
+//
+//
+//                foreach ($listaasientomovimientocc as $key => $item) {
+//
+//
+//                    if ($nrocuentadebe <> '' and $nrocuentahaber <> '') {
+//
+//
+//                        $monto = $item->CAN_DEBE_MN + $item->CAN_HABER_MN;
+//                        //debe
+//                        if ($item->TXT_CUENTA_CONTABLE == $cuenta_destino_debe and $monto_original = $monto and $sw_destino_debe == 0) {
+//
+//                            $cuentacontable_debe = WEBCuentaContable::where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
+//                                ->where('anio', '=', $periodo->COD_ANIO)
+//                                ->where('nro_cuenta', '=', $nrocuentadebe)
+//                                ->first();
+//
+//                            $item->COD_CUENTA_CONTABLE = $cuentacontable_debe->id;
+//                            $item->TXT_CUENTA_CONTABLE = $cuentacontable_debe->nro_cuenta;
+//                            $item->TXT_GLOSA = $cuentacontable_debe->nombre;
+//                            $item->CAN_DEBE_MN = $m_debe_mn + $m_haber_mn;
+//                            $item->CAN_HABER_MN = 0;
+//                            $item->CAN_DEBE_ME = $m_debe_me + $m_haber_me;
+//                            $item->CAN_HABER_ME = 0;
+//                            $item->COD_ESTADO = $activo;
+//                            $item->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+//                            $item->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+//                            $item->save();
+//                            $sw_destino_debe = 1;
+//
+//                        }
+//
+//                        //haber
+//                        if ($item->TXT_CUENTA_CONTABLE == $cuenta_destino_haber and $monto_original = $monto and $sw_destino_haber == 0) {
+//
+//                            $cuentacontable_haber = WEBCuentaContable::where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
+//                                ->where('anio', '=', $periodo->COD_ANIO)
+//                                ->where('nro_cuenta', '=', $nrocuentahaber)
+//                                ->first();
+//
+//                            $item->COD_CUENTA_CONTABLE = $cuentacontable_haber->id;
+//                            $item->TXT_CUENTA_CONTABLE = $cuentacontable_haber->nro_cuenta;
+//                            $item->TXT_GLOSA = $cuentacontable_haber->nombre;
+//                            $item->CAN_DEBE_MN = 0;
+//                            $item->CAN_HABER_MN = $m_debe_mn + $m_haber_mn;
+//                            $item->CAN_DEBE_ME = 0;
+//                            $item->CAN_HABER_ME = $m_debe_me + $m_haber_me;
+//                            $item->COD_ESTADO = $activo;
+//                            $item->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+//                            $item->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+//                            $item->save();
+//
+//                            $sw_destino_haber = 1;
+//                        }
+//                    } else {
+//
+//                        $item->COD_ESTADO = 0;
+//                        $item->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+//                        $item->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+//                        $item->save();
+//
+//                    }
+//                }
+//            }
 
 
             $listaasientomovimientolinea = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asientomovimiento->COD_ASIENTO)
@@ -746,7 +774,7 @@ class ComprasController extends Controller
                 ->orderBy('NRO_LINEA', 'ASC')
                 ->get();
 
-            //REEORGANIZAR LINEAS
+            //REORGANIZAR LINEAS
             $count = 1;
             foreach ($listaasientomovimientolinea as $key => $item) {
                 $item->NRO_LINEA = $count;
@@ -759,7 +787,7 @@ class ComprasController extends Controller
 
             $asiento = WEBAsiento::where('COD_ASIENTO', '=', $COD_ASIENTO)->first();
 
-            $periodo = CONPeriodo::where('COD_PERIODO', '=', $asiento->COD_PERIODO)->first();
+//            $periodo = CONPeriodo::where('COD_PERIODO', '=', $asiento->COD_PERIODO)->first();
 
             $CAN_DEBE_MN = 0;
             $CAN_HABER_MN = 0;
@@ -835,12 +863,13 @@ class ComprasController extends Controller
                 $COD_ORDEN_REF);
 
 
-            $this->gn_crear_asiento_destino($COD_ASIENTO, $detalle, $periodo->COD_ANIO);
+            //$this->gn_crear_asiento_destino($COD_ASIENTO, $detalle, $periodo->COD_ANIO);
+            $this->generar_destinos_compras($anio, Session::get('empresas_meta')->COD_EMPR, $COD_ASIENTO, $detalle, Session::get('usuario_meta')->id);
 
         }
 
-
         $this->gn_generar_total_asientos($COD_ASIENTO);
+        $this->calcular_totales_compras($COD_ASIENTO);
 
 
         $asiento = WEBAsiento::where('COD_ASIENTO', '=', $COD_ASIENTO)->first();
@@ -867,6 +896,12 @@ class ComprasController extends Controller
         $combo_cuenta = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $array_cuenta);
 
         $combo_partida = $this->gn_generacion_combo_categoria('CONTABILIDAD_PARTIDA', 'Seleccione partida', '');
+
+        $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
+        $defecto_tipo_igv = '';
+
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+        $defecto_porc_tipo_igv = '';
 
         $defecto_cuenta = '';
         $defecto_partida = '';
@@ -901,6 +936,11 @@ class ComprasController extends Controller
                 'combo_cuenta' => $combo_cuenta,
                 'combo_partida' => $combo_partida,
                 'combo_activo' => $combo_activo,
+
+                'combo_tipo_igv' => $combo_tipo_igv,
+                'defecto_tipo_igv' => $defecto_tipo_igv,
+                'combo_porc_tipo_igv' => $combo_porc_tipo_igv,
+                'defecto_porc_tipo_igv' => $defecto_porc_tipo_igv,
 
                 'defecto_nivel' => $defecto_nivel,
                 'defecto_cuenta' => $defecto_cuenta,
@@ -1885,6 +1925,570 @@ class ComprasController extends Controller
         }
     }
 
+    public function actionListarComprasRecalcular($idopcion)
+    {
+
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Migracion Compras');
+
+        if (Session::has('periodo_id_confirmar')) {
+
+            $sel_periodo = Session::get('periodo_id_confirmar');
+            $anio = Session::get('anio_confirmar');
+
+        } else {
+            $sel_periodo = '';
+            $anio = $this->anio;
+        }
+
+        $listacompras = array();
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $funcion = $this;
+
+        return View::make('compras/listamigracion',
+            [
+                'listacompras' => $listacompras,
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionAjaxListarComprasMigracion(Request $request)
+    {
+        $anio = $request['anio'];
+        $periodo_id = $request['periodo_id'];
+        $serie = 'IGV10';
+        $documento = 'IGV18';
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $tipo_asiento_id = 'TAS0000000000004';
+        $cod_estado = 'IACHTE0000000025';
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
+                                                                        @COD_EMPR = ?,
+                                                                        @COD_PERIODO = ?,
+                                                                        @COD_ESTADO_ASIENTO = ?,
+                                                                        @NRO_SERIE = ?,
+                                                                        @NRO_DOC = ?');
+
+        $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $empresa_id, PDO::PARAM_STR);
+        $stmt->bindParam(3, $periodo_id, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_estado, PDO::PARAM_STR);
+        $stmt->bindParam(5, $serie, PDO::PARAM_STR);
+        $stmt->bindParam(6, $documento, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        return View::make('compras/ajax/alistacomprasmigracion',
+            [
+                'listacompras' => $listaasiento,
+                'ajax' => true,
+            ]);
+    }
+
+//    public function actionMigrarComprasImportPeriodo(Request $request)
+//    {
+//
+//        $validator = Validator::make($request->all(), [
+//            'select_file' => 'required|file|mimes:xlsx,xls,csv'
+//        ]);
+//
+//        if ($validator->fails()) {
+//            return redirect()->back()->withErrors($validator)->withInput();
+//        }
+//
+//        $path = $request->file('select_file')->getRealPath();
+//
+//        $datos = Excel::load($path)->toArray();
+//
+//        $ind_operacion = '';
+//
+//        foreach ($datos as $key => $value) {
+//            if ($key > 0) {
+//
+//                $fecha_emision_doc = $value['fecha_emision'];
+//                $periodo_doc = $value['periodo'];
+//                $fechaFormateada = Carbon::parse($fecha_emision_doc)->format('d-m-Y H:i:s');
+//
+//                dd(substr($periodo_doc, 3, 4));
+//                dd($fechaFormateada->equalTo($asiento->FEC_ASIENTO));
+//
+//                $periodo = CONPeriodo::where('COD_ANIO', '=', substr($periodo_doc, 0, 2))
+//                    ->where('COD_MES', '=', substr($periodo_doc, 3, 4))
+//                    ->where('COD_EMPRESA', '=', Session::get('empresas_meta')->COD_EMPR)
+//                    ->where('COD_ESTADO', '=', 1)
+//                    ->first();
+//
+//                $asiento = WEBAsiento::leftJoin('STD.EMPRESA AS empresa', 'empresa.COD_EMPR', '=', 'WEB.asientos.COD_EMPR_CLI')
+//                    ->where('WEB.asientos.NRO_SERIE', '=', $value['nro._serie'])
+//                    ->where('WEB.asientos.NRO_DOC', '=', str_pad($value['nro._comprobante'], 8, "0", STR_PAD_LEFT))
+//                    ->where('WEB.asientos.COD_ESTADO', '=', 1)
+//                    ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+//                    ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', 'TAS0000000000004')
+//                    ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+//                    ->where('empresa.NRO_DOCUMENTO', '=', $value['ruc_dni_proveedor'])
+//                    ->select('WEB.asientos.*')
+//                    ->first();
+//
+//                if($asiento->COD_PERIODO <> $periodo->COD_PERIODO){
+//                    $asiento->COD_PERIODO = $periodo->COD_PERIODO;
+//                }
+//
+//                if (!$fechaFormateada->equalTo($asiento->FEC_ASIENTO)) {
+//                    $asiento->FEC_ASIENTO = $fechaFormateada;
+//                }
+//
+//                if ($value['base_inafecto'] <> 0.0000 and ($asiento->TOTAL_BASE_IMPONIBLE > 0.0000 or $asiento->TOTAL_BASE_IMPONIBLE_10 > 0.0000)) {
+//                    $ind_operacion = 'INF';
+//                }
+//
+//                if ($value['base_exonerado'] <> 0.0000 and ($asiento->TOTAL_BASE_IMPONIBLE > 0.0000 or $asiento->TOTAL_BASE_IMPONIBLE_10 > 0.0000)) {
+//                    $ind_operacion = 'EXO';
+//                }
+//
+//                if ($value['base_igv_18'] <> 0.0000 and ($asiento->TOTAL_BASE_INAFECTA > 0.0000 or $asiento->TOTAL_BASE_EXONERADA > 0.0000)) {
+//                    $ind_operacion = 'IGV18';
+//                }
+//
+//                if ($value['base_igv_10'] <> 0.0000 and ($asiento->TOTAL_BASE_INAFECTA > 0.0000 or $asiento->TOTAL_BASE_EXONERADA > 0.0000 or $asiento->TOTAL_BASE_IMPONIBLE > 0.0000)) {
+//                    $ind_operacion = 'IGV10';
+//                }
+//
+//                if ($value['base_igv_18'] <> 0.0000 and ($value['base_inafecto'] <> 0.0000 or $value['base_exonerado'] <> 0.0000)) {
+//                    $ind_operacion = 'IIGV18';
+//                }
+//
+//                if ($value['base_igv_10'] <> 0.0000 and ($value['base_inafecto'] <> 0.0000 or $value['base_exonerado'] <> 0.0000)) {
+//                    $ind_operacion = 'IIGV10';
+//                }
+//
+//                $asiento->CODIGO_CONTABLE = $ind_operacion;
+//                $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+//                $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+//                $asiento->save();
+//            }
+//        }
+//
+//        return redirect()->back();
+//    }
+
+    public function actionMigrarComprasImport(Request $request)
+    {
+
+        $opcion = $request['opcion'];
+
+        $validator = Validator::make($request->all(), [
+            'select_file' => 'required|file|mimes:xlsx,xls,csv'
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        $path = $request->file('select_file')->getRealPath();
+
+        $datos = Excel::load($path)->toArray();
+
+        $array_no_estan = array();
+
+        if ($opcion === '1') {
+            $ind_operacion = '';
+
+            foreach ($datos as $key => $value) {
+                if ($key > 0) {
+
+                    $fecha_emision_doc = $value['fecha_emision'];
+                    $periodo_doc = $value['periodo'];
+                    $fechaFormateada = Carbon::parse($fecha_emision_doc);
+
+                    $periodo = CONPeriodo:://from(DB::raw('CON.PERIODO WITH (NOLOCK)'))
+                    where('COD_ANIO', '=', substr($periodo_doc, 2, 4))
+                        ->where('COD_MES', '=', substr($periodo_doc, 0, 2))
+                        ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+                        ->where('COD_ESTADO', '=', 1)
+                        ->first();
+
+                    $asiento = WEBAsiento:://from(DB::raw('WEB.asientos WITH (NOLOCK)'))
+                    leftJoin('STD.EMPRESA AS empresa', 'empresa.COD_EMPR', '=', 'WEB.asientos.COD_EMPR_CLI')
+                        ->where('WEB.asientos.NRO_SERIE', '=', $value['nro._serie'])
+                        //->where('WEB.asientos.NRO_DOC', '=', str_pad($value['nro._comprobante'], 8, "0", STR_PAD_LEFT))
+                        ->where('WEB.asientos.NRO_DOC', 'like', '%' . $value['nro._comprobante'] . '%')
+                        ->where('WEB.asientos.COD_ESTADO', '=', 1)
+                        ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+                        ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', 'TAS0000000000004')
+                        ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
+                        ->where('empresa.NRO_DOCUMENTO', '=', $value['ruc_dni_proveedor'])
+                        ->select('WEB.asientos.*')
+                        ->first();
+
+//                    if (!isset($asiento)) {
+//                        dd($value['nro._serie'], $value['nro._comprobante']);
+//                    }
+
+//                    dd(!$fechaFormateada->equalTo(Carbon::parse($asiento->FEC_ASIENTO)), $fechaFormateada, Carbon::parse($asiento->FEC_ASIENTO));
+
+                    if (isset($asiento)) {
+                        if ($asiento->COD_PERIODO <> $periodo->COD_PERIODO) {
+                            $asiento->COD_PERIODO = $periodo->COD_PERIODO;
+                            if (!$fechaFormateada->equalTo(Carbon::parse($asiento->FEC_ASIENTO))) {
+                                $asiento->FEC_ASIENTO = $fechaFormateada;
+                            }
+                        } else {
+
+                            if ($value['base_inafecto'] <> 0.0000) {
+                                $ind_operacion = 'INF';
+                            }
+
+                            if ($value['base_exonerado'] <> 0.0000) {
+                                $ind_operacion = 'EXO';
+                            }
+
+                            if ($value['base_igv_18'] <> 0.0000) {
+                                $ind_operacion = 'IGV18';
+                            }
+
+                            if ($value['base_igv_10'] <> 0.0000) {
+                                $ind_operacion = 'IGV10';
+                            }
+
+                            if ($value['base_igv_18'] <> 0.0000 and ($value['base_inafecto'] <> 0.0000 or $value['base_exonerado'] <> 0.0000)) {
+                                $ind_operacion = 'IIGV18';
+                            }
+
+                            if ($value['base_igv_10'] <> 0.0000 and ($value['base_inafecto'] <> 0.0000 or $value['base_exonerado'] <> 0.0000)) {
+                                $ind_operacion = 'IIGV10';
+                            }
+
+                            $asiento->CODIGO_CONTABLE = $ind_operacion;
+                            $asiento->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                            $asiento->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+                            $asiento->save();
+                        }
+                    } else {
+                        array_push($array_no_estan, $value['nro._serie'] . '-' . $value['nro._comprobante']);
+                    }
+                }
+            }
+            dd($array_no_estan);
+        } else {
+            foreach ($datos as $key => $value) {
+                if ($key > 1) {
+                    $codigo = $value['codigo_asiento_navasoft'];
+                    if (isset($codigo)) {
+                        $asiento_validacion = WEBAsiento::where('TXT_TIPO_REFERENCIA', '=', 'NAVASOFT')
+                            ->where('TXT_REFERENCIA', '=', $codigo)
+                            ->first();
+
+                        if (!isset($asiento_validacion)) {
+                            $ruc_dni_proveedor = $value['nro_doc_proveedor'];
+                            $proveedor = $value['proveedor'];
+                            $cod_tipo_doc = $value['cod_tipo_documento'];
+                            $nom_tipo_doc = $value['nom_tipo_documento'];
+                            $nro_serie = $value['nro_serie'];
+                            $nro_comprobante = $value['nro_comprobante'];
+                            $fecha_emision_yyyy_mm_dd = $value['fecha_emision'];
+                            $fecha_vencimiento_yyyy_mm_dd = $value['fecha_vencimiento'];
+                            $periodo_mmyyyy = $value['periodo'];
+                            $ruc_dni_cliente = $value['nro_doc_cliente'];
+                            $cliente = $value['cliente'];
+                            $moneda_penusd = $value['moneda'];
+                            $tipo_cambio = $value['tipo_cambio'];
+                            $tipo_asiento_compras_diario = $value['tipo_asiento'];
+                            $fecha_detraccion_yyyy_mm_dd = $value['fecha_detraccion'];
+                            $nro_detraccion = $value['nro_detraccion'];
+                            $detraccion = $value['porc_detraccion'];
+                            $total_detraccion = $value['total_detraccion'];
+                            $cod_tipo_doc_ref = $value['cod_tipo_documento_ref'];
+                            $nom_tipo_doc_ref = $value['nom_tipo_documento_ref'];
+                            $nro_serie_ref = $value['nro_serie_ref'];
+                            $nro_comprobante_ref = $value['nro_comprobante_ref'];
+
+                            $periodo = CONPeriodo::where('COD_ANIO', '=', substr($periodo_mmyyyy, 2, 4))
+                                ->where('COD_MES', '=', substr($periodo_mmyyyy, 0, 2))
+                                ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+                                ->where('COD_ESTADO', '=', 1)
+                                ->first();
+
+//                    $empr_cliente = STDEmpresa::where('NRO_DOCUMENTO', '=', $ruc_dni_cliente)
+//                        ->where('COD_ESTADO', '=', 1)
+//                        ->first();
+
+                            $empr_proveedor = STDEmpresa::where('NRO_DOCUMENTO', '=', $ruc_dni_proveedor)
+                                ->where('COD_ESTADO', '=', 1)
+                                ->first();
+
+                            $cod_estado_asiento = 'IACHTE0000000025';
+                            $des_estado_asiento = 'CONFIRMADO';
+
+                            $tipo_moneda = CMPCategoria::where('CODIGO_SUNAT', '=', 'PEN')
+                                ->where('TXT_GRUPO', '=', 'MONEDA')
+                                ->where('COD_ESTADO', '=', 1)
+                                ->first();
+
+                            $tipo_moneda_conversion = CMPCategoria::where('CODIGO_SUNAT', '=', $moneda_penusd)
+                                ->where('TXT_GRUPO', '=', 'MONEDA')
+                                ->where('COD_ESTADO', '=', 1)
+                                ->first();
+
+                            $tipo_documento = CMPCategoria::where('CODIGO_SUNAT', '=', $cod_tipo_doc)
+                                ->where('TXT_GRUPO', '=', 'TIPO_DOCUMENTO')
+                                ->where('COD_ESTADO', '=', 1)
+                                ->first();
+
+                            $tipo_documento_ref = CMPCategoria::where('CODIGO_SUNAT', '=', $cod_tipo_doc_ref)
+                                ->where('TXT_GRUPO', '=', 'TIPO_DOCUMENTO')
+                                ->where('COD_ESTADO', '=', 1)
+                                ->first();
+
+                            if ($tipo_asiento_compras_diario === 'C') {
+                                $cod_tipo_asiento = 'TAS0000000000004';
+                                $des_tipo_asiento = 'COMPRAS';
+                            } else {
+                                $cod_tipo_asiento = 'TAS0000000000007';
+                                $des_tipo_asiento = 'DIARIO';
+                            }
+
+                            $txt_glosa = $des_tipo_asiento . ': ' . $tipo_documento->NOM_CATEGORIA . ' / ' . $tipo_moneda_conversion->NOM_CATEGORIA . ' / ' . $nro_serie . ' - ' . $nro_comprobante . ' / ' . $proveedor;
+
+                            $codAsiento = $this->ejecutarAsientosIUDConSalida(
+                                'I',
+                                Session::get('empresas_meta')->COD_EMPR,
+                                'CEN0000000000001',
+                                $periodo->COD_PERIODO,
+                                $cod_tipo_asiento,
+                                $des_tipo_asiento,
+                                '',
+                                $fecha_emision_yyyy_mm_dd,
+                                $txt_glosa,
+                                $cod_estado_asiento,
+                                $des_estado_asiento,
+                                $tipo_moneda->COD_CATEGORIA,
+                                $tipo_moneda->NOM_CATEGORIA,
+                                $tipo_cambio,
+                                0.0000,
+                                0.0000,
+                                '',
+                                '',
+                                0,
+                                '',
+                                'NAVASOFT',
+                                $codigo,
+                                1,
+                                Session::get('usuario_meta')->id,
+                                '',
+                                '',
+                                $empr_proveedor->COD_EMPR,
+                                $empr_proveedor->NOM_EMPR,
+                                $tipo_documento->COD_CATEGORIA,
+                                $tipo_documento->NOM_CATEGORIA,
+                                $nro_serie,
+                                $nro_comprobante,
+                                $fecha_detraccion_yyyy_mm_dd,
+                                $nro_detraccion,
+                                $detraccion,
+                                $total_detraccion,
+                                $tipo_documento_ref->COD_CATEGORIA,
+                                $tipo_documento_ref->NOM_CATEGORIA,
+                                $nro_serie_ref,
+                                $nro_comprobante_ref,
+                                $fecha_vencimiento_yyyy_mm_dd,
+                                0,
+                                $tipo_moneda_conversion->COD_CATEGORIA,
+                                $tipo_moneda_conversion->NOM_CATEGORIA
+                            );
+
+                            if (!empty($codAsiento)) {
+                                $total_igv = 0.0000;
+                                $total_base_imponible = 0.0000;
+                                $total_base_imponible_10 = 0.0000;
+                                $total_base_inafecto = 0.0000;
+                                $total_base_exonerado = 0.0000;
+                                $total_debe = 0.0000;
+                                $total_haber = 0.0000;
+                                $ind_asiento_igv = 0;
+
+                                foreach ($datos as $key01 => $value01) {
+                                    if ($key01 > 1) {
+                                        $contador = 0;
+
+                                        if ($codigo === $value01['codigo_asiento_navasoft']) {
+                                            $contador++;
+                                            $nro_cuenta_aux = $value01['nro_cuenta'];
+                                            $monto_mn = $value01['monto_mn'];
+                                            $monto_me = $value01['monto_me'];
+                                            $d_h = $value01['partida'];
+
+                                            $ind_bonificacion = (int) $value01['ind_bonificacion'];
+                                            $ind_afecto = (int) $value01['ind_afecto'];
+                                            $porc_igv = (int) $value01['porc_igv'];
+                                            $ind_linea = (int) $value01['ind_tipo_linea'];
+
+                                            $ind_igv = '';
+
+                                            if ($ind_afecto === 1) {
+                                                $ind_igv = 'AIGV';
+                                            }
+
+                                            if ($ind_afecto === 2) {
+                                                $ind_igv = 'IIGV';
+                                                $porc_igv = 0;
+                                            }
+
+                                            if ($ind_afecto === 3) {
+                                                $ind_igv = 'EIGV';
+                                                $porc_igv = 0;
+                                            }
+
+                                            $cuenta_contable = WEBCuentaContable::where('nro_cuenta', '=', $nro_cuenta_aux)
+                                                ->where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
+                                                ->where('anio', '=', substr($periodo_mmyyyy, 2, 4))
+                                                ->where('activo', '=', 1)
+                                                ->first();
+
+                                            $can_debe_mn = 0.0000;
+                                            $can_debe_me = 0.0000;
+                                            $can_haber_mn = 0.0000;
+                                            $can_haber_me = 0.0000;
+
+                                            if ($d_h === 'D') {
+                                                $can_debe_mn = $monto_mn;
+                                                $can_debe_me = $monto_me;
+                                            } else {
+                                                $can_haber_mn = $monto_mn;
+                                                $can_haber_me = $monto_me;
+                                            }
+
+                                            if ($ind_linea <> 2) {
+                                                $total_debe = $total_debe + $can_debe_mn;
+                                                $total_haber = $total_haber + $can_haber_mn;
+                                            }
+
+                                            if ($cod_tipo_asiento === 'TAS0000000000004') {
+                                                if (strpos($nro_cuenta_aux, "40") === 0) {
+                                                    if ($moneda_penusd === 'PEN') {
+                                                        $total_igv = $monto_mn;
+                                                    } else {
+                                                        $total_igv = $monto_me;
+                                                    }
+                                                    $ind_asiento_igv = 1;
+                                                }
+
+                                                if ($ind_afecto === 1) {
+                                                    if ($porc_igv === 10) {
+                                                        if ($moneda_penusd === 'PEN') {
+                                                            $total_base_imponible_10 = $total_base_imponible_10 + $monto_mn;
+                                                        } else {
+                                                            $total_base_imponible_10 = $total_base_imponible_10 + $monto_me;
+                                                        }
+                                                    } else {
+                                                        if ($moneda_penusd === 'PEN') {
+                                                            $total_base_imponible = $total_base_imponible + $monto_mn;
+                                                        } else {
+                                                            $total_base_imponible = $total_base_imponible + $monto_me;
+                                                        }
+                                                    }
+                                                }
+
+                                                if ($ind_afecto === 2) {
+                                                    if ($moneda_penusd === 'PEN') {
+                                                        $total_base_inafecto = $total_base_inafecto + $monto_mn;
+                                                    } else {
+                                                        $total_base_inafecto = $total_base_inafecto + $monto_me;
+                                                    }
+                                                }
+
+                                                if ($ind_afecto === 3) {
+                                                    if ($moneda_penusd === 'PEN') {
+                                                        $total_base_exonerado = $total_base_exonerado + $monto_mn;
+                                                    } else {
+                                                        $total_base_exonerado = $total_base_exonerado + $monto_me;
+                                                    }
+                                                }
+                                            }
+
+                                            $params = array(
+                                                'op' => 'I',
+                                                'empresa' => Session::get('empresas_meta')->COD_EMPR,
+                                                'centro' => 'CEN0000000000001',
+                                                'asiento' => $codAsiento,
+                                                'cuenta' => $cuenta_contable->id,
+                                                'txtCuenta' => $cuenta_contable->nro_cuenta,
+                                                'glosa' => $cuenta_contable->nombre,
+                                                'debeMN' => $can_debe_mn,
+                                                'haberMN' => $can_haber_mn,
+                                                'debeME' => $can_debe_me,
+                                                'haberME' => $can_haber_me,
+                                                'linea' => $contador,
+                                                'codCuo' => $ind_bonificacion,
+                                                'indExtorno' => 0,
+                                                'txtTipoReferencia' => '',
+                                                'txtReferencia' => '',
+                                                'codEstado' => 1,
+                                                'codUsuario' => Session::get('usuario_meta')->id,
+                                                'codDocCtableRef' => $ind_igv,
+                                                'codOrdenRef' => $porc_igv,
+                                                'indProducto' => $ind_linea,
+                                                'codProducto' => '',
+                                                'txtNombreProducto' => '',
+                                                'codLote' => '',
+                                                'nroLineaProducto' => ''
+                                            );
+
+                                            $this->ejecutarAsientosMovimientosIUDConSalida($params);
+
+                                        }
+                                    }
+                                }
+                                $asiento_cabecera = WEBAsiento::where('COD_ASIENTO', '=', $codAsiento)->first();
+                                $asiento_cabecera->IND_AFECTO = $ind_asiento_igv;
+                                $asiento_cabecera->CAN_TOTAL_DEBE = $total_debe;
+                                $asiento_cabecera->CAN_TOTAL_HABER = $total_haber;
+                                $asiento_cabecera->TOTAL_BASE_IMPONIBLE = $total_base_imponible;
+                                $asiento_cabecera->TOTAL_BASE_IMPONIBLE_10 = $total_base_imponible_10;
+                                $asiento_cabecera->TOTAL_BASE_INAFECTA = $total_base_inafecto;
+                                $asiento_cabecera->TOTAL_BASE_EXONERADA = $total_base_exonerado;
+                                $asiento_cabecera->TOTAL_IGV = $total_igv;
+                                $asiento_cabecera->TOTAL_AFECTO_IVAP = 0.0000;
+                                $asiento_cabecera->TOTAL_IVAP = 0.0000;
+                                $asiento_cabecera->TOTAL_OTROS_IMPUESTOS = 0.0000;
+                                $asiento_cabecera->save();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        return redirect()->back();
+    }
+
+    public function actionDescargarFormatoComprasMigracion(Request $request)
+    {
+        $ruta = storage_path('exports/Formato_Migracion_Compras.xlsx');
+        return response()->download($ruta);
+    }
+
+    public function actionDescargarFormatoComprasMigracionMasivo(Request $request)
+    {
+        $ruta = storage_path('exports/Formato_Migracion_Asientos.xlsx');
+        return response()->download($ruta);
+    }
+
     public function actionModificarAsientoTributo(Request $request)
     {
         $ind_operacion = $request['ind_operacion'];
@@ -2093,6 +2697,8 @@ class ComprasController extends Controller
 
         $combo_partida = $this->gn_generacion_combo_categoria('CONTABILIDAD_PARTIDA', 'Seleccione partida', '');
         $funcion = $this;
+        $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
+        $defecto_tipo_igv = '';
 
         $defecto_cuenta = '';
         $defecto_partida = '';
@@ -2100,6 +2706,9 @@ class ComprasController extends Controller
 
         $combo_activo = array('1' => 'ACTIVO', '0' => 'ELIMINAR');
         $defecto_activo = '1';
+
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+        $defecto_porc_tipo_igv = '';
 
 
         //usuario registro factura
@@ -2124,6 +2733,11 @@ class ComprasController extends Controller
                 'periodo_id' => $periodo_id,
                 'serie' => $serie,
                 'documento' => $documento,
+
+                'combo_tipo_igv' => $combo_tipo_igv,
+                'defecto_tipo_igv' => $defecto_tipo_igv,
+                'combo_porc_tipo_igv' => $combo_porc_tipo_igv,
+                'defecto_porc_tipo_igv' => $defecto_porc_tipo_igv,
 
                 'combo_nivel_pc' => $combo_nivel_pc,
                 'combo_cuenta' => $combo_cuenta,

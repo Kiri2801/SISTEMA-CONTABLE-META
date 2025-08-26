@@ -20,11 +20,11 @@ trait HojaCostoTraits
     public function GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso)
     {   
         $titulo                 =   'HOJA TRABAJO COSTOS - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
-
+    
+        // Determinacion Costos Produccion - Ingreso Cascara
         $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
         $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
        
-        
         // Agrupar productos por categoría
         $g_producto = [];
         $g_productoCV = [];
@@ -41,13 +41,109 @@ trait HojaCostoTraits
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         }   
 
-        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV ) {
+        // Determinacion Costos Produccion X KG de 50 - Salidas de PT y SUB PT
+        $data_PT              =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        foreach ($data_PT as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+            $cod_cen = $item['COD_CENTRO'];
+            $g_ptsub[$cod_pro][$cod_cen][] = $item;
+        }    
+
+        // Determinacion Precio de Venta X KG 
+        $data_Venta              =   $this->ListarVentasPTSUBPrdc($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        foreach ($data_Venta as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+            $cod_cen = $item['COD_CENTRO'];
+            $g_venta[$cod_pro][$cod_cen][] = $item;
+        }    
+
+        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT ) {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
-                             
-            //Resumen
-            $excel->sheet('Costo de Produccion', function($sheet) use ($g_producto,$mes,$stck_ini,$g_productoCV ){                    
+
+            //Costo de Produccion - Resumen
+            $sumaProductoMes = [];
+            $sumaTotalPorMes = [];
+            $sumaTotalPorProducto = [];
+
+            foreach($g_producto as $index => $item){
+                $can_producto = 0;
+                $total_mes = 0;
+
+                foreach ($item as $centros) {            
+                    foreach ($centros as $det) {
+
+                        $nombre       = $det['NOM_PRODUCTO'];
+                        $precio_total = $det['CAN_PRECIO_TOTAL'];
+
+                        $nro_mes      = $det["NRO_MES"];
+                        $total_mes     += $precio_total;
+
+                        if (!isset($sumaProductoMes[$nombre][$nro_mes])) {
+                            $sumaProductoMes[$nombre][$nro_mes] = 0;
+                        }
+                        $sumaProductoMes[$nombre][$nro_mes] += $precio_total;
+
+                        if (!isset($sumaTotalPorMes[$nro_mes])) { $sumaTotalPorMes[$nro_mes] = 0; }
+                        $sumaTotalPorMes[$nro_mes] += $precio_total;
+
+                        $index = array_search($nombre, array_column($sumaTotalPorProducto, 'producto'));
+                        if ($index !== false) {
+                            $sumaTotalPorProducto[$index]['total'] += $precio_total;
+                        } else {
+                            $sumaTotalPorProducto[] = ["producto" => $nombre, "total" => $precio_total];
+                        }
+                    }
+                }   
+            }    
+            
+            // Costo de Produccion - Costos Vinculados
+            $sumaProductoMesCV = [];
+            $sumaTotalPorMesCV = [];
+            $sumaTotalPorProductoCV = [];
+
+            foreach($g_productoCV as $index => $item){                   
+                    $sumaPorMes = [];
+                    $can_producto = 0;
+                    $total_mes = 0;
+
+                    foreach ($item as $centros) {            
+                        foreach ($centros as $det) {
+
+                            $nombre       = $det['TXT_NOMBRE_SERVICIO'];
+                            $precio_total = $det['CAN_TOTAL_SERV'];
+
+                            $nro_mes      = $det["NRO_MES"];
+                            $total_mes     += $precio_total;
+                      
+                            if (!isset($sumaProductoMesCV[$nombre][$nro_mes])) {
+                                $sumaProductoMesCV[$nombre][$nro_mes] = 0;
+                            }
+                            $sumaProductoMesCV[$nombre][$nro_mes] += $precio_total;
+
+                            if (!isset($sumaTotalPorMesCV[$nro_mes])) { $sumaTotalPorMesCV[$nro_mes] = 0; }
+                            $sumaTotalPorMesCV[$nro_mes] += $precio_total;
+
+                            $index = array_search($nombre, array_column($sumaTotalPorProductoCV, 'producto'));
+                            if ($index !== false) {
+                                $sumaTotalPorProductoCV[$index]['total'] += $precio_total;
+                            } else {
+                                $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $precio_total];
+                            }
+                        }
+                    }    
+            }
+           // Sumamos ambos arrays para obtener el total general por mes
+            $sumaTotalPorMesGeneral = [];
+            for ($i = 1; $i <= 12; $i++) {
+                $cv  = isset($sumaTotalPorMesCV[$i]) ? $sumaTotalPorMesCV[$i] : 0;
+                $pt  = isset($sumaTotalPorMes[$i]) ? $sumaTotalPorMes[$i] : 0;                            
+                $sumaTotalPorMesGeneral[$i] = $cv + $pt;
+            }      
+      
+            $excel->sheet('Costo de Produccion', function($sheet) use ($sumaProductoMes,$sumaTotalPorMes,$sumaTotalPorProducto, $sumaTotalPorMesGeneral,
+                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV) {                    
                 $sheet->setWidth('A', 10);
                 $sheet->setWidth('B', 30);
                 $sheet->setWidth('C', 15);
@@ -62,93 +158,102 @@ trait HojaCostoTraits
                 $sheet->setWidth('L', 15);
                 $sheet->setWidth('M', 15);
                 $sheet->setWidth('N', 15);
-                $sheet->loadView('kardex/ajax/hojaCostoProduccion')->with('lsData',$g_producto) 
-                                                                    ->with('lsDataCV',$g_productoCV) 
-                                                                    ->with('mes',$mes);
+                $sheet->setWidth('O', 15);
+           
+                $sheet->loadView('kardex/ajax/hojaCostoProduccion')->with('sumaProductoMes',$sumaProductoMes) 
+                                                                    ->with('sumaTotalPorMes',$sumaTotalPorMes) 
+                                                                    ->with('sumaTotalPorProducto',$sumaTotalPorProducto) 
+                                                                    ->with('sumaProductoMesCV',$sumaProductoMesCV) 
+                                                                    ->with('sumaTotalPorMesCV',$sumaTotalPorMesCV) 
+                                                                    ->with('sumaTotalPorProductoCV',$sumaTotalPorProductoCV)
+                                                                    ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral);
             });
-            // Resumen en soles
-             //Resumen en KG
-            //  $excel->sheet('Soles', function($sheet) use ($g_producto,$mes,$stck_ini, $datosArray){                    
-            //     $sheet->setWidth('A', 28);
-            //     $sheet->setWidth('B', 30);
-            //     $sheet->setWidth('C', 15);
-            //     $sheet->setWidth('D', 15);
-            //     $sheet->setWidth('E', 15);
-            //     $sheet->setWidth('F', 15);
-            //     $sheet->setWidth('G', 15);
-            //     $sheet->setWidth('H', 15);
-            //     $sheet->setWidth('I', 15);
-            //     $sheet->setWidth('J', 15);
-            //     $sheet->setWidth('K', 15);
-            //     $sheet->setWidth('L', 15);
-            //     $sheet->setWidth('M', 15);
-            //     $sheet->setWidth('N', 15);
-            //     $sheet->loadView('kardex/ajax/reportekardexcascararesumenkg')->with('lsData',$g_producto)
-            //                                                                  ->with('lsMov',$datosArray)   
-            //                                                                  ->with('mes',$mes)   
-            //                                                                  ->with('tip_rep','SOLES');       
-            // });
 
-            // foreach($g_producto as $index => $item){
-         
-            //     $stck_ini = 0;
-            //     $cost_ini = 0;
-            //     $tota_cos = 0;
-            //     $cadena = '';
-            //     $nombre = $index;
-                
-            //     foreach ($item as $centros) {            
-            //         foreach ($centros as $det) {
-            //             $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
-            //             $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
-            //             $nombre = $det['NOM_PRODUCTO'];                     
-            //         }
-            //     }
-               
-            //     $npestania =  str_replace("/", "%", (strlen($nombre) > 31) ? substr($nombre, 0, 31) : $nombre);
-              
-            //     $cost_ini = $tota_cos /  $stck_ini;
+            // Datos detallados de Producción y Ventas
+            $excel->sheet("Detalle Ingreso Produccion", function($sheet) use ($g_ptsub) {
+                // Aplanar para exportar
+                $flatten = [];
+                foreach ($g_ptsub as $centros) {
+                    foreach ($centros as $items) {
+                        foreach ($items as $fila) {
+                            $flatten[] = $fila;
+                        }
+                    }
+                }
+                // Encabezados
+                if (!empty($flatten)) {
+                    $encabezados = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+                    $sheet->row(1, $encabezados);
 
-            //     $saldo_inicial = [
-            //         "INICIAL" => "APERTURA",
-            //         "FEC_INICIAL" => date('d-m-Y', strtotime('-1 day', strtotime($fecha_ini))),
-            //         "NOM_PRODUCTO" => $nombre,
-            //         "CAN_INICIAL" => $stck_ini,
-            //         "COS_INICIAL" => $cost_ini,
-            //         "TOT_INICIAL" => $stck_ini * $cost_ini,
-            //     ];
-                                
-            //     $ls_producto = array_filter($datosArray, function ($obj) use ($index) {
-            //         return $obj['COD_PRODUCTO'] === $index;
-            //     });
-                                    
-                
-            //     $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial){
-                    
-            //         $sheet->setWidth('A', 20);
-            //         $sheet->setWidth('B', 20);
-            //         $sheet->setWidth('C', 20);
-            //         $sheet->setWidth('D', 20);
-            //         $sheet->setWidth('E', 20);
-            //         $sheet->setWidth('F', 20);
-            //         $sheet->setWidth('G', 20);
-            //         $sheet->setWidth('H', 20);
-            //         $sheet->setWidth('I', 40);
-            //         $sheet->setWidth('J', 20);
-            //         $sheet->setWidth('K', 20);
-            //         $sheet->setWidth('L', 20);
-            //         $sheet->setWidth('M', 20);
-            //         $sheet->setWidth('N', 20);
-            //         $sheet->setWidth('O', 20);
-            //         $sheet->setWidth('P', 20);
-            //         $sheet->setWidth('Q', 20);
-            //         $sheet->setWidth('R', 20);
-            //         $sheet->setWidth('S', 20);
+                    // Poner encabezados en negrita y centrados
+                    $ultimaColumna = \PHPExcel_Cell::stringFromColumnIndex(count($encabezados) - 1);
+                    $sheet->cells("A1:{$ultimaColumna}1", function($cells) {
+                        $cells->setFont(['bold' => true]);
+                        $cells->setAlignment('center');
+                    });
 
-            //         $sheet->loadView('kardex/ajax/reportekardexarrozcascara')->with('lskardex',$ls_producto)
-            //                                                 ->with('saldo_inicial',$saldo_inicial);       
-            //     });
-            // }
+                    // Datos
+                    $fila = 2;
+                    foreach ($flatten as $registro) {
+                        $sheet->row($fila, array_values(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY)));
+                        $fila++;
+                    }
+                }            
+            });
+
+            $excel->sheet("Detalle Ventas de Producciones", function($sheet) use ($g_venta) {
+                // Aplanar para exportar
+                $flatten = [];
+                foreach ($g_venta as $centros) {
+                    foreach ($centros as $items) {
+                        foreach ($items as $fila) {
+                            $flatten[] = $fila;
+                        }
+                    }
+                }
+                // Encabezados
+                if (!empty($flatten)) {
+                    $encabezados = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+                    $sheet->row(1, $encabezados);
+
+                    // Poner encabezados en negrita y centrados
+                    $ultimaColumna = \PHPExcel_Cell::stringFromColumnIndex(count($encabezados) - 1);
+                    $sheet->cells("A1:{$ultimaColumna}1", function($cells) {
+                        $cells->setFont(['bold' => true]);
+                        $cells->setAlignment('center');
+                    });
+
+                    // Datos
+                    $fila = 2;
+                    foreach ($flatten as $registro) {
+                        $sheet->row($fila, array_values(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY)));
+                        $fila++;
+                    }
+                }            
+            });
+ 
+            // Produccion y ventas en KG
+             $excel->sheet('Determiación CU', function($sheet) use ($g_ptsub,$mes,$stck_ini,$g_venta,$sumaTotalPorMesGeneral){                    
+                $sheet->setWidth('A', 10);
+                $sheet->setWidth('B', 60);
+                $sheet->setWidth('C', 15);
+                $sheet->setWidth('D', 15);
+                $sheet->setWidth('E', 15);
+                $sheet->setWidth('F', 15);
+                $sheet->setWidth('G', 15);
+                $sheet->setWidth('H', 15);
+                $sheet->setWidth('I', 15);
+                $sheet->setWidth('J', 15);
+                $sheet->setWidth('K', 15);
+                $sheet->setWidth('L', 15);
+                $sheet->setWidth('M', 15);
+                $sheet->setWidth('N', 15);
+                $sheet->setWidth('O', 20);
+                $sheet->loadView('kardex/ajax/hojaCostoPTSub')->with('lsData',$g_ptsub)
+                                                                ->with('lsDataVenta',$g_venta)
+                                                                ->with('lsDataProdMes',$sumaTotalPorMesGeneral)                                                                
+                                                                ->with('mes',$mes);       
+            });
 
         })->export('xls');
     }
@@ -177,6 +282,32 @@ trait HojaCostoTraits
         return $stmt;
     }
     
+    public function ListarProduccionPTSUB($cod_empr,$cod_centro,$fec_ini, $fec_fin,$codProceso){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PRODUCCION_PT_SUB @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @COD_PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);    
+        $stmt->bindParam(5, $codProceso ,PDO::PARAM_STR);          
+        $stmt->execute();
+        return $stmt;
+    }
+ 
+    public function ListarVentasPTSUBPrdc($cod_empr,$cod_centro,$fec_ini, $fec_fin,$codProceso){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VENTAS_PT_SUB_PRDC @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @COD_PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);  
+        $stmt->bindParam(5, $codProceso ,PDO::PARAM_STR);               
+        $stmt->execute();
+        return $stmt;
+    }
+
     // public function ListarArrozCascara($cod_empr,$cod_centro,$fec_ini, $fec_fin){          
 
     //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_CASCARA @COD_EMPR = ?,

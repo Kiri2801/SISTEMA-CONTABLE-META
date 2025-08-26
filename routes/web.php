@@ -67,7 +67,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/modificar-rol/{idopcion}/{idrol}', 'UserController@actionModificarRol');
 
     Route::any('/gestion-de-permisos/{idopcion}', 'UserController@actionListarPermisos');
-    Route::any('/ajax-listado-de-opciones', 'UserController@actionAjaxListarOpciones');
+    Route::any('/ajax-listado-de-migracion-segunda-ventaopciones', 'UserController@actionAjaxListarOpciones');
     Route::any('/ajax-activar-permisos', 'UserController@actionAjaxActivarPermisos');
     Route::any('/pruebitaexcel', 'ReporteController@actionAjaxPruebitaExcel');
 
@@ -86,6 +86,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/guardar-configuracio-segunda-venta/{idopcion}', 'SegundaVentaController@actionGuardarConfiguracionSV');
 
     Route::any('/migracion-segunda-venta/{idopcion}', 'ReporteVentasController@actionListarVentasRecalcular');
+    Route::any('/migracion-compras/{idopcion}', 'ComprasController@actionListarComprasRecalcular');
 
     Route::any('/gestion-asiento-modelo/{idopcion}', 'AsientoModeloController@actionListarAsientoModelo');
     Route::any('/ajax-asiento-modelo', 'AsientoModeloController@actionAjaxListarAsientoModelo');
@@ -233,8 +234,12 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-listado-ventas-transicion', 'ReporteVentasController@actionAjaxListarVentasTransicion');
     Route::any('/ajax-listado-ventas-terminado', 'ReporteVentasController@actionAjaxListarVentasTerminado');
     Route::any('/ajax-listado-ventas-migracion', 'ReporteVentasController@actionAjaxListarVentasMigracion');
+    Route::any('/ajax-listado-compras-migracion', 'ComprasController@actionAjaxListarComprasMigracion');
     Route::any('/descargar-formato-ventas-migracion', 'ReporteVentasController@actionDescargarFormatoVentasMigracion');
+    Route::any('/descargar-formato-compras-migracion', 'ComprasController@actionDescargarFormatoComprasMigracion');
     Route::any('/migracion-segunda-venta/{idopcion}/import', 'ReporteVentasController@actionMigrarVentasImport');;
+    Route::any('/migracion-compras/{idopcion}/import', 'ComprasController@actionMigrarComprasImport');;
+    Route::any('/descargar-formato-compras-migracion-asientos', 'ComprasController@actionDescargarFormatoComprasMigracionMasivo');
 
     Route::any('/ajax-buscar-compra-seleccionada', 'ComprasController@actionAjaxBuscarCompraseleccionada');
     Route::any('/asiento-contables-confirmado-xdocumentos', 'ComprasController@actionGonfirmarAsientoContablesXDocumentos');
@@ -463,19 +468,20 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-modal-asiento-liquidacion-crear', 'PlanillaController@actionAjaxModalListarCrearLiquidacion');
     Route::any('/ajax-modal-asiento-gratificacion-crear', 'PlanillaController@actionAjaxModalListarCrearGratificacion');
     Route::any('/ajax-modal-asiento-cts-crear', 'PlanillaController@actionAjaxModalListarCts');
+
     Route::any('/asiento-planilla-crear-acumulado', 'PlanillaController@actionCrearAcumuladoPlanilla');
 
 
     Route::any('/ajax-modal-verificacion-planilla-crear', 'PlanillaController@actionAjaxModalListarCrearVerificacionPlanilla');
     Route::any('/decargar-veificacion-ajuste/{anio}', 'PlanillaController@actionAjaxModalExcelVerificacionPlanilla');
 
+
     Route::any('/planilla-guardar-data/{idopcion}', 'PlanillaController@actionGuardarPlanillaCuentaContable');
-
-
 
     Route::any('/ajax-modal-asiento-vacaciones-crear', 'PlanillaController@actionAjaxModalListarVacaciones');
 
     Route::any('/GenerarKardexPT', 'ReporteContabilidadController@GenerarKardexPT');
+    Route::any('/GenerarHojaCostos', 'HojaCostosController@GenerarHojaCostos');
 
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');
