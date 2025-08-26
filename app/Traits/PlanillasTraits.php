@@ -25,7 +25,47 @@ trait PlanillasTraits
 
 
 
+    private function gn_generar_planilla_validar_centro_costo_plame($datosplanilla)
+    {
 
+        // En tu controlador
+        $cargosArray = [];
+        foreach ($datosplanilla as $key => $value) {
+            $centroCosto = empty($value['CentroCosto']) ? '' : $value['CentroCosto'];
+            if (empty($centroCosto)) {
+                // Solo agregar el cargo si CentroCosto está vacío o null
+                $cargosArray[] = $value['Cargo'];
+            }
+        }
+        // Eliminar duplicados y valores nulos/vacíos
+        $cargosUnicos = array_unique(array_filter($cargosArray));
+        // Convertir a string separado por guiones para mostrar
+        //$listacc = implode(" - ", $cargosUnicos);
+
+        return $cargosArray;
+    }
+
+
+
+    private function gn_generar_planilla_validar_centro_costo($datosplanilla)
+    {
+
+        // En tu controlador
+        $cargosArray = [];
+        foreach ($datosplanilla as $key => $value) {
+            $centroCosto = empty($value->CentroCosto) ? '' : $value->CentroCosto;
+            if (empty($centroCosto)) {
+                // Solo agregar el cargo si CentroCosto está vacío o null
+                $cargosArray[] = $value->Cargo;
+            }
+        }
+        // Eliminar duplicados y valores nulos/vacíos
+        $cargosUnicos = array_unique(array_filter($cargosArray));
+        // Convertir a string separado por guiones para mostrar
+        //$listacc = implode(" - ", $cargosUnicos);
+
+        return $cargosArray;
+    }
 
 
 
@@ -183,6 +223,8 @@ trait PlanillasTraits
                                 ->orderBy('WEB.asientomodelodetalles.orden','asc')
                                 ->get();
 
+        //dd($cuentacontable);
+
         $total              =   0;
 
         foreach ($cuentacontable as $index => $item) {
@@ -196,7 +238,7 @@ trait PlanillasTraits
 
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($cc) {
-                        return $datosplanilla->CentroCosto === $cc; // Filtra empleados con salario mayor a 3000
+                        return $datosplanilla->GrupoCentroCosto === $cc; // Filtra empleados con salario mayor a 3000
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
@@ -272,7 +314,7 @@ trait PlanillasTraits
 
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($excluirCentros) {
-                        return !in_array($datosplanilla->CentroCosto, $excluirCentros);
+                        return !in_array($datosplanilla->GrupoCentroCosto, $excluirCentros);
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
@@ -387,7 +429,7 @@ trait PlanillasTraits
 
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($cc) {
-                        return $datosplanilla->CentroCosto === $cc; // Filtra empleados con salario mayor a 3000
+                        return $datosplanilla->GrupoCentroCosto === $cc; // Filtra empleados con salario mayor a 3000
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
@@ -472,7 +514,7 @@ trait PlanillasTraits
 
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($excluirCentros) {
-                        return !in_array($datosplanilla->CentroCosto, $excluirCentros);
+                        return !in_array($datosplanilla->GrupoCentroCosto, $excluirCentros);
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
@@ -588,7 +630,7 @@ trait PlanillasTraits
 
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($cc) {
-                        return $datosplanilla->CentroCosto === $cc; // Filtra empleados con salario mayor a 3000
+                        return $datosplanilla->GrupoCentroCosto === $cc; // Filtra empleados con salario mayor a 3000
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
@@ -667,7 +709,7 @@ trait PlanillasTraits
                 $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($excluirCentros) {
-                        return !in_array($datosplanilla->CentroCosto, $excluirCentros);
+                        return !in_array($datosplanilla->GrupoCentroCosto, $excluirCentros);
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  

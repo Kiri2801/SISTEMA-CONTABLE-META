@@ -463,9 +463,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-modal-asiento-liquidacion-crear', 'PlanillaController@actionAjaxModalListarCrearLiquidacion');
     Route::any('/ajax-modal-asiento-gratificacion-crear', 'PlanillaController@actionAjaxModalListarCrearGratificacion');
     Route::any('/ajax-modal-asiento-cts-crear', 'PlanillaController@actionAjaxModalListarCts');
-
     Route::any('/asiento-planilla-crear-acumulado', 'PlanillaController@actionCrearAcumuladoPlanilla');
 
+
+    Route::any('/ajax-modal-verificacion-planilla-crear', 'PlanillaController@actionAjaxModalListarCrearVerificacionPlanilla');
+    Route::any('/decargar-veificacion-ajuste/{anio}', 'PlanillaController@actionAjaxModalExcelVerificacionPlanilla');
 
     Route::any('/planilla-guardar-data/{idopcion}', 'PlanillaController@actionGuardarPlanillaCuentaContable');
 
