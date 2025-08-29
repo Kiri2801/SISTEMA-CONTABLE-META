@@ -701,7 +701,10 @@ trait ComprasTraits
         @COD_PRODUCTO             = :codProducto,
         @TXT_NOMBRE_PRODUCTO      = :txtNombreProducto,
         @COD_LOTE                 = :codLote,
-        @NRO_LINEA_PRODUCTO       = :nroLineaProducto;
+        @NRO_LINEA_PRODUCTO       = :nroLineaProducto,
+        @COD_EMPR_CLI_REF         = :codEmprCliRef,
+        @TXT_EMPR_CLI_REF         = :txtEmprCliRef,
+        @DOCUMENTO_REF            = :documentoRef;
 
     SELECT @COD_ASIENTO_MOVIMIENTO_OUT AS COD_ASIENTO_MOVIMIENTO;
     ";

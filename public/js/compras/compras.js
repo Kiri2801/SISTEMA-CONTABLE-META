@@ -154,14 +154,19 @@ $(document).ready(function () {
         data_afecto = $(this).parents('.fila').attr('data_afecto');
         data_porc_afecto = $(this).parents('.fila').attr('data_porc_afecto');
 
-        if(data_afecto === 'AIGV'){
-            afecto = 'CTI0000000000001';
-        } else {
-            if(data_afecto === 'IIGV'){
+        switch (data_afecto) {
+            case 'AIGV':
+                afecto = 'CTI0000000000001';
+                break;
+            case 'IIGV':
                 afecto = 'CTI0000000000002';
-            } else {
+                break;
+            case 'EIGV':
+                afecto = 'CTI0000000000003';
+                break;
+            default:
                 afecto = '';
-            }
+                break;
         }
 
         if (data_registro === 'editar') {

@@ -64,7 +64,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'cuenta_contable_superior', $combo_cuenta_superior, $nro_cuenta_superior,
                                                           [
-                                                            'class'       => 'select2 form-control control input-sm combo' ,
+                                                            'class'       => 'select3 form-control control input-sm combo' ,
                                                             'id'          => 'cuenta_contable_superior',
                                                             'required'    => '',
                                                             'data-aw'     => '1',
@@ -84,7 +84,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'clase_id', $combo_clase, $cuenta_contable->clase_categoria_id,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'clase_id',
                                                             'required'    => '',
                                                             'data-aw'     => '1',
@@ -100,7 +100,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'tiposaldo_id', $combo_tipo_saldo, $cuenta_contable->tipo_saldo_categoria_id,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'tiposaldo_id',
                                                             'required'    => '',
                                                             'data-aw'     => '1',
@@ -116,7 +116,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'tipocuenta_id', $combo_tipo_cuenta, $cuenta_contable->tipo_cuenta_categoria_id,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'tipocuenta_id',
                                                             'required'    => '',
                                                             'data-aw'     => '1',
@@ -132,7 +132,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'tipocuenta_balance_id', $combo_tipo_cuenta_balance, $cuenta_contable->tipo_cuenta_balance_id,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'tipocuenta_balance_id',
                                                             'data-aw'     => '1',
                                                           ]) !!}
@@ -147,7 +147,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'tipocuenta_funcion_id', $combo_tipo_cuenta_funcion, $cuenta_contable->tipo_cuenta_funcion_id,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'tipocuenta_funcion_id',
                                                             'data-aw'     => '1',
                                                           ]) !!}
@@ -162,7 +162,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'tipocuenta_naturaleza_id', $combo_tipo_cuenta_naturaleza, $cuenta_contable->tipo_cuenta_naturaleza_id,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'tipocuenta_naturaleza_id',
                                                             'data-aw'     => '1',
                                                           ]) !!}
@@ -177,7 +177,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'tipoflujo_efectivo_id', $combo_tipo_flujo_efectivo, $cuenta_contable->tipo_flujo_efectivo_id,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'tipoflujo_efectivo_id',
                                                             'data-aw'     => '1',
                                                           ]) !!}
@@ -232,7 +232,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'cuenta_contable_tran_debe01_id', $combo_cuenta_tran_debe01, $cuenta_contable->cuenta_contable_transferencia_debe,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'cuenta_contable_tran_debe01_id',
                                                             'data-aw'     => '1',
                                                           ]) !!}
@@ -264,7 +264,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'cuenta_contable_tran_debe02_id', $combo_cuenta_tran_debe02, $cuenta_contable->cuenta_contable_transferencia_debe02,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'cuenta_contable_tran_debe02_id',
                                                             'data-aw'     => '1',
                                                           ]) !!}
@@ -297,7 +297,7 @@
                                     <div class="col-sm-12 abajocaja">
                                         {!! Form::select( 'cuenta_contable_tran_haber_id', $combo_cuenta_tran_haber, $cuenta_contable->cuenta_contable_transferencia_haber,
                                                           [
-                                                            'class'       => 'select2 form-control control input-xs combo' ,
+                                                            'class'       => 'select3 form-control control input-xs combo' ,
                                                             'id'          => 'cuenta_contable_tran_haber_id',
                                                             'data-aw'     => '1',
                                                           ]) !!}
@@ -320,8 +320,12 @@
 
 @if(isset($ajax))
     <script type="text/javascript">
-        $(document).ready(function () {
-            App.formElements();
+        //$(document).ready(function () {
+        //    App.formElements();
+        //});
+        $(".select3").select2(); //reasignacion de estilos de clase
+        $(".select2").select2({
+            width: '100%'
         });
     </script>
 @endif

@@ -67,6 +67,10 @@ $(document).ready(function () {
                 min = 4;
                 max = 6;
                 break;
+            case 5:
+                min = 5;
+                max = 6;
+                break;
         }
         if(envio === 'A'){
             $('#nro_cuenta').val(nro_cuenta_superior);
@@ -92,6 +96,11 @@ $(document).ready(function () {
         };
         ajax_modal(data, "/ajax-modal-configuracion-plan-contable",
             "modal-configuracion-plan-contable", "modal-configuracion-plan-contable-container");
+
+        $(".select4").select2(); //reasignacion de estilos de clase
+        $(".select2").select2({
+            width: '100%'
+        });
 
     });
 

@@ -327,6 +327,29 @@
 
                                             <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
                                                 <div class="form-group">
+                                                    <label class="col-sm-12 control-label izquierda negrita">Fecha
+                                                        :</label>
+                                                    <div class="col-sm-12">
+                                                        <div data-min-view="2"
+                                                             data-date-format="dd-mm-yyyy"
+                                                             class="input-group date datetimepicker2"
+                                                             style='padding: 0px 0;margin-top: -3px;'>
+                                                            <input size="16" type="text"
+                                                                   placeholder="Fecha Detracción"
+                                                                   id='fechadetraccion'
+                                                                   name='fechadetraccion'
+                                                                   value="{{ date_format(date_create(!empty($asiento->FEC_DETRACCION) ? $asiento->FEC_DETRACCION : date('Y-m-d')), 'd-m-Y') }}"
+                                                                   class="form-control input-sm"/>
+                                                            <span class="input-group-addon btn btn-primary"><i
+                                                                        class="icon-th mdi mdi-calendar"></i></span>
+                                                        </div>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+
+                                            <div class="col-xs-6 col-sm-6 col-md-6 col-lg-6">
+                                                <div class="form-group">
                                                     <label class="col-sm-12 control-label labelleft negrita">Porcentaje
                                                         :</label>
                                                     <div class="col-sm-12 abajocaja">
