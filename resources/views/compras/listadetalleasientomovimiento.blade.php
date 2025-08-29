@@ -34,7 +34,7 @@
         <th>ID_REF</th>
         <th>RAZÓN SOCIAL</th>
         <th>RUC</th>
-        @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+        @if($asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
             <th>EDITAR</th>
         @endif
     </tr>
@@ -49,8 +49,8 @@
             data_debe_me='{{$item->CAN_DEBE_ME}}'
             data_haber_me='{{$item->CAN_HABER_ME}}'
             data_moneda='{{$asiento->COD_CATEGORIA_MONEDA}}'
-            data_afecto='{{!is_null($asiento->COD_DOC_CTBLE_REF)?$asiento->COD_DOC_CTBLE_REF:''}}'
-            data_porc_afecto='{{!is_null($asiento->COD_ORDEN_REF)?$asiento->COD_ORDEN_REF:''}}'
+            data_afecto='{{!is_null($item->COD_DOC_CTBLE_REF)?$item->COD_DOC_CTBLE_REF:''}}'
+            data_porc_afecto='{{!is_null($item->COD_ORDEN_REF)?$item->COD_ORDEN_REF:''}}'
             data_registro='editar'>
             <td>{{$item->TXT_CUENTA_CONTABLE}}</td>
             <td>{{$item->TXT_GLOSA}}</td>
@@ -72,7 +72,7 @@
             <td>{{$asiento->COD_ASIENTO}}</td>
             <td>{{$asiento->empresa->NOM_EMPR}}</td>
             <td>{{$asiento->empresa->NRO_DOCUMENTO}}</td>
-            @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+            @if($asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
                 <td><span class="mdi mdi-edit cursor editar-cuenta"></span></td>
             @endif
         </tr>
@@ -86,7 +86,7 @@
         <th colspan="3"></th>
         <th style="text-align: right">{{number_format($listaasientomovimiento->sum("CAN_DEBE_ME"), $redondeo, '.', ',')}}</th>
         <th style="text-align: right">{{number_format($listaasientomovimiento->sum("CAN_HABER_ME"), $redondeo, '.', ',')}}</th>
-        @if($asiento->COD_CATEGORIA_ESTADO_ASIENTO == 'IACHTE0000000032' AND $asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
+        @if($asiento->COD_ESTADO == 1 AND ($asiento->IND_ANULADO == 0 AND $asiento->IND_EXTORNO == 0))
             <th colspan="4"></th>
         @else
             <th colspan="3"></th>
