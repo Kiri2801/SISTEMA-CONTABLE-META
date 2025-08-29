@@ -22,12 +22,17 @@ trait HojaCostoTraits
         $titulo                 =   'HOJA TRABAJO COSTOS - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
     
         // Determinacion Costos Produccion - Ingreso Cascara
-        $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
-        $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
+        //$mat_prima  =[];
+        //if($codProceso == 'PILADO') {
+        $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        //}         
+        $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
        
         // Agrupar productos por categoría
         $g_producto = [];
         $g_productoCV = [];
+        $g_venta = [];
+        $g_ptsub = [];
 
         foreach ($mat_prima as $item) {
             $cod_pro = $item['COD_PRODUCTO'];
@@ -110,9 +115,16 @@ trait HojaCostoTraits
 
                     foreach ($item as $centros) {            
                         foreach ($centros as $det) {
-
                             $nombre       = $det['TXT_NOMBRE_SERVICIO'];
                             $precio_total = $det['CAN_TOTAL_SERV'];
+
+                            if($det['MONEDA'] == 'DOLARES') {
+                                $precio_total = $precio_total * $det['CAN_TIPO_CAMBIO'];
+                            }
+                            // si $nombre contiene "electricidad", se debe multiplicar por CAN_PORCENTAJE  
+                            if (stripos($nombre, 'ELECTRICIDAD') !== false) {
+                                $precio_total = $precio_total * ($det['CAN_PORCENTAJE'] / 100);
+                            }
 
                             $nro_mes      = $det["NRO_MES"];
                             $total_mes     += $precio_total;
@@ -145,7 +157,7 @@ trait HojaCostoTraits
             $excel->sheet('Costo de Produccion', function($sheet) use ($sumaProductoMes,$sumaTotalPorMes,$sumaTotalPorProducto, $sumaTotalPorMesGeneral,
                                                                        $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV) {                    
                 $sheet->setWidth('A', 10);
-                $sheet->setWidth('B', 30);
+                $sheet->setWidth('B', 60);
                 $sheet->setWidth('C', 15);
                 $sheet->setWidth('D', 15);
                 $sheet->setWidth('E', 15);
@@ -169,11 +181,75 @@ trait HojaCostoTraits
                                                                     ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral);
             });
 
-            // Datos detallados de Producción y Ventas
+            // Consumo Maquilas - Materia Prima
+            $excel->sheet("Materia Prima - Consumo Maquila", function($sheet) use ($g_producto) {
+                // Aplanar para exportar
+                $flatten = [];
+                foreach ($g_producto as $centros) {
+                    foreach ($centros as $items) {
+                        foreach ($items as $fila) {
+                            $flatten[] = $fila;
+                        }
+                    }
+                }
+                // Encabezados
+                if (!empty($flatten)) {
+                    $encabezados = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+                    $sheet->row(1, $encabezados);
+
+                    // Poner encabezados en negrita y centrados
+                    $ultimaColumna = \PHPExcel_Cell::stringFromColumnIndex(count($encabezados) - 1);
+                    $sheet->cells("A1:{$ultimaColumna}1", function($cells) {
+                        $cells->setFont(['bold' => true]);
+                        $cells->setAlignment('center');
+                    });
+
+                    // Datos
+                    $fila = 2;
+                    foreach ($flatten as $registro) {
+                        $sheet->row($fila, array_values(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY)));
+                        $fila++;
+                    }
+                }            
+            });
+
+            // Datos costos vinculados
             $excel->sheet("Detalle Ingreso Produccion", function($sheet) use ($g_ptsub) {
                 // Aplanar para exportar
                 $flatten = [];
                 foreach ($g_ptsub as $centros) {
+                    foreach ($centros as $items) {
+                        foreach ($items as $fila) {
+                            $flatten[] = $fila;
+                        }
+                    }
+                }
+                // Encabezados
+                if (!empty($flatten)) {
+                    $encabezados = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+                    $sheet->row(1, $encabezados);
+
+                    // Poner encabezados en negrita y centrados
+                    $ultimaColumna = \PHPExcel_Cell::stringFromColumnIndex(count($encabezados) - 1);
+                    $sheet->cells("A1:{$ultimaColumna}1", function($cells) {
+                        $cells->setFont(['bold' => true]);
+                        $cells->setAlignment('center');
+                    });
+
+                    // Datos
+                    $fila = 2;
+                    foreach ($flatten as $registro) {
+                        $sheet->row($fila, array_values(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY)));
+                        $fila++;
+                    }
+                }            
+            });
+
+            // Datos detallados de Producción y Ventas
+            $excel->sheet("Costos Vinculados", function($sheet) use ($g_productoCV) {
+                // Aplanar para exportar
+                $flatten = [];
+                foreach ($g_productoCV as $centros) {
                     foreach ($centros as $items) {
                         foreach ($items as $fila) {
                             $flatten[] = $fila;
@@ -258,26 +334,28 @@ trait HojaCostoTraits
         })->export('xls');
     }
     
-    public function ListarMateriaPrima($cod_empr,$cod_centro,$fec_ini, $fec_fin){      
+    public function ListarMateriaPrima($cod_empr,$cod_centro,$fec_ini, $fec_fin, $proceso){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.HT_MATERIA_PRIMA @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.HT_MATERIA_PRIMA @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @COD_PROCESO = ?');
                 
-        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(1, $cod_empr ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);           
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);           
         $stmt->execute();
         return $stmt;
     }
 
-    public function ListarCostosVinculados($cod_empr,$cod_centro,$fec_ini, $fec_fin){      
+    public function ListarCostosVinculados($cod_empr,$cod_centro,$fec_ini, $fec_fin, $proceso){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.HT_COSTOS_VINCULADOS @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.HT_COSTOS_VINCULADOS @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
                 
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);           
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                
         $stmt->execute();
         return $stmt;
     }

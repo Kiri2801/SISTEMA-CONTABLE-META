@@ -15,7 +15,7 @@
                     <th></th> 
                     <th></th>
                     <th></th> 
-                    <th colspan=7 style="text-align: center;"> DETERMINACIÓN DEL PRECIO POR PT Y SUB PT	 </th>
+                    <th colspan=7 style="text-align: center;font-size: 18px;"> DETERMINACIÓN DEL PRECIO POR PT Y SUB PT	 </th>
                 </tr>
                 <tr></tr>
                 <tr><th colspan=2 style="text-align: left;">1.- Producción Kg</th> </tr>
