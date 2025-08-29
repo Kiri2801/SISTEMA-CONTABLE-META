@@ -6,7 +6,40 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+<style>
+       .mdi--file-excel {
+          display: inline-block;
+          width: 1.2em;
+          height: 1.2em;
+          color: #2e7d32; /* verde estilo Excel */
+          --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm1.8 18H14l-2-3.4l-2 3.4H8.2l2.9-4.5L8.2 11H10l2 3.4l2-3.4h1.8l-2.9 4.5zM13 9V3.5L18.5 9z'/%3E%3C/svg%3E");
+          background-color: #2e7d32; 
+          -webkit-mask-image: var(--svg);
+          mask-image: var(--svg);
+          -webkit-mask-repeat: no-repeat;
+          mask-repeat: no-repeat;
+          -webkit-mask-size: 100% 100%;
+          mask-size: 100% 100%;
+      }
+      .badgex {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border: 1px solid #2e7d32;        /* borde verde Excel */
+            border-radius: 4px;
+            background-color: #e8f5e9;         /* fondo verde claro */
+            color: #2e7d32;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
 
+        .badgex:hover {
+            background-color: #c8e6c9;
+        }
+    </style>
 @stop
 @section('section')
 
@@ -17,7 +50,7 @@
     <div class="row">
       <div class="col-md-12">
         <div class="panel panel-default panel-border-color panel-border-color-primary">
-          <div class="panel-heading panel-heading-divider">Kardex Reportes
+          <div class="panel-heading panel-heading-divider">{{ $titulo }}
 
           <!--   <div class="tools tooltiptop">
               <a href="#" class="tooltipcss opciones agregardetalleasiento">
@@ -118,35 +151,132 @@
                                             ]) !!}
                         </div>
                       </div>
-
-
                     </div>
-
-
-                    <!-- div class="row xs-pt-15">
-                      <div class="col-xs-6">
-                          <div class="be-checkbox">
-
-                          </div>
-                      </div>
-                      <div class="col-xs-6">
-                        <p class="text-right">
-                          <button type="button" class="btn btn-space btn-primary btn_guardar_asiento">Guardar</button>
-                        </p>
-                      </div>
-                    </div> -->
-
               </form>
-
-
-
             </div>
-                    <br>
 
-                <div class='listajax'>
+                  <div class="col-md-8">
+                        <div class="panel panel-default panel-table">                            
+                            <div class="panel-body table-responsive">
+                                <table class="table table-striped table-borderless">
+                                    <thead>
+                                    <tr>
+                                        <th>Nombre</th>
+                                        <th>Acción</th>
+                                    </tr>
+                                    </thead>
+                                    <tbody class="no-border-x">
+
+                                      @if ($esCostoProduccion)
+                                        <tr>
+                                            <td>Determinación de Costo Unitario</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="HOC">
+                                                    <span class="badgex">
+                                                        <span class="icon mdi mdi--file-excel"></span>
+                                                        <span>Descargar Reporte</span>
+                                                    </span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan=2 ></td>
+                                        </tr>
+                                        @else
+                                        <tr>
+                                            <td>Reporte Kardex Cáscara</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="CAS">
+                                                    <span class="badgex">
+                                                        <span class="icon mdi mdi--file-excel"></span>
+                                                        <span>Descargar Reporte</span>
+                                                    </span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Reporte Kardex Cáscara Unión</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="UNI">
+                                                    <span class="badgex">
+                                                        <span class="icon mdi mdi--file-excel"></span>
+                                                        <span>Descargar Reporte</span>
+                                                    </span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Reporte Kardex Envases</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="ENV">
+                                                    <span class="badgex">
+                                                        <span class="icon mdi mdi--file-excel"></span>
+                                                        <span>Descargar Reporte</span>
+                                                    </span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Reporte Kardex Bobinas</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="BOB">
+                                                    <span class="badgex">
+                                                        <span class="icon mdi mdi--file-excel"></span>
+                                                        <span>Descargar Reporte</span>
+                                                    </span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td>Reporte Kardex Producto Terminado</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="PRT">
+                                                    <span class="badgex">
+                                                        <span class="icon mdi mdi--file-excel"></span>
+                                                        <span>Descargar Reporte</span>
+                                                    </span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan=2 ></td>
+                                        </tr>
+                                        @endif
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                  </div>
+
+
+                <!-- <div class='listajax'>
                   <ul >
 
-                    <li>
+                     <li>
                       <a  href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}" class="btn-listar-reporte-cascara" m_tipo = "CAS">
                         Reporte Kardex Cascara
                       </a>  
@@ -180,10 +310,10 @@
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "HOC">
                         Reporte Hoja de Costos
                       </a>   
-                    </li> 
+                    </li>  
 
-  <hr>
-                    <li>
+                  <hr>
+                   <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "LIN">
                         Reporte Produccion Lineal
                       </a>  
@@ -205,12 +335,12 @@
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "VEH">
                         Reporte Produccion Vertical Historico
                       </a>  
-                    </li>
+                    </li> 
 
                   </ul>
 
                     <br>
-                </div>
+                </div> -->
 
         </div>
       </div>

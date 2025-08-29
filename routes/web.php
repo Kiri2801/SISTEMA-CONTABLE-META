@@ -192,7 +192,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-buscar-lista-ple', 'ArchivoController@actionAjaxBuscarListaPle');
     Route::any('/ajax-buscar-lista-ple-data', 'ArchivoController@actionAjaxBuscarListaPleData');
 
-    Route::any('/gestion-ple-kardex-envases/{idopcion}', 'KardexController@actionGestionKardexEnvasesPle');
+    //Route::any('/gestion-ple-kardex-envases/{idopcion}', 'KardexController@actionGestionKardexEnvasesPle');
+    Route::any('/gestion-ple-kardex-envases/{idopcion}', 'ReporteContabilidadController@actionGestionCostoProduccionContabilidad');
+	//Route::any('/gestion-kardex-cascara/{idopcion}', 'ReporteContabilidadController@actionGestionKardexCascaraContabilidad');
+
     Route::any('/ajax-buscar-lista-ple-kardex', 'KardexController@actionAjaxBuscarListaPleKardex');
     Route::any('/descargar-archivo-ple-kardex', 'KardexController@actionDescargarArchivoPle');
 
