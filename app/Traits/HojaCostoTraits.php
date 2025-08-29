@@ -19,7 +19,7 @@ trait HojaCostoTraits
 
     public function GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso)
     {   
-        $titulo                 =   'HOJA TRABAJO COSTOS - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+        $titulo                 =   'HOJA TRABAJO COSTOS - '. $codProceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
     
         // Determinacion Costos Produccion - Ingreso Cascara
         //$mat_prima  =[];
