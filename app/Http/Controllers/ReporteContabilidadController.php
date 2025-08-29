@@ -53,21 +53,19 @@ class ReporteContabilidadController extends Controller
 	use ProduccionLineal;
 	use HojaCostoTraits;
     
-	 public function actionGestionKardexCascaraContabilidad($idopcion)
+    public function actionGestionCostoProduccionContabilidad($idopcion)
 	 {
    
 		 /******************* validar url **********************/
 		 $validarurl = $this->funciones->getUrl($idopcion,'Ver');
 		 if($validarurl <> 'true'){return $validarurl;}
 		 /******************************************************/
-		 View::share('titulo','kardex Cascara');
+		 View::share('titulo','Costos de Producción');
    
 		 $funcion 				 = 	$this;
 		 $idopcion 				 =   0;
 		 $combo_empresa          =   array('' => 'Seleccionar' , 'IACHEM0000007086' => 'INDUAMERICA COMERCIAL S.A.C.', 
-                                                                  'IACHEM0000010394' => 'INDUAMERICA INTERNACIONAL S.A.C.',
-                                                                  'IACHEM0000001339' => 'INDUAMERICA CHICLAYO SAC',
-                                                                  'EMP0000000000007' => 'INDUAMERICA TRADE SA');
+                                                                  'IACHEM0000010394' => 'INDUAMERICA INTERNACIONAL S.A.C.');
    
 		 $combo_centro           =   array('' => 'Seleccionar' , 'TOD' => 'TODOS', 
                                                                  'CEN0000000000001' => 'CHICLAYO', 
@@ -82,7 +80,6 @@ class ReporteContabilidadController extends Controller
 																 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
 																 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
                                                                  'PILADO' => 'PILADO', 
-																 'PILADOINTEGRAL' => 'PILADOINTEGRAL', 
 																 'REPROCESO' => 'REPROCESO');
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
@@ -98,7 +95,57 @@ class ReporteContabilidadController extends Controller
 							  'combo_emp_sel'			=> $combo_emp_sel,
 							  'combo_cen_sel'			=> $combo_cen_sel,
                               'combo_proceso'			=> $combo_proceso,
-                              'combo_pro_sel'           => $combo_pro_sel		 			 	
+                              'combo_pro_sel'           => $combo_pro_sel,
+                              'esCostoProduccion'       => 1,
+                              'titulo'                  => 'Costos de Producción'		 			 	
+						  ]);	
+	 }
+
+	public function actionGestionKardexCascaraContabilidad($idopcion)
+	 {
+   
+		 /******************* validar url **********************/
+		 $validarurl = $this->funciones->getUrl($idopcion,'Ver');
+		 if($validarurl <> 'true'){return $validarurl;}
+		 /******************************************************/
+		 View::share('titulo','kardex Cascara');
+   
+		 $funcion 				 = 	$this;
+		 $idopcion 				 =   0;
+		 $combo_empresa          =   array('' => 'Seleccionar' , 'IACHEM0000007086' => 'INDUAMERICA COMERCIAL S.A.C.', 
+                                                                  'IACHEM0000010394' => 'INDUAMERICA INTERNACIONAL S.A.C.');
+   
+		 $combo_centro           =   array('' => 'Seleccionar' , 'TOD' => 'TODOS', 
+                                                                 'CEN0000000000001' => 'CHICLAYO', 
+																 'CEN0000000000004' => 'RIOJA', 
+																 'CEN0000000000006' => 'BELLAVISTA',
+																 'CEN0000000000002' => 'LIMA' );
+   
+        $combo_proceso           =   array( 'NIN' => 'NINGUNO',  'COMERCIAL' => 'COMERCIAL',
+                                                                 'AÑEJAMIENTO' => 'AÑEJAMIENTO',
+																 'DESCASCARADO' => 'DESCASCARADO',
+																 'EMBOLSADO' => 'EMBOLSADO',
+																 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
+																 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
+                                                                 'PILADO' => 'PILADO', 
+																 'REPROCESO' => 'REPROCESO');
+
+		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
+		 $combo_cen_sel	            =   '';
+		 $combo_pro_sel	            =   '';
+   
+		 return View::make('kardex/listakardexcascara',
+						  [
+							  'idopcion' 				=> $idopcion,
+							  'funcion' 				=> $funcion,	
+							  'combo_empresa'			=> $combo_empresa,
+							  'combo_centro'			=> $combo_centro,
+							  'combo_emp_sel'			=> $combo_emp_sel,
+							  'combo_cen_sel'			=> $combo_cen_sel,
+                              'combo_proceso'			=> $combo_proceso,
+                              'combo_pro_sel'           => $combo_pro_sel,
+                              'esCostoProduccion'       => 0,
+                              'titulo'                  => 'Kárdex'		 			 	
 						  ]);	
 	 }
 

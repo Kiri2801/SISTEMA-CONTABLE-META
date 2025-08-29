@@ -144,15 +144,16 @@ trait CtsTraits
                                 //->where('centrocostos.descripcion','=', $cc)
                                 ->whereIn('trabajadores.dni', $dnis) 
                                 ->where('planillagratificacionesdetalles.planillagratificacion_id', '=', $planillaGratificacion->id)
-                                ->select('planillagratificacionesdetalles.netototal','planillagratificacionesdetalles.total','planillagratificacionesdetalles.dni')
+                                ->select('planillagratificacionesdetalles.netototal','planillagratificacionesdetalles.importe','planillagratificacionesdetalles.total','planillagratificacionesdetalles.dni')
                                 ->get()
                                 ->toArray();
+
 
         foreach ($datosplanilla as &$persona) {
             $encontrado = false; // Bandera para comprobar coincidencias
             foreach ($lgratificaciones as $valorNeto) {
                 if ($persona["C"] === $valorNeto->dni) {
-                    $persona["netototal"] = $valorNeto->total; // Guardamos el valor
+                    $persona["netototal"] = $valorNeto->importe; // Guardamos el valor
                     $encontrado = true; // Coincidencia encontrada
                     break; // Salimos del bucle
                 }
@@ -185,29 +186,16 @@ trait CtsTraits
                 foreach ($datosplanilla as $indexpla => $itempla) {
                     //dd($itempla['netototal']);
 
-                    if($itempla['CentroCosto'] == $cc){
+                    if($itempla['GrupoCentroCosto'] == $cc){
 
                         $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
                                 +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
 
                         $total  =   $total  +  (((float)$rm + (float)$itempla['netototal']/6)/360)*
-                                            ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
-                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                                            ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+                                                                                        + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
-
-                // $total = collect($datosplanilla)
-                //     ->filter(function ($datosplanilla) use($cc) {
-                //         return $datosplanilla['CentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
-                //     })
-                //     ->reduce(function ($carry, $datosplanilla) {
-                //         return $carry + (  
-                //                             (((float)$datosplanilla['AT'] + (float)$datosplanilla['netototal']/6)/360)*
-                //                             ((float)$datosplanilla['K'] + (float)$datosplanilla['N'] + (float)$datosplanilla['P'] + (float)$datosplanilla['Q'] + (float)$datosplanilla['S']
-                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])
-                                           
-                //                         );
-                //     }, 0);
 
 
                 if($total>0){
@@ -279,14 +267,14 @@ trait CtsTraits
 
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
-                    if (!in_array($itempla['CentroCosto'], $excluirCentros)) {
+                    if (!in_array($itempla['GrupoCentroCosto'], $excluirCentros)) {
 
                         $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
                                 +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
-                        
+
                         $total  =   $total  +  (((float)$rm + (float)$itempla['netototal']/6)/360)*
-                                            ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
-                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                                            ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+                                                                                        + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
                 // $total = collect($datosplanilla)

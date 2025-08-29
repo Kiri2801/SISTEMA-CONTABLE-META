@@ -7,11 +7,17 @@ use App\Modelos\TESOperacionCaja;
 use App\Modelos\WEBAsiento;
 use App\Modelos\WEBAsientoMovimiento;
 use App\Modelos\WEBCuentaContable;
-
+use App\Modelos\Verificacion;
 
 use App\Modelos\WEBAsientoModelo;
 use App\Modelos\WEBAsientoModeloDetalle;
 use App\Modelos\WEBAsientoModeloReferencia;
+use App\Modelos\Periodo;
+use App\Modelos\PlanillaCts;
+use App\Modelos\PlanillaCtsDetalle;
+use App\Modelos\Planillagratificaciones;
+use App\Modelos\Planillagratificacionesdetalle;
+
 
 use Illuminate\Support\Facades\DB;
 use PDO;
@@ -20,6 +26,527 @@ use Session;
 
 trait GratificacionTraits
 {
+
+
+
+    private function gn_generar_gratificacion_nuevo_verificacion($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp,$planillaGratificacion,$periodoactual,$datosplanillali,$periodo_p,$empresa_id,$idperiodo)
+    {
+
+        $anio               =   $periodoactual->COD_ANIO;
+        $dnis               =   array_column($datosplanilla, 'C');
+        $lgratificaciones   =   DB::connection('sqlsrv_p')->table('planillagratificacionesdetalles')
+                                ->join('trabajadores', 'trabajadores.id', '=', 'planillagratificacionesdetalles.trabajador_id')
+                                ->join('cargos', 'cargos.id', '=', 'trabajadores.cargo_id')
+                                ->join('centrocostos', 'centrocostos.id', '=', 'cargos.centrocostos_id')
+                                ->where('planillagratificacionesdetalles.activo','=', 1)
+                                //->where('centrocostos.descripcion','=', $cc)
+                                ->whereIn('trabajadores.dni', $dnis) 
+                                ->where('planillagratificacionesdetalles.planillagratificacion_id', '=', $planillaGratificacion->id)
+                                ->select('planillagratificacionesdetalles.netototal','planillagratificacionesdetalles.total','planillagratificacionesdetalles.importe','planillagratificacionesdetalles.dni')
+                                ->get()
+                                ->toArray();
+
+        $swcts              =   0;
+
+        $swvaloscts         =   0;
+        // if($empresa_id == 'PRMAECEN000000000004' && $periodoactual->COD_ANIO.$periodoactual->COD_MES == '20254'){
+        //     $periodo_p          =   Periodo::where('anio','=',$anio)->where('mes','=',$periodoactual->COD_MES+1)->where('codempresa','=',$empresa_id)->first();
+        //     $planillacts        =   PlanillaCts::where('periodo_id','=',$periodo_p->id)->where('activo','=',1)->first();        
+        //     $swcts              =   1;
+        //     $swvaloscts         =   1;
+        // }
+        // if($empresa_id == 'PRMAECEN000000000004' && $periodoactual->COD_ANIO.$periodoactual->COD_MES == '20255'){
+        //     $swvaloscts         =   1;
+        // }
+
+        if(($periodoactual->COD_MES == 5 || $periodoactual->COD_MES == 11) && $swvaloscts==0){
+            $periodo_p          =   Periodo::where('anio','=',$anio)->where('mes','=',$periodoactual->COD_MES)->where('codempresa','=',$empresa_id)->first();
+            $planillacts        =   PlanillaCts::where('periodo_id','=',$periodo_p->id)->where('activo','=',1)->first();        
+            $swcts              =   1;
+        }
+
+
+
+        $swmesgrati             =   0;
+
+        //ESTO HACE QUE ESTEMOS EN EL MISMO AÑO QUE SELECCIONAMOS
+        if($periodo->COD_ANIO == $anio){
+            if(($periodoactual->COD_MES == 7 || $periodoactual->COD_MES == 12)){
+                $periodo_p          =   Periodo::where('anio','=',$anio)->where('mes','=',$periodoactual->COD_MES)->where('codempresa','=',$empresa_id)->first();
+
+                $planillagra        =   Planillagratificaciones::where('periodo_id', $periodo_p->id)
+                                        ->where('activo', 1)
+                                        ->first();
+                $swmesgrati         =   1;
+
+
+            }
+        }
+
+        //CUANDO HAY GRATIFICACION 
+        if($swmesgrati==1){
+
+            $listagratificacion     =   DB::connection('sqlsrv_p')
+                                        ->table('planillagratificaciones as pg')
+                                        ->select(
+                                            'pgd.*',
+                                            'c.distribucion',
+                                            'c.grupo_centro_costo',
+                                            DB::raw("CASE 
+                                                        WHEN ISNULL(c.Sede,'') = 'ADMIN' THEN c.Sede
+                                                        ELSE locales.nombre
+                                                    END AS Sede"),
+                                            't.apellidopaterno as appat',
+                                            't.apellidomaterno as apmat',
+                                            't.dni',
+                                            't.nombres as nomt'
+                                        )
+                                        ->join('planillagratificacionesdetalles as pgd', 'pg.id', '=', 'pgd.planillagratificacion_id')
+                                        ->join('trabajadores as t', 't.id', '=', 'pgd.trabajador_id')
+                                        ->join('cargos as c', 'c.id', '=', 't.cargo_id')
+                                        ->join('locales','locales.id ','=','t.local_id')
+                                        ->where('pg.anio', $periodoactual->COD_ANIO)
+                                        ->where('pg.codempresa', $empresa_id)
+                                        ->where('pg.activo', 1)
+                                        ->where('pgd.activo', 1)
+                                        ->where('pgd.indpendiente', 0)
+                                        ->get();
+
+            foreach ($listagratificacion as $indexpla => $itempla) {
+
+                $referenciaasoc                     =   new Verificacion;
+                $referenciaasoc->COD_PERIODO        =   $periodo->COD_PERIODO;
+                $referenciaasoc->TXT_PERIODO        =   $periodo->COD_ANIO.$periodo->COD_MES;
+                $referenciaasoc->ESTADO             =   'ACTIVO';
+                $referenciaasoc->COD_TRABAJADOR    =   $itempla->dni;
+                $referenciaasoc->TXT_TRABAJADOR     =   $itempla->appat.' '.$itempla->apmat.' '.$itempla->nomt;
+                $referenciaasoc->GRATIFICACION      =   -abs($itempla->importe);
+                $referenciaasoc->BONIFICACION       =   -abs($itempla->bonoextra);
+                $referenciaasoc->TOTALGRATIFICACION =   (-abs($itempla->importe) + -abs($itempla->bonoextra));
+                $referenciaasoc->CTS                =   0;
+                $referenciaasoc->CENTROCOSTO        =   $itempla->distribucion;
+                $referenciaasoc->NOTA               =   'PAGOGRATI';
+                $referenciaasoc->SEDE               =   $itempla->Sede;
+                $referenciaasoc->TXT_ANIO           =   $anio;
+                $referenciaasoc->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+                $referenciaasoc->GRUPOCOSTO         =   $itempla->grupo_centro_costo;
+                $referenciaasoc->save();
+
+            }
+
+
+            $ajustegrati      =     DB::table('VERIFICACION')
+                                    ->select('COD_TRABAJADOR', 'TXT_TRABAJADOR', DB::raw('SUM(GRATIFICACION) as GRATIFICACION'), DB::raw('SUM(BONIFICACION) as BONIFICACION'))
+                                    ->where('TXT_ANIO', $periodoactual->COD_ANIO)
+                                    ->where('TXT_PERIODO', '<=', $periodoactual->COD_ANIO.$periodoactual->COD_MES)
+                                    ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                                    ->groupBy('COD_TRABAJADOR', 'TXT_TRABAJADOR')
+                                     ->havingRaw('SUM(GRATIFICACION) <> 0 OR SUM(BONIFICACION) <> 0')
+                                    ->get();
+
+            //dd($ajustegrati);
+            foreach ($ajustegrati as $indexpla => $itempla) {
+
+                $trabajadorlist                      =  DB::table('VERIFICACION')
+                                                        ->where('COD_TRABAJADOR', $itempla->COD_TRABAJADOR)
+                                                        ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                                                        ->orderBy('TXT_PERIODO', 'DESC')
+                                                        ->first();
+
+                $referenciaasoca = new Verificacion;
+                $referenciaasoca->COD_PERIODO        =   $periodoactual->COD_PERIODO;
+                $referenciaasoca->TXT_PERIODO        =   $periodoactual->COD_ANIO.$periodoactual->COD_MES;
+                $referenciaasoca->ESTADO             =   'ACTIVO';
+                $referenciaasoca->COD_TRABAJADOR     =   $itempla->COD_TRABAJADOR;
+                $referenciaasoca->TXT_TRABAJADOR     =   $itempla->TXT_TRABAJADOR;
+                $referenciaasoca->GRATIFICACION      =   $itempla->GRATIFICACION*-1;
+                $referenciaasoca->BONIFICACION       =   $itempla->BONIFICACION*-1;
+                $referenciaasoca->TOTALGRATIFICACION =   ($itempla->GRATIFICACION*-1 + $itempla->BONIFICACION*-1);
+                $referenciaasoca->CTS                =   0;
+                $referenciaasoca->CENTROCOSTO        =   $trabajadorlist->CENTROCOSTO;
+                $referenciaasoca->NOTA               =   'AJUSTEGRATI';
+                $referenciaasoca->SEDE               =   $trabajadorlist->SEDE;
+                $referenciaasoca->TXT_ANIO           =   $trabajadorlist->TXT_ANIO;
+                $referenciaasoca->GRUPOCOSTO         =   $trabajadorlist->GRUPOCOSTO;
+                $referenciaasoca->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+                $referenciaasoca->save();
+
+
+            }
+
+        }
+
+
+        //CTS Y AJUSTE
+        foreach ($datosplanilla as $indexpla => $itempla) {
+            $dni        =   $itempla['C'];
+            //CTS Y AJUSTE CTS
+            if($swcts==1){
+
+                $pagodetalle                            =   PlanillaCtsDetalle::where('planillacts_id','=',$planillacts->id)->where('indpendiente','=',0)->where('dni','=',$itempla['C'])->first();
+
+                if(count($pagodetalle)>0){
+
+
+                    $referenciaasoc                     =   new Verificacion;
+                    $referenciaasoc->COD_PERIODO        =   $periodo->COD_PERIODO;
+                    $referenciaasoc->TXT_PERIODO        =   $periodo->COD_ANIO.$periodo->COD_MES;
+                    $referenciaasoc->ESTADO             =   'ACTIVO';
+                    $referenciaasoc->COD_TRABAJADOR     =   $itempla['C'];
+                    $referenciaasoc->TXT_TRABAJADOR     =   $itempla['B'];
+                    $referenciaasoc->GRATIFICACION      =   0;
+                    $referenciaasoc->BONIFICACION       =   0;
+                    $referenciaasoc->TOTALGRATIFICACION =   0;
+                    $referenciaasoc->CTS                =   -abs($pagodetalle->netototal);
+                    $referenciaasoc->CENTROCOSTO        =   $itempla['CentroCosto'];
+                    $referenciaasoc->NOTA               =   'PAGOCTS';
+                    $referenciaasoc->SEDE               =   $itempla['Sede'];
+                    $referenciaasoc->TXT_ANIO           =   $anio;
+                    $referenciaasoc->GRUPOCOSTO         =   $itempla['GrupoCentroCosto'];
+                    $referenciaasoc->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+
+                    $referenciaasoc->save();
+
+                    $sumaCTSa                           =    Verificacion::where('COD_TRABAJADOR', $dni)
+                                                             ->where('TXT_ANIO', $anio)
+                                                             ->where('TXT_PERIODO','<=',$periodo->COD_ANIO.$periodo->COD_MES)
+                                                             ->sum('CTS');
+
+                    if($sumaCTSa > 0 || $sumaCTSa < 0){ 
+                        $referenciaasoca = new Verificacion;
+                        $referenciaasoca->COD_PERIODO        =   $periodo->COD_PERIODO;
+                        $referenciaasoca->TXT_PERIODO        =   $periodo->COD_ANIO.$periodo->COD_MES;
+                        $referenciaasoca->ESTADO             =   'ACTIVO';
+                        $referenciaasoca->COD_TRABAJADOR     =   $itempla['C'];
+                        $referenciaasoca->TXT_TRABAJADOR     =   $itempla['B'];
+                        $referenciaasoca->GRATIFICACION      =   0;
+                        $referenciaasoca->BONIFICACION       =   0;
+                        $referenciaasoca->TOTALGRATIFICACION =   0;
+                        $referenciaasoca->CTS                =   $sumaCTSa*-1;
+                        $referenciaasoca->CENTROCOSTO        =   $itempla['CentroCosto'];
+                        $referenciaasoca->NOTA               =   'AJUSTECTS';
+                        $referenciaasoca->SEDE               =   $itempla['Sede'];
+                        $referenciaasoca->TXT_ANIO           =   $anio;
+                        $referenciaasoca->GRUPOCOSTO         =   $itempla['GrupoCentroCosto'];
+                        $referenciaasoca->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+                        $referenciaasoca->save();
+                    }          
+                }
+            }
+        }
+
+
+
+
+        //CUANDO HAY CTS Y HAY QUE AJUSTAR LOS QUE QUEDAN
+        if($swcts==1){
+
+
+            $empresa_real_id = Session::get('empresas_meta')->COD_EMPR;
+            $ajustects      =       DB::table('VERIFICACION')
+                                    ->select('COD_TRABAJADOR', 'TXT_TRABAJADOR', DB::raw('SUM(CTS) as CTS'))
+                                    ->where('TXT_ANIO', $periodoactual->COD_ANIO)
+                                    ->where('TXT_PERIODO', '<=', $periodoactual->COD_ANIO.$periodoactual->COD_MES)
+                                    ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                                    ->whereNotIn('COD_TRABAJADOR', function($query) use($periodoactual,$empresa_real_id) {
+                                        $query->select('COD_TRABAJADOR')
+                                              ->from('VERIFICACION')
+                                              ->where('TXT_PERIODO', $periodoactual->COD_ANIO.$periodoactual->COD_MES)
+                                              ->where('EMPRESA_ID', $empresa_real_id)
+                                              ->where('NOTA', 'like', '%AJUSTECTS%');
+                                    })
+                                    ->whereNotIn('COD_TRABAJADOR', function($query) use($periodoactual,$empresa_real_id) {
+                                        $query->select('COD_TRABAJADOR')
+                                              ->from('VERIFICACION')
+                                              ->where('NOTA', 'like', '%LBS%')
+                                              ->where('EMPRESA_ID', $empresa_real_id)
+                                              ->where('TXT_PERIODO', '<=', $periodoactual->COD_ANIO.$periodoactual->COD_MES);
+                                    })
+                                    ->groupBy('COD_TRABAJADOR', 'TXT_TRABAJADOR')
+                                    ->havingRaw('SUM(CTS) > 0')
+                                    ->get();
+
+
+            foreach ($ajustects as $indexpla => $itempla) {
+
+                $trabajadorlist                      =  DB::table('VERIFICACION')
+                                                        ->where('COD_TRABAJADOR', $itempla->COD_TRABAJADOR)
+                                                        ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                                                        ->orderBy('TXT_PERIODO', 'DESC')
+                                                        ->first();
+
+                $referenciaasoca = new Verificacion;
+                $referenciaasoca->COD_PERIODO        =   $periodoactual->COD_PERIODO;
+                $referenciaasoca->TXT_PERIODO        =   $periodoactual->COD_ANIO.$periodoactual->COD_MES;
+                $referenciaasoca->ESTADO             =   'ACTIVO';
+                $referenciaasoca->COD_TRABAJADOR     =   $itempla->COD_TRABAJADOR;
+                $referenciaasoca->TXT_TRABAJADOR     =   $itempla->TXT_TRABAJADOR;
+                $referenciaasoca->GRATIFICACION      =   0;
+                $referenciaasoca->BONIFICACION       =   0;
+                $referenciaasoca->TOTALGRATIFICACION =   0;
+                $referenciaasoca->CTS                =   $itempla->CTS*-1;
+                $referenciaasoca->CENTROCOSTO        =   $trabajadorlist->CENTROCOSTO;
+                $referenciaasoca->NOTA               =   'AJUSTECTS';
+                $referenciaasoca->SEDE               =   $trabajadorlist->SEDE;
+                $referenciaasoca->TXT_ANIO           =   $trabajadorlist->TXT_ANIO;
+                $referenciaasoca->GRUPOCOSTO         =   $trabajadorlist->GRUPOCOSTO;
+                $referenciaasoca->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+                $referenciaasoca->save();
+
+
+            }
+
+        }
+
+
+
+
+        foreach ($datosplanilla as &$persona) {
+            $encontrado = false; // Bandera para comprobar coincidencias
+            foreach ($lgratificaciones as $valorNeto) {
+                if ($persona["C"] === $valorNeto->dni) {
+                    $persona["netototal"] = $valorNeto->importe; // Guardamos el valor
+                    $encontrado = true; // Coincidencia encontrada
+                    if($empresa_id == 'PRMAECEN000000000003' && $periodoactual->COD_ANIO.$periodoactual->COD_MES <= '20255'){
+                        $persona["netototal"] = $valorNeto->netototal; // Guardamos el valor
+                    }
+                    break; // Salimos del bucle
+                }
+            }
+            if (!$encontrado) {
+                $persona["netototal"] = 0; // Si no se encontró coincidencia
+            }
+        }
+
+        //DEVENGUE Y DEVENGUE AJUSTE
+        foreach ($datosplanilla as $indexpla => $itempla) {
+
+
+            if ((int)($periodoactual->COD_ANIO . $periodoactual->COD_MES) <= 20255) {
+
+                $rm         =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']
+                                +($itempla['AN']/6);
+
+            }else{
+
+                $rm         =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+
+            }
+
+            if($empresa_id == 'PRMAECEN000000000003'){
+                $rm         =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+
+            }
+
+            $gratidet   =   ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
+                                + (float)$itempla['T'] + (float)$itempla['U']);
+            if ((int)($periodoactual->COD_ANIO . $periodoactual->COD_MES) <= 20255) {
+                $gratidet    =   ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['S']
+                                    + (float)$itempla['U'] + (float)$itempla['V']);
+            }
+
+            $totalgrat  =   ((float)$rm/180) * ($gratidet);
+
+
+            $totalboni  =   $totalgrat*0.09;
+
+            $rmcts      =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                            +$itempla['AJ']+$itempla['AK']+$itempla['AL']
+                            +($itempla['AN']/6);
+
+            $ctssuma    =   ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
+                                + (float)$itempla['T'] + (float)$itempla['U']);
+
+
+            if ((int)($periodoactual->COD_ANIO . $periodoactual->COD_MES) <= 20255) {
+
+                $ctssuma    =   ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
+                                    + (float)$itempla['U'] + (float)$itempla['V']);
+
+            }
+
+
+
+            if ((int)($periodoactual->COD_ANIO . $periodoactual->COD_MES) <= 20255) {
+                $totalcts   =   (((float)$rmcts + round((float)$itempla['netototal'],2)/6)/360)*($ctssuma);
+            }else{
+                $totalcts   =   (((float)$rm + round((float)$itempla['netototal'],2)/6)/360)*($ctssuma);
+            }
+            //dd($itempla['netototal']);
+            if($empresa_id == 'PRMAECEN000000000003'){
+                $totalcts   =   (((float)$rm + round((float)$itempla['netototal'],2)/6)/360)*($ctssuma);
+            }
+            //dd($ctssuma);
+
+
+            if($periodo->COD_ANIO != $anio){
+                $totalgrat = 0;
+                $totalboni = 0;
+            }
+            $dni        =   $itempla['C'];
+
+
+            $referenciaasoc = new Verificacion;
+            $referenciaasoc->COD_PERIODO        =   $periodo->COD_PERIODO;
+            $referenciaasoc->TXT_PERIODO        =   $periodo->COD_ANIO.$periodo->COD_MES;
+            $referenciaasoc->ESTADO             =   'ACTIVO';
+            $referenciaasoc->COD_TRABAJADOR     =   $itempla['C'];
+            $referenciaasoc->TXT_TRABAJADOR     =   $itempla['B'];
+            $referenciaasoc->GRATIFICACION      =   $totalgrat;
+            $referenciaasoc->BONIFICACION       =   $totalboni;
+            $referenciaasoc->TOTALGRATIFICACION =   $totalgrat + $totalboni;
+            $referenciaasoc->CTS                =   $totalcts;
+            $referenciaasoc->CENTROCOSTO        =   $itempla['CentroCosto'];
+            $referenciaasoc->NOTA               =   'DEVENGUE';
+            $referenciaasoc->SEDE               =   $itempla['Sede'];
+            $referenciaasoc->TXT_ANIO           =   $anio;
+            $referenciaasoc->GRUPOCOSTO         =   $itempla['GrupoCentroCosto'];
+            $referenciaasoc->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+            $referenciaasoc->save();
+
+
+            $fechaingreso                       =   $itempla['fechaingreso'];
+            //SI ES DICIMEBRE DEL AÑO PASADO ACTUAL
+            if($periodo->COD_ANIO != $periodoactual->COD_ANIO){
+                if($periodo->COD_MES == 12){
+                    // Extraer mes y día de la fecha dada
+                    list($ano, $mes, $dia) = explode('-', $fechaingreso);
+                    if ($ano == $periodo->COD_ANIO && ($mes > 12 || ($mes == 12 && $dia > 1))) {
+
+                        $referenciaasoc = new Verificacion;
+                        $referenciaasoc->COD_PERIODO        =   $periodo->COD_PERIODO;
+                        $referenciaasoc->TXT_PERIODO        =   $periodo->COD_ANIO.$periodo->COD_MES;
+                        $referenciaasoc->ESTADO             =   'ACTIVO';
+                        $referenciaasoc->COD_TRABAJADOR     =   $itempla['C'];
+                        $referenciaasoc->TXT_TRABAJADOR     =   $itempla['B'];
+                        $referenciaasoc->GRATIFICACION      =   $totalgrat;
+                        $referenciaasoc->BONIFICACION       =   $totalboni;
+                        $referenciaasoc->TOTALGRATIFICACION =   ($totalgrat + $totalboni);
+                        $referenciaasoc->CTS                =   $totalcts*-1;
+                        $referenciaasoc->CENTROCOSTO        =   $itempla['CentroCosto'];
+                        $referenciaasoc->NOTA               =   'DEVENGUE-AJUSTE';
+                        $referenciaasoc->SEDE               =   $itempla['Sede'];
+                        $referenciaasoc->TXT_ANIO           =   $anio;
+                        $referenciaasoc->GRUPOCOSTO         =   $itempla['GrupoCentroCosto'];
+                        $referenciaasoc->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+
+                        $referenciaasoc->save();
+                    } 
+                }
+            }
+        }
+
+        //LBS
+        foreach ($datosplanillali as $indexpla => $itempla) {
+            $totalcts   =   (float)$itempla->AI;
+            $totalgrat  =   (float)$itempla->AJ;
+            $totalboni  =   (float)$itempla->AK;
+            $dni        =   $itempla->C;
+
+            // DB::table('VERIFICACION')
+            //     ->where('COD_PERIODO', $idperiodo)
+            //     ->where('COD_TRABAJADOR', $itempla->C)
+            //     ->where('NOTA', 'DEVENGUE')
+            //     ->delete();
+
+            // DB::table('VERIFICACION')
+            //     ->where('COD_PERIODO', $idperiodo)
+            //     ->where('COD_TRABAJADOR', $itempla->C)
+            //     ->where('NOTA', 'DEVENGUE-AJUSTE')
+            //     ->delete();
+
+            DB::table('VERIFICACION')
+                ->where('COD_PERIODO', $idperiodo)
+                ->where('COD_TRABAJADOR', $itempla->C)
+                ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                ->where('NOTA', 'PAGOCTS')
+                ->delete();
+
+            if($totalcts>0){
+                $referenciaasoc = new Verificacion;
+                $referenciaasoc->COD_PERIODO        =   $periodo->COD_PERIODO;
+                $referenciaasoc->TXT_PERIODO        =   $periodo->COD_ANIO.$periodo->COD_MES;
+                $referenciaasoc->ESTADO             =   'BAJA';
+                $referenciaasoc->COD_TRABAJADOR     =   $itempla->C;
+                $referenciaasoc->TXT_TRABAJADOR     =   $itempla->B;
+                $referenciaasoc->GRATIFICACION      =   -abs($totalgrat);
+                $referenciaasoc->BONIFICACION       =   -abs($totalboni);
+                $referenciaasoc->TOTALGRATIFICACION =   (-abs($totalgrat) + -abs($totalboni));
+                $referenciaasoc->CTS                =   -abs($totalcts);
+                $referenciaasoc->CENTROCOSTO        =   $itempla->CentroCosto;
+                $referenciaasoc->NOTA               =   'LBS';
+                $referenciaasoc->SEDE               =   $itempla->Sede;
+                $referenciaasoc->TXT_ANIO           =   $anio;
+                $referenciaasoc->GRUPOCOSTO         =   $itempla->GrupoCentroCosto;
+                $referenciaasoc->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+                $referenciaasoc->save();
+            }
+
+
+            $sumaCTS = Verificacion::where('COD_TRABAJADOR', $dni)
+                                 ->where('TXT_ANIO', $anio)
+                                 ->where('TXT_PERIODO','<=',$periodo->COD_ANIO.$periodo->COD_MES)
+                                 ->sum('CTS');
+
+            $sumaGRA = Verificacion::where('COD_TRABAJADOR', $dni)
+                                 ->where('TXT_ANIO', $anio)
+                                 ->where('TXT_PERIODO','<=',$periodo->COD_ANIO.$periodo->COD_MES)
+                                 ->sum('GRATIFICACION');
+
+            $sumaBON = Verificacion::where('COD_TRABAJADOR', $dni)
+                                 ->where('TXT_ANIO', $anio)
+                                 ->where('TXT_PERIODO','<=',$periodo->COD_ANIO.$periodo->COD_MES)
+                                 ->sum('BONIFICACION');
+
+            //QUE LA BAJA NO SEA DEL MISMO PERIODO
+            $fecha_ingreso  = $itempla->D;
+            $anioC = $periodo->COD_ANIO;
+            $mesC = $periodo->COD_MES;
+            list($fAnio, $fMes, $fDia) = explode('-', $fecha_ingreso);
+            $fMes = (int)$fMes;
+            if ($fAnio.$fMes != $anioC.$mesC) {
+                //suma de la cts que sea mayor o menor para hacer el ajuste
+                if($sumaCTS > 0 || $sumaCTS < 0){
+
+                    $referenciaasoca = new Verificacion;
+                    $referenciaasoca->COD_PERIODO        =   $periodo->COD_PERIODO;
+                    $referenciaasoca->TXT_PERIODO        =   $periodo->COD_ANIO.$periodo->COD_MES;
+                    $referenciaasoca->ESTADO             =   'BAJA';
+                    $referenciaasoca->COD_TRABAJADOR     =   $itempla->C;
+                    $referenciaasoca->TXT_TRABAJADOR     =   $itempla->B;
+                    $referenciaasoca->GRATIFICACION      =   $sumaGRA*-1;
+                    $referenciaasoca->BONIFICACION       =   $sumaBON*-1;
+                    $referenciaasoca->TOTALGRATIFICACION =   ($sumaGRA*-1 + $sumaBON*-1);
+                    $referenciaasoca->CTS                =   $sumaCTS*-1;
+                    $referenciaasoca->CENTROCOSTO        =   $itempla->CentroCosto;
+                    $referenciaasoca->NOTA               =   'AJUSTE'.$periodo->COD_MES;
+                    $referenciaasoca->SEDE               =   $itempla->Sede;
+                    $referenciaasoca->TXT_ANIO           =   $anio;
+                    $referenciaasoca->GRUPOCOSTO         =   $itempla->GrupoCentroCosto;
+                    $referenciaasoca->EMPRESA_ID         =   Session::get('empresas_meta')->COD_EMPR;
+                    $referenciaasoca->save();
+
+                }
+            }
+        }
+
+
+
+
+
+
+
+
+
+
+
+        return [$linea, $array_cabecera];
+    }
+
+
 
     private function gn_generar_gratificacion_pagar($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
     {
@@ -147,19 +674,34 @@ trait GratificacionTraits
 
             if($cc != 'PRODUCCION'){
 
+                // $total = collect($datosplanilla)
+                //     ->filter(function ($datosplanilla) use($cc) {
+                //         return $datosplanilla['GrupoCentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
+                //     })
+                //     ->reduce(function ($carry, $datosplanilla) {
+                //         return $carry + (  
+                //                             ((   ( (float)$datosplanilla['AA'] +(float)$datosplanilla['AB'] + (float)$datosplanilla['AC'] + (float)$datosplanilla['AD'] + (float)$datosplanilla['AE'] + (float)$datosplanilla['AF'] + (float)$datosplanilla['AG'] + 
+                //                                     (float)$datosplanilla['AH'] +(float)$datosplanilla['AI'] + (float)$datosplanilla['AJ'] + (float)$datosplanilla['AK'] + (float)$datosplanilla['AL'] + (float)$datosplanilla['AM'] + (float)$datosplanilla['AN']+ (float)$datosplanilla['AO'] )   /180) 
+                //                                 * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
+                //                                 + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
+                //                         );
+                //     }, 0);
 
-                $total = collect($datosplanilla)
-                    ->filter(function ($datosplanilla) use($cc) {
-                        return $datosplanilla['CentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
-                    })
-                    ->reduce(function ($carry, $datosplanilla) {
-                        return $carry + (  
-                                            ((   ( (float)$datosplanilla['AA'] +(float)$datosplanilla['AB'] + (float)$datosplanilla['AC'] + (float)$datosplanilla['AD'] + (float)$datosplanilla['AE'] + (float)$datosplanilla['AF'] + (float)$datosplanilla['AG'] + 
-                                                    (float)$datosplanilla['AH'] +(float)$datosplanilla['AI'] + (float)$datosplanilla['AJ'] + (float)$datosplanilla['AK'] + (float)$datosplanilla['AL'] + (float)$datosplanilla['AM'] + (float)$datosplanilla['AN']+ (float)$datosplanilla['AO'] )   /180) 
-                                                * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                                                + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
-                                        );
-                    }, 0);
+                $total = 0.00;
+                foreach ($datosplanilla as $indexpla => $itempla) {
+                    $rm    =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+                    if($itempla['GrupoCentroCosto'] == $cc){
+                        $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+                                            + (float)$itempla['U'] + (float)$itempla['T']);
+
+                    }
+                }
+
+                $total = $total * 0.09;
+
+
+
 
                 if($total>0){
 
@@ -226,22 +768,33 @@ trait GratificacionTraits
             }else{
 
 
+                // $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
+
+                // //dd($datosplanilla);
+                // $total = collect($datosplanilla)
+                //     ->filter(function ($datosplanilla) use($excluirCentros) {
+                //         return !in_array($datosplanilla['GrupoCentroCosto'], $excluirCentros);
+                //     })
+                //     ->reduce(function ($carry, $datosplanilla) {
+                //         return $carry + (  
+                //                             (( ( (float)$datosplanilla['AA'] +(float)$datosplanilla['AB'] + (float)$datosplanilla['AC'] + (float)$datosplanilla['AD'] + (float)$datosplanilla['AE'] + (float)$datosplanilla['AF'] + (float)$datosplanilla['AG'] + 
+                //                                     (float)$datosplanilla['AH'] +(float)$datosplanilla['AI'] + (float)$datosplanilla['AJ'] + (float)$datosplanilla['AK'] + (float)$datosplanilla['AL'] + (float)$datosplanilla['AM'] + (float)$datosplanilla['AN']+ (float)$datosplanilla['AO'] ) /180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
+                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
+                //                         );
+                //     }, 0);
+
                 $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
+                $total = 0.00;
+                foreach ($datosplanilla as $indexpla => $itempla) {
+                    if (!in_array($itempla['GrupoCentroCosto'], $excluirCentros)) {
 
-                //dd($datosplanilla);
-                $total = collect($datosplanilla)
-                    ->filter(function ($datosplanilla) use($excluirCentros) {
-                        return !in_array($datosplanilla['CentroCosto'], $excluirCentros);
-                    })
-                    ->reduce(function ($carry, $datosplanilla) {
-                        return $carry + (  
-                                            (( ( (float)$datosplanilla['AA'] +(float)$datosplanilla['AB'] + (float)$datosplanilla['AC'] + (float)$datosplanilla['AD'] + (float)$datosplanilla['AE'] + (float)$datosplanilla['AF'] + (float)$datosplanilla['AG'] + 
-                                                    (float)$datosplanilla['AH'] +(float)$datosplanilla['AI'] + (float)$datosplanilla['AJ'] + (float)$datosplanilla['AK'] + (float)$datosplanilla['AL'] + (float)$datosplanilla['AM'] + (float)$datosplanilla['AN']+ (float)$datosplanilla['AO'] ) /180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                                            + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
-                                        );
-                    }, 0);
-
-
+                        $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+                                +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+                        $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+                                            + (float)$itempla['U'] + (float)$itempla['T']);
+                    }
+                }
+                $total = $total*0.09;
 
                 if($total>0){
 
@@ -332,6 +885,16 @@ trait GratificacionTraits
 
         $total              =   0;
 
+
+
+        // $rm = 0;
+        // foreach ($datosplanilla as $indexpla => $itempla) {
+        //     $rm    =   $rm + ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+        //                                     + (float)$itempla['U'] + (float)$itempla['T']);
+
+        // }
+        // dd($rm);
+
         foreach ($cuentacontable as $index => $item) {
             $cc = 'PRODUCCION';
             //VENTAS
@@ -351,9 +914,9 @@ trait GratificacionTraits
                 foreach ($datosplanilla as $indexpla => $itempla) {
                     $rm    =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
                                 +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
-                    if($itempla['CentroCosto'] == $cc){
-                        $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
-                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                    if($itempla['GrupoCentroCosto'] == $cc){
+                        $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+                                            + (float)$itempla['U'] + (float)$itempla['T']);
 
                     }
                 }
@@ -426,12 +989,12 @@ trait GratificacionTraits
                 $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
-                    if (!in_array($itempla['CentroCosto'], $excluirCentros)) {
+                    if (!in_array($itempla['GrupoCentroCosto'], $excluirCentros)) {
 
                         $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
                                 +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
-                        $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['N'] + (float)$itempla['K'] + (float)$itempla['P'] + (float)$itempla['S']
-                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                        $total  =   $total  + ((float)$rm/180) * ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+                                            + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
 
@@ -502,6 +1065,9 @@ trait GratificacionTraits
 
         return [$linea, $array_cabecera];
     }
+
+
+
 
 
     private function gn_array_calculo($valores_planilla)
@@ -772,6 +1338,7 @@ trait GratificacionTraits
             if($periodo['codigo'] == '2025-01' || $periodo['codigo'] == '2025-02'|| $periodo['codigo'] == '2025-03'|| $periodo['codigo'] == '2025-04'){
                 $centrocostoreal = $item['CentroCostoConta'];
             }
+            $centrocostoreal = $item['distribucion'];
 
             $array_nuevo        =   [
                                     'A' => $index + 1,
@@ -803,8 +1370,13 @@ trait GratificacionTraits
                                     ] + $array_nuevo_1;
                 // Asignar el último valor
                 $array_nuevo['AT'] = $sumimporteingr;
-                $array_nuevo['GrupoCentroCosto'] = $item['GrupoCentroCosto'];
+                $array_nuevo['GrupoCentroCosto'] = $item['grupo_centro_costo'];
                 $array_nuevo['CentroCosto'] = $centrocostoreal;
+                $array_nuevo['Sede'] = $item['Sede'];
+                $array_nuevo['Cargo'] = $item['Cargo'];
+                $array_nuevo['fechaingreso'] = $item['fechaingreso'];
+
+
 
                 array_push($array_cabecera,$array_nuevo);
 
