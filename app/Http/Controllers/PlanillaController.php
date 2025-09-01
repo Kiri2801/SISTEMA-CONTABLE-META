@@ -338,7 +338,12 @@ class PlanillaController extends Controller
 	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
 	        $planillavac 		= 	Planillavacaciones::where('planilla_id', $planillareal->id)->first();
 	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/descargar-excel-reporte-remuneracion-vacaciones-api/5yB/'.$periodoid.'/'.$empresa_id;
+
 	        $valores_planilla_va=  	$this->buscar_planilla_curl($urlxml);
+
+			$listacc 		    =   $this->gn_generar_planilla_validar_centro_costo_plame_vaca($valores_planilla_va);
+
+
 
 			$dnitrab_array02 	= array_column($valores_planilla_va['listadata'], 'dni_trab');
 			$noEnArray02 		= array_filter($datosplanilla, function ($item) use ($dnitrab_array02) {
@@ -368,6 +373,8 @@ class PlanillaController extends Controller
 						 [		 	
 						 	'array_cabecera' 		=> $array_cabecera,
 						 	'array_detalle' 		=> $array_detalle,
+						 	'listacc' 				=> $listacc,
+
 						 	'periodo' 				=> $periodo,
 						 	'glosa' 				=> $glosa,
 						 	'funcion' 				=> $funcion,
