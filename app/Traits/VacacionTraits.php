@@ -172,7 +172,7 @@ trait VacacionTraits
 
 
                 $filteredArray = array_filter($valores_planilla_va['listadata'], function ($itemf1) use ($cc){
-                    return isset($itemf1['CentroCosto']) && $itemf1['CentroCosto'] === $cc;
+                    return isset($itemf1['GrupoCentroCosto']) && $itemf1['GrupoCentroCosto'] === $cc;
                 });
 
                 // Si deseas reindexar el array
@@ -210,7 +210,7 @@ trait VacacionTraits
                 
 
                 $noEnArray02_n = array_filter($noEnArray02, function ($itemf) use ($cc){
-                    return isset($itemf->CentroCosto) && $itemf->CentroCosto === $cc;
+                    return isset($itemf->GrupoCentroCosto) && $itemf->GrupoCentroCosto === $cc;
                 });
 
                 // Si deseas reindexar el array
@@ -343,7 +343,7 @@ trait VacacionTraits
 
                  //dd($valores_planilla_va);
                 $filteredArray = array_filter($valores_planilla_va['listadata'], function ($itemf1) {
-                    return isset($itemf1['CentroCosto']) && !in_array($itemf1['CentroCosto'], ['VENTAS', 'ADMINISTRATIVO']);
+                    return isset($itemf1['GrupoCentroCosto']) && !in_array($itemf1['GrupoCentroCosto'], ['VENTAS', 'ADMINISTRATIVO']);
                 });
 
                 // Si deseas reindexar el array
@@ -380,7 +380,7 @@ trait VacacionTraits
                 }
 
                 $noEnArray02_n = array_filter($noEnArray02, function ($itemf) use ($cc){
-                    return isset($itemf->CentroCosto) && !in_array($itemf->CentroCosto, ['VENTAS', 'ADMINISTRATIVO']);
+                    return isset($itemf->GrupoCentroCosto) && !in_array($itemf->GrupoCentroCosto, ['VENTAS', 'ADMINISTRATIVO']);
                 });
                 // Si deseas reindexar el array
                 $noEnArray02_n = array_values($noEnArray02_n);

@@ -23,7 +23,27 @@ use Session;
 trait PlanillasTraits
 {
 
+    private function gn_generar_planilla_validar_centro_costo_plame_vaca($datosplanilla)
+    {
 
+        // En tu controlador
+        $cargosArray = [];
+        foreach ($datosplanilla as $key => $item) {
+            foreach ($item as $key => $value) {
+                $centroCosto = empty($value['CentroCosto']) ? '' : $value['CentroCosto'];
+                if (empty($centroCosto)) {
+                    // Solo agregar el cargo si CentroCosto está vacío o null
+                    $cargosArray[] = $value['Cargo'];
+                }
+            }
+        }
+        // Eliminar duplicados y valores nulos/vacíos
+        $cargosUnicos = array_unique(array_filter($cargosArray));
+        // Convertir a string separado por guiones para mostrar
+        //$listacc = implode(" - ", $cargosUnicos);
+
+        return $cargosArray;
+    }
 
     private function gn_generar_planilla_validar_centro_costo_plame($datosplanilla)
     {
@@ -31,6 +51,8 @@ trait PlanillasTraits
         // En tu controlador
         $cargosArray = [];
         foreach ($datosplanilla as $key => $value) {
+
+            dd($value);
             $centroCosto = empty($value['CentroCosto']) ? '' : $value['CentroCosto'];
             if (empty($centroCosto)) {
                 // Solo agregar el cargo si CentroCosto está vacío o null
