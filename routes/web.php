@@ -57,6 +57,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/import-excel/validate', 'ImportExcelController@period_validation');
     */
 
+    //GESTION DE USUARIOS
     Route::any('/gestion-de-usuarios/{idopcion}', 'UserController@actionListarUsuarios');
     Route::any('/agregar-usuario/{idopcion}', 'UserController@actionAgregarUsuario');
     Route::any('/modificar-usuario/{idopcion}/{idusuario}', 'UserController@actionModificarUsuario');
@@ -67,8 +68,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/modificar-rol/{idopcion}/{idrol}', 'UserController@actionModificarRol');
 
     Route::any('/gestion-de-permisos/{idopcion}', 'UserController@actionListarPermisos');
-    Route::any('/ajax-listado-de-migracion-segunda-ventaopciones', 'UserController@actionAjaxListarOpciones');
+    Route::any('/ajax-listado-de-opciones', 'UserController@actionAjaxListarOpciones');
     Route::any('/ajax-activar-permisos', 'UserController@actionAjaxActivarPermisos');
+
+    Route::any('/ajax-listado-de-migracion-segunda-ventaopciones', 'UserController@actionAjaxListarOpciones');
     Route::any('/pruebitaexcel', 'ReporteController@actionAjaxPruebitaExcel');
 
     Route::any('/gestion-plan-contable/{idopcion}', 'PlanContableController@actionListarPlanContable');
