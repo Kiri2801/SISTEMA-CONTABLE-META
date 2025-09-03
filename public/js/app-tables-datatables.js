@@ -403,6 +403,15 @@ var App = (function () {
             scrollX: true,*/
         });
 
+        $("#divsaldos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
         $("#cnoemitidot").dataTable({
             responsive: true,
             autoWidth: true,

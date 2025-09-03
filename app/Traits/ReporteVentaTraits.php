@@ -423,9 +423,27 @@ trait ReporteVentaTraits
         return $array_lista_formato;
     }
 
+    public function obtener_tabla_div_saldos($fecha_inicio, $fecha_fin, $cod_empresa)
+    {
+        $cod_centro = '';
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.REPORTE_DIV_SALDOS
+                                                            @CODEMPRESA = ?,
+                                                            @FECHAINI = ?,
+                                                            @FECHAFIN = ?,
+                                                            @CODCENTRO = ?');
+        $stmt->bindParam(1, $cod_empresa, PDO::PARAM_STR);
+        $stmt->bindParam(2, $fecha_inicio, PDO::PARAM_STR);
+        $stmt->bindParam(3, $fecha_fin, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_centro, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, $cod_empresa, $tipo_reporte)
     {
-        if ($tipo_reporte == 'DIV_SIN_CON_CPE_PA' OR $tipo_reporte == 'DIV_SIN_CON_CPE_PB' OR  $tipo_reporte == 'DIV_SIN_CON_CPE_R') {
+        if ($tipo_reporte == 'DIV_SIN_CON_CPE_PA' or $tipo_reporte == 'DIV_SIN_CON_CPE_PB' or $tipo_reporte == 'DIV_SIN_CON_CPE_R') {
 
             $cod_centro = '';
 

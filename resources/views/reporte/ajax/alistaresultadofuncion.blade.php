@@ -17,20 +17,20 @@
             <tr>
                 <td>{{$cuentacontable['TITULO']}}</td>
                 @foreach($listaperiodo as $periodo)
-                    <td style="text-align: right">{{$cuentacontable[$periodo->COD_PERIODO]}}</td>
+                    <td style="text-align: right">{{number_format($cuentacontable[$periodo->COD_PERIODO], 4, '.', ',')}}</td>
                 @endforeach
-                <td style="text-align: right">{{$cuentacontable['ACUMULADO']}}</td>
-                <td style="text-align: right">{{$cuentacontable['ACUMULADOP']}}</td>
+                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADO'], 4, '.', ',')}}</td>
+                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADOP'], 4, '.', ',')}}</td>
             </tr>
         @endif
         @if($cuentacontable['IND_CAB'] === 'G' OR $cuentacontable['IND_CAB'] === 'H')
             <tr class="background-th-azul-m" style="border-bottom: double black">
                 <td><b>{{$cuentacontable['TITULO']}}</b></td>
                 @foreach($listaperiodo as $periodo)
-                    <td style="text-align: right"><b>{{$cuentacontable[$periodo->COD_PERIODO]}}</b></td>
+                    <td style="text-align: right"><b>{{number_format($cuentacontable[$periodo->COD_PERIODO], 4, '.', ',')}}</b></td>
                 @endforeach
-                <td style="text-align: right">{{$cuentacontable['ACUMULADO']}}</td>
-                <td style="text-align: right">{{$cuentacontable['ACUMULADOP']}}</td>
+                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADO'], 4, '.', ',')}}</td>
+                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADOP'], 4, '.', ',')}}</td>
             </tr>
         @endif
     @endforeach
