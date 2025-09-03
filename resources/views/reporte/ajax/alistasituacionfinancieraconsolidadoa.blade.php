@@ -33,7 +33,7 @@
             <tr>
                 <td>{{$cuentacontable['TITULO']}}</td>
                 @foreach($listaperiodo as $periodo)
-                    <td style="text-align: right">{{$cuentacontable[$periodo->COD_PERIODO]}}</td>
+                    <td style="text-align: right">{{number_format($cuentacontable[$periodo->COD_PERIODO], 4, '.', ',')}}</td>
                 @endforeach
             </tr>
         @endif
@@ -41,7 +41,7 @@
             <tr class="background-th-azul-l" style="border-top: double black; border-bottom: 2px solid black">
                 <td><b>{{$cuentacontable['TITULO']}}</b></td>
                 @foreach($listaperiodo as $periodo)
-                    <td style="text-align: right"><b>{{$cuentacontable[$periodo->COD_PERIODO]}}</b></td>
+                    <td style="text-align: right"><b>{{number_format($cuentacontable[$periodo->COD_PERIODO], 4, '.', ',')}}</b></td>
                 @endforeach
             </tr>
         @endif
@@ -49,7 +49,7 @@
             <tr class="background-th-azul-m" style="border-bottom: double black">
                 <td><b>{{$cuentacontable['TITULO']}}</b></td>
                 @foreach($listaperiodo as $periodo)
-                    <td style="text-align: right"><b>{{$cuentacontable[$periodo->COD_PERIODO]}}</b></td>
+                    <td style="text-align: right"><b>{{number_format($cuentacontable[$periodo->COD_PERIODO], 4, '.', ',')}}</b></td>
                 @endforeach
             </tr>
         @endif
