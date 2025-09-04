@@ -96,8 +96,7 @@
         <td class="borderTable">INASISTENCIA</td>
         <td class="borderTable">REMUNERACION PLAME</td>
         <td class="borderTable">CENTRO COSTO</td>
-        <td class="borderTable">CENTRO COSTO CONTABILIDAD</td>
-        <td class="borderTable">CENTRO COSTO PLANILLA</td>
+
       </tr>
 
     </thead>
@@ -501,13 +500,7 @@
           {{number_format($importremunplame, 2, '.', '')}}
         </td>
         <td class="borderTable">
-          {{$item['CentroCostoPla']}}
-        </td>
-        <td class="borderTable">
-          {{$item['CentroCostoConta']}}
-        </td>
-        <td class="borderTable">
-          SSS
+          {{$item['GrupoCentroCosto']}}
         </td>
 
 
