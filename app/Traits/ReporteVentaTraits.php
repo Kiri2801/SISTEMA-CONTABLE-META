@@ -423,7 +423,7 @@ trait ReporteVentaTraits
         return $array_lista_formato;
     }
 
-    public function obtener_tabla_div_saldos($fecha_inicio, $fecha_fin, $cod_empresa)
+    public function obtener_tabla_div_saldos($fecha_inicio, $fecha_fin, $cod_empresa, $ind_reporte)
     {
         $cod_centro = '';
 
@@ -431,14 +431,28 @@ trait ReporteVentaTraits
                                                             @CODEMPRESA = ?,
                                                             @FECHAINI = ?,
                                                             @FECHAFIN = ?,
-                                                            @CODCENTRO = ?');
+                                                            @CODCENTRO = ?,
+                                                            @IND_REPORTE= ?');
         $stmt->bindParam(1, $cod_empresa, PDO::PARAM_STR);
         $stmt->bindParam(2, $fecha_inicio, PDO::PARAM_STR);
         $stmt->bindParam(3, $fecha_fin, PDO::PARAM_STR);
         $stmt->bindParam(4, $cod_centro, PDO::PARAM_STR);
+        $stmt->bindParam(5, $ind_reporte, PDO::PARAM_STR);
         $stmt->execute();
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $results = [];
+
+        do {
+            // Solo continuar si este rowset es una tabla con columnas
+            if ($stmt->columnCount() > 0) {
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+                // Guardamos incluso si viene vacío (tabla sin registros)
+                $results[] = $rows;
+            }
+        } while ($stmt->nextRowset());
+
+        return $results[0];
     }
 
     public function obtener_tabla_orden_ventas($fecha_inicio, $fecha_fin, $cod_empresa, $tipo_reporte)
