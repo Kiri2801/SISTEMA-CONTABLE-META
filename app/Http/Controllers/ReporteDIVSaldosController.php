@@ -24,10 +24,11 @@ class ReporteDIVSaldosController extends Controller
 
     public function actionAjaxListarDivSaldos(Request $request)
     {
-        $fecha_inicio = $request['fecha_inicio'];
+//        $fecha_inicio = $request['fecha_inicio'];
         $fecha_fin = $request['fecha_fin'];
         $idopcion = $request['idopcion'];
-        $listareporte = $this->obtener_tabla_div_saldos($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+        $ind_reporte = $request['opcion'];
+        $listareporte = $this->obtener_tabla_div_saldos($fecha_fin, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, $ind_reporte);
         $funcion = $this;
 
         return View::make('reporte/ajax/alistareportedivsaldos',
@@ -42,9 +43,10 @@ class ReporteDIVSaldosController extends Controller
     public function actionAjaxListarDivSaldosExcel(Request $request)
     {
         set_time_limit(0);
-        $fecha_inicio = $request['startDate'];
+//        $fecha_inicio = $request['startDate'];
         $fecha_fin = $request['endDate'];
-        $listareporte = $this->obtener_tabla_div_saldos($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+        $ind_reporte = $request['opcion'];
+        $listareporte = $this->obtener_tabla_div_saldos($fecha_fin, $fecha_fin, Session::get('empresas_meta')->COD_EMPR, $ind_reporte);
 
         $nombre = 'ReporteDivSaldos.xlsx';
         $path = storage_path('reportesdiv/' . $nombre);

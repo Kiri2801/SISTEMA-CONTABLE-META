@@ -22,6 +22,10 @@
             -webkit-mask-size: 100% 100%;
             mask-size: 100% 100%;
         }
+        .radio-inline {
+            display: inline-block;
+            margin-right: 15px; /* espacio entre radios */
+        }
     </style>
 @stop
 @section('section')
@@ -60,18 +64,23 @@
                                         {{ csrf_field() }}
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio :</label>
-                                                <input required id="startDate" name="startDate"
+                                                <label class="col-sm-12 control-label labelleft negrita">Fecha Corte
+                                                    :</label>
+                                                <input required id="endDate" name="endDate"
                                                        class="form-control control input-xs" type="date"
-                                                       value="{{$fecha_inicio}}">
+                                                       value="{{$fecha_fin}}">
                                             </div>
                                         </div>
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">Fecha Fin :</label>
-                                                <input required id="endDate" name="endDate"
-                                                       class="form-control control input-xs" type="date"
-                                                       value="{{$fecha_fin}}">
+                                                <label class="col-sm-12 control-label labelleft negrita">Tipo Reporte
+                                                    :</label>
+                                                <label class="radio-inline">
+                                                    <input type="radio" name="opcion" value="B"> <span>Cobrado</span>
+                                                </label>
+                                                <label class="radio-inline">
+                                                    <input type="radio" name="opcion" value="A" checked> <span>X Cobrar</span>
+                                                </label>
                                             </div>
                                         </div>
                                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
