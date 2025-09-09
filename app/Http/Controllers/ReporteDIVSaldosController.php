@@ -10,9 +10,9 @@ use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
 use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
-use Maatwebsite\Excel\Facades\Excel;
 use View;
 use Session;
+use DateTime;
 
 use App\Traits\ReporteVentaTraits;
 
@@ -59,6 +59,13 @@ class ReporteDIVSaldosController extends Controller
 
     }
 
+    private function dateToExcelSerialNumber(DateTime $date)
+    {
+        $unixTime = $date->getTimestamp();
+        $excelStart = (new DateTime('1899-12-30'))->getTimestamp(); // Excel base
+        return ($unixTime - $excelStart) / 86400;
+    }
+
     public function llenarexcel($path, $listaovdivsinconcpe)
     {
         set_time_limit(0);
@@ -96,8 +103,8 @@ class ReporteDIVSaldosController extends Controller
 
         $styleNumber = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFormat(0.00)
-            ->setFontSize(8)
+            ->setFormat('#,##0.00')
+            ->setFontSize(9)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
             ->setCellAlignment(CellAlignment::RIGHT)
@@ -106,7 +113,8 @@ class ReporteDIVSaldosController extends Controller
 
         $styleFecha = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFontSize(8)
+            ->setFormat('yyyy-mm-dd')
+            ->setFontSize(9)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
             ->setCellAlignment(CellAlignment::RIGHT)
@@ -121,7 +129,7 @@ class ReporteDIVSaldosController extends Controller
             'COD_DIV', 'NRO_DIV', 'FECHA_DIV', 'TITULAR_DIV',
             'IMPORTE_DIV', 'COBRADO', 'POR_COBRAR',
             'COD_DOCUMENTO_CTBLE', 'TXT_CATEGORIA_TIPO_DOC',
-            'NRO_SERIE', 'NRO_DOC', 'FECHA_DOC', 'TITULAR_DOC',
+            'NRO_SERIE', 'NRO_DOC', 'FECHA_DOC', 'FECHA_VEN_DOC', 'TITULAR_DOC',
             'ALTERNATIVO_DOC', 'TOTAL_DOC', 'CAN_AMORTIZADO', 'FILA'
         ];
 
@@ -132,23 +140,31 @@ class ReporteDIVSaldosController extends Controller
         $writer->addRow(WriterEntityFactory::createRow($cells, $style_cabecera));
 
         foreach ($listaovdivsinconcpe as $item) {
+            $date = new DateTime($item["FEC_DIV_ORIGINAL"]);
+            $date01 = new DateTime($item["FEC_CPE_ORIGINAL"]);
+            $date02 = new DateTime($item["FEC_CPE_VEN_ORIGINAL"]);
+            // Convertir a número de serie Excel
+            $excelDate = $this->dateToExcelSerialNumber($date);
+            $excelDate01 = $this->dateToExcelSerialNumber($date01);
+            $excelDate02 = $this->dateToExcelSerialNumber($date02);
             $cells = [
                 WriterEntityFactory::createCell($item["COD_DIV"], $styleGeneral),
                 WriterEntityFactory::createCell($item["NRO_DIV"], $styleGeneral),
-                WriterEntityFactory::createCell($item["FECHA_DIV"], $styleFecha),
+                WriterEntityFactory::createCell($excelDate, $styleFecha),
                 WriterEntityFactory::createCell($item["TITULAR_DIV"], $styleGeneral),
-                WriterEntityFactory::createCell($item["IMPORTE_DIV"], $styleNumber),
-                WriterEntityFactory::createCell($item["COBRADO"], $styleNumber),
-                WriterEntityFactory::createCell($item["POR_COBRAR"], $styleNumber),
+                WriterEntityFactory::createCell((float) $item["IMPORTE_DIV"], $styleNumber),
+                WriterEntityFactory::createCell((float) $item["COBRADO"], $styleNumber),
+                WriterEntityFactory::createCell((float) $item["POR_COBRAR"], $styleNumber),
                 WriterEntityFactory::createCell($item["COD_DOCUMENTO_CTBLE"], $styleGeneral),
                 WriterEntityFactory::createCell($item["TXT_CATEGORIA_TIPO_DOC"], $styleGeneral),
                 WriterEntityFactory::createCell($item["NRO_SERIE"], $styleGeneral),
                 WriterEntityFactory::createCell($item["NRO_DOC"], $styleGeneral),
-                WriterEntityFactory::createCell($item["FECHA_DOC"], $styleFecha),
+                WriterEntityFactory::createCell($excelDate01, $styleFecha),
+                WriterEntityFactory::createCell($excelDate02, $styleFecha),
                 WriterEntityFactory::createCell($item["TITULAR_DOC"], $styleGeneral),
                 WriterEntityFactory::createCell($item["ALTERNATIVO_DOC"], $styleGeneral),
-                WriterEntityFactory::createCell($item["TOTAL_DOC"], $styleNumber),
-                WriterEntityFactory::createCell($item["CAN_AMORTIZADO"], $styleNumber),
+                WriterEntityFactory::createCell((float) $item["TOTAL_DOC"], $styleNumber),
+                WriterEntityFactory::createCell((float) $item["CAN_AMORTIZADO"], $styleNumber),
                 WriterEntityFactory::createCell($item["FILA"], $styleGeneral),
             ];
             $writer->addRow(WriterEntityFactory::createRow($cells));
