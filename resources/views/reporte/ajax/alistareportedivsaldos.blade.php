@@ -14,6 +14,7 @@
         <th>NRO_SERIE</th>
         <th>NRO_DOC</th>
         <th>FECHA_DOC</th>
+        <th>FECHA_VEN_DOC</th>
         <th>TITULAR_DOC</th>
         <th>ALTERNATIVO_DOC</th>
         <th>TOTAL_DOC</th>
@@ -36,6 +37,7 @@
             <td>{{ $item['NRO_SERIE'] }}</td>
             <td>{{ $item['NRO_DOC'] }}</td>
             <td>{{ $item['FECHA_DOC'] }}</td>
+            <td>{{ $item['FECHA_VEN_DOC'] }}</td>
             <td>{{ $item['TITULAR_DOC'] }}</td>
             <td>{{ $item['ALTERNATIVO_DOC'] }}</td>
             <td>{{ number_format($item['TOTAL_DOC'], 4, '.', ',') }}</td>
