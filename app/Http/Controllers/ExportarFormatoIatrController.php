@@ -49,6 +49,7 @@ class ExportarFormatoIatrController extends Controller
         $formato = $request["formato"];
         $extension = $request["extension"];
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $ruc_empresa = Session::get('empresas_meta')->NRO_DOCUMENTO;
 
         // Configuraciones que se usan una sola vez
         setlocale(LC_TIME, "es_ES");
@@ -60,6 +61,10 @@ class ExportarFormatoIatrController extends Controller
 
         if ($formato == 'iatr' || $formato == 'iach') {
             // OPTIMIZACIÓN: Una sola consulta con todas las depreciaciones calculadas
+
+
+            //dd("hola");
+
             $activosfijos = DB::table('WEB.activosfijos as af')
                 ->join('WEB.depreciacionesactivosfijos as d_actual', function($join) use ($anio, $empresa_id) {
                     $join->on('af.id', '=', 'd_actual.activo_fijo_id')   
@@ -69,6 +74,7 @@ class ExportarFormatoIatrController extends Controller
                 ->join('WEB.categoriaactivofijo as cat', 'af.categoria_activo_fijo_id', '=', 'cat.id')
                 ->leftJoin('CMP.DOCUMENTO_CTBLE as doc', 'af.cod_documento_ctble', '=', 'doc.COD_DOCUMENTO_CTBLE')
                 ->leftJoin('STD.EMPRESA as emp', 'doc.COD_EMPR_EMISOR', '=', 'emp.COD_EMPR')
+                //->where('af.id','=','ACTF000000004383')
                 // SUBQUERIES para calcular depreciaciones de una vez
                 ->leftJoin(DB::raw("(
                     SELECT 
@@ -189,6 +195,10 @@ class ExportarFormatoIatrController extends Controller
                         "modelo" => $item->modelo,
                         "marca" => $item->marca,
                         "numero_serie" => $item->numero_serie,
+                        "centro_costo" => $item->centro_costo,
+                        "proceso" => $item->proceso,
+
+
                         "categoria" => $item->categoria,
                         "fecha_adquisicion" => $fecha_adquisicion,
                         "mes_adquisicion" => $mes_adquisicion,
@@ -197,11 +207,11 @@ class ExportarFormatoIatrController extends Controller
                         "base_de_calculo" => $item->base_de_calculo,
                         "fecha_inicio_depreciacion" => $fecha_inicio_depreciacion,
                         "tasa_depreciacion" => $item->tasa_depreciacion,
-                        "depreciacion_acumulada_anio_anterior" => $depreciacion_acumulada_anio_anterior,
+                        "depreciacion_acumulada_anio_anterior" => $item->saldo_inicio_depreciacion_acumulada_data,
                         "dias" => $dias,
                         "por_depreciar" => $item->base_de_calculo - $depreciacion_acumulada_anio_anterior,
                         "condicion" => $item->estado_depreciacion,
-                        "depreciacion_acumulada_total" => $depreciacion_acumulada_total,
+                        "depreciacion_acumulada_total" => $item->depreciacion_acumulada_data,
                         "depreciacion_anio" => $depreciacion_anio,
                         "saldo_final_depreciacion" => $depreciacion_acumulada_total,
                         "saldo_a_depreciar" => $item->base_de_calculo - $depreciacion_acumulada_total,
@@ -255,15 +265,19 @@ class ExportarFormatoIatrController extends Controller
             }
         }
 		//dd($catalogo);		
+        $pestana = 'IAIS';
+        if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394'){
+            $pestana = 'IAII';
+        }
 
         switch ($formato) {
             case 'iatr':
                 $view = 'logistica/excel/formatoiatr';
-                $titulo = 'Formato Contable IAIS';
+                $titulo = 'Formato Contable ' . $pestana;
                 break;
             case 'iach':
                 $view = 'logistica/excel/formatoiach';
-                $titulo = 'Formato Contable IAII';
+                $titulo = 'Formato Contable ' . $pestana;
                 break;
             case 'pleuno':
                 $view = 'logistica/excel/formatopleuno';
@@ -287,9 +301,9 @@ class ExportarFormatoIatrController extends Controller
 
 
 
-	    Excel::create($titulo, function($excel) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view) {
+	    Excel::create($titulo, function($excel) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view,$ruc_empresa,$pestana) {
 
-	        $excel->sheet('Formato', function($sheet) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view) {
+	        $excel->sheet('Formato '.$pestana, function($sheet) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view,$ruc_empresa) {
 
 	            $sheet->loadView($view)->with('catalogo',$catalogo)
 	                                         		 ->with('titulo',$titulo)
@@ -298,6 +312,7 @@ class ExportarFormatoIatrController extends Controller
 	                                         		 ->with('funcion',$funcion)
 	                                         		 ->with('mes',$mes)
                                                      ->with('meses_esp',$meses_esp)
+                                                     ->with('ruc_empresa',$ruc_empresa)
                                                      ->with('anio_actual',$anio);	                                         		 
 	        });
 	    })->export($ext);

@@ -6,7 +6,11 @@
     <!-- titulo -->
     <table>
         <tr>
-            <td class = 'subtitulos' colspan="4">{{$empresa}} - {{$centro}}</td>                    
+            <td class = 'subtitulos' colspan="5">REGISTRO DE ACTIVOS {{$empresa}}</td>                    
+        </tr>
+
+        <tr>
+            <td class = 'subtitulos' colspan="5">RUC : {{$ruc_empresa}}</td>                    
         </tr>
 
         <tr>

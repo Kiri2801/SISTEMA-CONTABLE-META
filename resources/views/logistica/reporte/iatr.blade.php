@@ -52,15 +52,16 @@
                                 <label class="col-sm-12 control-label labelleft" ><b>Formato :</b></label>
                                 <div class="col-sm-12 abajocaja" >
                                     <div class="be-radio inline">
+
                                         <input type="radio" 
                                         class='documentorb' 
-                                        name="formato" id="iatr"  value='iatr' checked="checked">
-                                        <label for="iatr">Formato Contable IAIS</label>
+                                        name="formato" id="iatr"  value='iatr' >
+                                        <label for="iatr" style="display: none;">Formato Contable IAIS</label>
         
                                         <input type="radio" 
                                         class='documentorb'
-                                        name="formato" id="iach"  value='iach'>
-                                        <label for="iach">Formato Contable IAII</label>
+                                        name="formato" id="iach"  value='iach' checked="checked">
+                                        <label for="iach">Formato Contable</label>
                                       </div>
                                 </div>
                                 <div class="col-sm-12 abajocaja" style="align:justify;">
