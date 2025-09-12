@@ -6,7 +6,11 @@
     <!-- titulo -->
     <table>
         <tr>
-            <td class = 'subtitulos' colspan="4">{{$empresa}} - {{$centro}}</td>                    
+            <td class = 'subtitulos' colspan="4">REGISTRO DE ACTIVOS {{$empresa}}</td>                    
+        </tr>
+
+        <tr>
+            <td class = 'subtitulos' colspan="4">RUC : {{$ruc_empresa}}</td>                    
         </tr>
 
         <tr>
@@ -16,7 +20,14 @@
             <th class= 'tabladp'>RUC</th>
             <th class= 'tabladp'>Factura</th>
             <th class= 'tabladp'>Modelo/Marca</th>
-            <th class= 'tabladp'>Serie</th>            
+            <th class= 'tabladp'>Serie</th>
+
+            <th class= 'tabladp'>Centrocosto</th>   
+            <th class= 'tabladp'>Proceso</th>   
+
+ 
+
+
             <th class= 'tabladp'>Tipo de Activos</th>
             <th class= 'tabladp'>Mes Adquisiciones</th>
             <th class= 'tabladp'>Saldo Inicial</th>
@@ -49,6 +60,10 @@
                         <td>{{$activo['factura']}}</td>
                         <td>{{$activo['modelo']}}/{{$activo['marca']}}</td>
                         <td>{{$activo['numero_serie']}}</td>
+
+                        <td>{{$activo['centro_costo']}}</td>
+                        <td>{{$activo['proceso']}}</td> 
+                                           
                         <td>{{$activo['categoria']}}</td>
                         <td>{{($activo['mes_adquisicion'] != '') ? date("m",$activo['mes_adquisicion']) : ''}}</td>
                         <td>{{number_format($activo['saldo_inicial'], 4, '.', '')}}</td>
