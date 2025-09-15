@@ -63,13 +63,13 @@ trait CostoProduccionTraits
  
     public function ListarVentasPTSUBPrdcHora($cod_empr,$cod_centro,$fec_ini, $fec_fin, $fec_hora,$codProceso,$codProduccion){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VENTAS_PT_SUB_PRDC @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?,@FEC_HORA= ?, @COD_PRODUCCION = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VENTAS_PT_SUB_PRDC @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?,@FEC_HORA= ?, @COD_PROCESO = ?, @COD_PRODUCCION = ?');
                 
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
         $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);  
-        $stmt->bindParam(5,  $fec_hora ,PDO::PARAM_STR); 
+        $stmt->bindParam(5, $fec_hora ,PDO::PARAM_STR); 
         $stmt->bindParam(6, $codProceso ,PDO::PARAM_STR);   
         $stmt->bindParam(7, $codProduccion ,PDO::PARAM_STR);                 
         $stmt->execute();
@@ -191,7 +191,7 @@ trait CostoProduccionTraits
         
         // Determinacion Precio de Venta X KG 
         $data_Venta              =   $this->ListarVentasPTSUBPrdcHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
-        foreach ($data_Venta as $item) {
+        foreach ($data_Venta as $det) {
             // $cod_pro = $item['COD_PRODUCTO'];
             // $cod_cen = $item['COD_CENTRO'];
             // $g_venta[$cod_pro][$cod_cen][] = $item;
@@ -209,7 +209,7 @@ trait CostoProduccionTraits
             $dataTotalPrecio[$nombre]['subtotal'] += $precio_total;
             $dataTotalPrecio[$nombre]['total'] = $dataTotalPrecio[$nombre]['subtotal'] / $dataTotalPrecio[$nombre]['cant_producto'];   
             
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PXP",$item['producto_id'],$nro_item,$cantidad_venta,$precio_total);
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PXP",$det['COD_PRODUCTO'],$nro_item,$cantidad_venta,$precio_total);
         }    
         //dd($dataTotalKg,$dataTotalPrecio );
 
@@ -221,9 +221,10 @@ trait CostoProduccionTraits
                 $kg = $item['can_kg'] ?? 0;                   
                 $precio = $item['precio_mercado'] ?? 0;                       
                 
-                if (array_key_exists($producto, $dataTotalPrecio)) {
-                    $datos = $array[$producto];
-                    $precio = $item['total'] ?? 0;
+                //if (array_key_exists($producto, $dataTotalPrecio)) {
+                if (isset($dataTotalPrecio[$producto])) {
+                    $datos = $dataTotalPrecio[$producto];
+                    $precio = $datos['total'] ?? 0;
                 }
 
                 if ($precio == 0) { // buscamos la ultima venta des ese producto
