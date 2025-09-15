@@ -209,6 +209,7 @@ trait GratificacionTraits
 
                     $sumaCTSa                           =    Verificacion::where('COD_TRABAJADOR', $dni)
                                                              ->where('TXT_ANIO', $anio)
+                                                             ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
                                                              ->where('TXT_PERIODO','<=',$periodo->COD_ANIO.$periodo->COD_MES)
                                                              ->sum('CTS');
 
@@ -488,16 +489,19 @@ trait GratificacionTraits
 
             $sumaCTS = Verificacion::where('COD_TRABAJADOR', $dni)
                                  ->where('TXT_ANIO', $anio)
+                                 ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
                                  ->where('TXT_PERIODO','<=',$periodo->COD_ANIO.$periodo->COD_MES)
                                  ->sum('CTS');
 
             $sumaGRA = Verificacion::where('COD_TRABAJADOR', $dni)
                                  ->where('TXT_ANIO', $anio)
+                                 ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
                                  ->where('TXT_PERIODO','<=',$periodo->COD_ANIO.$periodo->COD_MES)
                                  ->sum('GRATIFICACION');
 
             $sumaBON = Verificacion::where('COD_TRABAJADOR', $dni)
                                  ->where('TXT_ANIO', $anio)
+                                 ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
                                  ->where('TXT_PERIODO','<=',$periodo->COD_ANIO.$periodo->COD_MES)
                                  ->sum('BONIFICACION');
 
@@ -638,7 +642,7 @@ trait GratificacionTraits
     }
 
 
-    private function gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
+    private function gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp,$listaajustes)
     {
 
         $asientomodelo      =   WEBAsientoModelo::where('anio','=',$periodo->COD_ANIO)
@@ -674,19 +678,6 @@ trait GratificacionTraits
 
             if($cc != 'PRODUCCION'){
 
-                // $total = collect($datosplanilla)
-                //     ->filter(function ($datosplanilla) use($cc) {
-                //         return $datosplanilla['GrupoCentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
-                //     })
-                //     ->reduce(function ($carry, $datosplanilla) {
-                //         return $carry + (  
-                //                             ((   ( (float)$datosplanilla['AA'] +(float)$datosplanilla['AB'] + (float)$datosplanilla['AC'] + (float)$datosplanilla['AD'] + (float)$datosplanilla['AE'] + (float)$datosplanilla['AF'] + (float)$datosplanilla['AG'] + 
-                //                                     (float)$datosplanilla['AH'] +(float)$datosplanilla['AI'] + (float)$datosplanilla['AJ'] + (float)$datosplanilla['AK'] + (float)$datosplanilla['AL'] + (float)$datosplanilla['AM'] + (float)$datosplanilla['AN']+ (float)$datosplanilla['AO'] )   /180) 
-                //                                 * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                //                                 + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
-                //                         );
-                //     }, 0);
-
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
                     $rm    =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
@@ -698,9 +689,18 @@ trait GratificacionTraits
                     }
                 }
 
-                $total = $total * 0.09;
 
+                //AJUSTES
+                $grupoBuscado = $cc; // Tu variable
+                $sumaProduccion = $listaajustes
+                    ->filter(function($item) use ($grupoBuscado) {
+                        return $item->grupo_centro_costo == $grupoBuscado && isset($item->GRATIFICACION);
+                    })
+                    ->sum('GRATIFICACION');
 
+                $total  =   $total  + $sumaProduccion;
+
+                $total  =   $total*0.09;
 
 
                 if($total>0){
@@ -768,21 +768,6 @@ trait GratificacionTraits
             }else{
 
 
-                // $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
-
-                // //dd($datosplanilla);
-                // $total = collect($datosplanilla)
-                //     ->filter(function ($datosplanilla) use($excluirCentros) {
-                //         return !in_array($datosplanilla['GrupoCentroCosto'], $excluirCentros);
-                //     })
-                //     ->reduce(function ($carry, $datosplanilla) {
-                //         return $carry + (  
-                //                             (( ( (float)$datosplanilla['AA'] +(float)$datosplanilla['AB'] + (float)$datosplanilla['AC'] + (float)$datosplanilla['AD'] + (float)$datosplanilla['AE'] + (float)$datosplanilla['AF'] + (float)$datosplanilla['AG'] + 
-                //                                     (float)$datosplanilla['AH'] +(float)$datosplanilla['AI'] + (float)$datosplanilla['AJ'] + (float)$datosplanilla['AK'] + (float)$datosplanilla['AL'] + (float)$datosplanilla['AM'] + (float)$datosplanilla['AN']+ (float)$datosplanilla['AO'] ) /180) * ( (float)$datosplanilla['N'] + (float)$datosplanilla['K'] + (float)$datosplanilla['P'] + (float)$datosplanilla['S']
-                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V']))*0.09
-                //                         );
-                //     }, 0);
-
                 $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
@@ -794,6 +779,17 @@ trait GratificacionTraits
                                             + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
+
+                $grupoBuscado = $cc; // Tu variable
+                $sumaProduccion = $listaajustes
+                    ->filter(function($item) use ($grupoBuscado) {
+                        return $item->grupo_centro_costo == $grupoBuscado && isset($item->GRATIFICACION);
+                    })
+                    ->sum('GRATIFICACION');
+
+                $total  =   $total  + $sumaProduccion;
+
+
                 $total = $total*0.09;
 
                 if($total>0){
@@ -863,7 +859,7 @@ trait GratificacionTraits
         return [$linea, $array_cabecera];
     }
 
-    private function gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp)
+    private function gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp,$listaajustes)
     {
 
 
@@ -889,9 +885,8 @@ trait GratificacionTraits
 
         // $rm = 0;
         // foreach ($datosplanilla as $indexpla => $itempla) {
-        //     $rm    =   $rm + ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
-        //                                     + (float)$itempla['U'] + (float)$itempla['T']);
-
+        //             $rm    =   $rm +  $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+        //                         +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
         // }
         // dd($rm);
 
@@ -920,6 +915,19 @@ trait GratificacionTraits
 
                     }
                 }
+
+
+                //AJUSTES
+                $grupoBuscado = $cc; // Tu variable
+                $sumaProduccion = $listaajustes
+                    ->filter(function($item) use ($grupoBuscado) {
+                        return $item->grupo_centro_costo == $grupoBuscado && isset($item->GRATIFICACION);
+                    })
+                    ->sum('GRATIFICACION');
+
+                $total  =   $total  + $sumaProduccion;
+
+
 
                 if($total>0){
 
@@ -997,6 +1005,15 @@ trait GratificacionTraits
                                             + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
+
+                $grupoBuscado = $cc; // Tu variable
+                $sumaProduccion = $listaajustes
+                    ->filter(function($item) use ($grupoBuscado) {
+                        return $item->grupo_centro_costo == $grupoBuscado && isset($item->GRATIFICACION);
+                    })
+                    ->sum('GRATIFICACION');
+
+                $total  =   $total  + $sumaProduccion;
 
 
                 if($total>0){

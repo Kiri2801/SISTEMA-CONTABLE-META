@@ -52,7 +52,7 @@ trait PlanillasTraits
         $cargosArray = [];
         foreach ($datosplanilla as $key => $value) {
 
-            dd($value);
+            //dd($value);
             $centroCosto = empty($value['CentroCosto']) ? '' : $value['CentroCosto'];
             if (empty($centroCosto)) {
                 // Solo agregar el cargo si CentroCosto está vacío o null
