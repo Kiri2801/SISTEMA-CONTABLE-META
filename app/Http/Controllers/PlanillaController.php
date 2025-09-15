@@ -2005,7 +2005,7 @@ class PlanillaController extends Controller
 		$periodo_codigo					= 	$planillaH['periodocodigo'];
 		$periodo_anio					= 	$planillaH['periodoanio'];
 		$titulo 	 					=  'Reporte REMUN VAC';
-		$descripcion_empresa 			=  Session::get('empresas_meta')->NOM_EMPR;;  
+		$descripcion_empresa 			=  Session::get('empresas_meta')->NOM_EMPR;
 
 
 		$parm_modulo ='RP02 REMUN. COMPT. VAC. - RRHH';

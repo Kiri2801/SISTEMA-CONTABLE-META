@@ -84,6 +84,7 @@
                 </tr>     
             @foreach($lskardex as $index => $item)
                 @php
+                    
                     if($item["TIPO"] == "E"){
                         $can_saldo += $item["CAN_PRODUCTO"];
                         $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
@@ -98,6 +99,14 @@
                         
                         $tot_saldo = $tot_ant - $tot_sal;
                         $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
+                        
+                        // guardamos el costo unitario actual para las salidas, solo para proceso                
+                        //if($item['PROCESO'] != ''){ 
+                        //    $fecha = new DateTime($item['FEC_EMISION']);
+                        //    $periodo = $fecha->format('Y') . $fecha->format('n');
+                        //    $funcion->funciones->GuardarCostoMateriaPrima($item['COD_EMPR'],$item['COD_CENTRO'],$item['COD_PRODUCTO'],
+                        //                                                    $item['PROCESO'],$item['NRO_DOC'], $periodo,$tot_sal);
+                        //}                      
 
                     }   
                         $cos_ant  = $cos_saldo;
