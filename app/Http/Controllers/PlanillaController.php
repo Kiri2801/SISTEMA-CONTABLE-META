@@ -28,8 +28,7 @@ use App\Modelos\AjustePlame;
 use App\Modelos\Planillagratificaciones;
 use App\Modelos\Planillagratificacionesdetalle;
 use App\Modelos\Verificacion;
-
-
+use App\Modelos\TrabajadorCentroCosto;
 
 
 use App\Traits\GeneralesTraits;
@@ -409,6 +408,34 @@ class PlanillaController extends Controller
 		$glosa 				= 	'ASIENTO DE CTS';
 		$funcion 			= 	$this;
 
+		// Primero obtener los datos de VERIFICACION
+		$verificaciones 	= 	Verificacion::where('TXT_ANIO', $periodo->COD_ANIO)
+								->select('COD_TRABAJADOR','GRATIFICACION','BONIFICACION','CTS')
+							    ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+							    ->where('TXT_PERIODO', $periodo->COD_ANIO . $periodo->COD_MES)
+							    ->where('NOTA', 'AJUSTE' . $periodo->COD_MES)
+							    ->get();
+
+		// Luego obtener los DNI necesarios
+		$dnis = $verificaciones->pluck('COD_TRABAJADOR')->unique()->filter();
+
+		// Obtener los trabajadores de la otra base de datos
+		$trabajadores 		= 	TrabajadorCentroCosto::whereIn('dni', $dnis)
+							    ->where('codempresa', $empresa_id)
+							    ->select('dni','grupo_centro_costo')
+							    ->get()
+							    ->keyBy('dni');
+
+		$listaajustes = $verificaciones->map(function($item) use ($trabajadores) {
+		    $trabajador = $trabajadores->get($item->COD_TRABAJADOR);
+		    $item->grupo_centro_costo = $trabajador ? $trabajador->grupo_centro_costo : null;
+		    return $item;
+		});
+
+
+
+
+
         if($objplanilla != 0 ){
 
 	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
@@ -434,7 +461,7 @@ class PlanillaController extends Controller
 	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
         	//dd($cuentacontable);
-			list($linea, $array_detalle) =   $this->gn_generar_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$planillaGratificacion);
+			list($linea, $array_detalle) =   $this->gn_generar_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$planillaGratificacion,$listaajustes);
 			list($linea, $array_detalle) =   $this->gn_generar_cts_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			//dd($array_detalle);
 	        //crear destinos de los asientos
@@ -483,12 +510,39 @@ class PlanillaController extends Controller
 		$glosa 				= 	'ASIENTO DE GRATIFICACION';
 		$funcion 			= 	$this;
 
+		// Primero obtener los datos de VERIFICACION
+		$verificaciones 	= 	Verificacion::where('TXT_ANIO', $periodo->COD_ANIO)
+								->select('COD_TRABAJADOR','GRATIFICACION','BONIFICACION','CTS')
+							    ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+							    ->where('TXT_PERIODO', $periodo->COD_ANIO . $periodo->COD_MES)
+							    ->where('NOTA', 'AJUSTE' . $periodo->COD_MES)
+							    ->get();
+
+		// Luego obtener los DNI necesarios
+		$dnis = $verificaciones->pluck('COD_TRABAJADOR')->unique()->filter();
+
+		// Obtener los trabajadores de la otra base de datos
+		$trabajadores 		= 	TrabajadorCentroCosto::whereIn('dni', $dnis)
+							    ->where('codempresa', $empresa_id)
+							    ->select('dni','grupo_centro_costo')
+							    ->get()
+							    ->keyBy('dni');
+
+		$listaajustes = $verificaciones->map(function($item) use ($trabajadores) {
+		    $trabajador = $trabajadores->get($item->COD_TRABAJADOR);
+		    $item->grupo_centro_costo = $trabajador ? $trabajador->grupo_centro_costo : null;
+		    return $item;
+		});
+
+
         if($objplanilla != 0 ){
 
 	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
 	        						->where('importe','>', 0)
 	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
 	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+
+
 
 	        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
 	        $datosplanilla   			 	=  $this->gn_array_calculo($valores_planilla);
@@ -500,10 +554,10 @@ class PlanillaController extends Controller
 			//SUELDOS
 
         	//dd($datosplanilla);
-			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$listaajustes);
 
 			
-			list($linea, $array_detalle) 	=   $this->gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) 	=   $this->gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$listaajustes);
 			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 
 

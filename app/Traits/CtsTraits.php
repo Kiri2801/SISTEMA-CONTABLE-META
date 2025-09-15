@@ -115,7 +115,7 @@ trait CtsTraits
     }
 
 
-    private function gn_generar_cts_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp,$planillaGratificacion)
+    private function gn_generar_cts_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp,$planillaGratificacion,$listaajustes)
     {
 
         $asientomodelo      =   WEBAsientoModelo::where('anio','=',$periodo->COD_ANIO)
@@ -164,6 +164,28 @@ trait CtsTraits
         }
 
 
+        // $rm = 0;
+        // foreach ($datosplanilla as &$persona) {
+        //     $encontrado = false; // Bandera para comprobar coincidencias
+        //     foreach ($lgratificaciones as $valorNeto) {
+        //         if ($persona["C"] === $valorNeto->dni) {
+        //             print_r($valorNeto->dni.'-'.$valorNeto->importe.'<br>');
+        //             $persona["netototal"] = $valorNeto->importe; // Guardamos el valor
+        //             $rm = $rm + $valorNeto->importe;
+        //         }
+        //     }
+        // }
+        // dd($rm);
+
+        // $rm = 0;
+        // foreach ($datosplanilla as $indexpla => $itempla) {
+
+        //                 $rm     =  $rm +  $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+        //                         +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+        // }
+        // dd($rm);
+
+
         foreach ($cuentacontable as $index => $item) {
 
 
@@ -196,6 +218,20 @@ trait CtsTraits
                                                                                         + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
+
+
+                //AJUSTES
+                $grupoBuscado = $cc; // Tu variable
+                $sumaProduccion = $listaajustes
+                    ->filter(function($item) use ($grupoBuscado) {
+                        return $item->grupo_centro_costo == $grupoBuscado && isset($item->CTS);
+                    })
+                    ->sum('CTS');
+
+                $total  =   $total  + $sumaProduccion;
+
+
+
 
 
                 if($total>0){
@@ -277,18 +313,19 @@ trait CtsTraits
                                                                                         + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
-                // $total = collect($datosplanilla)
-                //     ->filter(function ($datosplanilla) use($excluirCentros) {
-                //         return !in_array($datosplanilla['CentroCosto'], $excluirCentros);
-                //     })
-                //     ->reduce(function ($carry, $datosplanilla) {
-                //         return $carry + (  
-                //                             (((float)$datosplanilla['AT'] + (float)$datosplanilla['netototal']/6)/360)*
-                //                             ((float)$datosplanilla['K'] + (float)$datosplanilla['N'] + (float)$datosplanilla['P'] + (float)$datosplanilla['Q'] + (float)$datosplanilla['S']
-                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])
-                                           
-                //                         );
-                //     }, 0);
+
+
+                // //AJUSTES
+                $grupoBuscado = $cc; // Tu variable
+                $sumaProduccion = $listaajustes
+                    ->filter(function($item) use ($grupoBuscado) {
+                        return $item->grupo_centro_costo == $grupoBuscado && isset($item->CTS);
+                    })
+                    ->sum('CTS');
+
+                $total  =   $total  + $sumaProduccion;
+
+
 
                 if($total>0){
 

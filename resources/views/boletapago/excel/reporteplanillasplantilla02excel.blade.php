@@ -96,7 +96,7 @@
         <td class="borderTable">INASISTENCIA</td>
         <td class="borderTable">REMUNERACION PLAME</td>
         <td class="borderTable">CENTRO COSTO</td>
-
+        <td class="borderTable">CARGO ID</td>
       </tr>
 
     </thead>
@@ -503,7 +503,9 @@
           {{$item['GrupoCentroCosto']}}
         </td>
 
-
+        <td class="borderTable">
+          {{$item['cargo_id']}}
+        </td>
 
         <!-- REMUNERACION PLAME INICIO-->
 
