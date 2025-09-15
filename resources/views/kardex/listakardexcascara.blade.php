@@ -166,16 +166,35 @@
                                     </tr>
                                     </thead>
                                     <tbody class="no-border-x">
-
-                                      @if ($esCostoProduccion)
+                                        
+                                      @if ($esCostoProduccion == 'CP')
                                         <tr>
-                                            <td>Determinación de Costo Unitario</td>
+                                            <td>Determinación de Costo Producción</td>
                                             <td class="actions">
                                                 <a href="{{ url('/descargar-kardex-cascara') }}" 
                                                   target="_blank" 
                                                   data-href="{{ url('/descargar-kardex-cascara') }}" 
                                                   class="btn-listar-reporte-cascara btndetallesunat"
                                                   m_tipo="HOC">
+                                                    <span class="badgex">
+                                                        <span class="icon mdi mdi--file-excel"></span>
+                                                        <span>Descargar Reporte</span>
+                                                    </span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
+                                            <td colspan=2 ></td>
+                                        </tr>
+                                        @elseif($esCostoProduccion == 'CU')
+                                         <tr>
+                                            <td>Determinación Costo Unitario</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="CXU">
                                                     <span class="badgex">
                                                         <span class="icon mdi mdi--file-excel"></span>
                                                         <span>Descargar Reporte</span>

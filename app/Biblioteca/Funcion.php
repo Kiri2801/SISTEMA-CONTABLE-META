@@ -11,6 +11,11 @@ use App\Modelos\WEBActivoFijo;
 use Keygen;
 use PDO;
 use stdClass;
+use App\Modelos\WEBCostoUnitario;
+use App\Modelos\WEBCostoMateriaPrima;
+use App\Modelos\WEBKardexSaldo;
+use App\Modelos\WEBCostoProduccionDetalle;
+
 
 class Funcion{
 
@@ -460,6 +465,148 @@ class Funcion{
             return false;
         }
     }
+
+	// public function GuardarCostoUnitario($empresa_id,$centro_id,$producto_id,$proceso, $periodo,$total) {
+
+	// 	$costo 		=   WEBCostoUnitario::where('empresa_id','=',$empresa_id)
+	// 						->where('centro_id','=',$centro_id)
+	// 						->where('producto_id','=',$producto_id)
+	// 						->where('proceso','=',$proceso)
+	// 						->where('periodo','=',$periodo)
+	// 						->where('activo','=',1)
+	// 						->first();
+	// 	if($costo){
+	// 		$costo->costo = $total;
+	// 	}else{
+	// 		$costo = new WEBCostoUnitario();
+	// 		$costo->empresa_id = $empresa_id;
+	// 		$costo->centro_id = $centro_id;
+	// 		$costo->producto_id = $producto_id;
+	// 		$costo->proceso = $proceso;
+	// 		$costo->periodo = $periodo;
+	// 		$costo->costo = $total;
+	// 	}
+	// 	$costo->usuario_mod = Session::get('usuario_meta')->id;
+	// 	$costo->fecha_mod = date("d-m-Y H:i:s");
+	// 	$costo->activo = 1;
+		
+	// 	$costo->save();
+	// }
+
+	// public function ObtenerCostoUnitario($empresa_id,$centro_id,$producto_id,$proceso, $periodo){
+	// 	$costo 		=   WEBCostoUnitario::where('empresa_id','=',$empresa_id)
+	// 						->where('centro_id','=',$centro_id)
+	// 						->where('producto_id','=',$producto_id)
+	// 						->where('proceso','=',$proceso)
+	// 						->where('periodo','=',$periodo)
+	// 						->where('activo','=',1)
+	// 						->first();
+	// 	return $costo;
+	// }
+
+	public function ObtenerKardexSaldo($empresa_id,$centro_id,$producto_id,$proceso){
+		$costo 		=   WEBKardexSaldo::where('empresa_id','=',$empresa_id)
+							->where('centro_id','=',$centro_id)
+							->where('producto_id','=',$producto_id)
+							->where('proceso','=',$proceso)
+							->where('activo','=',1)
+							->first();
+		return $costo;
+	}
+
+	public function ObtenerCostoMPUnitario($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id, $fecha){
+		$costo 		=   WEBCostoMateriaPrima::where('empresa_id','=',$empresa_id)
+							->where('centro_id','=',$centro_id)
+							->where('producto_id','=',$producto_id)
+							->where('proceso','=',$proceso)
+							->where('produccion_id','=',$produccion_id)
+							->where('fecha','<=',$fecha)
+							->where('activo','=',1)
+							->where('cod_estado','=',1)
+							->first();
+		return $costo;
+	}
+
+	public function GuardarCostoMateriaPrima($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id,$fecha,$total) {
+
+		$costo 		=   $this->ObtenerCostoMPUnitario($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id, $fecha);
+
+		if($costo){
+			$costo->costototal += $total;
+		}else{
+			$costo = new WEBCostoMateriaPrima();
+			$costo->empresa_id = $empresa_id;
+			$costo->centro_id = $centro_id;
+			$costo->producto_id = $producto_id;
+			$costo->produccion_id = $produccion_id;
+			$costo->proceso = $proceso;
+			$costo->fecha = $fecha;
+			$costo->costototal = $total;
+		}
+		$costo->usuario_mod = Session::get('usuario_meta')->id;
+		$costo->fecha_mod = date("d-m-Y H:i:s");
+		$costo->activo = 1;
+		$costo->cod_estado = 1;
+		$costo->save();
+	}
+
+	public function GuardarCostoMPUnitario($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id, $fecha,$total) {
+
+		$costo 		=   $this->ObtenerCostoMPUnitario($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id, $fecha);
+	
+		if($costo){
+			$costo->costounitario = $total;
+		}else{
+			$costo = new WEBCostoMateriaPrima();
+			$costo->empresa_id = $empresa_id;
+			$costo->centro_id = $centro_id;
+			$costo->producto_id = $producto_id;
+			$costo->produccion_id = $produccion_id;
+			$costo->proceso = $proceso;
+			$costo->fecha = $fecha;
+			$costo->costounitario = $total;
+		}
+		$costo->usuario_mod = Session::get('usuario_meta')->id;
+		$costo->fecha_mod = date("d-m-Y H:i:s");
+		$costo->activo = 1;		
+		$costo->cod_estado = 1;
+		$costo->save();
+	}
+
+	public function ObtenerCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item){
+		$costo 		=   WEBCostoProduccionDetalle::where('produccion_id','=',$produccion_id)
+							->where('tipo','=',$tipo)
+							->where('tipo_det','=',$tipo_det)
+							->where('producto_id','=',$producto_id)
+							->where('nro_item','=',$nro_item)
+							->where('activo','=',1)
+							->first();
+		return $costo;
+	}
+
+
+	public function GuardarCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item,$can,$csto) {
+	
+		$costo 		=   $this->ObtenerCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item);
+	
+		if($costo){			
+			$costo->can_kg = $can;
+			$costo->costo = $csto;
+		}else{
+			$costo = new WEBCostoProduccionDetalle();
+			$costo->produccion_id = $produccion_id;
+			$costo->producto_id = $producto_id;
+			$costo->tipo = $tipo;
+			$costo->tipo_det = $tipo_det;
+			$costo->nro_item = $nro_item;
+			$costo->can_kg = $can;
+			$costo->costo = $csto;
+			$costo->activo = 1;
+		}
+		$costo->fecha_mod = date("d-m-Y H:i:s");
+		$costo->save();
+	}
+
 
 
 }

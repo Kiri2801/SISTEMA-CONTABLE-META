@@ -64,6 +64,7 @@
                             foreach ($centros as $det) {
 
                                 $nombre       = $det['NOM_PRODUCTO'];
+                                $producto_id       = $det['COD_PRODUCTO'];
                                 $can_kg = $det['CAN_KG'];
                                 $precio_merca = $det['PRECIO_MERCADO'];
 
@@ -87,9 +88,11 @@
                                 if (!isset($dataTotalKg[$nombre][$nro_mes])) {
                                     $dataTotalKg[$nombre][$nro_mes]['can_kg'] = 0;
                                     $dataTotalKg[$nombre][$nro_mes]['precio_mercado'] = 0;
+                                    $dataTotalKg[$nombre][$nro_mes]['producto_id'] = '';
                                 }
                                 $dataTotalKg[$nombre][$nro_mes]['can_kg'] += $can_kg;
                                 $dataTotalKg[$nombre][$nro_mes]['precio_mercado'] = $precio_merca;
+                                $dataTotalKg[$nombre][$nro_mes]['producto_id'] = $producto_id;
                             }
                         }    
                     @endphp                
@@ -385,7 +388,7 @@
                         <td></td>
                         <td style="background-color: #2F75B5; color: #FFFFFF;">{{ $producto }}</td>
                         @for ($i = 1; $i <= 12; $i++)
-                            @php           
+                            @php                                  
                                 $pre = $AjusteVentaxPro[$producto][$i] ?? 0;
                                 $prd_kg = $item[$i]['can_kg'] ?? 0;  
 
@@ -402,6 +405,12 @@
                                 $AjustePrxKg[$producto][$i] += $total;
                             @endphp
                             <td style="text-align:right;">{{ $total > 0 ? number_format($total, 2, '.', ',') : '-' }}</td>
+                            @php     
+                               //$periodo = $anio . $i;
+                               //if (isset($item[$i]['producto_id'])) {
+                               //     $funcion->funciones->GuardarCostoUnitario($empresa_id,$centro_id,$item[$i]['producto_id'],$proceso, $periodo,$total);
+                               //}
+                            @endphp
                         @endfor
                     </tr>
                 @endforeach 

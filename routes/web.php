@@ -447,6 +447,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/GenerarKardexPT', 'ReporteContabilidadController@GenerarKardexPT');
     Route::any('/GenerarHojaCostos', 'HojaCostosController@GenerarHojaCostos');
 
+    Route::any('/ProcesarCostosProduccion', 'ReporteContabilidadController@ProcesarCostosProduccion');
+
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');
     Route::any('/power-bi', 'PruebaController@indicadoresISL');
