@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Modelos\CMPCategoria;
+use App\Modelos\STDTipoDocumento;
 use Box\Spout\Common\Entity\Style\Border;
 use Box\Spout\Common\Entity\Style\CellAlignment;
 use Box\Spout\Common\Entity\Style\Color;
@@ -2622,10 +2623,12 @@ class ComprasController extends Controller
                         ->where('COD_ESTADO', '=', 1)
                         ->first();
 
-                    $tipo_documento = CMPCategoria::where('CODIGO_SUNAT', '=', $coddoc)
-                        ->where('TXT_GRUPO', '=', 'TIPO_DOCUMENTO')
-                        ->where('COD_ESTADO', '=', 1)
-                        ->first();
+//                    $tipo_documento = CMPCategoria::where('CODIGO_SUNAT', '=', $coddoc)
+//                        ->where('TXT_GRUPO', '=', 'TIPO_DOCUMENTO')
+//                        ->where('COD_ESTADO', '=', 1)
+//                        ->first();
+
+                    $tipo_documento = STDTipoDocumento::where('TXT_INDICADOR', '=', 1)->where('TXT_CODIGO', '=', $coddoc)->where('COD_ESTADO', '=', 1)->first();
 
                     $txt_tipo_doc_cod = '';
                     $txt_tipo_doc = '';
@@ -2652,15 +2655,17 @@ class ComprasController extends Controller
                             $txt_tipo_doc = 'CAJA';
                             break;
                         default:
-                            $txt_tipo_doc_cod = $tipo_documento->COD_CATEGORIA;
-                            $txt_tipo_doc = $tipo_documento->NOM_CATEGORIA;
+                            $txt_tipo_doc_cod = $tipo_documento->COD_TIPO_DOCUMENTO;
+                            $txt_tipo_doc = $tipo_documento->TXT_TIPO_DOCUMENTO;
                             break;
                     }
 
-                    $tipo_documento_ref = CMPCategoria::where('CODIGO_SUNAT', '=', $docref)
-                        ->where('TXT_GRUPO', '=', 'TIPO_DOCUMENTO')
-                        ->where('COD_ESTADO', '=', 1)
-                        ->first();
+//                    $tipo_documento_ref = CMPCategoria::where('CODIGO_SUNAT', '=', $docref)
+//                        ->where('TXT_GRUPO', '=', 'TIPO_DOCUMENTO')
+//                        ->where('COD_ESTADO', '=', 1)
+//                        ->first();
+
+                    $tipo_documento_ref = STDTipoDocumento::where('TXT_INDICADOR', '=', 1)->where('TXT_CODIGO', '=', $docref)->where('COD_ESTADO', '=', 1)->first();
 
                     $txt_tipo_doc_cod_ref = '';
                     $txt_tipo_doc_ref = '';
@@ -2687,17 +2692,17 @@ class ComprasController extends Controller
                             $txt_tipo_doc_ref = 'CAJA';
                             break;
                         default:
-                            $txt_tipo_doc_cod_ref = $tipo_documento_ref->COD_CATEGORIA;
-                            $txt_tipo_doc_ref = $tipo_documento_ref->NOM_CATEGORIA;
+                            $txt_tipo_doc_cod_ref = $tipo_documento_ref->COD_TIPO_DOCUMENTO;
+                            $txt_tipo_doc_ref = $tipo_documento_ref->TXT_TIPO_DOCUMENTO;
                             break;
                     }
 
-                    $cod_tipo_asiento = 'TAS0000000000002';
-                    $des_tipo_asiento = 'BANCOS';
+                    $cod_tipo_asiento = 'TAS0000000000007';
+                    $des_tipo_asiento = 'DIARIO';
 
                     $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
 
-                    $txt_glosa = 'ASIENTO ' . $des_tipo_asiento . ': ' . $txt_tipo_doc . ' / ' . $tipo_moneda_conversion->NOM_CATEGORIA . ' / ' . $nrodoc . ' / ' . $nomref;
+                    $txt_glosa = $des_tipo_asiento . ': ' . $txt_tipo_doc . ' / ' . $tipo_moneda_conversion->NOM_CATEGORIA . ' / ' . $nrodoc . ' / ' . $nomref;
 
                     $txt_empresa_cli_cod = $idrefe;
                     $txt_empresa_cli = $nomref;
@@ -2799,29 +2804,31 @@ class ComprasController extends Controller
                                     $ind_gasto_costo = 'GC';
                                 }
 
-                                switch ($codsun_det) {
-                                    case '113':
-                                        $ind_igv = 'AIGV';
-                                        $porc_igv = 18;
-                                        $nacional_importado = 'N';
-                                        $ind_linea = 1;
-                                        break;
-                                    case '120':
-                                        $ind_igv = 'IIGV';
-                                        $nacional_importado = 'N';
-                                        $ind_linea = 1;
-                                        break;
-                                    case '119':
-                                        $ind_igv = 'AIGV';
-                                        $porc_igv = 18;
-                                        $nacional_importado = 'I';
-                                        $ind_linea = 1;
-                                        break;
-                                    case '122':
-                                        $ind_igv = 'IIGV';
-                                        $nacional_importado = 'I';
-                                        $ind_linea = 1;
-                                        break;
+                                if (!preg_match("/^40/", $cuenta_det) or !preg_match("/^42/", $cuenta_det) or !preg_match("/^43/", $cuenta_det)) {   // empieza con "40"
+                                    switch ($codsun_det) {
+                                        case '113':
+                                            $ind_igv = 'AIGV';
+                                            $porc_igv = 18;
+                                            $nacional_importado = 'N';
+                                            $ind_linea = 1;
+                                            break;
+                                        case '120':
+                                            $ind_igv = 'IIGV';
+                                            $nacional_importado = 'N';
+                                            $ind_linea = 1;
+                                            break;
+                                        case '119':
+                                            $ind_igv = 'AIGV';
+                                            $porc_igv = 18;
+                                            $nacional_importado = 'I';
+                                            $ind_linea = 1;
+                                            break;
+                                        case '122':
+                                            $ind_igv = 'IIGV';
+                                            $nacional_importado = 'I';
+                                            $ind_linea = 1;
+                                            break;
+                                    }
                                 }
 
                                 if ($nacional_importado !== '') {
@@ -2855,15 +2862,16 @@ class ComprasController extends Controller
                                     $ind_linea = 2;
                                 }
 
-//                                    if (strpos($cuenta_det, "40") === 0) {
-//                                        if ($moneda_penusd === 'PEN') {
-//                                            $total_igv = ($can_debe_mn + $can_haber_mn);
-//                                        } else {
-//                                            $total_igv = ($can_debe_me + $can_haber_me);
-//                                        }
-//                                        $ind_asiento_igv = 1;
+//                                if (strpos($cuenta_det, "40") === 0) {
+//                                    if ($moneda_penusd === 'PEN') {
+//                                        $total_igv = ($can_debe_mn + $can_haber_mn);
+//                                    } else {
+//                                        $total_igv = ($can_debe_me + $can_haber_me);
 //                                    }
+//                                    $ind_asiento_igv = 1;
+//                                }
 //
+//                                if (!preg_match("/^40/", $cuenta_det) or !preg_match("/^42/", $cuenta_det) or !preg_match("/^43/", $cuenta_det)) {   // empieza con "40"
 //                                    switch ($codsun_det) {
 //                                        case '113':
 //                                        case '119':
@@ -2882,6 +2890,7 @@ class ComprasController extends Controller
 //                                            }
 //                                            break;
 //                                    }
+//                                }
 
                                 $params = array(
                                     'op' => 'I',

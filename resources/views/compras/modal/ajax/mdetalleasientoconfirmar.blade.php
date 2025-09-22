@@ -1,16 +1,4 @@
 <style>
-    .anularasiento-outline {
-        border: 2px solid darkred;
-        border-radius: 10px;
-        background-color: transparent;
-        color: darkred;
-    }
-
-    .anularasiento-outline:hover {
-        background-color: darkred;
-        color: white;
-    }
-
     .transito-outline {
         border: 2px solid yellowgreen;
         border-radius: 10px;
@@ -107,7 +95,7 @@
             TOTAL HABER : {{$asiento->CAN_TOTAL_HABER}}
         </div>
 
-        @if($asiento->COD_CATEGORIA_MONEDA_CONVERSION == 'MON0000000000002')
+        @if($asiento->COD_CATEGORIA_MONEDA_CONVERSION === 'MON0000000000002')
             <div class="col-xs-3">
                 MONEDA CONVERSIÓN : {{$asiento->TXT_CATEGORIA_MONEDA_CONVERSION}}
             </div>
@@ -147,22 +135,22 @@
             AFECTO IVAP: {{number_format($asiento->TOTAL_AFECTO_IVAP, 2)}}
         </div>
 
-        @if((!is_null($asiento->CODIGO_CONTABLE) or $asiento->CODIGO_CONTABLE <> '') AND $asiento->COD_ESTADO === 1)
+        @if(!empty($asiento->CODIGO_CONTABLE) && $asiento->COD_ESTADO === 1)
             <div class="col-xs-6">
                 RECALCULO PENDIENTE: {{$asiento->CODIGO_CONTABLE}}
             </div>
         @endif
 
     </div>
-    <div id="modeldetalled" class="modal-body" style="padding: 0px;">
-        <div class="panel panel-default" style="margin-bottom: 0px;">
+    <div id="modeldetalled" class="modal-body" style="padding: 0;">
+        <div class="panel panel-default" style="margin-bottom: 0;">
             <div class="tab-container">
                 <ul class="nav nav-tabs">
                     <li class="active negrita"><a href="#asientocontable" data-toggle="tab">ASIENTO CONTABLE</a></li>
                     <li class="ocultar"><a href="#actualizarasiento" data-toggle="tab">Actualizar asiento</a></li>
                     <li class="negrita"><a href="#configuracion" data-toggle="tab">CONFIGURACIÓN</a></li>
                 </ul>
-                <div class="tab-content" style="margin-bottom: 0px;">
+                <div class="tab-content" style="margin-bottom: 0;">
 
                     <div id="asientocontable" class="tab-pane active cont">
 
@@ -192,7 +180,7 @@
                                                     <div data-min-view="2"
                                                          data-date-format="dd-mm-yyyy"
                                                          class="input-group date datetimepicker2"
-                                                         style='padding: 0px 0;margin-top: -3px;'>
+                                                         style='padding: 0 0;margin-top: -3px;'>
                                                         <input size="16" type="text"
                                                                placeholder="Fecha emision"
                                                                id='fechaemision'
@@ -251,7 +239,7 @@
                                                     <div data-min-view="2"
                                                          data-date-format="dd-mm-yyyy"
                                                          class="input-group date datetimepicker2"
-                                                         style='padding: 0px 0;margin-top: -3px;'>
+                                                         style='padding: 0 0;margin-top: -3px;'>
                                                         <input size="16" type="text"
                                                                placeholder="Fecha emision"
                                                                id='fechaemisionperiodo'
@@ -333,7 +321,7 @@
                                                         <div data-min-view="2"
                                                              data-date-format="dd-mm-yyyy"
                                                              class="input-group date datetimepicker2"
-                                                             style='padding: 0px 0;margin-top: -3px;'>
+                                                             style='padding: 0 0;margin-top: -3px;'>
                                                             <input size="16" type="text"
                                                                    placeholder="Fecha Detracción"
                                                                    id='fechadetraccion'
@@ -484,23 +472,23 @@
                 </button>
             @endif
             @if($asiento->COD_CATEGORIA_TIPO_ASIENTO === 'TAS0000000000003')
-                @if(number_format($asiento->TOTAL_AFECTO_IVAP, 2) > 0.00)
+                @if($asiento->TOTAL_AFECTO_IVAP > 0.00)
                     <button type="button" data-dismiss="modal" class="btn btn-lg quitar-outline btn-quitar-ivap">
                         <i class="mdi mdi-minus"></i> Inafecto IVAP
                     </button>
                 @endif
-                @if(number_format($asiento->TOTAL_AFECTO_IVAP, 2) <= 0.00 AND number_format($asiento->TOTAL_BASE_IMPONIBLE, 2) <= 0.00)
+                @if($asiento->TOTAL_AFECTO_IVAP <= 0.00 AND $asiento->TOTAL_BASE_IMPONIBLE <= 0.00)
                     <button type="button" data-dismiss="modal" class="btn btn-lg agregar-outline btn-agregar-ivap">
                         <i class="mdi mdi-plus"></i> Afecto IVAP
                     </button>
                 @endif
             @endif
-            @if(number_format($asiento->TOTAL_BASE_IMPONIBLE, 2) > 0.00)
+            @if($asiento->TOTAL_BASE_IMPONIBLE > 0.00)
                 <button type="button" data-dismiss="modal" class="btn btn-lg quitar-outline btn-quitar-igv">
                     <i class="mdi mdi-minus"></i> Inafecto IGV
                 </button>
             @endif
-            @if(number_format($asiento->TOTAL_BASE_IMPONIBLE, 2) <= 0.00 AND number_format($asiento->TOTAL_AFECTO_IVAP, 2) <= 0.00)
+            @if($asiento->TOTAL_BASE_IMPONIBLE <= 0.00 AND $asiento->TOTAL_AFECTO_IVAP <= 0.00)
                 <button type="button" data-dismiss="modal" class="btn btn-lg agregar-outline btn-agregar-igv">
                     <i class="mdi mdi-plus"></i> Afecto IGV
                 </button>

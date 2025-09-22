@@ -266,7 +266,19 @@ trait PlanContableTraits
         $stmt->bindParam(4, $indicador, PDO::PARAM_STR);
         $stmt->execute();
 
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        do {
+            if ($stmt->columnCount() > 0) {
+                // Aquí ya es un resultset de tabla
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                if ($rows) {
+                    return $rows; // Devuelve los datos de la tabla
+                }
+            }
+        } while ($stmt->nextRowset());
+
+        // Si llega aquí, no encontró datos
+        return [];
+        //return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     private function obtener_tabla_compras_arroz_blanco($fechaini, $fechafin, $codempresa)
