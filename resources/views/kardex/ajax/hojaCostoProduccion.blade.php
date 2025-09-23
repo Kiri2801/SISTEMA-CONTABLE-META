@@ -52,13 +52,13 @@
                         <td></td>
                         <td style="background-color: #F2F2F2;">{{$index}}</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td>{{ isset($item[$i]) ? number_format($item[$i], 2, '.', ',') : '-' }}</td>
+                            <td>{{ isset($item[$i]) ? number_format($item[$i], 2, ',', '.') : '-' }}</td>
                         @endfor                        
                         <td style="background-color: #D0CECE; text-align:right;"> 
                             @php 
                                 $indexTablet = array_search($index, array_column($sumaTotalPorProducto, 'producto'));
                                 if ($indexTablet !== false) 
-                                    { echo number_format($sumaTotalPorProducto[$indexTablet]['total'], 2, '.', ',');
+                                    { echo number_format($sumaTotalPorProducto[$indexTablet]['total'], 2, ',', '.');
                                     } else { echo "-"; }
                             @endphp
                         </td>      
@@ -69,11 +69,11 @@
                         <td></td>
                         <td></td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="background-color: #A6A6A6; font-weight:bold;text-align:right;">{{ isset($sumaTotalPorMes[$i]) ? number_format($sumaTotalPorMes[$i], 2, '.', ',') : '-' }}</td>
+                            <td style="background-color: #A6A6A6; font-weight:bold;text-align:right;">{{ isset($sumaTotalPorMes[$i]) ? number_format($sumaTotalPorMes[$i], 2, ',', '.') : '-' }}</td>
                         @endfor   
                         <td style="background-color: #A6A6A6; font-weight:bold;text-align:right;">
                             @php 
-                                echo number_format(array_sum(array_column($sumaTotalPorProducto, 'total')), 2, '.', ',');
+                                echo number_format(array_sum(array_column($sumaTotalPorProducto, 'total')), 2, ',', '.');
                             @endphp
                         </td>   
                     </tr>    
@@ -94,13 +94,13 @@
                         <td></td>
                         <td style="background-color: #F2F2F2;">{{$index}}</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td>{{ isset($item[$i]) ? number_format($item[$i], 2, '.', ',') : '-' }}</td>
+                            <td>{{ isset($item[$i]) ? number_format($item[$i], 2, ',', '.') : '-' }}</td>
                         @endfor                        
                         <td style="background-color: #D0CECE; text-align:right;"> 
                             @php 
                                 $indexTablet = array_search($index, array_column($sumaTotalPorProductoCV, 'producto'));
                                 if ($indexTablet !== false) 
-                                    { echo number_format($sumaTotalPorProductoCV[$indexTablet]['total'], 2, '.', ',');
+                                    { echo number_format($sumaTotalPorProductoCV[$indexTablet]['total'], 2, ',', '.');
                                     } else { echo "-"; }
                             @endphp
                         </td>      
@@ -111,11 +111,11 @@
                     <td></td>
                     <td></td>  
                     @for ($i = 1; $i <= 12; $i++)                
-                        <td style="background-color: #A6A6A6; font-weight:bold; text-align:right;">{{ isset($sumaTotalPorMesCV[$i]) ? number_format($sumaTotalPorMesCV[$i], 2, '.', ',') : '-' }}</td>
+                        <td style="background-color: #A6A6A6; font-weight:bold; text-align:right;">{{ isset($sumaTotalPorMesCV[$i]) ? number_format($sumaTotalPorMesCV[$i], 2, ',', '.') : '-' }}</td>
                     @endfor   
                     <td style="background-color: #A6A6A6; font-weight:bold; text-align:right;">
                         @php 
-                            echo number_format(array_sum(array_column($sumaTotalPorProductoCV, 'total')), 2, '.', ',');
+                            echo number_format(array_sum(array_column($sumaTotalPorProductoCV, 'total')), 2, ',', '.');
                         @endphp
                     </td>   
                 </tr>   
@@ -127,7 +127,7 @@
                     <td></td>  
                     @for ($i = 1; $i <= 12; $i++)                
                         <td style="background-color: #D9D9D9; font-weight:bold; text-align:right;">
-                            {{ isset($sumaTotalPorMesGeneral[$i]) ? number_format($sumaTotalPorMesGeneral[$i], 2, '.', ',') : '-' }}
+                            {{ isset($sumaTotalPorMesGeneral[$i]) ? number_format($sumaTotalPorMesGeneral[$i], 2, ',', '.') : '-' }}
                         </td>
                     @endfor   
                     <td style="background-color: #A6A6A6; font-weight:bold">
