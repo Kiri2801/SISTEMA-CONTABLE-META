@@ -32,16 +32,43 @@ trait CostoProduccionTraits
         return $stmt;
     }
 
-    public function ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fec_ini, $fec_fin, $fec_hora, $proceso){      
+    public function ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fec_ini, $fec_fin, $fec_hora, $proceso,$codProduccion){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_COSTOS_VINCULADOS @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @FEC_HORA= ?, @PROCESO = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_COSTOS_VINCULADOS @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @FEC_HORA= ?, @PROCESO = ?, @COD_PRODUCCION = ?');
           
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
         $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
         $stmt->bindParam(5, $fec_hora ,PDO::PARAM_STR); 
-        $stmt->bindParam(6, $proceso ,PDO::PARAM_STR);                
+        $stmt->bindParam(6, $proceso ,PDO::PARAM_STR);   
+        $stmt->bindParam(7, $codProduccion ,PDO::PARAM_STR);                
+        $stmt->execute();
+        return $stmt;
+    }
+
+    public function ListarEnergiaPromedio($cod_empr,$cod_centro,$fec_ini, $fec_fin, $proceso){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_ENERGIA_PRODUCCION @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
+          
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                 
+        $stmt->execute();
+        return $stmt;
+    }
+
+    public function ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso){   
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_DEPRECIACION @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
+          
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                 
         $stmt->execute();
         return $stmt;
     }
@@ -78,7 +105,7 @@ trait CostoProduccionTraits
 
     public function ListarMateriaPrimaPromedio($cod_empr,$cod_centro,$fec_hora, $proceso,$codProduccion){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.HT_MATERIA_PRIMA @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @COD_PRODUCCION = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.HT_MATERIA_PRIMA_PRODUCCION @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @COD_PRODUCCION = ?');
                 
         $stmt->bindParam(1, $cod_empr ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
@@ -106,10 +133,12 @@ trait CostoProduccionTraits
 
         $periodo =  $anio . $mes;
         $mat_prima              =   $this->ListarMateriaPrimaPromedio($cod_empr,$cod_centro,$fec_hora,$codProceso,$codProduccion);
-        $cos_vincu              =   $this->ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso);
+        $cos_vincu              =   $this->ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
+        $energia                =   $this->ListarEnergiaPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $man_obra               =   $this->ListarManoObraProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso);
+        //$depreciacion           =   $this->ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso);
        
-		 $funcion 				 = 	$this;
+		$funcion 				 = 	$this;
 
         // Agrupar productos por categoría
         $g_producto = [];
@@ -117,6 +146,7 @@ trait CostoProduccionTraits
         $g_venta = [];
         $g_ptsub = [];
 
+        $total_kg_producido = 0;
         $total_mp = 0;
         $total_cv = 0;
         $total_mo = 0;
@@ -157,27 +187,35 @@ trait CostoProduccionTraits
                 $dataTotalKg[$nombre]['producto_id'] = $item['COD_PRODUCTO'];
 
                 $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKG",$item['COD_PRODUCTO'],$nro_item,$dataTotalKg[$nombre]['can_kg'],$item['PRECIO_MERCADO']);
+
+                $total_kg_producido += $item['CAN_KG'];
             }       
         }    
+        
+        // Procesamos la energia
+        $propocion = 0;
+        foreach ($energia as $item) {    
+            $propocion += $item['PROPORCION'];
+        }       
+        $total_energia_prod = $propocion * $total_kg_producido;
+        $total_cv = $total_cv + $total_energia_prod;
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,0);
+        
+        // Procesmos mano de obra vinculados
+        $propocion = 0;
+        foreach ($man_obra as $item) {
+            $propocion += $item['PROPORCION'];
+        }  
+        $total_manoobra_prod = $propocion * $total_kg_producido;
+        $total_cv = $total_cv + $total_manoobra_prod;
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MNO","MANO_OBRA",$nro_item,$total_manoobra_prod,0);
 
-        foreach ($cos_vincu as $item) {
-            // $cod_pro = $item['COD_SERVICIO'];
-            // $cod_cen = $item['COD_CENTRO'];
-            // $g_productoCV[$cod_pro][$cod_cen][] = $item;
+        // Procesmos costos vinculados
+        foreach ($cos_vincu as $item) {    
             $total_cv = $total_cv + $item['CAN_TOTAL_SERV'];
-
             $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['COD_SERVICIO'],$nro_item,$item['CAN_TOTAL_SERV'],0);
         }   
-
-        foreach ($man_obra as $item) {
-            // $cod_pro = $item['COD_SERVICIO'];
-            // $cod_cen = $item['COD_CENTRO'];
-            // $g_productoCV[$cod_pro][$cod_cen][] = $item;
-             $total_mo = $total_mo + $item['CAN_TOTAL_SERV'];
-             
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MNO",$item['COD_SERVICIO'],$nro_item,$item['CAN_TOTAL_SERV'],0);
-        }   
-
+        
         $total_costo_produccion = $total_mp + $total_cv + $total_mo;
 
         // Determinacion Costos Produccion X KG de 50 - Salidas de PT y SUB PT
@@ -246,7 +284,10 @@ trait CostoProduccionTraits
             }
         }
 
-        $factor = $total_costo_produccion / array_sum($totalVentaxProd);        
+        //$factor = $totalVentaxProd == 0 ? 0 : $total_costo_produccion / array_sum($totalVentaxProd);        
+        $sumVentas = is_array($totalVentaxProd) ? array_sum($totalVentaxProd) : 0;
+        $factor = $sumVentas == 0 ? 0 : $total_costo_produccion / $sumVentas;
+
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","FAC","FACTOR",$nro_item,array_sum($totalVentaxProd),$total_costo_produccion);
     
         $AjusteVentaxPro = [];                    
@@ -690,7 +731,7 @@ trait CostoProduccionTraits
                     $cost_produccion = WEBCostoProduccionDetalle::Where('produccion_id',$row['COD_PRODUCCION'])->where('activo',1)->first();
                     if(!$cost_produccion) {
                         $fec_hora = new DateTime($row['FEC_USUARIO_CREA_AUD']);
-                        $fec_hor = $fec_hora->format('Y-m-d H:i:s');       
+                        $fec_hor = $fec_hora->format('Ymd H:i:s');       
                         $this->LlenarCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
                     }
                     
@@ -755,112 +796,112 @@ trait CostoProduccionTraits
         } 
 
 
-        dd("terminó");
-        // Agrupar productos por categoría
-        $g_producto = [];
+        // dd("terminó");
+        // // Agrupar productos por categoría
+        // $g_producto = [];
 
-        foreach ($inicial as $item) {
-            $cod_pro = $item['COD_PRODUCTO'];
-            $cod_cen = $item['COD_CENTRO'];
-            $g_producto[$cod_pro][$cod_cen][] = $item;
-        } 
+        // foreach ($inicial as $item) {
+        //     $cod_pro = $item['COD_PRODUCTO'];
+        //     $cod_cen = $item['COD_CENTRO'];
+        //     $g_producto[$cod_pro][$cod_cen][] = $item;
+        // } 
 
-        $producto_agregar_ini = [];
+        // $producto_agregar_ini = [];
         
-        // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
-        $codigos = array_column($datosArray, 'COD_PRODUCTO');    
-        $codigosUnicos = array_unique($codigos);
-        // agregamos los productos que no se encuentran en el listado de inicial
-        foreach ($codigosUnicos as $codigo) {
-            if (!array_key_exists($codigo, $g_producto)) {
-                $producto_agregar_ini[$codigo] = [
-                    'COD_PRODUCTO' => $codigo,
-                    'CAN_FIN_MAT' => 0,
-                    'CAN_COSTO' => 0,
-                    'NOM_PRODUCTO' => ALMProducto::where('COD_PRODUCTO', $codigo)->value('NOM_PRODUCTO'),
-                ];
-            }
-        }
-        // agregamos los productos que no se encuentran en el listado de inicial al array de productos iniciales con este formato  $g_producto[$cod_pro][$cod_cen][] = $item;
-        foreach ($producto_agregar_ini as $item) {
-            $cod_pro = $item['COD_PRODUCTO'];
-            $cod_cen = $cod_centro;
-            $g_producto[$cod_pro][$cod_cen][] = $item;
-        }
+        // // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
+        // $codigos = array_column($datosArray, 'COD_PRODUCTO');    
+        // $codigosUnicos = array_unique($codigos);
+        // // agregamos los productos que no se encuentran en el listado de inicial
+        // foreach ($codigosUnicos as $codigo) {
+        //     if (!array_key_exists($codigo, $g_producto)) {
+        //         $producto_agregar_ini[$codigo] = [
+        //             'COD_PRODUCTO' => $codigo,
+        //             'CAN_FIN_MAT' => 0,
+        //             'CAN_COSTO' => 0,
+        //             'NOM_PRODUCTO' => ALMProducto::where('COD_PRODUCTO', $codigo)->value('NOM_PRODUCTO'),
+        //         ];
+        //     }
+        // }
+        // // agregamos los productos que no se encuentran en el listado de inicial al array de productos iniciales con este formato  $g_producto[$cod_pro][$cod_cen][] = $item;
+        // foreach ($producto_agregar_ini as $item) {
+        //     $cod_pro = $item['COD_PRODUCTO'];
+        //     $cod_cen = $cod_centro;
+        //     $g_producto[$cod_pro][$cod_cen][] = $item;
+        // }
         
-        foreach($g_producto as $index => $item){
+        // foreach($g_producto as $index => $item){
         
-            $stck_ini = 0;
-            $cost_ini = 0;
-            $tota_cos = 0;
-            $cadena = '';
-            $nombre = $index;
+        //     $stck_ini = 0;
+        //     $cost_ini = 0;
+        //     $tota_cos = 0;
+        //     $cadena = '';
+        //     $nombre = $index;
             
-            foreach ($item as $centros) {            
-                foreach ($centros as $det) {
-                    $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
-                    $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
-                    $nombre = $det['NOM_PRODUCTO'];                     
-                }
-            }
+        //     foreach ($item as $centros) {            
+        //         foreach ($centros as $det) {
+        //             $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
+        //             $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
+        //             $nombre = $det['NOM_PRODUCTO'];                     
+        //         }
+        //     }
 
-            $cost_ini = ($stck_ini == 0) ? 0 : ($tota_cos /  $stck_ini);
+        //     $cost_ini = ($stck_ini == 0) ? 0 : ($tota_cos /  $stck_ini);
 
-            $saldo_inicial = [
-                "INICIAL" => "APERTURA",
-                "FEC_INICIAL" => date('d-m-Y', strtotime('-1 day', strtotime($fecha_ini))),
-                "NOM_PRODUCTO" => $nombre,
-                "CAN_INICIAL" => $stck_ini,
-                "COS_INICIAL" => $cost_ini,
-                "TOT_INICIAL" => $stck_ini * $cost_ini,
-            ];
+        //     $saldo_inicial = [
+        //         "INICIAL" => "APERTURA",
+        //         "FEC_INICIAL" => date('d-m-Y', strtotime('-1 day', strtotime($fecha_ini))),
+        //         "NOM_PRODUCTO" => $nombre,
+        //         "CAN_INICIAL" => $stck_ini,
+        //         "COS_INICIAL" => $cost_ini,
+        //         "TOT_INICIAL" => $stck_ini * $cost_ini,
+        //     ];
                             
-            $ls_producto = array_filter($datosArray, function ($obj) use ($index) {
-                return $obj['COD_PRODUCTO'] === $index;
-            });
+        //     $ls_producto = array_filter($datosArray, function ($obj) use ($index) {
+        //         return $obj['COD_PRODUCTO'] === $index;
+        //     });
             
-            // Agregamos lo que está en reportekardexarrizcascara.blade.php
-            $can_saldo        =   $saldo_inicial["CAN_INICIAL"];                   
-            $cos_saldo        =   $saldo_inicial["COS_INICIAL"];                   
-            $tot_saldo        =   $saldo_inicial["TOT_INICIAL"];
+        //     // Agregamos lo que está en reportekardexarrizcascara.blade.php
+        //     $can_saldo        =   $saldo_inicial["CAN_INICIAL"];                   
+        //     $cos_saldo        =   $saldo_inicial["COS_INICIAL"];                   
+        //     $tot_saldo        =   $saldo_inicial["TOT_INICIAL"];
             
-            $tot_ent          =   0;
-            $tot_sal          =   0;
-            $cos_sal          =   0;
+        //     $tot_ent          =   0;
+        //     $tot_sal          =   0;
+        //     $cos_sal          =   0;
 
-            $cos_ant          =   $cos_saldo;
-            $tot_ant          =   $tot_saldo;
+        //     $cos_ant          =   $cos_saldo;
+        //     $tot_ant          =   $tot_saldo;
 
-            foreach($ls_producto as $index => $item){
-                if($item["TIPO"] == "E"){
-                    $can_saldo += $item["CAN_PRODUCTO"];
-                    $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
+        //     foreach($ls_producto as $index => $item){
+        //         if($item["TIPO"] == "E"){
+        //             $can_saldo += $item["CAN_PRODUCTO"];
+        //             $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
 
-                    $tot_saldo = $tot_ant + $tot_ent;
-                    $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
+        //             $tot_saldo = $tot_ant + $tot_ent;
+        //             $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
 
-                }else{                        
-                    $can_saldo -= $item["CAN_PRODUCTO"];
-                    $cos_sal = $cos_ant;
-                    $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+        //         }else{                        
+        //             $can_saldo -= $item["CAN_PRODUCTO"];
+        //             $cos_sal = $cos_ant;
+        //             $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
                     
-                    $tot_saldo = $tot_ant - $tot_sal;
-                    $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
+        //             $tot_saldo = $tot_ant - $tot_sal;
+        //             $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
                     
-                    // guardamos el costo unitario actual para las salidas, solo para proceso                
-                    if($item['PROCESO'] != ''){ 
-                        //$fecha = new DateTime($item['FEC_EMISION']);
-                        //$periodo = $fecha->format('Y') . $fecha->format('n');
-                        dd($item);
-                        $funcion->funciones->GuardarCostoMateriaPrima($item['COD_EMPR'],$item['COD_CENTRO'],$item['COD_PRODUCTO'],
-                                                                        $item['PROCESO'], $item['FEC_EMISION'],$tot_sal);
+        //             // guardamos el costo unitario actual para las salidas, solo para proceso                
+        //             if($item['PROCESO'] != ''){ 
+        //                 //$fecha = new DateTime($item['FEC_EMISION']);
+        //                 //$periodo = $fecha->format('Y') . $fecha->format('n');
+        //                 dd($item);
+        //                 $funcion->funciones->GuardarCostoMateriaPrima($item['COD_EMPR'],$item['COD_CENTRO'],$item['COD_PRODUCTO'],
+        //                                                                 $item['PROCESO'], $item['FEC_EMISION'],$tot_sal);
                         
-                    }       
-                }   
-                $cos_ant  = $cos_saldo;
-                $tot_ant  = $tot_saldo;
-            }            
-        }              
+        //             }       
+        //         }   
+        //         $cos_ant  = $cos_saldo;
+        //         $tot_ant  = $tot_saldo;
+        //     }            
+        // }              
     }
 
     public function ListarMovimientoInventario($cod_empr,$cod_centro,$fec_ini,$fec_fin){         

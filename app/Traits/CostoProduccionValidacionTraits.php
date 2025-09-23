@@ -1,0 +1,92 @@
+<?php
+
+namespace App\Traits;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Response;
+use Illuminate\Support\Facades\Storage;
+
+use App\Modelos\ALMSaldoInicialKardex;
+use App\Modelos\WEBKardexSaldo;
+use App\Modelos\WEBCostoProduccionDetalle;
+use Excel;
+use DateTime;
+use PDO;
+
+trait CostoProduccionValidacionTraits
+{
+    public function GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$proceso){
+        
+        // Generamos el saldo inicial del año
+        $d_saldoinicial       =   $this->ObtenerSaldoIni($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_producido          =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+
+
+        $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+
+
+        $sumaProducidoPorMesOut = [];
+        foreach ($d_producido as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+            $cod_cen = $item['COD_CENTRO'];
+            $g_producido[$cod_pro][$cod_cen][] = $item;
+
+            // Guardamos la cantidad mensual por kilos            
+            $nro_mes      = $item["NRO_MES"];
+            if (!isset($sumaProducidoPorMesOut[$nro_mes])) { $sumaProducidoPorMesOut[$nro_mes] = 0; }                            
+            $sumaProducidoPorMesOut[$nro_mes] += $item['CAN_KG'];
+        }
+
+
+        Excel::create($titulo, function($excel) use ($d_saldoinicial, $sumaProducidoPorMesOut) {
+
+            $excel->sheet("Datos", function($sheet) use ($d_saldoinicial, $sumaProducidoPorMesOut) {
+                    
+                    $sheet->setWidth('A', 40);
+                    $sheet->setWidth('B', 15);
+                    $sheet->setWidth('C', 15);
+                    $sheet->setWidth('D', 15);
+                    $sheet->setWidth('E', 15);
+                    $sheet->setWidth('F', 15);
+                    $sheet->setWidth('G', 15);
+                    $sheet->setWidth('H', 15);
+                    $sheet->setWidth('I', 15);
+                    $sheet->setWidth('J', 15);
+                    $sheet->setWidth('K', 15);
+                    $sheet->setWidth('L', 20);
+                    $sheet->setWidth('M', 20);
+                    $sheet->setWidth('N', 20);
+                    $sheet->setWidth('O', 20);
+                    $sheet->setWidth('P', 20);
+                    $sheet->setWidth('Q', 20);
+                    $sheet->setWidth('R', 20);
+                    $sheet->setWidth('S', 20);
+
+                    $sheet->loadView('costoproduccion/validacionCostoProduccion')->with('ls_SaldoInicial',$d_saldoinicial)      
+                                                                                    ->with('ls_Producido',$sumaProducidoPorMesOut);  
+                });
+                
+
+        })->export('xls');
+
+    }
+
+     public function ObtenerSaldoIni($cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso){         
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VC_SALDO_INICIAL @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);   
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);           
+        $stmt->execute();
+        return $stmt;
+    }
+
+
+}

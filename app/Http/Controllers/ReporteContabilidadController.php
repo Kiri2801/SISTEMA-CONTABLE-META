@@ -49,13 +49,43 @@ use Carbon\Carbon;
  
 use App\Traits\ProduccionLineal;
 use App\Traits\CostoProduccionTraits;
+use App\Traits\CostoProduccionValidacionTraits;
 // @DPZ1
 class ReporteContabilidadController extends Controller
 {
 	use ProduccionLineal;
 	use HojaCostoTraits;
 	use CostoProduccionTraits;
+	use CostoProduccionValidacionTraits;
     
+
+    public function comboProceso()
+    {
+         $combo_proceso  =   array( 'NIN' => 'NINGUNO',  
+                                'CASCARA' => 'CASCARA',
+                                'CASCARA_UNION' => 'CASCARA_UNION',
+                                'COMERCIAL' => 'COMERCIAL',
+                                'AÑEJAMIENTO' => 'AÑEJAMIENTO',
+                                'DESCASCARADO' => 'DESCASCARADO',
+                                'EMBOLSADO' => 'EMBOLSADO',
+                                'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
+                                'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
+                                'PILADO' => 'PILADO', 
+                                'REPROCESO' => 'REPROCESO',
+                                'TEMPORAL' => 'TEMPORAL');
+        return $combo_proceso;
+    }
+
+    public function comboCentro()
+    {
+        $combo_centro  =   array('' => 'Seleccionar' , 'TOD' => 'TODOS', 
+                                        'CEN0000000000001' => 'CHICLAYO', 
+                                        'CEN0000000000004' => 'RIOJA', 
+                                        'CEN0000000000006' => 'BELLAVISTA',
+                                        'CEN0000000000002' => 'LIMA' );
+        return $combo_centro;
+    }
+
     public function actionGestionCostoProduccionContabilidad($idopcion)
 	 {
    
@@ -71,23 +101,9 @@ class ReporteContabilidadController extends Controller
 		$funcion 				 = 	$this;
 		$idopcion 				 =   0;
 		$combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
-   
-   
-		$combo_centro           =   array('' => 'Seleccionar' , 'TOD' => 'TODOS', 
-                                                                 'CEN0000000000001' => 'CHICLAYO', 
-																 'CEN0000000000004' => 'RIOJA', 
-																 'CEN0000000000006' => 'BELLAVISTA',
-																 'CEN0000000000002' => 'LIMA' );
-   
-        $combo_proceso           =   array( 'NIN' => 'NINGUNO',  'COMERCIAL' => 'COMERCIAL',
-                                                                 'AÑEJAMIENTO' => 'AÑEJAMIENTO',
-																 'DESCASCARADO' => 'DESCASCARADO',
-																 'EMBOLSADO' => 'EMBOLSADO',
-																 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
-																 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
-                                                                 'PILADO' => 'PILADO', 
-																 'REPROCESO' => 'REPROCESO',
-                                                                 'TEMPORAL' => 'TEMPORAL');
+      
+		$combo_centro           =   $this->comboCentro();   
+        $combo_proceso           =  $this->comboProceso();
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
 		 $combo_cen_sel	            =   '';
@@ -119,22 +135,9 @@ class ReporteContabilidadController extends Controller
 		 $funcion 				 = 	$this;
 		 $idopcion 				 =   0;
 		 $combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
-   
-		 $combo_centro           =   array('' => 'Seleccionar' , 'TOD' => 'TODOS', 
-                                                                 'CEN0000000000001' => 'CHICLAYO', 
-																 'CEN0000000000004' => 'RIOJA', 
-																 'CEN0000000000006' => 'BELLAVISTA',
-																 'CEN0000000000002' => 'LIMA' );
-   
-        $combo_proceso           =   array( 'NIN' => 'NINGUNO',  'COMERCIAL' => 'COMERCIAL',
-                                                                 'AÑEJAMIENTO' => 'AÑEJAMIENTO',
-																 'DESCASCARADO' => 'DESCASCARADO',
-																 'EMBOLSADO' => 'EMBOLSADO',
-																 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
-																 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
-                                                                 'PILADO' => 'PILADO', 
-																 'REPROCESO' => 'REPROCESO',
-                                                                 'TEMPORAL' => 'TEMPORAL');
+   		
+		 $combo_centro           =   $this->comboCentro();   
+         $combo_proceso           =  $this->comboProceso();
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
 		 $combo_cen_sel	            =   '';
@@ -177,7 +180,9 @@ class ReporteContabilidadController extends Controller
             
         }elseif($tipo == "LIN" || $tipo == "LIH" || $tipo == "VER" || $tipo == "VEH"){
             $this->GenerarReportePL($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
-        }   
+        }elseif($tipo == "VAL"){
+            $this->GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
+        }      
     }
 
 
@@ -551,11 +556,18 @@ class ReporteContabilidadController extends Controller
 
         if($tipoProceso == 'CAS' || $tipoProceso == 'UNI'){            
             $titulo                 =   'REPORTE ARROZ CASCARA '. ($tipoProceso=='UNI' ? 'UNION' : '').'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+
+            if($tipoProceso == 'CAS'){
+                $codProceso = 'CASCARA'; 
+            }else{
+                $codProceso = 'CASCARA_UNION'; 
+            }
+
         }else{
             $titulo                 =   'REPORTE PT - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro)  .' - ' . $codProceso .' ('.$fecha_ini.' hasta '.$fecha_fin.')' ; 
         }
         //dd($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
-        $inicial                =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
+        $inicial                =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fecha_ini);
             
         $datos                  = ALMRegistroKardex::Where('COD_ACTIVO',1)
                                     ->Where('COD_EMPR', $cod_empr)
@@ -682,16 +694,15 @@ class ReporteContabilidadController extends Controller
         })->export('xls');
     }
 
-    public function ListarPTInicial($cod_empr,$cod_centro,$codProceso,$codFam,$fec_ini){             
+    public function ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fec_ini){             
     
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX @EMPRESA = ?,
-                                        @CENTRO = ?, @FECHA = ?, @COD_FAMILIA = ?, @NOM_MAQ = ?');
+                                        @CENTRO = ?, @FECHA = ?,  @NOM_MAQ = ?');
 
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $codFam ,PDO::PARAM_STR);     
-        $stmt->bindParam(5, $codProceso ,PDO::PARAM_STR);         
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);      
+        $stmt->bindParam(4, $codProceso ,PDO::PARAM_STR);         
         $stmt->execute();
         return $stmt;
     }
@@ -717,7 +728,7 @@ class ReporteContabilidadController extends Controller
         $registro->FEC_EMISION = $row["FEC_EMISION"];
         //$registro->TIP_DOC = $row["TIP_DOC"];
         $registro->NRO_SERIE = $row["NRO_DOC"];
-        //$registro->NRO_PROCESO = $row["NRO_PROCESO"];
+        $registro->NRO_PROCESO = $row["NRO_PROCESO"];
         $registro->OPERACION = $row["OPERACION"];
         $registro->RUC = $row["RUC"];
         $registro->CLIENTE = $row["CLIENTE"];
@@ -733,19 +744,8 @@ class ReporteContabilidadController extends Controller
         $registro->COD_ALMACEN = $row["COD_ALMACEN"];
         $registro->COD_ACTIVO = 1;     
         $registro->FEC_USUARIO_CREADO = $row["FEC_USUARIO_CREA_AUD"]; 
-        // buscamos el precio unitario de produccion
-        // if ($row["TIPO"] == "E" && substr($row["COD_OPERACION"], 0, 3) === "PRO"){        
-        //     $periodo = date('Y', strtotime($row["FEC_EMISION"])) . date('n', strtotime($row["FEC_EMISION"]));
-        //     $costo_uni   = $this->funciones->ObtenerCostoUnitario($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], str_replace(' ', '', $row["OPERACION"]), $periodo);
-           
-        //     if($costo_uni) {
-        //         $registro->CAN_PRECIO_COSTO = $costo_uni->costo;            
-        //     }else{
-        //         $registro->CAN_PRECIO_COSTO = 0;
-        //     }           
-        // }          
-
-        $registro->save();
+        $registro->COD_PRODUCCION = $row["COD_PRODUCCION"]; 
+         $registro->save();
         return $registro;
     }
     
@@ -929,14 +929,14 @@ class ReporteContabilidadController extends Controller
         $fecha_fin = '2025-01-31';
 
         $aEmpresa = [
-            'IACHEM0000010394',
-            //'IACHEM0000007086'
+            //'IACHEM0000010394',
+            'IACHEM0000007086'
         ];
         $aCentro = [
-            'CEN0000000000001',
-            // 'CEN0000000000002',
-            // 'CEN0000000000004',
-            // 'CEN0000000000006'
+             'CEN0000000000001',
+             'CEN0000000000002',
+             'CEN0000000000004',
+             'CEN0000000000006'
         ];      
         
         // $aProceso = [
@@ -962,7 +962,7 @@ class ReporteContabilidadController extends Controller
         //         }
         //     }   
         // }      
-        
+        dd("terminó todo");
     }
 
     // Llenar Costo Unitario
@@ -1380,6 +1380,7 @@ class ReporteContabilidadController extends Controller
             }            
         }              
     }
+
 
 
 }

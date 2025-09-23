@@ -448,6 +448,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/GenerarHojaCostos', 'HojaCostosController@GenerarHojaCostos');
 
     Route::any('/ProcesarCostosProduccion', 'ReporteContabilidadController@ProcesarCostosProduccion');
+    Route::any('/ValidarCostosProduccion', 'ReporteContabilidadController@ValidarCostosProduccion');
 
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');

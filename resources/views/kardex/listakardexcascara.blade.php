@@ -104,7 +104,7 @@
                       </div>
                        
                       <div class="form-group quitar-tb">
-                        <label class="col-sm-12 control-label izquierda" >Proceso :</label>
+                        <label class="col-sm-12 control-label izquierda" >Tipo Kardex :</label>
                         <div class="col-sm-12 abajocaja" >
                           {!! Form::select( 'cod_proceso', $combo_proceso, $combo_pro_sel,
                                             [
@@ -184,6 +184,21 @@
                                             </td>
                                         </tr>
                                         <tr>
+                                            <td>Validación Costo Producción</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="VAL">
+                                                    <span class="badgex">
+                                                        <span class="icon mdi mdi--file-excel"></span>
+                                                        <span>Descargar Reporte</span>
+                                                    </span>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                        <tr>
                                             <td colspan=2 ></td>
                                         </tr>
                                         @elseif($esCostoProduccion == 'CU')
@@ -206,7 +221,7 @@
                                             <td colspan=2 ></td>
                                         </tr>
                                         @else
-                                        <tr>
+                                        <!-- <tr>
                                             <td>Reporte Kardex Cáscara</td>
                                             <td class="actions">
                                                 <a href="{{ url('/descargar-kardex-cascara') }}" 
@@ -235,7 +250,7 @@
                                                     </span>
                                                 </a>
                                             </td>
-                                        </tr>
+                                        </tr> -->
                                         <tr>
                                             <td>Reporte Kardex Envases</td>
                                             <td class="actions">
@@ -267,7 +282,7 @@
                                             </td>
                                         </tr>
                                         <tr>
-                                            <td>Reporte Kardex Producto Terminado</td>
+                                            <td>Reporte Kardex</td>
                                             <td class="actions">
                                                 <a href="{{ url('/descargar-kardex-cascara') }}" 
                                                   target="_blank" 
