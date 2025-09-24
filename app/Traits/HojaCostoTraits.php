@@ -56,7 +56,6 @@ trait HojaCostoTraits
         $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
         $energia                =   $this->ListarEnergiaHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
         $man_obra               =   $this->ListarManoObraHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
-        //$man_obra               =   $this->ListarManoObraProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
 
         // Agrupar productos por categoría
         $g_producto = [];
@@ -238,12 +237,12 @@ trait HojaCostoTraits
                     if($monto <> 0){
                         $sumaTotalPorMesCV[$i] += $monto;     
 
-                        if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                            $sumaProductoMesCV[$nombre][$i] = 0;
-                        }
-                        $sumaProductoMesCV[$nombre][$i] += $monto;
+                        // if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                        //     $sumaProductoMesCV[$nombre][$i] = 0;
+                        // }
+                        // $sumaProductoMesCV[$nombre][$i] += $monto;
 
-                        $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+                        // $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
                     }                    
                 }
             }
@@ -264,7 +263,7 @@ trait HojaCostoTraits
                 $this->AgregarHojaExcelPlano($excel, "Mano Obra", $man_obra);
 
                 $excel->sheet('Costo de Producción', function($sheet) use ($sumaProductoMes,$sumaTotalPorMes,$sumaTotalPorProducto, $sumaTotalPorMesGeneral,
-                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV) {                    
+                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV,$manobra_mes) {                    
                     $sheet->setWidth('A', 10);
                     $sheet->setWidth('B', 60);
                     $sheet->setWidth('C', 15);
@@ -287,7 +286,8 @@ trait HojaCostoTraits
                                                                         ->with('sumaProductoMesCV',$sumaProductoMesCV) 
                                                                         ->with('sumaTotalPorMesCV',$sumaTotalPorMesCV) 
                                                                         ->with('sumaTotalPorProductoCV',$sumaTotalPorProductoCV)
-                                                                        ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral);
+                                                                        ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral)
+                                                                        ->with('manobra_mes',$manobra_mes);
                 });
 
             }else{

@@ -79,6 +79,26 @@
                     </tr>    
                 </tbody>
             </table>
+
+             <br>
+            <table id="tablereporte2" class="table table-striped table-hover table-fw-widget">    
+                <thead>
+                    <tr>
+                        <th colspan=2 style="text-align: left;">Mano Obra</th>     
+                    </tr>
+                </thead>
+
+            <tbody>  
+                <tr>     
+                    <td></td>      
+                    <td style="background-color: #F2F2F2;">MANO OBRA</td>      
+                    @for ($i = 1; $i <= 12; $i++)                       
+                        <td>{{ isset($manobra_mes[$i]) ? number_format($manobra_mes[$i], 2, ',', '.') : '-' }}</td>
+                    @endfor  
+                </tr>
+            </tbody>
+        </table>
+
             <br>
             <table id="tablereporte2" class="table table-striped table-hover table-fw-widget">    
                 <thead>

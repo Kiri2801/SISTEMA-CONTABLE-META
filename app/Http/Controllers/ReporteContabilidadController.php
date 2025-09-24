@@ -59,27 +59,44 @@ class ReporteContabilidadController extends Controller
 	use CostoProduccionValidacionTraits;
     
 
-    public function comboProceso()
-    {
+    public function comboProceso($tipo)
+    {   
+        $combo_proceso = [];
+
+        if($tipo == 'CP'){
+            $combo_proceso  =   array( 
+                                    'AÑEJAMIENTO' => 'AÑEJAMIENTO',
+                                    'DESCASCARADO' => 'DESCASCARADO',
+                                    'EMBOLSADO' => 'EMBOLSADO',
+                                    'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
+                                    'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
+                                    'PILADO' => 'PILADO', 
+                                    'REPROCESO' => 'REPROCESO');
+            return $combo_proceso;
+            
+        }else{
+
          $combo_proceso  =   array( 'NIN' => 'NINGUNO',  
                                 'CASCARA' => 'CASCARA',
                                 'CASCARA_UNION' => 'CASCARA_UNION',
                                 'COMERCIAL' => 'COMERCIAL',
                                 'AÑEJAMIENTO' => 'AÑEJAMIENTO',
                                 'DESCASCARADO' => 'DESCASCARADO',
+                                'ENVASE' => 'ENVASE',
                                 'EMBOLSADO' => 'EMBOLSADO',
                                 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
                                 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
                                 'PILADO' => 'PILADO', 
                                 'REPROCESO' => 'REPROCESO',
                                 'TEMPORAL' => 'TEMPORAL');
+
+        }
         return $combo_proceso;
     }
 
     public function comboCentro()
     {
-        $combo_centro  =   array('' => 'Seleccionar' , 'TOD' => 'TODOS', 
-                                        'CEN0000000000001' => 'CHICLAYO', 
+        $combo_centro  =   array(       'CEN0000000000001' => 'CHICLAYO', 
                                         'CEN0000000000004' => 'RIOJA', 
                                         'CEN0000000000006' => 'BELLAVISTA',
                                         'CEN0000000000002' => 'LIMA' );
@@ -103,7 +120,7 @@ class ReporteContabilidadController extends Controller
 		$combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
       
 		$combo_centro           =   $this->comboCentro();   
-        $combo_proceso           =  $this->comboProceso();
+        $combo_proceso           =  $this->comboProceso($opcion->parametros);
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
 		 $combo_cen_sel	            =   '';
@@ -119,7 +136,8 @@ class ReporteContabilidadController extends Controller
 							  'combo_cen_sel'			=> $combo_cen_sel,
                               'combo_proceso'			=> $combo_proceso,
                               'combo_pro_sel'           => $combo_pro_sel,
-                              'esCostoProduccion'       => $opcion->parametros	 			 	
+                              'esCostoProduccion'       => $opcion->parametros, 
+                              'nombre_proceso'          => ($opcion->parametros == 'CP' ? 'Proceso' : 'Tipo Kardex')			 	
 						  ]);	
 	 }
 
@@ -137,7 +155,7 @@ class ReporteContabilidadController extends Controller
 		 $combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
    		
 		 $combo_centro           =   $this->comboCentro();   
-         $combo_proceso           =  $this->comboProceso();
+         $combo_proceso           =  $this->comboProceso('TD');
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
 		 $combo_cen_sel	            =   '';
@@ -154,7 +172,8 @@ class ReporteContabilidadController extends Controller
                               'combo_proceso'			=> $combo_proceso,
                               'combo_pro_sel'           => $combo_pro_sel,
                               'esCostoProduccion'       => 'TD',
-                              'titulo'                  => 'Kárdex'		 			 	
+                              'titulo'                  => 'Kárdex',		
+                              'nombre_proceso'          => 'Tipo Kardex'	 			 	
 						  ]);	
 	 }
 
@@ -925,16 +944,16 @@ class ReporteContabilidadController extends Controller
     /*************************************  GENERAR DATA KARDEX Y COSTO  ***********************************************/
     public function ProcesarCostosProduccion(){
         // GENERAMOS CASCARA
-        $fecha_ini = '2025-01-01';
-        $fecha_fin = '2025-01-31';
+        $fecha_ini = '2025-03-01';
+        $fecha_fin = '2025-03-31';
 
         $aEmpresa = [
-            //'IACHEM0000010394',
+            'IACHEM0000010394',
             'IACHEM0000007086'
         ];
         $aCentro = [
              'CEN0000000000001',
-             'CEN0000000000002',
+             //'CEN0000000000002',
              'CEN0000000000004',
              'CEN0000000000006'
         ];      
