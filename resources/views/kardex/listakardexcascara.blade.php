@@ -90,7 +90,7 @@
                           </div>
                       </div>
 
-                      <div class="form-group quitar-tb">
+                      <div class="form-group quitar-tb" style="display: none;">
                         <label class="col-sm-12 control-label izquierda" >Empresa :</label>
                         <div class="col-sm-12 abajocaja" >
                           {!! Form::select( 'cod_empr', $combo_empresa, $combo_emp_sel,
@@ -104,7 +104,7 @@
                       </div>
                        
                       <div class="form-group quitar-tb">
-                        <label class="col-sm-12 control-label izquierda" >Tipo Kardex :</label>
+                        <label class="col-sm-12 control-label izquierda" >{{$nombre_proceso}} :</label>
                         <div class="col-sm-12 abajocaja" >
                           {!! Form::select( 'cod_proceso', $combo_proceso, $combo_pro_sel,
                                             [
@@ -251,7 +251,7 @@
                                                 </a>
                                             </td>
                                         </tr> -->
-                                        <tr>
+                                        <!-- <tr>
                                             <td>Reporte Kardex Envases</td>
                                             <td class="actions">
                                                 <a href="{{ url('/descargar-kardex-cascara') }}" 
@@ -280,7 +280,7 @@
                                                     </span>
                                                 </a>
                                             </td>
-                                        </tr>
+                                        </tr> -->
                                         <tr>
                                             <td>Reporte Kardex</td>
                                             <td class="actions">
