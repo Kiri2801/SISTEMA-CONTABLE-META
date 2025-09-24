@@ -121,32 +121,31 @@
                                         </div>
                                     </div>
 
-                                    <div class="form-group quitar-tb">
-                                        <label class="col-sm-12 control-label izquierda">Empresa :</label>
-                                        <div class="col-sm-12 abajocaja">
-                                            {!! Form::select( 'cod_empr', $combo_empresa, $combo_emp_sel,
-                                                              [
-                                                                'class'       => 'select2 form-control control input-xs' ,
-                                                                'id'          => 'cod_empr',
-                                                                'required'    => '',
-                                                                'data-aw'     => '1',
-                                                              ]) !!}
-                                        </div>
-                                    </div>
-
-                                    <div class="form-group quitar-tb">
-                                        <label class="col-sm-12 control-label izquierda">Tipo Kardex :</label>
-                                        <div class="col-sm-12 abajocaja">
-                                            {!! Form::select( 'cod_proceso', $combo_proceso, $combo_pro_sel,
-                                                              [
-                                                                'class'       => 'select2 form-control control input-xs' ,
-                                                                'id'          => 'cod_proceso',
-                                                                'required'    => '',
-                                                                'data-aw'     => '1',
-                                                              ]) !!}
-                                        </div>
-                                    </div>
-
+                                    <div class="form-group quitar-tb" style="display: none;">
+                        <label class="col-sm-12 control-label izquierda" >Empresa :</label>
+                        <div class="col-sm-12 abajocaja" >
+                          {!! Form::select( 'cod_empr', $combo_empresa, $combo_emp_sel,
+                                            [
+                                              'class'       => 'select2 form-control control input-xs' ,
+                                              'id'          => 'cod_empr',
+                                              'required'    => '',
+                                              'data-aw'     => '1',
+                                            ]) !!}
+                        </div>
+                      </div>
+                       
+                      <div class="form-group quitar-tb">
+                        <label class="col-sm-12 control-label izquierda" >{{$nombre_proceso}} :</label>
+                        <div class="col-sm-12 abajocaja" >
+                          {!! Form::select( 'cod_proceso', $combo_proceso, $combo_pro_sel,
+                                            [
+                                              'class'       => 'select2 form-control control input-xs' ,
+                                              'id'          => 'cod_proceso',
+                                              'required'    => '',
+                                              'data-aw'     => '1',
+                                            ]) !!}
+                        </div>
+                      </div>
 
                                 </div>
 
@@ -289,14 +288,15 @@
                                                 </a>
                                             </td>
                                         </tr> -->
-                                                <tr>
-                                                    <td>Reporte Kardex Envases</td>
-                                                    <td class="actions">
-                                                        <a href="{{ url('/descargar-kardex-cascara') }}"
-                                                           target="_blank"
-                                                           data-href="{{ url('/descargar-kardex-cascara') }}"
-                                                           class="btn-listar-reporte-cascara btndetallesunat"
-                                                           m_tipo="ENV">
+                                                <!-- <tr>
+                                            <td>Reporte Kardex Envases</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="ENV">
+                                                  
                                                     <span class="badgex">
                                                         <span class="icon mdi mdi--file-excel"></span>
                                                         <span>Descargar Reporte</span>
@@ -317,16 +317,16 @@
                                                         <span>Descargar Reporte</span>
                                                     </span>
                                                         </a>
-                                                    </td>
-                                                </tr>
-                                                <tr>
-                                                    <td>Reporte Kardex</td>
-                                                    <td class="actions">
-                                                        <a href="{{ url('/descargar-kardex-cascara') }}"
-                                                           target="_blank"
-                                                           data-href="{{ url('/descargar-kardex-cascara') }}"
-                                                           class="btn-listar-reporte-cascara btndetallesunat"
-                                                           m_tipo="PRT">
+                                            </td>
+                                        </tr> -->
+                                        <tr>
+                                            <td>Reporte Kardex</td>
+                                            <td class="actions">
+                                                <a href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  target="_blank" 
+                                                  data-href="{{ url('/descargar-kardex-cascara') }}" 
+                                                  class="btn-listar-reporte-cascara btndetallesunat"
+                                                  m_tipo="PRT">
                                                     <span class="badgex">
                                                         <span class="icon mdi mdi--file-excel"></span>
                                                         <span>Descargar Reporte</span>
