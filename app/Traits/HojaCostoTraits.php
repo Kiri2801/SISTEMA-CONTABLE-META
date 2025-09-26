@@ -42,6 +42,18 @@ trait HojaCostoTraits
         $stmt->execute();
         return $stmt;
     }
+    public function ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $proceso){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_MANO_OBRA_REAL @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fecha_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(4, $fecha_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                  
+        $stmt->execute();
+        return $stmt;
+    }
 
     public function GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo)
     {   
@@ -55,8 +67,13 @@ trait HojaCostoTraits
         $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
         $energia                =   $this->ListarEnergiaHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
-        $man_obra               =   $this->ListarManoObraHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
-
+        //$man_obra               =   $this->ListarManoObraHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        
+        //$man_obra               =   $this->ListarManoObraProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        $man_obra               =   $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        $prdc_mes               =   $this->ListarProduccionPTSUBHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);        
+        $depreciacion           =   $this->ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+       
         // Agrupar productos por categoría
         $g_producto = [];
         $g_productoCV = [];
@@ -65,6 +82,12 @@ trait HojaCostoTraits
 
         $g_energia_mes= [];
         $g_manobra_mes= [];
+        $g_depreciacion_mes= [];
+
+        $total_kg_producido_mes = 0;
+        foreach ($prdc_mes as $item) {
+           $total_kg_producido_mes += $item['CAN_KG'];
+        }  
 
         foreach ($mat_prima as $item) {
             $cod_pro = $item['COD_PRODUCTO'];
@@ -78,11 +101,19 @@ trait HojaCostoTraits
             $g_energia_mes[$nro_mes] += $item['PROPORCION'];          
         }    
 
-         foreach ($man_obra as $item) {          
+        foreach ($man_obra as $item) {  
             $nro_mes = $item["NRO_MES"];
             if (!isset($g_manobra_mes[$nro_mes])) { $g_manobra_mes[$nro_mes] = 0; }  
-            $g_manobra_mes[$nro_mes] += $item['PROPORCION'];          
-        }    
+            //$g_manobra_mes[$nro_mes] += $item['PROPORCION'];          
+            $g_manobra_mes[$nro_mes] += $item['IMPORTE'];          
+        }      
+
+        // Procesamos depreciacion
+        foreach ($depreciacion as $item) { 
+            $nro_mes = $item["NRO_MES"];   
+            if (!isset($g_depreciacion_mes[$nro_mes])) { $g_depreciacion_mes[$nro_mes] = 0; }  
+            $g_depreciacion_mes[$nro_mes] += $item['CAN_TOTAL']; 
+        }                        
 
         foreach ($cos_vincu as $item) {
             $cod_pro = $item['COD_SERVICIO'];
@@ -112,8 +143,20 @@ trait HojaCostoTraits
         }
         // guardamos la mano de obra mensual
         $manobra_mes = [];
-        for ($i = 1; $i <= 12; $i++){ 
-            $manobra_mes[$i] = ($g_manobra_mes[$i] ?? 0) * ($sumaPorMesOut[$i] ?? 0);
+        for ($i = 1; $i <= 12; $i++){             
+            $factorManoObra =  ($g_manobra_mes[$i] ?? 0) / $total_kg_producido_mes;
+            $total_manoobra_prod = $factorManoObra * ($sumaPorMesOut[$i] ?? 0);
+
+            $manobra_mes[$i] =  $total_manoobra_prod;
+           // $manobra_mes[$i] = ($g_manobra_mes[$i] ?? 0) * ($sumaPorMesOut[$i] ?? 0);
+        }
+        // guardamos la depreciacion mensual
+        $depreciacion_mes = [];
+        for ($i = 1; $i <= 12; $i++){             
+            $factorDepre =  ($g_depreciacion_mes[$i] ?? 0) / $total_kg_producido_mes;
+            $total_depre = $factorDepre * ($sumaPorMesOut[$i] ?? 0);
+
+            $depreciacion_mes[$i] =  $total_depre;
         }
 
         // Determinacion Precio de Venta X KG 
@@ -130,7 +173,7 @@ trait HojaCostoTraits
             $titulo = 'DETERMINACIÓN COSTO UNITARIO - '. $codProceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$energia,$manobra_mes,$man_obra ) {
+        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion)  {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
@@ -228,6 +271,25 @@ trait HojaCostoTraits
                 }
             }
 
+            // Agreamos la depreciacion
+             for ($i = 1; $i <= 12; $i++){ 
+                if (isset($sumaTotalPorMesCV[$i])) {
+                    $nombre = "DEPRECIACIÓN";
+                    $monto = ($depreciacion_mes[$i] ?? 0);
+
+                    if($monto <> 0){
+                        $sumaTotalPorMesCV[$i] += $monto;     
+
+                        if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                            $sumaProductoMesCV[$nombre][$i] = 0;
+                        }
+                        $sumaProductoMesCV[$nombre][$i] += $monto;
+
+                        $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+                    }                    
+                }
+            }
+
             // Agregamos la mano obra
              for ($i = 1; $i <= 12; $i++){ 
                 if (isset($sumaTotalPorMesCV[$i])) {
@@ -261,6 +323,7 @@ trait HojaCostoTraits
                 $this->AgregarHojaExcel($excel, "Costos Vinculados", $g_productoCV);
                 $this->AgregarHojaExcelPlano($excel, "Energia", $energia);
                 $this->AgregarHojaExcelPlano($excel, "Mano Obra", $man_obra);
+                $this->AgregarHojaExcelPlano($excel, "Depreciacion", $depreciacion);
 
                 $excel->sheet('Costo de Producción', function($sheet) use ($sumaProductoMes,$sumaTotalPorMes,$sumaTotalPorProducto, $sumaTotalPorMesGeneral,
                                                                        $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV,$manobra_mes) {                    
@@ -424,7 +487,6 @@ trait HojaCostoTraits
         });
     }
 
-    
     public function AgregarHojaExcelPlano($excel, $titulo, $datos){
         $excel->sheet($titulo, function($sheet) use ($datos) {
              // Aplanar para exportar
