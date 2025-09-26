@@ -1,99 +1,3 @@
-@if(!empty($flatten_01))
-    <table id="tablereporte1" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
-           cellspacing="0" width="100%">
-        <caption style="text-align:center; font-weight:bold">
-            {{ $titulo_secundario_01 }}
-        </caption>
-        <thead class="background-th-azul">
-        <tr>
-            @foreach($encabezados_01 as $encabezado)
-                <th style="text-align:center; font-weight:bold">{{ $encabezado }}</th>
-            @endforeach
-        </tr>
-        </thead>
-        <tbody>
-        @foreach($flatten_01 as $registro)
-            <tr>
-                @foreach(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY) as $valor)
-                    <td>{{ !empty($valor) ? $valor : '' }}</td>
-                @endforeach
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-@endif
-@if(!empty($flatten_02))
-    <table id="tablereporte2" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
-           cellspacing="0" width="100%">
-        <caption style="text-align:center; font-weight:bold">
-            {{ $titulo_secundario_02 }}
-        </caption>
-        <thead class="background-th-azul">
-        <tr>
-            @foreach($encabezados_02 as $encabezado)
-                <th style="text-align:center; font-weight:bold">{{ $encabezado }}</th>
-            @endforeach
-        </tr>
-        </thead>
-        <tbody>
-        @foreach($flatten_02 as $registro)
-            <tr>
-                @foreach(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY) as $valor)
-                    <td>{{ !empty($valor) ? $valor : '' }}</td>
-                @endforeach
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-@endif
-@if(!empty($flatten_03))
-    <table id="tablereporte3" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
-           cellspacing="0" width="100%">
-        <caption style="text-align:center; font-weight:bold">
-            {{ $titulo_secundario_03 }}
-        </caption>
-        <thead class="background-th-azul">
-        <tr>
-            @foreach($encabezados_03 as $encabezado)
-                <th style="text-align:center; font-weight:bold">{{ $encabezado }}</th>
-            @endforeach
-        </tr>
-        </thead>
-        <tbody>
-        @foreach($flatten_03 as $registro)
-            <tr>
-                @foreach(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY) as $valor)
-                    <td>{{ !empty($valor) ? $valor : '' }}</td>
-                @endforeach
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-@endif
-@if(!empty($flatten_04))
-    <table id="tablereporte4" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
-           cellspacing="0" width="100%">
-        <caption style="text-align:center; font-weight:bold">
-            {{ $titulo_secundario_04 }}
-        </caption>
-        <thead class="background-th-azul">
-        <tr>
-            @foreach($encabezados_04 as $encabezado)
-                <th style="text-align:center; font-weight:bold">{{ $encabezado }}</th>
-            @endforeach
-        </tr>
-        </thead>
-        <tbody>
-        @foreach($flatten_04 as $registro)
-            <tr>
-                @foreach(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY) as $valor)
-                    <td>{{ !empty($valor) ? $valor : '' }}</td>
-                @endforeach
-            </tr>
-        @endforeach
-        </tbody>
-    </table>
-@endif
 <table id="tablereporte5" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
        cellspacing="0" width="100%">
     <caption style="text-align:center; font-weight:bold">
@@ -225,6 +129,102 @@
     </tr>
     </tfoot>
 </table>
+@if(!empty($flatten_01))
+    <table id="tablereporte1" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+           cellspacing="0" width="100%">
+        <caption style="text-align:center; font-weight:bold">
+            {{ $titulo_secundario_01 }}
+        </caption>
+        <thead class="background-th-azul">
+        <tr>
+            @foreach($encabezados_01 as $encabezado)
+                <th style="text-align:center; font-weight:bold">{{ $encabezado }}</th>
+            @endforeach
+        </tr>
+        </thead>
+        <tbody>
+        @foreach($flatten_01 as $registro)
+            <tr>
+                @foreach(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY) as $valor)
+                    <td>{{ !empty($valor) ? $valor : '' }}</td>
+                @endforeach
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+@endif
+@if(!empty($flatten_02))
+    <table id="tablereporte2" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+           cellspacing="0" width="100%">
+        <caption style="text-align:center; font-weight:bold">
+            {{ $titulo_secundario_02 }}
+        </caption>
+        <thead class="background-th-azul">
+        <tr>
+            @foreach($encabezados_02 as $encabezado)
+                <th style="text-align:center; font-weight:bold">{{ $encabezado }}</th>
+            @endforeach
+        </tr>
+        </thead>
+        <tbody>
+        @foreach($flatten_02 as $registro)
+            <tr>
+                @foreach(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY) as $valor)
+                    <td>{{ !empty($valor) ? $valor : '' }}</td>
+                @endforeach
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+@endif
+@if(!empty($flatten_03))
+    <table id="tablereporte3" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+           cellspacing="0" width="100%">
+        <caption style="text-align:center; font-weight:bold">
+            {{ $titulo_secundario_03 }}
+        </caption>
+        <thead class="background-th-azul">
+        <tr>
+            @foreach($encabezados_03 as $encabezado)
+                <th style="text-align:center; font-weight:bold">{{ $encabezado }}</th>
+            @endforeach
+        </tr>
+        </thead>
+        <tbody>
+        @foreach($flatten_03 as $registro)
+            <tr>
+                @foreach(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY) as $valor)
+                    <td>{{ !empty($valor) ? $valor : '' }}</td>
+                @endforeach
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+@endif
+@if(!empty($flatten_04))
+    <table id="tablereporte4" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+           cellspacing="0" width="100%">
+        <caption style="text-align:center; font-weight:bold">
+            {{ $titulo_secundario_04 }}
+        </caption>
+        <thead class="background-th-azul">
+        <tr>
+            @foreach($encabezados_04 as $encabezado)
+                <th style="text-align:center; font-weight:bold">{{ $encabezado }}</th>
+            @endforeach
+        </tr>
+        </thead>
+        <tbody>
+        @foreach($flatten_04 as $registro)
+            <tr>
+                @foreach(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY) as $valor)
+                    <td>{{ !empty($valor) ? $valor : '' }}</td>
+                @endforeach
+            </tr>
+        @endforeach
+        </tbody>
+    </table>
+@endif
 <script type="text/javascript">
     $(document).ready(function () {
         App.dataTables();
