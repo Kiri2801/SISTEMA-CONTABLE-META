@@ -22,29 +22,45 @@ trait CostoProduccionValidacionTraits
     public function GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$proceso){
         
         // Generamos el saldo inicial del año
+        $fec_hora = $fecha_fin.' 23:59:59';
+
         $d_saldoinicial       =   $this->ObtenerSaldoIni($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_producido          =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_vendido            =   $this->ProcesoVentaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_SalidaDeMaquila    =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
 
+        // Agregamos un dia para obtener el saldo final
+        $fecha_fin_dt = new DateTime($fecha_fin);
+        $fecha_fin_dt->modify('+1 day');
+        $fecha_sal_fin = $fecha_fin_dt->format('d-m-Y');    
+        $d_saldofinal       =   $this->ObtenerSaldoIni($cod_empr,$cod_centro,$fecha_sal_fin,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
 
         $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
 
-
-        $sumaProducidoPorMesOut = [];
+        $g_producido = [];
         foreach ($d_producido as $item) {
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_producido[$cod_pro][$cod_cen][] = $item;
-
-            // Guardamos la cantidad mensual por kilos            
-            $nro_mes      = $item["NRO_MES"];
-            if (!isset($sumaProducidoPorMesOut[$nro_mes])) { $sumaProducidoPorMesOut[$nro_mes] = 0; }                            
-            $sumaProducidoPorMesOut[$nro_mes] += $item['CAN_KG'];
+        }
+        
+        $g_vendido = [];
+        foreach ($d_vendido as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+            $cod_cen = $item['COD_CENTRO'];
+            $g_vendido[$cod_pro][$cod_cen][] = $item;
         }
 
+        $g_SalidaDeMaquila = [];
+        foreach ($d_SalidaDeMaquila as $item) {
+            $proceso = $item['PROCESO_SALIDA'];
+            $cod_pro = $item['COD_PRODUCTO'];
+            $g_SalidaDeMaquila[$proceso][$cod_pro][] = $item;
+        }
+        
+        Excel::create($titulo, function($excel) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal) {
 
-        Excel::create($titulo, function($excel) use ($d_saldoinicial, $sumaProducidoPorMesOut) {
-
-            $excel->sheet("Datos", function($sheet) use ($d_saldoinicial, $sumaProducidoPorMesOut) {
+            $excel->sheet("Datos", function($sheet) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal) {
                     
                     $sheet->setWidth('A', 40);
                     $sheet->setWidth('B', 15);
@@ -67,7 +83,10 @@ trait CostoProduccionValidacionTraits
                     $sheet->setWidth('S', 20);
 
                     $sheet->loadView('costoproduccion/validacionCostoProduccion')->with('ls_SaldoInicial',$d_saldoinicial)      
-                                                                                    ->with('ls_Producido',$sumaProducidoPorMesOut);  
+                                                                                    ->with('ls_Producido',$g_producido)
+                                                                                    ->with('ls_Vendido',$g_vendido)
+                                                                                    ->with('ls_SalidaMaquila',$g_SalidaDeMaquila)
+                                                                                    ->with('ls_SaldoFinal',$d_saldofinal);
                 });
                 
 
@@ -88,5 +107,29 @@ trait CostoProduccionValidacionTraits
         return $stmt;
     }
 
+     public function ProcesoSalidaMaquila($cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso){         
 
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROCESOS_SALIDA_MAQUILA @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);   
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);           
+        $stmt->execute();
+        return $stmt;
+    }
+
+    public function ProcesoVentaMaquila($cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso){         
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VC_VENTAS_KX @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);   
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);           
+        $stmt->execute();
+        return $stmt;
+    }
 }
