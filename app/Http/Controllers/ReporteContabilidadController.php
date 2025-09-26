@@ -61,23 +61,23 @@ class ReporteContabilidadController extends Controller
   use CostoProduccionRecalculoTraits;
 
     public function comboProceso($tipo)
-    {   
+    {
         $combo_proceso = [];
 
         if($tipo == 'CP'){
-            $combo_proceso  =   array( 
+            $combo_proceso  =   array(
                                     'AÑEJAMIENTO' => 'AÑEJAMIENTO',
                                     'DESCASCARADO' => 'DESCASCARADO',
                                     'EMBOLSADO' => 'EMBOLSADO',
                                     'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
-                                    'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
-                                    'PILADO' => 'PILADO', 
+                                    'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL',
+                                    'PILADO' => 'PILADO',
                                     'REPROCESO' => 'REPROCESO');
             return $combo_proceso;
-            
+
         }else{
 
-         $combo_proceso  =   array( 'NIN' => 'NINGUNO', 
+         $combo_proceso  =   array( 'NIN' => 'NINGUNO',
                                 'CASCARA' => 'CASCARA',
                                 'CASCARA_UNION' => 'CASCARA_UNION',
                                 'COMERCIAL' => 'COMERCIAL',
@@ -97,7 +97,7 @@ class ReporteContabilidadController extends Controller
 
     public function comboCentro()
     {
-        $combo_centro  =   array(       'CEN0000000000001' => 'CHICLAYO', 
+        $combo_centro  =   array(       'CEN0000000000001' => 'CHICLAYO',
                                         'CEN0000000000004' => 'RIOJA',
                                         'CEN0000000000006' => 'BELLAVISTA',
                                         'CEN0000000000002' => 'LIMA' );
@@ -119,7 +119,7 @@ class ReporteContabilidadController extends Controller
 		$funcion 				 = 	$this;
 		$idopcion 				 =   0;
 		$combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
-    $combo_centro           =   $this->comboCentro();   
+    $combo_centro           =   $this->comboCentro();
     $combo_proceso           =  $this->comboProceso($opcion->parametros);
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
@@ -136,8 +136,8 @@ class ReporteContabilidadController extends Controller
 							  'combo_cen_sel'			=> $combo_cen_sel,
                               'combo_proceso'			=> $combo_proceso,
                               'combo_pro_sel'           => $combo_pro_sel,
-                              'esCostoProduccion'       => $opcion->parametros, 
-                              'nombre_proceso'          => ($opcion->parametros == 'CP' ? 'Proceso' : 'Tipo Kardex')			 	
+                              'esCostoProduccion'       => $opcion->parametros,
+                              'nombre_proceso'          => ($opcion->parametros == 'CP' ? 'Proceso' : 'Tipo Kardex')
 						  ]);
 	 }
 
@@ -154,7 +154,7 @@ class ReporteContabilidadController extends Controller
 		 $idopcion 				 =   0;
 		 $combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
 
-		 $combo_centro           =   $this->comboCentro();   
+		 $combo_centro           =   $this->comboCentro();
      $combo_proceso           =  $this->comboProceso('TD');
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
@@ -172,8 +172,8 @@ class ReporteContabilidadController extends Controller
                               'combo_proceso'			=> $combo_proceso,
                               'combo_pro_sel'           => $combo_pro_sel,
                               'esCostoProduccion'       => 'TD',
-                              'titulo'                  => 'Kárdex',		
-                              'nombre_proceso'          => 'Tipo Kardex'	 			 	
+                              'titulo'                  => 'Kárdex',
+                              'nombre_proceso'          => 'Tipo Kardex'
 						  ]);
 	 }
 
@@ -284,6 +284,7 @@ class ReporteContabilidadController extends Controller
         $sumaTotalPorMesCV      = $data['sumaTotalPorMesCV'];
         $sumaTotalPorProductoCV = $data['sumaTotalPorProductoCV'];
         $sumaTotalPorMesGeneral = $data['sumaTotalPorMesGeneral'];
+        $manobra_mes = $data['manobra_mes'];
 
 // Encapsular todos los datos en un solo array
 //        $datos_json = [
@@ -335,6 +336,7 @@ class ReporteContabilidadController extends Controller
             'sumaTotalPorMesCV'      => $sumaTotalPorMesCV,
             'sumaTotalPorProductoCV' => $sumaTotalPorProductoCV,
             'sumaTotalPorMesGeneral' => $sumaTotalPorMesGeneral,
+            'manobra_mes' => $manobra_mes
         ]);
 
     }
@@ -1091,11 +1093,11 @@ class ReporteContabilidadController extends Controller
              //'CEN0000000000002',
              //'CEN0000000000004',
              //'CEN0000000000006'
-        ];      
-        
+        ];
+
         for ($i = 0; $i < count($aEmpresa); $i++) {
              for ($j = 0; $j < count($aCentro); $j++) {
-                $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1); 
+                $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1);
              }
         }
 
@@ -1130,7 +1132,7 @@ class ReporteContabilidadController extends Controller
 
         for ($i = 0; $i < count($aEmpresa); $i++) {
              for ($j = 0; $j < count($aCentro); $j++) {
-                $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 0); 
+                $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 0);
              }
         }
 

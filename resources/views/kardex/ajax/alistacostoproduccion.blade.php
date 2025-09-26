@@ -61,6 +61,37 @@
     </tr>
     </tfoot>
 </table>
+<table id="tablereporte7" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
+       cellspacing="0" width="100%">
+    <caption style="text-align:center; font-weight:bold">
+        {{ $titulo_secundario_05 }}
+    </caption>
+    <thead class="background-th-azul">
+    <tr>
+        <th rowspan="2" style="text-align:center; font-weight:bold">Mano Obra</th>
+        @for ($i = 1; $i <= 12; $i++)
+            <th style="text-align:center; font-weight:bold">
+                {{ ucfirst((new IntlDateFormatter('es_ES', IntlDateFormatter::NONE, IntlDateFormatter::NONE, null, null, 'MMMM'))->format(DateTime::createFromFormat('!m', $i)))}}
+            </th>
+        @endfor
+        <th rowspan="2" style="text-align:center; font-weight:bold">Total</th>
+    </tr>
+    <tr>
+        @for ($i = 1; $i <= 12; $i++)
+            <th style="text-align:center; background-color: #A6A6A6; font-weight:bold;">S/.</th>
+        @endfor
+    </tr>
+    </thead>
+    <tbody>
+    <tr>
+        <td style="background-color: #F2F2F2;">MANO OBRA</td>
+        @for ($i = 1; $i <= 12; $i++)
+            <td style="text-align:right;">{{ isset($manobra_mes[$i]) ? number_format($manobra_mes[$i], 2, ',', '.') : '-' }}</td>
+        @endfor
+        <td style="text-align:right; background-color: #A6A6A6;">0.0000</td>
+    </tr>
+    </tbody>
+</table>
 <table id="tablereporte6" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap "
        cellspacing="0" width="100%">
     <caption style="text-align:center; font-weight:bold">
