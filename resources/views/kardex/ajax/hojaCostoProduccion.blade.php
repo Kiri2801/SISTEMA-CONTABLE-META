@@ -52,7 +52,7 @@
                         <td></td>
                         <td style="background-color: #F2F2F2;">{{$index}}</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td>{{ isset($item[$i]) ? number_format($item[$i], 2, ',', '.') : '-' }}</td>
+                            <td style="text-align:right;">{{ isset($item[$i]) ? number_format($item[$i], 2, ',', '.') : '-' }}</td>
                         @endfor                        
                         <td style="background-color: #D0CECE; text-align:right;"> 
                             @php 
@@ -93,7 +93,7 @@
                     <td></td>      
                     <td style="background-color: #F2F2F2;">MANO OBRA</td>      
                     @for ($i = 1; $i <= 12; $i++)                       
-                        <td>{{ isset($manobra_mes[$i]) ? number_format($manobra_mes[$i], 2, ',', '.') : '-' }}</td>
+                        <td style="text-align:right;">{{ isset($manobra_mes[$i]) ? number_format($manobra_mes[$i], 2, ',', '.') : '-' }}</td>
                     @endfor  
                 </tr>
             </tbody>
@@ -114,7 +114,7 @@
                         <td></td>
                         <td style="background-color: #F2F2F2;">{{$index}}</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td>{{ isset($item[$i]) ? number_format($item[$i], 2, ',', '.') : '-' }}</td>
+                            <td style="text-align:right;">{{ isset($item[$i]) ? number_format($item[$i], 2, ',', '.') : '-' }}</td>
                         @endfor                        
                         <td style="background-color: #D0CECE; text-align:right;"> 
                             @php 

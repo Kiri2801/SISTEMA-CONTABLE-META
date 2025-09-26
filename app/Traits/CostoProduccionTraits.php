@@ -60,30 +60,28 @@ trait CostoProduccionTraits
         return $stmt;
     }
 
-    public function ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso){   
+    public function ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro, $fec_ini,$fec_fin ,$codProceso){   
 
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_DEPRECIACION @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
-          
+     
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
         $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
-        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                 
+        $stmt->bindParam(5, $codProceso ,PDO::PARAM_STR);                 
         $stmt->execute();
         return $stmt;
     }
 
-    public function ListarProduccionPTSUBHora($cod_empr,$cod_centro,$fec_ini, $fec_fin, $fec_hora,$codProceso,$codProducto){      
+    public function ListarProduccionPTSUBHora($cod_empr,$cod_centro,$fec_ini, $fec_fin,$codProceso){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PRODUCCION_PT_SUB @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?,@FEC_HORA= ?, @COD_PROCESO = ?, @COD_PRODUCTO = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PRODUCCION_PT_SUB @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @COD_PROCESO = ?');
                 
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
         $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);    
-        $stmt->bindParam(5, $fec_hora ,PDO::PARAM_STR); 
-        $stmt->bindParam(6, $codProceso ,PDO::PARAM_STR);       
-        $stmt->bindParam(7, $codProducto ,PDO::PARAM_STR);          
+        $stmt->bindParam(5, $codProceso ,PDO::PARAM_STR);               
         $stmt->execute();
         return $stmt;
     }
@@ -136,8 +134,9 @@ trait CostoProduccionTraits
         $cos_vincu              =   $this->ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
         $energia                =   $this->ListarEnergiaPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $man_obra               =   $this->ListarManoObraProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso);
-        //$depreciacion           =   $this->ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso);
-       
+        $depreciacion           =   $this->ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso);
+        $prdc_mes              =   $this->ListarProduccionPTSUBHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+      
 		$funcion 				 = 	$this;
 
         // Agrupar productos por categoría
@@ -150,11 +149,17 @@ trait CostoProduccionTraits
         $total_mp = 0;
         $total_cv = 0;
         $total_mo = 0;
-        $total_costo_produccion = 0;
         
+        $total_costo_produccion = 0;
+        $total_kg_producido_mes = 0;
+
         $dataTotalKg[] = 0;
         $dataTotalPrecio[] = 0;
         
+        foreach ($prdc_mes as $item) {
+           $total_kg_producido_mes += $item['CAN_KG'];
+        }  
+
         $nro_item = 0;
         foreach ($mat_prima as $item) {
             // $cod_pro = $item['COD_PRODUCTO'];
@@ -202,12 +207,17 @@ trait CostoProduccionTraits
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,0);
         
         // Procesmos mano de obra vinculados
-        $propocion = 0;
+        $totalsueldopagadomes = 0;
         foreach ($man_obra as $item) {
-            $propocion += $item['PROPORCION'];
-        }  
-        $total_manoobra_prod = $propocion * $total_kg_producido;
+            //$propocion += $item['PROPORCION'];
+            $totalsueldopagadomes += $item['IMPORTE'];
+        }       
+                
+        $factorManoObra =  $totalsueldopagadomes / $total_kg_producido_mes;
+        $total_manoobra_prod = $factorManoObra * $total_kg_producido;
+        //$total_manoobra_prod = $propocion * $total_kg_producido;
         $total_cv = $total_cv + $total_manoobra_prod;
+
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MNO","MANO_OBRA",$nro_item,$total_manoobra_prod,0);
 
         // Procesmos costos vinculados
@@ -608,7 +618,7 @@ trait CostoProduccionTraits
 
 
     // Generar Data
-    public function LlenarMateriaPrimaKardex($cod_empr,$cod_centro,$fecha_ini,$fecha_fin){
+    public function LlenarMateriaPrimaKardex($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$esRecalculo){
    
         $fec_temp_formatted = ""; $fecha_formatted="";$registroKX="";$inicial;
         $fec               = new DateTime($fecha_ini);
@@ -622,8 +632,7 @@ trait CostoProduccionTraits
 
         $datos                  =   $this->ListarMovimientoInventario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); 
         $funcion                =   $this;
-        
-     
+
         foreach ($datos as $row) {  
             
             if($row["TIPO"] == "E"){
@@ -684,58 +693,69 @@ trait CostoProduccionTraits
                     $registroKX->save(); 
                 }
                 // guardamos el salddo en kardex general de producto
-                $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX);
-                if($kxs) {
-                    $kxs->cantidad = $kxs->cantidad + $row["CAN_PRODUCTO"];
-                    $kxs->costo_uni = ($kxs->total + ($row["CAN_PRODUCTO"] * $row["CAN_PRECIO_COSTO"])) / ($kxs->cantidad);
-                    $kxs->total = $kxs->cantidad * $kxs->costo_uni;
-                    $kxs->fec_mod = $this->fechaactual;
-                    $kxs->save();
-                }else{
-                    $kxs1 = new WEBKardexSaldo();
-                    $kxs1->empresa_id = $row["COD_EMPR"];
-                    $kxs1->centro_id = $row["COD_CENTRO"];
-                    $kxs1->producto_id = $row["COD_PRODUCTO"];
-                    $kxs1->proceso = $registroKX->TIPO_KX;
-                    $kxs1->cantidad = $row["CAN_PRODUCTO"];
-                    $kxs1->costo_uni = $row["CAN_PRECIO_COSTO"];
-                    $kxs1->total = $kxs1->cantidad * $kxs1->costo_uni;
-                    $kxs1->fec_mod = $this->fechaactual;
-                    $kxs1->activo = 1;
-                    $kxs1->save();
-                }
+                $this->LlenarKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX, $row["CAN_PRODUCTO"], $row["CAN_PRECIO_COSTO"]);
+                // $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX);
+                // if($kxs) {
+                //     $kxs->cantidad = $kxs->cantidad + $row["CAN_PRODUCTO"];
+                //     $kxs->costo_uni = ($kxs->total + ($row["CAN_PRODUCTO"] * $row["CAN_PRECIO_COSTO"])) / ($kxs->cantidad);
+                //     $kxs->total = $kxs->cantidad * $kxs->costo_uni;
+                //     $kxs->fec_mod = $this->fechaactual;
+                //     $kxs->save();
+                // }else{
+                //     $kxs1 = new WEBKardexSaldo();
+                //     $kxs1->empresa_id = $row["COD_EMPR"];
+                //     $kxs1->centro_id = $row["COD_CENTRO"];
+                //     $kxs1->producto_id = $row["COD_PRODUCTO"];
+                //     $kxs1->proceso = $registroKX->TIPO_KX;
+                //     $kxs1->cantidad = $row["CAN_PRODUCTO"];
+                //     $kxs1->costo_uni = $row["CAN_PRECIO_COSTO"];
+                //     $kxs1->total = $kxs1->cantidad * $kxs1->costo_uni;
+                //     $kxs1->fec_mod = $this->fechaactual;
+                //     $kxs1->activo = 1;
+                //     $kxs1->save();
+                // }
 
              
             }elseif($row["TIPO"] == "S"){    
                 
                 if (substr($row["COD_OPERACION"], 0, 3) === "PRO"){  // solo si sale de un proceso de produccion                    
 
-                    // para las salidass tomamos el costo del kardex saldo                    
-                    $imi_temp     = 	ALMSaldoInicialKardex::Where('COD_LOTE',$row["COD_LOTE"])
-                                                                ->Where('COD_PRODUCTO',$row["COD_PRODUCTO"])->Where('IND_ACTIVO',1)
-                                                                ->first();
-                    if($imi_temp){
-                        $kx_pr_sal   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp->TIPO_KX);
-                        if($kx_pr_sal) {
-                            $row["CAN_PRECIO_COSTO"]= $kx_pr_sal->costo_uni;
-                        }
-                    }else{ 
-                        dd("No encontré saldo inicial para la salida de producción",$row);
-                    }
 
                     // $costo   = $this->funciones->ObtenerCostoMPUnitario($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], str_replace(' ', '', $row["PROCESO"]),$row['COD_PRODUCCION'], $row['FEC_EMISION']);
                     // if($costo) {
                     //     $row["CAN_PRECIO_COSTO"]= $costo->costounitario;                      
                     // }
+                    
                     // vereficamos si existe el costo de produccion unitario para no procesarlo nuevamente
                     $cost_produccion = WEBCostoProduccionDetalle::Where('produccion_id',$row['COD_PRODUCCION'])->where('activo',1)->first();
                     if(!$cost_produccion) {
                         $fec_hora = new DateTime($row['FEC_USUARIO_CREA_AUD']);
-                        $fec_hor = $fec_hora->format('Ymd H:i:s');       
-                        $this->LlenarCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
+                        $fec_hor = $fec_hora->format('Ymd H:i:s');   
+                        if($esRecalculo==1){
+                            $this->RecalcularCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
+                        }else{                            
+                            $this->LlenarCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
+                        }
                     }
-                    
-                }                    
+                }    
+                
+                // para las salidass tomamos el costo del kardex saldo                    
+                $imi_temp     = 	ALMSaldoInicialKardex::Where('COD_LOTE',$row["COD_LOTE"])
+                                                            ->Where('COD_PRODUCTO',$row["COD_PRODUCTO"])->Where('IND_ACTIVO',1)
+                                                            ->first();
+                if($imi_temp){
+                    $kx_pr_sal   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp->TIPO_KX);
+                    if($kx_pr_sal) {
+                        $row["CAN_PRECIO_COSTO"]= $kx_pr_sal->costo_uni;
+                    }
+                    // else{
+                    //     dd("No encontré saldo en kardex",$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp->TIPO_KX);
+                    // }
+                }
+                // else{ 
+                //     dd("No encontré saldo inicial para la salida de producción",$row);
+                // }
+
 
                 $registroKX = $this->LlenarRegistroKx($row);                                     
 
@@ -902,6 +922,51 @@ trait CostoProduccionTraits
         //         $tot_ant  = $tot_saldo;
         //     }            
         // }              
+    }
+
+    public function LlenarKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo) {
+
+           $kxs   = $this->funciones->ObtenerKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx);
+        if($kxs) {
+            $kxs->cantidad = $kxs->cantidad + $can_producto;
+            $kxs->costo_uni = ($kxs->total + ($can_producto * $can_precio_costo)) / ($kxs->cantidad);
+            $kxs->total = $kxs->cantidad * $kxs->costo_uni;
+            $kxs->fec_mod = $this->fechaactual;
+            $kxs->save();
+        }else{
+            $kxs1 = new WEBKardexSaldo();
+            $kxs1->empresa_id = $cod_empresa;
+            $kxs1->centro_id = $cod_centro;
+            $kxs1->producto_id = $cod_producto;
+            $kxs1->proceso = $tipo_kx;
+            $kxs1->cantidad = $can_producto;
+            $kxs1->costo_uni = $can_precio_costo;
+            $kxs1->total = $kxs1->cantidad * $kxs1->costo_uni;
+            $kxs1->fec_mod = $this->fechaactual;
+            $kxs1->activo = 1;
+            $kxs1->save();
+        }
+
+        // $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX);
+        // if($kxs) {
+        //     $kxs->cantidad = $kxs->cantidad + $row["CAN_PRODUCTO"];
+        //     $kxs->costo_uni = ($kxs->total + ($row["CAN_PRODUCTO"] * $row["CAN_PRECIO_COSTO"])) / ($kxs->cantidad);
+        //     $kxs->total = $kxs->cantidad * $kxs->costo_uni;
+        //     $kxs->fec_mod = $this->fechaactual;
+        //     $kxs->save();
+        // }else{
+        //     $kxs1 = new WEBKardexSaldo();
+        //     $kxs1->empresa_id = $row["COD_EMPR"];
+        //     $kxs1->centro_id = $row["COD_CENTRO"];
+        //     $kxs1->producto_id = $row["COD_PRODUCTO"];
+        //     $kxs1->proceso = $registroKX->TIPO_KX;
+        //     $kxs1->cantidad = $row["CAN_PRODUCTO"];
+        //     $kxs1->costo_uni = $row["CAN_PRECIO_COSTO"];
+        //     $kxs1->total = $kxs1->cantidad * $kxs1->costo_uni;
+        //     $kxs1->fec_mod = $this->fechaactual;
+        //     $kxs1->activo = 1;
+        //     $kxs1->save();
+        // }
     }
 
     public function ListarMovimientoInventario($cod_empr,$cod_centro,$fec_ini,$fec_fin){         
