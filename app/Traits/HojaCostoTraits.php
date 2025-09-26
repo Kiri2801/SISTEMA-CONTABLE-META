@@ -55,8 +55,8 @@ trait HojaCostoTraits
         $periodo = $anio . $mes;
 
         $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
-        $energia                =   $this->ListarEnergiaHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);
+        $energia                =   $this->ListarEnergiaHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
         $man_obra               =   $this->ListarManoObraHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
 
         // Agrupar productos por categoría
@@ -275,7 +275,7 @@ trait HojaCostoTraits
                 $this->AgregarHojaExcelPlano($excel, "Mano Obra", $man_obra);
 
                 $excel->sheet('Costo de Producción', function($sheet) use ($sumaProductoMes,$sumaTotalPorMes,$sumaTotalPorProducto, $sumaTotalPorMesGeneral,
-                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV,$manobra_mes) {                    
+                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV,$manobra_mes) {
                     $sheet->setWidth('A', 10);
                     $sheet->setWidth('B', 60);
                     $sheet->setWidth('C', 15);
@@ -292,11 +292,11 @@ trait HojaCostoTraits
                     $sheet->setWidth('N', 15);
                     $sheet->setWidth('O', 15);
 
-                    $sheet->loadView('kardex/ajax/hojaCostoProduccion')->with('sumaProductoMes',$sumaProductoMes) 
-                                                                        ->with('sumaTotalPorMes',$sumaTotalPorMes) 
-                                                                        ->with('sumaTotalPorProducto',$sumaTotalPorProducto) 
-                                                                        ->with('sumaProductoMesCV',$sumaProductoMesCV) 
-                                                                        ->with('sumaTotalPorMesCV',$sumaTotalPorMesCV) 
+                    $sheet->loadView('kardex/ajax/hojaCostoProduccion')->with('sumaProductoMes',$sumaProductoMes)
+                                                                        ->with('sumaTotalPorMes',$sumaTotalPorMes)
+                                                                        ->with('sumaTotalPorProducto',$sumaTotalPorProducto)
+                                                                        ->with('sumaProductoMesCV',$sumaProductoMesCV)
+                                                                        ->with('sumaTotalPorMesCV',$sumaTotalPorMesCV)
                                                                         ->with('sumaTotalPorProductoCV',$sumaTotalPorProductoCV)
                                                                         ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral)
                                                                         ->with('manobra_mes',$manobra_mes);
@@ -534,12 +534,12 @@ trait HojaCostoTraits
                 if ($monto <> 0) {
                     $sumaTotalPorMesCV[$i] += $monto;
 
-                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                        $sumaProductoMesCV[$nombre][$i] = 0;
-                    }
-                    $sumaProductoMesCV[$nombre][$i] += $monto;
-
-                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+//                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
+//                        $sumaProductoMesCV[$nombre][$i] = 0;
+//                    }
+//                    $sumaProductoMesCV[$nombre][$i] += $monto;
+//
+//                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
                 }
             }
         }
