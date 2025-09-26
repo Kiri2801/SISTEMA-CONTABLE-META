@@ -55,7 +55,7 @@ trait CtsTraits
         //dd($total);
 
         $DEBE_MN=$total;
-        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
         $IND_TIPO_OPERACION='I';
         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -115,7 +115,7 @@ trait CtsTraits
     }
 
 
-    private function gn_generar_cts_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp,$planillaGratificacion)
+    private function gn_generar_cts_nuevo($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp,$planillaGratificacion,$listaajustes)
     {
 
         $asientomodelo      =   WEBAsientoModelo::where('anio','=',$periodo->COD_ANIO)
@@ -134,25 +134,26 @@ trait CtsTraits
 
         $total              =   0;
 
-        $dnis = array_column($datosplanilla, 'C');
+        $dnis               =   array_column($datosplanilla, 'C');
 
-        $lgratificaciones    =   DB::connection('sqlsrv_p')->table('planillagratificacionesdetalles')
-                                            ->join('trabajadores', 'trabajadores.id', '=', 'planillagratificacionesdetalles.trabajador_id')
-                                            ->join('cargos', 'cargos.id', '=', 'trabajadores.cargo_id')
-                                            ->join('centrocostos', 'centrocostos.id', '=', 'cargos.centrocostos_id')
-                                            ->where('planillagratificacionesdetalles.activo','=', 1)
-                                            //->where('centrocostos.descripcion','=', $cc)
-                                            ->whereIn('trabajadores.dni', $dnis) 
-                                            ->where('planillagratificacionesdetalles.planillagratificacion_id', '=', $planillaGratificacion->id)
-                                            ->select('planillagratificacionesdetalles.netototal','planillagratificacionesdetalles.dni')
-                                            ->get()
-                                            ->toArray();
+        $lgratificaciones   =   DB::connection('sqlsrv_p')->table('planillagratificacionesdetalles')
+                                ->join('trabajadores', 'trabajadores.id', '=', 'planillagratificacionesdetalles.trabajador_id')
+                                ->join('cargos', 'cargos.id', '=', 'trabajadores.cargo_id')
+                                ->join('centrocostos', 'centrocostos.id', '=', 'cargos.centrocostos_id')
+                                ->where('planillagratificacionesdetalles.activo','=', 1)
+                                //->where('centrocostos.descripcion','=', $cc)
+                                ->whereIn('trabajadores.dni', $dnis) 
+                                ->where('planillagratificacionesdetalles.planillagratificacion_id', '=', $planillaGratificacion->id)
+                                ->select('planillagratificacionesdetalles.netototal','planillagratificacionesdetalles.importe','planillagratificacionesdetalles.total','planillagratificacionesdetalles.dni')
+                                ->get()
+                                ->toArray();
+
 
         foreach ($datosplanilla as &$persona) {
             $encontrado = false; // Bandera para comprobar coincidencias
             foreach ($lgratificaciones as $valorNeto) {
                 if ($persona["C"] === $valorNeto->dni) {
-                    $persona["netototal"] = $valorNeto->netototal; // Guardamos el valor
+                    $persona["netototal"] = $valorNeto->importe; // Guardamos el valor
                     $encontrado = true; // Coincidencia encontrada
                     break; // Salimos del bucle
                 }
@@ -163,7 +164,32 @@ trait CtsTraits
         }
 
 
+        // $rm = 0;
+        // foreach ($datosplanilla as &$persona) {
+        //     $encontrado = false; // Bandera para comprobar coincidencias
+        //     foreach ($lgratificaciones as $valorNeto) {
+        //         if ($persona["C"] === $valorNeto->dni) {
+        //             print_r($valorNeto->dni.'-'.$valorNeto->importe.'<br>');
+        //             $persona["netototal"] = $valorNeto->importe; // Guardamos el valor
+        //             $rm = $rm + $valorNeto->importe;
+        //         }
+        //     }
+        // }
+        // dd($rm);
+
+        // $rm = 0;
+        // foreach ($datosplanilla as $indexpla => $itempla) {
+
+        //                 $rm     =  $rm +  $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
+        //                         +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
+        // }
+        // dd($rm);
+
+
         foreach ($cuentacontable as $index => $item) {
+
+
+
             $cc = 'PRODUCCION';
             //VENTAS
             if(trim($item->nro_cuenta)=='629102'){
@@ -180,35 +206,38 @@ trait CtsTraits
 
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
-                    if($itempla['CentroCosto'] == $cc){
+                    //dd($itempla['netototal']);
+
+                    if($itempla['GrupoCentroCosto'] == $cc){
 
                         $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
                                 +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
 
                         $total  =   $total  +  (((float)$rm + (float)$itempla['netototal']/6)/360)*
-                                            ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
-                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                                            ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+                                                                                        + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
 
-                // $total = collect($datosplanilla)
-                //     ->filter(function ($datosplanilla) use($cc) {
-                //         return $datosplanilla['CentroCosto'] === $cc; // Filtra empleados con salario mayor a 3000
-                //     })
-                //     ->reduce(function ($carry, $datosplanilla) {
-                //         return $carry + (  
-                //                             (((float)$datosplanilla['AT'] + (float)$datosplanilla['netototal']/6)/360)*
-                //                             ((float)$datosplanilla['K'] + (float)$datosplanilla['N'] + (float)$datosplanilla['P'] + (float)$datosplanilla['Q'] + (float)$datosplanilla['S']
-                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])
-                                           
-                //                         );
-                //     }, 0);
+
+                //AJUSTES
+                $grupoBuscado = $cc; // Tu variable
+                $sumaProduccion = $listaajustes
+                    ->filter(function($item) use ($grupoBuscado) {
+                        return $item->grupo_centro_costo == $grupoBuscado && isset($item->CTS);
+                    })
+                    ->sum('CTS');
+
+                $total  =   $total  + $sumaProduccion;
+
+
+
 
 
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -274,33 +303,34 @@ trait CtsTraits
 
                 $total = 0.00;
                 foreach ($datosplanilla as $indexpla => $itempla) {
-                    if (!in_array($itempla['CentroCosto'], $excluirCentros)) {
+                    if (!in_array($itempla['GrupoCentroCosto'], $excluirCentros)) {
 
                         $rm     =    $itempla['AA']+$itempla['AB']+$itempla['AC']+$itempla['AD']+$itempla['AE']+$itempla['AF']+$itempla['AG']+$itempla['AH']+$itempla['AI']
                                 +$itempla['AJ']+$itempla['AK']+$itempla['AL']+$itempla['AM']+$itempla['AN']+$itempla['AO'];
-                        
+
                         $total  =   $total  +  (((float)$rm + (float)$itempla['netototal']/6)/360)*
-                                            ((float)$itempla['K'] + (float)$itempla['N'] + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S']
-                                            + (float)$itempla['U'] + (float)$itempla['V']);
+                                            ( (float)$itempla['K'] + (float)$itempla['N'] +  + (float)$itempla['P'] + (float)$itempla['Q'] + (float)$itempla['S'] 
+                                                                                        + (float)$itempla['U'] + (float)$itempla['T']);
                     }
                 }
-                // $total = collect($datosplanilla)
-                //     ->filter(function ($datosplanilla) use($excluirCentros) {
-                //         return !in_array($datosplanilla['CentroCosto'], $excluirCentros);
-                //     })
-                //     ->reduce(function ($carry, $datosplanilla) {
-                //         return $carry + (  
-                //                             (((float)$datosplanilla['AT'] + (float)$datosplanilla['netototal']/6)/360)*
-                //                             ((float)$datosplanilla['K'] + (float)$datosplanilla['N'] + (float)$datosplanilla['P'] + (float)$datosplanilla['Q'] + (float)$datosplanilla['S']
-                //                             + (float)$datosplanilla['U'] + (float)$datosplanilla['V'])
-                                           
-                //                         );
-                //     }, 0);
+
+
+                // //AJUSTES
+                $grupoBuscado = $cc; // Tu variable
+                $sumaProduccion = $listaajustes
+                    ->filter(function($item) use ($grupoBuscado) {
+                        return $item->grupo_centro_costo == $grupoBuscado && isset($item->CTS);
+                    })
+                    ->sum('CTS');
+
+                $total  =   $total  + $sumaProduccion;
+
+
 
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;

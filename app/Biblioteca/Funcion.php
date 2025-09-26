@@ -146,8 +146,9 @@ class Funcion{
 
   public function getCreateIdActivoFijo($tabla,$ceros=12) {
 	$id="";
+	$cantidad = 16 - $ceros+1;
 	$id = DB::table($tabla)
-			  ->select(DB::raw('max(SUBSTRING(id,5,'.$ceros.')) as id'))
+			  ->select(DB::raw('max(SUBSTRING(id,'.$cantidad.','.$ceros.')) as id'))
 			  ->get();
 	$idsuma = (int)$id[0]->id + 1;
 	$idopcioncompleta = str_pad($idsuma, $ceros, "0", STR_PAD_LEFT);

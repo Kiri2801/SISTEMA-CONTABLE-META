@@ -2,6 +2,58 @@ $(document).ready(function () {
 
     var carpeta = $("#carpeta").val();
 
+    $(".comprasrecalculo").on('click', '.btn-upload', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let opcion = $('#opcion').val();
+
+        if(opcion === 1) {
+            if (anio === '') {
+                alerterrorajax("Seleccione un año.");
+                return false;
+            }
+
+            if (periodo_id === '') {
+                alerterrorajax("Seleccione un periodo.");
+                return false;
+            }
+        }
+
+        abrircargando();
+
+    });
+
+    $(".comprasrecalculo").on('click', '.buscarcomprasmigracion', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let periodo_id = $('#periodo_id').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        if (periodo_id == '') {
+            alerterrorajax("Seleccione un periodo.");
+            return false;
+        }
+
+        data = {
+            _token: _token,
+            anio: anio,
+            periodo_id: periodo_id,
+            idopcion: idopcion,
+        };
+
+        ajax_normal(data, "/ajax-listado-compras-migracion");
+
+    });
+
     $(".compras").on('click', '.cargando', function () {
         abrircargando();
     });
@@ -99,8 +151,25 @@ $(document).ready(function () {
         data_haber_me = $(this).parents('.fila').attr('data_haber_me');
         data_moneda = $(this).parents('.fila').attr('data_moneda');
         data_registro = $(this).parents('.fila').attr('data_registro');
+        data_afecto = $(this).parents('.fila').attr('data_afecto');
+        data_porc_afecto = $(this).parents('.fila').attr('data_porc_afecto');
 
-        if (data_registro == 'editar') {
+        switch (data_afecto) {
+            case 'AIGV':
+                afecto = 'CTI0000000000001';
+                break;
+            case 'IIGV':
+                afecto = 'CTI0000000000002';
+                break;
+            case 'EIGV':
+                afecto = 'CTI0000000000003';
+                break;
+            default:
+                afecto = '';
+                break;
+        }
+
+        if (data_registro === 'editar') {
             partida = 'COP0000000000001';
             if (parseFloat(data_haber_mn) > 0) {
                 partida = 'COP0000000000002';
@@ -109,7 +178,7 @@ $(document).ready(function () {
             partida = '';
         }
 
-        if (data_registro == 'editar') {
+        if (data_registro === 'editar') {
             monto = parseFloat(data_debe_me) + parseFloat(data_haber_me);
             if (data_moneda == 'MON0000000000001') {
                 monto = parseFloat(data_debe_mn) + parseFloat(data_haber_mn);
@@ -121,7 +190,8 @@ $(document).ready(function () {
 
         $('#cuenta_contable_id').val(data_cuenta_id.trim()).trigger('change');
         $('#partida_id').val(partida.trim()).trigger('change');
-
+        $('#tipo_igv_id').val(afecto.trim()).trigger('change');
+        $('#porc_tipo_igv_id').val(data_porc_afecto.trim()).trigger('change');
         $('#monto').val(monto);
         $('#asiento_movimiento_id').val(data_id);
         $('#partida_id').val(partida);
@@ -136,21 +206,23 @@ $(document).ready(function () {
 
     $(".compras").on('click', '.btn-editar-asiento', function (e) {
 
-        var _token = $('#token').val();
-        var cuenta_contable_id = $('#cuenta_contable_id').val();
-        var monto = $('#monto').val();
+        let _token = $('#token').val();
+        let cuenta_contable_id = $('#cuenta_contable_id').val();
+        let afecto_igv = $('#tipo_igv_id').val();
+        let porc_afecto_igv = $('#porc_tipo_igv_id').val();
+        let monto = $('#monto').val();
         monto = monto.replace(",", "");
-        var anio = $('#anio_configuracion').val();
-        var asiento_movimiento_id = $('#asiento_movimiento_id').val();
-        var asiento_id_editar = $('#asiento_id_editar').val();
-        var partida_id = $('#partida_id').val();
-        var activo = $('#activo').val();
-        var ruta = $('#ruta').val();
-        var accion = $('#accion').val();
-        var idopcion = $('#opcion_configuracion').val();
-        var periodo_id = $('#periodo_id_configuracion').val();
-        var serie = $('#serie_configuracion').val();
-        var documento = $('#documento_configuracion').val();
+        let anio = $('#anio_configuracion').val();
+        let asiento_movimiento_id = $('#asiento_movimiento_id').val();
+        let asiento_id_editar = $('#asiento_id_editar').val();
+        let partida_id = $('#partida_id').val();
+        let activo = $('#activo').val();
+        let ruta = $('#ruta').val();
+        let accion = $('#accion').val();
+        let idopcion = $('#opcion_configuracion').val();
+        let periodo_id = $('#periodo_id_configuracion').val();
+        let serie = $('#serie_configuracion').val();
+        let documento = $('#documento_configuracion').val();
 
 
         $('#modal-detalle-asiento-confirmar').niftyModal('hide');
@@ -179,6 +251,8 @@ $(document).ready(function () {
             serie: serie,
             documento: documento,
             ruta: ruta,
+            afecto_igv: afecto_igv,
+            porc_afecto_igv: porc_afecto_igv
         };
 
 
@@ -366,6 +440,7 @@ $(document).ready(function () {
 
         $('#modeldetallec').remove();
         $('#modeldetalled').remove();
+        $('#modelfooter').remove();
         ajax_normal(data, "/ajax-listado-compras");
 
     });
@@ -464,60 +539,57 @@ $(document).ready(function () {
 
     });
 
-    $(".compras").on('click', '.btn-modificar-asiento', function (e) {
+    $(".compras").on('click', '.btn-recalcular-asiento', function (e) {
 
-        var anio_asiento = $('#anio_asiento').val();
-        var periodo_asiento_id = $('#periodo_asiento_id').val();
+        event.preventDefault();
+        let ind_operacion = 'C'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
 
-        var tipo_descuento = $('#tipo_descuento').val();
-        var porcentaje_detraccion = $('#porcentaje_detraccion').val();
-        var total_detraccion = $('#total_detraccion').val();
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            mostrar_opcion: mostrar_opcion
+        };
 
-
-        if (anio_asiento == '') {
-            alerterrorajax("Seleccione un año.");
-            return false;
-        }
-        if (periodo_asiento_id == '') {
-            alerterrorajax("Seleccione un periodo.");
-            return false;
-        }
-        if (tipo_descuento == 'DCT0000000000002') {
-            if (parseFloat(porcentaje_detraccion) <= 0) {
-                alerterrorajax("Porcentaje de la detracción debe ser mayor a 0.");
-                return false;
-            }
-            if (parseFloat(total_detraccion) <= 0) {
-                alerterrorajax("Total de la detracción debe ser mayor a 0.");
-                return false;
-            }
-        }
-
-        abrircargando();
-
-        return true;
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/registro-modificacion-asiento");
 
     });
 
     $(".compras").on('click', '.btn-modificar-asiento', function (e) {
 
-        let anio_asiento = $('#anio_asiento').val();
+        event.preventDefault();
+        let fecha_emision = $('#fechaemisionperiodo').val();
         let periodo_asiento_id = $('#periodo_asiento_id').val();
-
         let tipo_descuento = $('#tipo_descuento').val();
         let porcentaje_detraccion = $('#porcentaje_detraccion').val();
         let total_detraccion = $('#total_detraccion').val();
+        let ind_operacion = 'M'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
 
-
-        if (anio_asiento == '') {
+        if (fecha_emision === '') {
+            alerterrorajax("Seleccione una fecha de asiento.");
+            return false;
+        }
+        if (anio_asiento === '') {
             alerterrorajax("Seleccione un año.");
             return false;
         }
-        if (periodo_asiento_id == '') {
+        if (periodo_asiento_id === '') {
             alerterrorajax("Seleccione un periodo.");
             return false;
         }
-        if (tipo_descuento == 'DCT0000000000002') {
+        if (tipo_descuento === 'DCT0000000000002') {
             if (parseFloat(porcentaje_detraccion) <= 0) {
                 alerterrorajax("Porcentaje de la detracción debe ser mayor a 0.");
                 return false;
@@ -528,29 +600,231 @@ $(document).ready(function () {
             }
         }
 
-        abrircargando();
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            fecha_emision_asiento: fecha_emision,
+            periodo_asiento_id: periodo_asiento_id,
+            tipo_descuento: tipo_descuento,
+            porcentaje_detraccion: porcentaje_detraccion,
+            total_detraccion: total_detraccion,
+            mostrar_opcion: mostrar_opcion
+        };
 
-        return true;
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/registro-modificacion-asiento");
 
     });
 
     $(".compras").on('click', '.terminarasiento', function (e) {
 
         event.preventDefault();
+        let ind_operacion = 'T'
         let id_opcion = $('#idopcion').val();
         let _token = $('#token').val();
         let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
 
         data = {
             _token: _token,
-            idopcion: id_opcion,
-            asiento_id_configuracion: asiento_id_configuracion
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            mostrar_opcion: mostrar_opcion
         };
 
-        ajax_normal_guardar_lista(data, "/terminar-asiento-compra", "")
+        //ajax_normal_guardar_lista(data, "/registro-modificacion-asiento", "")
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/registro-modificacion-asiento");
+    });
+
+    $(".compras").on('click', '.btn-quitar-ivap', function (e) {
+
+        event.preventDefault();
+        let ind_operacion = 'QIVAP'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
+
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            mostrar_opcion: mostrar_opcion
+        };
+
+        //ajax_normal_guardar_lista(data, "/registro-modificacion-asiento", "")
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/modificar-tributo-asiento");
+    });
+
+    $(".compras").on('click', '.btn-agregar-ivap', function (e) {
+
+        event.preventDefault();
+        let ind_operacion = 'AIVAP'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
+
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            mostrar_opcion: mostrar_opcion
+        };
+
+        //ajax_normal_guardar_lista(data, "/registro-modificacion-asiento", "")
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/modificar-tributo-asiento");
+    });
+
+    $(".compras").on('click', '.btn-quitar-igv', function (e) {
+
+        event.preventDefault();
+        let ind_operacion = 'QIGV'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
+
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            mostrar_opcion: mostrar_opcion
+        };
+
+        //ajax_normal_guardar_lista(data, "/registro-modificacion-asiento", "")
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/modificar-tributo-asiento");
+    });
+
+    $(".compras").on('click', '.btn-agregar-igv', function (e) {
+
+        event.preventDefault();
+        let ind_operacion = 'AIGV'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
+
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            mostrar_opcion: mostrar_opcion
+        };
+
+        //ajax_normal_guardar_lista(data, "/registro-modificacion-asiento", "")
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/modificar-tributo-asiento");
+    });
+
+    $(".compras").on('click', '.transitoasiento', function (e) {
+
+        event.preventDefault();
+        let ind_operacion = 'R'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
+
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            mostrar_opcion: mostrar_opcion
+        };
+
+        //ajax_normal_guardar_lista(data, "/registro-modificacion-asiento", "")
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/registro-modificacion-asiento");
+    });
+
+    $(".compras").on('click', '.anularasiento', function (e) {
+
+        event.preventDefault();
+        let ind_operacion = 'A'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let fec_anulacion = $('#fechaanulacion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
+
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            fec_anulacion: fec_anulacion,
+            mostrar_opcion: mostrar_opcion
+        };
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/registro-modificacion-asiento");
+
+        //ajax_normal_combo(data, "/registro-modificacion-asiento", "listajax")
 
     });
 
+    $(".compras").on('click', '.extornarasiento', function (e) {
+
+        event.preventDefault();
+        let ind_operacion = 'E'
+        let id_opcion = $('#idopcion').val();
+        let _token = $('#token').val();
+        let asiento_id_configuracion = $('#asiento_id_configuracion').val();
+        let fec_anulacion = $('#fechaanulacion').val();
+        let mostrar_opcion = $('#mostrar_opcion').val();
+
+        data = {
+            _token: _token,
+            ind_operacion: ind_operacion,
+            id_opcion: id_opcion,
+            id_asiento: asiento_id_configuracion,
+            fec_anulacion: fec_anulacion,
+            mostrar_opcion: mostrar_opcion
+        };
+
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        $('#modelfooter').remove();
+        ajax_normal(data, "/registro-modificacion-asiento");
+
+        //ajax_normal_combo(data, "/registro-modificacion-asiento", "listajax")
+
+    });
 
     $(".compras").on('click', '.btn-guardar-configuracion-reversion', function (e) {
 
