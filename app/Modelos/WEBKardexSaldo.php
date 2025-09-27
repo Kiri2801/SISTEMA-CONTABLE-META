@@ -12,7 +12,20 @@ class WEBKardexSaldo extends Model
     public $incrementing = false;
     protected $keyType = 'string';
 
-    protected $primaryKey = ['empresa_id','centro_id','producto_id','proceso','activo'];
+    protected $primaryKey = ['empresa_id','centro_id','producto_id','proceso','fecha','activo'];
+   
+    protected $fillable = [
+        'producto_id',
+        'empresa_id',
+        'centro_id',
+        'proceso',
+        'fecha',
+        'cantidad',
+        'costo_uni',
+        'total',
+        'fec_mod',
+        'activo',
+    ];
 
     public function getKeyName()
     {

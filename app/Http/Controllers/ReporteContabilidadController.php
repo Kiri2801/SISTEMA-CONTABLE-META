@@ -1082,19 +1082,19 @@ class ReporteContabilidadController extends Controller
     public function ReprocesarCostosProduccion(){
         // GENERAMOS CASCARA
         $fecha_ini = '2025-01-01';
-        $fecha_fin = '2025-01-31';
+        $fecha_fin = '2025-01-10';
 
         $aEmpresa = [
             'IACHEM0000010394',
-            //'IACHEM0000007086'
+            'IACHEM0000007086'
         ];
         $aCentro = [
              'CEN0000000000001',
              //'CEN0000000000002',
-             //'CEN0000000000004',
-             //'CEN0000000000006'
-        ];
-
+             'CEN0000000000004',
+             'CEN0000000000006'
+        ];      
+       
         for ($i = 0; $i < count($aEmpresa); $i++) {
              for ($j = 0; $j < count($aCentro); $j++) {
                 $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1);
@@ -1106,20 +1106,20 @@ class ReporteContabilidadController extends Controller
 
     public function ProcesarCostosProduccion(){
         // GENERAMOS CASCARA
-        $fecha_ini = '2025-04-01';
-        $fecha_fin = '2025-04-30';
+        // $fecha_ini = '2025-04-01';
+        // $fecha_fin = '2025-04-30';
 
         $aEmpresa = [
             'IACHEM0000010394',
-            'IACHEM0000007086'
+            //'IACHEM0000007086'
         ];
         $aCentro = [
              'CEN0000000000001',
              //'CEN0000000000002',
-             'CEN0000000000004',
-             'CEN0000000000006'
-        ];
-
+             //'CEN0000000000004',
+             //'CEN0000000000006'
+        ];      
+       
         // $aProceso = [
         //     //'PILADO',
         //      'AÑEJAMIENTO',

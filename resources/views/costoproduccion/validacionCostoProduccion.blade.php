@@ -325,7 +325,7 @@
                     <tr>
                         <th></th>
                         @for ($i = 1; $i <= 12; $i++)
-                        <th colspan=2 style="text-align:center; background-color: #00B050; color:#FFFFFF;">
+                        <th style="text-align:center; background-color: #00B050; color:#FFFFFF;">
                             {{ ucfirst((new IntlDateFormatter('es_ES', IntlDateFormatter::NONE, IntlDateFormatter::NONE, null, null, 'MMMM'))->format(DateTime::createFromFormat('!m', $i)))}}
                         </th>
                         @endfor 
@@ -384,7 +384,7 @@
                     <tr>
                         <th></th>
                         @for ($i = 1; $i <= 12; $i++)
-                        <th colspan=2 style="text-align:center; background-color: #00B050; color:#FFFFFF;">
+                        <th style="text-align:center; background-color: #00B050; color:#FFFFFF;">
                             {{ ucfirst((new IntlDateFormatter('es_ES', IntlDateFormatter::NONE, IntlDateFormatter::NONE, null, null, 'MMMM'))->format(DateTime::createFromFormat('!m', $i)))}}
                         </th>
                         @endfor 
@@ -402,8 +402,12 @@
                                     $sal_fin = isset($saldoFinalPorMesProducto[$nombre][$i]['costo']) ? $saldoFinalPorMesProducto[$nombre][$i]['costo'] : 0;
                                     $cos_ven = isset($VendidoPorMesProducto[$nombre][$i]['costoventa']) ? $VendidoPorMesProducto[$nombre][$i]['costoventa'] : 0;
                                     $sal_maq = isset($SalidaPorMesProducto[$nombre][$i]['costoventa']) ? $SalidaPorMesProducto[$nombre][$i]['costoventa'] : 0;
-                                    
+                                   
                                     $costo = ($sal_fin + $cos_ven + $sal_maq);
+
+                                    $saldoInicial = isset($ls_SaldoInicial[$nombre]) ? $ls_SaldoInicial[$nombre]['CAN_SALDO'] : 0;
+                                    $costo -= $saldoInicial;
+
                                     if (!isset($CostoCalculoProducidoPorMes[$i])) { $CostoCalculoProducidoPorMes[$i] = 0; }                            
                                     $CostoCalculoProducidoPorMes[$i] += $costo;
 
