@@ -947,7 +947,7 @@ class ReporteContabilidadController extends Controller
     public function ReprocesarCostosProduccion(){
         // GENERAMOS CASCARA
         $fecha_ini = '2025-01-01';
-        $fecha_fin = '2025-01-10';
+        $fecha_fin = '2025-01-31';
 
         $aEmpresa = [
             'IACHEM0000010394',

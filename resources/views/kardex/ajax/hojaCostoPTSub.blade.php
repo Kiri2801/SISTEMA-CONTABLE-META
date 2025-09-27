@@ -101,14 +101,14 @@
                         <td></td>
                         <td style="background-color: #375623; color: #FFFFFF">{{$nombre}}</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                             <td style="text-align: right">{{ isset($sumaPorMes[$i]) ? number_format($sumaPorMes[$i], 2, ',', '.') : '-' }}</td>
+                             <td style="text-align: right">{{ isset($sumaPorMes[$i]) ? number_format($sumaPorMes[$i], 2, '.', '') : '-' }}</td>
                         @endfor                        
                         
                         <td style="text-align: right; font-weight: bold;">
                             @php 
                                 $indexTablet = array_search($nombre, array_column($sumaTotalPorProducto, 'producto'));
                                 if ($indexTablet !== false) 
-                                    { echo number_format($sumaTotalPorProducto[$indexTablet]['total'], 2, ',', '.');
+                                    { echo number_format($sumaTotalPorProducto[$indexTablet]['total'], 2, '.', '');
                                     } else { echo "-"; }
                             @endphp
                         </td>      
@@ -118,11 +118,11 @@
                         <td></td>
                         <td></td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="text-align: right; font-weight: bold;">{{ isset($sumaTotalPorMes[$i]) ? number_format($sumaTotalPorMes[$i], 2, ',', '.') : '-' }}</td>
+                            <td style="text-align: right; font-weight: bold;">{{ isset($sumaTotalPorMes[$i]) ? number_format($sumaTotalPorMes[$i], 2, '.', '') : '-' }}</td>
                         @endfor   
                         <td style="text-align: right; font-weight: bold;">
                             @php 
-                                echo number_format(array_sum(array_column($sumaTotalPorProducto, 'total')), 2, ',', '.');
+                                echo number_format(array_sum(array_column($sumaTotalPorProducto, 'total')), 2, '.', '');
                             @endphp
                         </td>   
                     </tr>    
@@ -198,7 +198,7 @@
                                     $precio = (isset($dataTotalPrecio[$producto]) && array_key_exists($i, $dataTotalPrecio[$producto]))
                                                     ? $dataTotalPrecio[$producto][$i] : (($item[$i]['precio_mercado'] ?? 0)) ;  
                                 @endphp
-                                <td style="text-align: right;">{{ $precio <> 0 ? number_format($precio, 2, ',', '.') : '-' }}</td>  
+                                <td style="text-align: right;">{{ $precio <> 0 ? number_format($precio, 2, '.', '') : '-' }}</td>  
                              @endfor    
                         </tr>  
                     @endforeach 
@@ -253,7 +253,7 @@
                                 $totalVentaxProd[$producto][$i] = $total;
                                 
                             @endphp
-                            <td style="text-align:right;">{{ $total > 0 ? number_format($total, 2, ',', '.') : '-' }}</td>
+                            <td style="text-align:right;">{{ $total > 0 ? number_format($total, 2, '.', '') : '-' }}</td>
                         @endfor
                     </tr>
                 @endforeach
@@ -262,7 +262,7 @@
                         <td></td>
                         <td></td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="text-align: right; font-weight: bold;">{{ isset($sumaGeneralMes[$i]) ? number_format($sumaGeneralMes[$i], 2, ',', '.') : '-' }}</td>
+                            <td style="text-align: right; font-weight: bold;">{{ isset($sumaGeneralMes[$i]) ? number_format($sumaGeneralMes[$i], 2, '.', '') : '-' }}</td>
                         @endfor     
                     </tr>    
 
@@ -301,7 +301,7 @@
                                 if (!isset($CostoProyMes[$i])) { $CostoProyMes[$i] = 0; }
                                 $CostoProyMes[$i] = $tot;
                             @endphp
-                            <td style="text-align:right;">{{ $tot > 0 ? number_format($tot, 2, ',', '.') : '-' }}</td>
+                            <td style="text-align:right;">{{ $tot > 0 ? number_format($tot, 2, '.', '') : '-' }}</td>
                         @endfor
                     </tr>
             </tbody>
@@ -347,7 +347,7 @@
                                 }
                                 $AjusteVentaxPro[$producto][$i] += $total;
                             @endphp
-                            <td style="text-align:right;">{{ $total > 0 ? number_format($total, 2, ',', '.') : '-' }}</td>
+                            <td style="text-align:right;">{{ $total > 0 ? number_format($total, 2, '.', '') : '-' }}</td>
                         @endfor
                     </tr>
                 @endforeach
@@ -356,7 +356,7 @@
                         <td></td>
                         <td></td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="text-align: right; font-weight: bold;">{{ isset($sumaGeneralAjusteMes[$i]) ? number_format($sumaGeneralAjusteMes[$i], 2, ',', '.') : '-' }}</td>
+                            <td style="text-align: right; font-weight: bold;">{{ isset($sumaGeneralAjusteMes[$i]) ? number_format($sumaGeneralAjusteMes[$i], 2, '.', '') : '-' }}</td>
                         @endfor     
                     </tr>    
 
@@ -404,7 +404,7 @@
                                 }
                                 $AjustePrxKg[$producto][$i] += $total;
                             @endphp
-                            <td style="text-align:right;">{{ $total > 0 ? number_format($total, 2, ',', '.') : '-' }}</td>
+                            <td style="text-align:right;">{{ $total > 0 ? number_format($total, 2, '.', '') : '-' }}</td>
                             @php     
                                //$periodo = $anio . $i;
                                //if (isset($item[$i]['producto_id'])) {
@@ -446,7 +446,7 @@
                                                     ? $dataTotalPrecio[$producto][$i] : (($item[$i]['precio_mercado'] ?? 0)) ; 
                                 $total = $pre_aj - $pre_kg;                                 
                             @endphp
-                            <td style="text-align:right;">{{ number_format($total, 2, ',', '.') }}</td>
+                            <td style="text-align:right;">{{ number_format($total, 2, '.', '') }}</td>
                         @endfor
                     </tr>
                 @endforeach 
