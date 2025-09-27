@@ -124,6 +124,19 @@ trait CostoProduccionRecalculoTraits
     //     return $stmt;
     // }
 
+    public function ListarProduccionPTSUBHC($cod_empr,$cod_centro,$fec_ini, $fec_fin,$codProceso){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PRODUCCION_PT_SUB @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @COD_PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);    
+        $stmt->bindParam(5, $codProceso ,PDO::PARAM_STR);               
+        $stmt->execute();
+        return $stmt;
+    }
+
  public function RecalcularCostoProduccion_Unitario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion,$fec_emision){
 
         $anio = date("Y", strtotime($fecha_ini));
@@ -338,37 +351,13 @@ trait CostoProduccionRecalculoTraits
 
                 $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKA",$item['producto_id'],$nro_item,$prd_kg,$pre);
                 
-                $this->ActualizarCostoKardexSaldo($cod_empr, $cod_centro, $item["producto_id"], $codProceso, $total);
+                //$this->ActualizarCostoKardexSaldo($cod_empr, $cod_centro, $item["producto_id"], $codProceso, $total);
             }           
             
         }
         
     }
 
-     public function ActualizarCostoKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_precio_costo) {
-
-        $kxs   = $this->funciones->ObtenerKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx);
-        if($kxs) {
-            $kxs->proceso = $tipo_kx;
-            $kxs->costo_uni = $can_precio_costo;
-            $kxs->total = $kxs->cantidad * $kxs->costo_uni;
-            $kxs->fec_mod = $this->fechaactual;
-            $kxs->save();
-        }else{
-            $kxs1 = new WEBKardexSaldo();
-            $kxs1->empresa_id = $cod_empresa;
-            $kxs1->centro_id = $cod_centro;
-            $kxs1->producto_id = $cod_producto;
-            $kxs1->proceso = $tipo_kx;
-            $kxs1->cantidad = 0;
-            $kxs1->costo_uni = $can_precio_costo;
-            $kxs1->total = $kxs1->cantidad * $kxs1->costo_uni;
-            $kxs1->fec_mod = $this->fechaactual;
-            $kxs1->activo = 1;
-            $kxs1->save();
-
-        }
-    }
    
 
 }

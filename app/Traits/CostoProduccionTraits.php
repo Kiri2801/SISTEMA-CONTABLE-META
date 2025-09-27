@@ -693,38 +693,12 @@ trait CostoProduccionTraits
                     $registroKX->save(); 
                 }
                 // guardamos el salddo en kardex general de producto
-                $this->LlenarKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX, $row["CAN_PRODUCTO"], $row["CAN_PRECIO_COSTO"]);
-                // $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX);
-                // if($kxs) {
-                //     $kxs->cantidad = $kxs->cantidad + $row["CAN_PRODUCTO"];
-                //     $kxs->costo_uni = ($kxs->total + ($row["CAN_PRODUCTO"] * $row["CAN_PRECIO_COSTO"])) / ($kxs->cantidad);
-                //     $kxs->total = $kxs->cantidad * $kxs->costo_uni;
-                //     $kxs->fec_mod = $this->fechaactual;
-                //     $kxs->save();
-                // }else{
-                //     $kxs1 = new WEBKardexSaldo();
-                //     $kxs1->empresa_id = $row["COD_EMPR"];
-                //     $kxs1->centro_id = $row["COD_CENTRO"];
-                //     $kxs1->producto_id = $row["COD_PRODUCTO"];
-                //     $kxs1->proceso = $registroKX->TIPO_KX;
-                //     $kxs1->cantidad = $row["CAN_PRODUCTO"];
-                //     $kxs1->costo_uni = $row["CAN_PRECIO_COSTO"];
-                //     $kxs1->total = $kxs1->cantidad * $kxs1->costo_uni;
-                //     $kxs1->fec_mod = $this->fechaactual;
-                //     $kxs1->activo = 1;
-                //     $kxs1->save();
-                // }
-
+                $this->LlenarKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX, $row["CAN_PRODUCTO"], $row["CAN_PRECIO_COSTO"],$row["FEC_EMISION"]);
+             
              
             }elseif($row["TIPO"] == "S"){    
                 
                 if (substr($row["COD_OPERACION"], 0, 3) === "PRO"){  // solo si sale de un proceso de produccion                    
-
-
-                    // $costo   = $this->funciones->ObtenerCostoMPUnitario($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], str_replace(' ', '', $row["PROCESO"]),$row['COD_PRODUCCION'], $row['FEC_EMISION']);
-                    // if($costo) {
-                    //     $row["CAN_PRECIO_COSTO"]= $costo->costounitario;                      
-                    // }
                     
                     // vereficamos si existe el costo de produccion unitario para no procesarlo nuevamente
                     $cost_produccion = WEBCostoProduccionDetalle::Where('produccion_id',$row['COD_PRODUCCION'])->where('activo',1)->first();
@@ -744,12 +718,12 @@ trait CostoProduccionTraits
                                                             ->Where('COD_PRODUCTO',$row["COD_PRODUCTO"])->Where('IND_ACTIVO',1)
                                                             ->first();
                 if($imi_temp){
-                    $kx_pr_sal   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp->TIPO_KX);
+                    $kx_pr_sal   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp->NOM_MAQ, $row["FEC_EMISION"]);
                     if($kx_pr_sal) {
                         $row["CAN_PRECIO_COSTO"]= $kx_pr_sal->costo_uni;
                     }
                     // else{
-                    //     dd("No encontré saldo en kardex",$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp->TIPO_KX);
+                    //     dd("No encontré saldo en kardex",$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp, $row);
                     // }
                 }
                 // else{ 
@@ -776,7 +750,7 @@ trait CostoProduccionTraits
 
                     $fec_temp_formatted = DateTime::createFromFormat('Y-m-d', $fec_mov)->format('Y-m-d');
                     $fecha_formatted = DateTime::createFromFormat('d-m-Y', $fecha)->format('Y-m-d');
-                    
+                    //dd($fec_mov,$fecha);
                     if($fec_temp_formatted === $fecha_formatted){
                         $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
                         $inicial->FEC_MODIF = $this->fechaactual;
@@ -801,12 +775,33 @@ trait CostoProduccionTraits
                     $registroKX->save();  
                                         
                     // guardamos el salddo en kardex general de producto
-                    $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX);
+                    $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX, $row["FEC_EMISION"]);
                     if($kxs) {
-                        $kxs->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
-                        $kxs->total = $kxs->cantidad * $kxs->costo_uni;
-                        $kxs->fec_mod = $this->fechaactual;
-                        $kxs->save();
+                        // $kxs->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
+                        // $kxs->total = $kxs->cantidad * $kxs->costo_uni;
+                        // $kxs->fec_mod = $this->fechaactual;
+                        // $kxs->save();
+
+                        $fec_mo = $kxs->fecha;
+                        $fec_emi = $row["FEC_EMISION"];
+                        
+                        if($fec_mo === $fec_emi){
+                            $kxs->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
+                            $kxs->total = $kxs->cantidad * $kxs->costo_uni;
+                            $kxs->fec_mod = $this->fechaactual;
+                            $kxs->save();
+
+                        }else{
+                            $nuevoRegistro = new WEBKardexSaldo();
+                            $nuevoRegistro->fill($kxs->getAttributes());  
+                            
+                            $nuevoRegistro->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
+                            $nuevoRegistro->total = $nuevoRegistro->cantidad * $kxs->costo_uni;
+                            $nuevoRegistro->fec_mod = $this->fechaactual;
+                            $nuevoRegistro->fecha = $fec_emi;
+                            $nuevoRegistro->save();                 
+                        } 
+                        
                     }
                 }else{
                     array_push($sinEncontrar,$row);                      
@@ -924,21 +919,40 @@ trait CostoProduccionTraits
         // }              
     }
 
-    public function LlenarKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo) {
+    public function LlenarKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo,$fecha) {
 
-           $kxs   = $this->funciones->ObtenerKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx);
+        $kxs   = $this->funciones->ObtenerKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $fecha);
         if($kxs) {
-            $kxs->cantidad = $kxs->cantidad + $can_producto;
-            $kxs->costo_uni = ($kxs->total + ($can_producto * $can_precio_costo)) / ($kxs->cantidad);
-            $kxs->total = $kxs->cantidad * $kxs->costo_uni;
-            $kxs->fec_mod = $this->fechaactual;
-            $kxs->save();
+            $fec_mov = $kxs->fecha;
+           // $fec_temp_formatted = DateTime::createFromFormat('Y-m-d', $fec_mov)->format('Y-m-d');
+           // $fecha_formatted = DateTime::createFromFormat('d-m-Y', $fecha)->format('Y-m-d');
+            
+            if($fec_mov === $fecha){
+                $kxs->cantidad = $kxs->cantidad + $can_producto;
+                $kxs->costo_uni = ($kxs->total + ($can_producto * $can_precio_costo)) / ($kxs->cantidad);
+                $kxs->total = $kxs->cantidad * $kxs->costo_uni;
+                $kxs->fec_mod = $this->fechaactual;
+                $kxs->save();
+
+            }else{
+                $nuevoRegistro = new WEBKardexSaldo();
+                $nuevoRegistro->fill($kxs->getAttributes());  
+                
+                $nuevoRegistro->cantidad = $kxs->cantidad + $can_producto;
+                $nuevoRegistro->costo_uni = ($nuevoRegistro->total + ($can_producto * $can_precio_costo)) / ($nuevoRegistro->cantidad);
+                $nuevoRegistro->total = $nuevoRegistro->cantidad * $nuevoRegistro->costo_uni;
+                $nuevoRegistro->fec_mod = $this->fechaactual;
+                $nuevoRegistro->fecha = $fecha;
+                $nuevoRegistro->save();                 
+            } 
+            
         }else{
             $kxs1 = new WEBKardexSaldo();
             $kxs1->empresa_id = $cod_empresa;
             $kxs1->centro_id = $cod_centro;
             $kxs1->producto_id = $cod_producto;
             $kxs1->proceso = $tipo_kx;
+            $kxs1->fecha = $fecha;
             $kxs1->cantidad = $can_producto;
             $kxs1->costo_uni = $can_precio_costo;
             $kxs1->total = $kxs1->cantidad * $kxs1->costo_uni;

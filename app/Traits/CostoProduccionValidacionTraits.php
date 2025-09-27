@@ -33,7 +33,7 @@ trait CostoProduccionValidacionTraits
         $fecha_fin_dt = new DateTime($fecha_fin);
         $fecha_fin_dt->modify('+1 day');
         $fecha_sal_fin = $fecha_fin_dt->format('d-m-Y');    
-        $d_saldofinal       =   $this->ObtenerSaldoIni($cod_empr,$cod_centro,$fecha_sal_fin,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_saldofinal       =   $this->ObtenerSaldoFin($cod_empr,$cod_centro,$fecha_sal_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
 
         $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
 
@@ -107,6 +107,18 @@ trait CostoProduccionValidacionTraits
         return $stmt;
     }
 
+    public function ObtenerSaldoFin($cod_empr,$cod_centro,$fec_fin,$proceso){         
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VC_SALDO_FINAL @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_FIN = ?,  @PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR); 
+        $stmt->bindParam(3, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(4, $proceso ,PDO::PARAM_STR);           
+        $stmt->execute();
+        return $stmt;
+    }
+    
      public function ProcesoSalidaMaquila($cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso){         
 
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROCESOS_SALIDA_MAQUILA @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?');
