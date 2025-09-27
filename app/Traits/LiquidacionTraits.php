@@ -34,7 +34,7 @@ trait LiquidacionTraits
                                 ->where('anio','=',$periodo->COD_ANIO)
                                 ->where('WEB.asientomodelodetalles.empresa_id','=',Session::get('empresas_meta')->COD_EMPR)
                                 ->where('WEB.asientomodelodetalles.asiento_modelo_id','=',$asientomodelo->id)
-                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','403101%')
+                                ->where('WEB.asientomodelodetalles.nro_cuenta','like','403901%')
                                 ->where('nivel','=','6')
                                 ->select(DB::raw('WEB.cuentacontables.*, WEB.asientomodelodetalles.orden as orden_det'))
                                 ->orderBy('WEB.asientomodelodetalles.orden','asc')
@@ -163,7 +163,7 @@ trait LiquidacionTraits
 
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($cc) {
-                        return $datosplanilla->CentroCosto === $cc; // Filtra empleados con salario mayor a 3000
+                        return $datosplanilla->GrupoCentroCosto === $cc; // Filtra empleados con salario mayor a 3000
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
@@ -242,7 +242,7 @@ trait LiquidacionTraits
                 $excluirCentros     =   ['VENTAS', 'ADMINISTRATIVO'];
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($excluirCentros) {
-                        return !in_array($datosplanilla->CentroCosto, $excluirCentros);
+                        return !in_array($datosplanilla->GrupoCentroCosto, $excluirCentros);
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
@@ -356,7 +356,7 @@ trait LiquidacionTraits
 
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($cc) {
-                        return $datosplanilla->CentroCosto === $cc; // Filtra empleados con salario mayor a 3000
+                        return $datosplanilla->GrupoCentroCosto === $cc; // Filtra empleados con salario mayor a 3000
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  
@@ -441,7 +441,7 @@ trait LiquidacionTraits
 
                 $total = collect($datosplanilla)
                     ->filter(function ($datosplanilla) use($excluirCentros) {
-                        return !in_array($datosplanilla->CentroCosto, $excluirCentros);
+                        return !in_array($datosplanilla->GrupoCentroCosto, $excluirCentros);
                     })
                     ->reduce(function ($carry, $datosplanilla) {
                         return $carry + (  

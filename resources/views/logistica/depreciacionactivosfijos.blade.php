@@ -116,7 +116,7 @@
 			$(document).ready(function(){
 				//initialize the javascript
 				App.init();
-				// App.dataTables();
+				App.dataTables();
 				App.formElements();
 				$('form').parsley();
 

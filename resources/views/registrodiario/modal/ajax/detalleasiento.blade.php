@@ -41,7 +41,7 @@
         DOCUMENTO REFERENCIA : {{$asiento->TXT_CATEGORIA_TIPO_DOCUMENTO_REF}}
     </div>
     <div class="col-xs-4">
-        NRO. DOCUMENTO REFERENCIA : {{$asiento->NRO_SERIE_REF}} - {{$asiento->NRO_DOC_REF}}
+        NRO. DOCUMENTO REFERENCIA : @if($asiento->NRO_SERIE_REF <> '' and $asiento->NRO_DOC_REF <> '') {{$asiento->NRO_SERIE_REF}} - {{$asiento->NRO_DOC_REF}} @endif
     </div>
 
 </div>

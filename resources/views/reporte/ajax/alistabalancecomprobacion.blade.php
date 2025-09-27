@@ -83,20 +83,20 @@
     <thead>
 
     <tr>
-        <th class='center tablaho'>Nro Cuenta</th>
-        <th class='center tablaho'>Nombre</th>
-        <th class='center tablaho'>Sumas Inicial Deudor</th>
-        <th class='center tablaho'>Sumas Inicial Acreedor</th>
-        <th class='center tablaho'>Sumas Debe</th>
-        <th class='center tablaho'>Sumas Haber</th>
-        <th class='center tablaho'>Saldo Final Deudor</th>
-        <th class='center tablaho'>Saldo Final Acreedor</th>
-        <th class='center tablaho'>Balance Activo</th>
-        <th class='center tablaho'>Balance Pasivo+Pat.</th>
-        <th class='center tablaho'>Est. Naturaleza Perdidas</th>
-        <th class='center tablaho'>Est. Naturaleza Ganancias</th>
-        <th class='center tablaho'>Est. Función Perdidas</th>
-        <th class='center tablaho'>Est. Función Ganancias</th>
+        <th class='center background-th-azul'>Nro Cuenta</th>
+        <th class='center background-th-azul'>Nombre</th>
+        <th class='center background-th-azul'>Sumas Inicial Deudor</th>
+        <th class='center background-th-azul'>Sumas Inicial Acreedor</th>
+        <th class='center background-th-azul'>Sumas Debe</th>
+        <th class='center background-th-azul'>Sumas Haber</th>
+        <th class='center background-th-azul'>Saldo Final Deudor</th>
+        <th class='center background-th-azul'>Saldo Final Acreedor</th>
+        <th class='center background-th-azul'>Balance Activo</th>
+        <th class='center background-th-azul'>Balance Pasivo+Pat.</th>
+        <th class='center background-th-azul'>Est. Naturaleza Perdidas</th>
+        <th class='center background-th-azul'>Est. Naturaleza Ganancias</th>
+        <th class='center background-th-azul'>Est. Función Perdidas</th>
+        <th class='center background-th-azul'>Est. Función Ganancias</th>
     </tr>
 
     </thead>
