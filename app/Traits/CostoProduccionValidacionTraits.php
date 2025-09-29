@@ -37,6 +37,29 @@ trait CostoProduccionValidacionTraits
 
         $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
 
+        $productos_unicos = [];
+
+        // Unir los dos arrays
+        $datos_totales = array_merge($d_saldoinicial, $d_producido);
+        // Agrupar por COD_PRODUCTO, guardando solo COD_PRODUCTO y NOM_PRODUCTO
+        foreach ($datos_totales as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+
+            if (!isset($productos_unicos[$cod_pro])) {
+                $productos_unicos[$cod_pro] = [
+                    'COD_PRODUCTO' => $cod_pro,
+                    'NOM_PRODUCTO' => $item['NOM_PRODUCTO']
+                ];
+            }
+        }
+        // Convertir a array numérico
+        $ls_productos = array_values($productos_unicos);
+        // Ordenar alfabéticamente por NOM_PRODUCTO
+        usort($ls_productos, function ($a, $b) {
+            return strcmp($a['NOM_PRODUCTO'], $b['NOM_PRODUCTO']);
+        });
+
+
         $g_producido = [];
         foreach ($d_producido as $item) {
             $cod_pro = $item['COD_PRODUCTO'];
@@ -57,10 +80,10 @@ trait CostoProduccionValidacionTraits
             $cod_pro = $item['COD_PRODUCTO'];
             $g_SalidaDeMaquila[$proceso][$cod_pro][] = $item;
         }
-        
-        Excel::create($titulo, function($excel) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal) {
+       
+        Excel::create($titulo, function($excel) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos) {
 
-            $excel->sheet("Datos", function($sheet) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal) {
+            $excel->sheet("Datos", function($sheet) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos) {
                     
                     $sheet->setWidth('A', 40);
                     $sheet->setWidth('B', 15);
@@ -86,7 +109,8 @@ trait CostoProduccionValidacionTraits
                                                                                     ->with('ls_Producido',$g_producido)
                                                                                     ->with('ls_Vendido',$g_vendido)
                                                                                     ->with('ls_SalidaMaquila',$g_SalidaDeMaquila)
-                                                                                    ->with('ls_SaldoFinal',$d_saldofinal);
+                                                                                    ->with('ls_SaldoFinal',$d_saldofinal)
+                                                                                    ->with('ls_Productos',$ls_productos);
                 });
                 
 

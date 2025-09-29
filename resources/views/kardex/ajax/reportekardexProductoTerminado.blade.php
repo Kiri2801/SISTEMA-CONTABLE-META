@@ -78,9 +78,9 @@
                     <td></td>
                     <td></td>
                     <td></td>
-                    <td style="text-align: right;">{{number_format($saldo_inicial['CAN_INICIAL'], 2, '.', '')}}</td>
-                    <td style="text-align: right;">{{number_format($saldo_inicial['COS_INICIAL'], 2, '.', '')}}</td>
-                    <td style="text-align: right;">{{number_format($saldo_inicial['TOT_INICIAL'], 2, '.', '')}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['CAN_INICIAL'], 4, '.', '')}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['COS_INICIAL'], 4, '.', '')}}</td>
+                    <td style="text-align: right;">{{number_format($saldo_inicial['TOT_INICIAL'], 4, '.', '')}}</td>
                 </tr>     
             @foreach($lskardex as $index => $item)
                 @php
@@ -118,42 +118,42 @@
                     <td>{{$item["CLIENTE"]}}</td>
                     <td style="text-align: right;">
                         @if($item["TIPO"] == "E")
-                            {{number_format($item['CAN_PRODUCTO'], 2, '.', '')}}
+                            {{number_format($item['CAN_PRODUCTO'], 4, '.', '')}}
                         @endif
                     </td>
                     <td style="text-align: right;">
                         @if($item["TIPO"] == "E")
-                            {{number_format($item["CAN_PRECIO_COSTO"], 2, '.', '')}}
+                            {{number_format($item["CAN_PRECIO_COSTO"], 4, '.', '')}}
                         @endif
                     </td>
                     <td style="text-align: right;">
                         @if($item["TIPO"] == "E")
-                          {{number_format($tot_ent, 2, '.', '')}}
+                          {{number_format($tot_ent, 4, '.', '')}}
                         @endif
                     </td>
                     <td style="text-align: right;">
                         @if($item["TIPO"] == "S")
-                            {{number_format($item["CAN_PRODUCTO"], 2, '.', '')}}
+                            {{number_format($item["CAN_PRODUCTO"], 4, '.', '')}}
                         @endif
                     </td>
                     <td style="text-align: right;">
                         @if($item["TIPO"] == "S")
-                            {{number_format($cos_sal, 2, '.', '')}}
+                            {{number_format($cos_sal, 4, '.', '')}}
                         @endif
                     </td>
                     <td style="text-align: right;">
                         @if($item["TIPO"] == "S")
-                            {{number_format($tot_sal, 2, '.', '')}}
+                            {{number_format($tot_sal, 4, '.', '')}}
                         @endif
                     </td>
                     <td style="text-align: right;">
-                        {{number_format($can_saldo, 2, '.', '')}}                 
+                        {{number_format($can_saldo, 4, '.', '')}}                 
                     </td>
                     <td style="text-align: right;">
-                        {{number_format($cos_saldo, 2, '.', '')}}
+                        {{number_format($cos_saldo, 4, '.', '')}}
                     </td>
                     <td style="text-align: right;">
-                        {{number_format($tot_saldo, 2, '.', '')}}
+                        {{number_format($tot_saldo, 4, '.', '')}}
                     </td>
                 </tr>                    
             @endforeach
