@@ -1081,8 +1081,8 @@ class ReporteContabilidadController extends Controller
     /*************************************  GENERAR DATA KARDEX Y COSTO  ***********************************************/
     public function ReprocesarCostosProduccion(){
         // GENERAMOS CASCARA
-        $fecha_ini = '2025-01-01';
-        $fecha_fin = '2025-01-31';
+        $fecha_ini = '2025-03-01';
+        $fecha_fin = '2025-03-31';
 
         $aEmpresa = [
             'IACHEM0000010394',
