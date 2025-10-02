@@ -98,7 +98,8 @@ class ReporteContabilidadController extends Controller
 
     public function comboCentro()
     {
-        $combo_centro  =   array(       'CEN0000000000001' => 'CHICLAYO', 
+        $combo_centro  =   array(       '' => 'TODOS', 
+                                        'CEN0000000000001' => 'CHICLAYO', 
                                         'CEN0000000000004' => 'RIOJA', 
                                         'CEN0000000000006' => 'BELLAVISTA',
                                         'CEN0000000000002' => 'LIMA' );
@@ -575,30 +576,46 @@ class ReporteContabilidadController extends Controller
         $titulo                 =   ''; 
         $datos                  =    [];
 
-        if($tipoProceso == 'CAS' || $tipoProceso == 'UNI'){            
-            $titulo                 =   'REPORTE ARROZ CASCARA '. ($tipoProceso=='UNI' ? 'UNION' : '').'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
-
-            if($tipoProceso == 'CAS'){
-                $codProceso = 'CASCARA'; 
-            }else{
-                $codProceso = 'CASCARA_UNION'; 
-            }
+        if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION'){            
+            $titulo                 =   'REPORTE ARROZ CASCARA '. ($codProceso=='CASCARA_UNION' ? 'UNION' : '').'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
 
         }else{
             $titulo                 =   'REPORTE PT - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro)  .' - ' . $codProceso .' ('.$fecha_ini.' hasta '.$fecha_fin.')' ; 
         }
         //dd($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
         $inicial                =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fecha_ini);
-            
-        $datos                  = ALMRegistroKardex::Where('COD_ACTIVO',1)
+        
+        if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION'){  
+
+                $datos = ALMRegistroKardex::selectRaw("*, MONTH(FEC_EMISION) as NRO_MES,
+                                                        CASE OPERACION
+                                                            WHEN 'CONSUMO PILADO' THEN 'SPR'
+                                                            WHEN 'CONSUMO POR UNIÓN DE LOTES' THEN 'SUN'
+                                                            WHEN 'INGRESO POR UNION DE LOTES' THEN 'IUN'
+                                                            WHEN 'FACTURA' THEN 'CLQ'
+                                                            WHEN 'INGRESO POR EXTORNO' THEN 'IOT'
+                                                            WHEN 'INGRESO POR TRANSFERENCIA' THEN 'IOT'
+                                                            WHEN 'LIQUIDACION COMPRA' THEN 'CLQ'
+                                                            WHEN 'SALIDA POR EXTORNO' THEN 'SOT'
+                                                            WHEN 'SALIDA POR TRANSFERENCIA' THEN 'SOT'
+                                                            ELSE ''
+                                                        END AS TIP_MOV")
+                                    ->where('COD_ACTIVO', 1)
+                                    ->where('COD_EMPR', $cod_empr)
+                                    ->Centro($cod_centro)
+                                    ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? AND CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini, $fecha_fin])
+                                    ->where('TIPO_KX', $codProceso)
+                                    ->get()
+                                    ->toArray();
+        }else{
+                $datos  = ALMRegistroKardex::Where('COD_ACTIVO',1)
                                     ->Where('COD_EMPR', $cod_empr)
                                     ->Centro($cod_centro)
                                     ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini,$fecha_fin])
                                     ->Where('TIPO_KX', $codProceso)
                                     ->get()
                                     ->toArray();
-        
-      
+        }
 
         // Agrupar productos por categoría
         $g_producto = [];
@@ -636,7 +653,10 @@ class ReporteContabilidadController extends Controller
             return response()->json(['message' => 'No hay datos para mostrar'], 404);
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini) {
+        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini,$codProceso) {
+            $stck_ini = 0;
+            $fecha = new DateTime($fecha_ini);
+            $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
 
             foreach($g_producto as $index => $item){
                 
@@ -712,8 +732,38 @@ class ReporteContabilidadController extends Controller
                 });
             }
 
+            if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION'){
+                $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos,$mes);
+                $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos,$mes);
+            }
+            
+
         })->export('xls');
     }
+
+    public function AgregarHojaResumen($excel, $titulo, $g_producto,$datos,$mes){
+
+         $excel->sheet($titulo, function($sheet) use ($titulo,$g_producto,$mes, $datos){                    
+                $sheet->setWidth('A', 28);
+                $sheet->setWidth('B', 30);
+                $sheet->setWidth('C', 15);
+                $sheet->setWidth('D', 15);
+                $sheet->setWidth('E', 15);
+                $sheet->setWidth('F', 15);
+                $sheet->setWidth('G', 15);
+                $sheet->setWidth('H', 15);
+                $sheet->setWidth('I', 15);
+                $sheet->setWidth('J', 15);
+                $sheet->setWidth('K', 15);
+                $sheet->setWidth('L', 15);
+                $sheet->setWidth('M', 15);
+                $sheet->setWidth('N', 15);
+                $sheet->loadView('kardex/ajax/reportekardexcascararesumenkg')->with('lsData',$g_producto)
+                                                                             ->with('lsMov',$datos)   
+                                                                             ->with('mes',$mes)      
+                                                                             ->with('tip_rep',$titulo);
+            });
+    }   
 
     public function ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fec_ini){             
     
@@ -946,8 +996,8 @@ class ReporteContabilidadController extends Controller
     /*************************************  GENERAR DATA KARDEX Y COSTO  ***********************************************/
     public function ReprocesarCostosProduccion(){
         // GENERAMOS CASCARA
-        $fecha_ini = '2025-04-01';
-        $fecha_fin = '2025-04-30';
+        $fecha_ini = '2025-03-01';
+        $fecha_fin = '2025-03-31';
 
         $aEmpresa = [
             'IACHEM0000010394',
@@ -955,7 +1005,7 @@ class ReporteContabilidadController extends Controller
         ];
         $aCentro = [
              'CEN0000000000001',
-             //'CEN0000000000002',
+             'CEN0000000000002',
              'CEN0000000000004',
              'CEN0000000000006'
         ];      
@@ -974,16 +1024,16 @@ class ReporteContabilidadController extends Controller
         // $fecha_ini = '2025-04-01';
         // $fecha_fin = '2025-04-30';
 
-        $aEmpresa = [
-            'IACHEM0000010394',
-            //'IACHEM0000007086'
-        ];
-        $aCentro = [
-             'CEN0000000000001',
-             //'CEN0000000000002',
-             //'CEN0000000000004',
-             //'CEN0000000000006'
-        ];      
+        // $aEmpresa = [
+        //     'IACHEM0000010394',
+        //     //'IACHEM0000007086'
+        // ];
+        // $aCentro = [
+        //     // 'CEN0000000000001',
+        //      'CEN0000000000002',
+        //      'CEN0000000000004',
+        //      'CEN0000000000006'
+        // ];      
         
         // $aProceso = [
         //     //'PILADO', 
