@@ -36,7 +36,7 @@ class ALMRegistroKardex extends Model
     // ];
     
     public function scopeCentro($query,$centro_id){
-        if(trim($centro_id) != 'TOD'){
+        if(trim($centro_id) != ''){
             $query->where('COD_CENTRO','=',$centro_id);
         }
     }

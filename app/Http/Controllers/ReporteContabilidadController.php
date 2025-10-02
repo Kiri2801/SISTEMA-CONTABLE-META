@@ -98,7 +98,7 @@ class ReporteContabilidadController extends Controller
 
     public function comboCentro()
     {
-        $combo_centro  =   array(       '' => 'TODOS', 
+        $combo_centro  =   array(       'TOD' => 'TODOS', 
                                         'CEN0000000000001' => 'CHICLAYO', 
                                         'CEN0000000000004' => 'RIOJA', 
                                         'CEN0000000000006' => 'BELLAVISTA',
@@ -996,8 +996,8 @@ class ReporteContabilidadController extends Controller
     /*************************************  GENERAR DATA KARDEX Y COSTO  ***********************************************/
     public function ReprocesarCostosProduccion(){
         // GENERAMOS CASCARA
-        $fecha_ini = '2025-03-01';
-        $fecha_fin = '2025-03-31';
+        $fecha_ini = '2025-05-01';
+        $fecha_fin = '2025-05-31';
 
         $aEmpresa = [
             'IACHEM0000010394',
