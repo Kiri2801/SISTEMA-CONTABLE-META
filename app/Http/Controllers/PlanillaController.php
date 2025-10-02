@@ -27,6 +27,8 @@ use App\Modelos\PLAplanillaH;
 use App\Modelos\AjustePlame;
 use App\Modelos\Planillagratificaciones;
 use App\Modelos\Planillagratificacionesdetalle;
+use App\Modelos\Verificacion;
+use App\Modelos\TrabajadorCentroCosto;
 
 
 use App\Traits\GeneralesTraits;
@@ -37,6 +39,9 @@ use App\Traits\CtsTraits;
 use App\Traits\VacacionTraits;
 
 
+
+
+use Excel;
 use DateTime;
 use View;
 use Session;
@@ -44,7 +49,6 @@ use Hashids;
 Use Nexmo;
 use Keygen;
 use ZipArchive;
-use Maatwebsite\Excel\Facades\Excel;
 use PHPExcel_Worksheet_Drawing;
 
 class PlanillaController extends Controller
@@ -56,6 +60,30 @@ class PlanillaController extends Controller
 	use GratificacionTraits;
 	use CtsTraits;
 	use VacacionTraits;
+
+
+	public function actionAjaxModalExcelVerificacionPlanilla($anio,Request $request)
+	{
+
+		$anio 				=   $anio;
+
+		$results 			= 	Verificacion::where('TXT_ANIO', $anio)
+								->where('EMPRESA_ID','=',Session::get('empresas_meta')->COD_EMPR)
+					            ->orderBy('COD_PERIODO', 'asc')
+					            ->orderBy('NOTA', 'desc')
+					            ->get();
+
+
+        Excel::create('Verificacion '.$anio, function($excel) use ($results) {
+            $excel->sheet('CONTRATO', function($sheet) use ($results) {
+                $sheet->loadView('reporte/excel/alistaverificados')->with('results',$results);                                               
+            });
+        })->export('xls');
+
+
+
+	}
+
 
 
 	public function actionGuardarPlanillaCuentaContable($idopcion,Request $request)
@@ -309,7 +337,12 @@ class PlanillaController extends Controller
 	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
 	        $planillavac 		= 	Planillavacaciones::where('planilla_id', $planillareal->id)->first();
 	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/descargar-excel-reporte-remuneracion-vacaciones-api/5yB/'.$periodoid.'/'.$empresa_id;
+
 	        $valores_planilla_va=  	$this->buscar_planilla_curl($urlxml);
+
+			$listacc 		    =   $this->gn_generar_planilla_validar_centro_costo_plame_vaca($valores_planilla_va);
+
+
 
 			$dnitrab_array02 	= array_column($valores_planilla_va['listadata'], 'dni_trab');
 			$noEnArray02 		= array_filter($datosplanilla, function ($item) use ($dnitrab_array02) {
@@ -339,6 +372,8 @@ class PlanillaController extends Controller
 						 [		 	
 						 	'array_cabecera' 		=> $array_cabecera,
 						 	'array_detalle' 		=> $array_detalle,
+						 	'listacc' 				=> $listacc,
+
 						 	'periodo' 				=> $periodo,
 						 	'glosa' 				=> $glosa,
 						 	'funcion' 				=> $funcion,
@@ -373,6 +408,34 @@ class PlanillaController extends Controller
 		$glosa 				= 	'ASIENTO DE CTS';
 		$funcion 			= 	$this;
 
+		// Primero obtener los datos de VERIFICACION
+		$verificaciones 	= 	Verificacion::where('TXT_ANIO', $periodo->COD_ANIO)
+								->select('COD_TRABAJADOR','GRATIFICACION','BONIFICACION','CTS')
+							    ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+							    ->where('TXT_PERIODO', $periodo->COD_ANIO . $periodo->COD_MES)
+							    ->where('NOTA', 'AJUSTE' . $periodo->COD_MES)
+							    ->get();
+
+		// Luego obtener los DNI necesarios
+		$dnis = $verificaciones->pluck('COD_TRABAJADOR')->unique()->filter();
+
+		// Obtener los trabajadores de la otra base de datos
+		$trabajadores 		= 	TrabajadorCentroCosto::whereIn('dni', $dnis)
+							    ->where('codempresa', $empresa_id)
+							    ->select('dni','grupo_centro_costo')
+							    ->get()
+							    ->keyBy('dni');
+
+		$listaajustes = $verificaciones->map(function($item) use ($trabajadores) {
+		    $trabajador = $trabajadores->get($item->COD_TRABAJADOR);
+		    $item->grupo_centro_costo = $trabajador ? $trabajador->grupo_centro_costo : null;
+		    return $item;
+		});
+
+
+
+
+
         if($objplanilla != 0 ){
 
 	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
@@ -382,20 +445,23 @@ class PlanillaController extends Controller
 
 
 
-	        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
-	        $datosplanilla   			 	=  $this->gn_array_calculo($valores_planilla);
-			$planillaGratificacion 			= 	Planillagratificaciones::where('activo', 1)
+	        $valores_planilla 			=   $this->buscar_planilla_curl($urlxml);
+	        $datosplanilla   			=   $this->gn_array_calculo($valores_planilla);
+			$listacc 				    =   $this->gn_generar_planilla_validar_centro_costo_plame($datosplanilla);
+
+
+
+			$planillaGratificacion 		= 	Planillagratificaciones::where('activo', 1)
 											    ->where('fechafin', '<=', $periodo_p->fechafin)
 											    ->where('codempresa', $empresa_id)
 											    ->orderBy('fechafin', 'desc')
 											    ->first();
 
-
 	        $linea 						 =	 1;
 	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
         	//dd($cuentacontable);
-			list($linea, $array_detalle) =   $this->gn_generar_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$planillaGratificacion);
+			list($linea, $array_detalle) =   $this->gn_generar_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$planillaGratificacion,$listaajustes);
 			list($linea, $array_detalle) =   $this->gn_generar_cts_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			//dd($array_detalle);
 	        //crear destinos de los asientos
@@ -411,6 +477,7 @@ class PlanillaController extends Controller
 		return View::make('planilla/modal/ajax/amgratitficacioncc',
 						 [		 	
 						 	'array_cabecera' 		=> $array_cabecera,
+							'listacc' 		=> $listacc,
 						 	'array_detalle' 		=> $array_detalle,
 						 	'periodo' 				=> $periodo,
 						 	'glosa' 				=> $glosa,
@@ -443,6 +510,31 @@ class PlanillaController extends Controller
 		$glosa 				= 	'ASIENTO DE GRATIFICACION';
 		$funcion 			= 	$this;
 
+		// Primero obtener los datos de VERIFICACION
+		$verificaciones 	= 	Verificacion::where('TXT_ANIO', $periodo->COD_ANIO)
+								->select('COD_TRABAJADOR','GRATIFICACION','BONIFICACION','CTS')
+							    ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+							    ->where('TXT_PERIODO', $periodo->COD_ANIO . $periodo->COD_MES)
+							    ->where('NOTA', 'AJUSTE' . $periodo->COD_MES)
+							    ->get();
+
+		// Luego obtener los DNI necesarios
+		$dnis = $verificaciones->pluck('COD_TRABAJADOR')->unique()->filter();
+
+		// Obtener los trabajadores de la otra base de datos
+		$trabajadores 		= 	TrabajadorCentroCosto::whereIn('dni', $dnis)
+							    ->where('codempresa', $empresa_id)
+							    ->select('dni','grupo_centro_costo')
+							    ->get()
+							    ->keyBy('dni');
+
+		$listaajustes = $verificaciones->map(function($item) use ($trabajadores) {
+		    $trabajador = $trabajadores->get($item->COD_TRABAJADOR);
+		    $item->grupo_centro_costo = $trabajador ? $trabajador->grupo_centro_costo : null;
+		    return $item;
+		});
+
+
         if($objplanilla != 0 ){
 
 	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
@@ -455,17 +547,20 @@ class PlanillaController extends Controller
 	        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
 	        $datosplanilla   			 	=  $this->gn_array_calculo($valores_planilla);
 
+			$listacc 				     =   $this->gn_generar_planilla_validar_centro_costo_plame($datosplanilla);
 
 	        $linea 						 	=	 1;
 	        $tipo_cambio_cp   			 	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
 
         	//dd($datosplanilla);
-			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
-			list($linea, $array_detalle) 	=   $this->gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$listaajustes);
+
+			
+			list($linea, $array_detalle) 	=   $this->gn_generar_bonificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp,$listaajustes);
 			list($linea, $array_detalle) 	=   $this->gn_generar_gratificacion_pagar($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 
-			//dd($array_detalle);
+
 
 	        //crear destinos de los asientos
 			list($linea, $array_detalle) 	=   $this->gn_generar_destinos($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
@@ -477,6 +572,7 @@ class PlanillaController extends Controller
 		return View::make('planilla/modal/ajax/amgratitficacioncc',
 						 [		 	
 						 	'array_cabecera' 		=> $array_cabecera,
+						 	'listacc' 				=> $listacc,
 						 	'array_detalle' 		=> $array_detalle,
 						 	'periodo' 				=> $periodo,
 						 	'glosa' 				=> $glosa,
@@ -485,6 +581,111 @@ class PlanillaController extends Controller
 						 	'ajax' 					=> true,						 	
 						 ]);
 	}
+
+
+	public function actionAjaxModalListarCrearVerificacionPlanilla(Request $request)
+	{
+
+		$idopcion 			=   $request['data_opcion'];
+		$idperiodo 			=   $request['data_codperiodo'];
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+		$periodoactual		=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+
+
+		if($periodo->COD_MES == 1){
+			$periodonov			=   CONPeriodo::where('COD_ANIO','=',$periodo->COD_ANIO-1)->where('COD_MES','=',11)->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)->first();
+			$periododic			=   CONPeriodo::where('COD_ANIO','=',$periodo->COD_ANIO-1)->where('COD_MES','=',12)->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)->first();
+			$periodos 			= 	array($periodonov->COD_PERIODO, $periododic->COD_PERIODO, $idperiodo);
+			DB::table('VERIFICACION')
+                ->where('COD_PERIODO', $periodonov->COD_PERIODO)
+                ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                ->delete();
+
+			DB::table('VERIFICACION')
+                ->where('COD_PERIODO', $periododic->COD_PERIODO)
+                ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                ->delete();
+
+			DB::table('VERIFICACION')
+                ->where('COD_PERIODO', $idperiodo)
+                ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                ->delete();
+
+		}else{
+			$periodos 			= 	array($idperiodo);
+
+			DB::table('VERIFICACION')
+                ->where('COD_PERIODO', $idperiodo)
+                ->where('EMPRESA_ID', Session::get('empresas_meta')->COD_EMPR)
+                ->delete();
+
+		}
+
+		//$periodos 				= 	array('ISCHPE0000000102');
+
+		foreach ($periodos as $clave => $valor) {
+
+			$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$valor)->first();
+		    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+
+			$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+			$periodoid 			=   $periodo_p->id;
+	        $values      		=   [$periodoid,$empresa_id];
+	        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+	        						->where('importe','>', 0)
+	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+	        $array_detalle     	=   array();
+	        $array_cabecera    	=   array();
+			$glosa 				= 	'ASIENTO DE PLANILLAS';
+			$funcion 			= 	$this;
+
+			//VALIDAR QUE TODOS TENGAN UN CENTRO DE UN COSTO
+
+
+
+
+	        if($objplanilla != 0 ){
+		        $linea 							=	1;
+		        $tipo_cambio_cp   				=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
+		        $planillareal 					= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+		        									->where('importe','>', 0)
+		        									->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
+		        $urlxml 						= 	'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+				
+				$planillaGratificacion 			= 	Planillagratificaciones::where('activo', 1)
+												    ->where('fechafin', '<', $periodo_p->fechafin)
+												    ->where('codempresa', $empresa_id)
+												    ->orderBy('fechafin', 'desc')
+												    ->first();
+
+		        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
+		        //dd($valores_planilla);
+
+		        $datosplanilla   				=  $this->gn_array_calculo($valores_planilla);
+
+
+
+	        	$datosplanillali 				 =   DB::connection('sqlsrv_p')->select('exec sp_plame_liquidaciones_meta ?,?',$values);
+
+
+				$this->gn_generar_gratificacion_nuevo_verificacion($datosplanilla,$periodo,$array_cabecera,$linea,$tipo_cambio_cp,$planillaGratificacion,$periodoactual,$datosplanillali,$periodo_p,$empresa_id,$idperiodo);
+
+
+
+
+	        }
+
+		}
+
+		return View::make('planilla/modal/ajax/amplanillaajuste',
+						 [		 	
+						 	'periodoactual' 		=> $periodoactual,
+						 	'idopcion' 				=> $idopcion,
+						 	'ajax' 					=> true,						 	
+						 ]);
+	}
+
+
 
 
 	public function actionAjaxModalListarCrearPlanilla(Request $request)
@@ -511,6 +712,11 @@ class PlanillaController extends Controller
         if($objplanilla != 0 ){
 
 			$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
+
+			$listacc 			=   $this->gn_generar_planilla_validar_centro_costo($datosplanilla);
+
+			//dd($listacc);
+
 	        $linea 				=	1;
 	        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
@@ -551,12 +757,99 @@ class PlanillaController extends Controller
 						 	'array_cabecera' 		=> $array_cabecera,
 						 	'array_detalle' 		=> $array_detalle,
 						 	'periodo' 				=> $periodo,
+						 	'listacc' 				=> $listacc,
 						 	'glosa' 				=> $glosa,
 						 	'funcion' 				=> $funcion,
 						 	'idopcion' 				=> $idopcion,
 						 	'ajax' 					=> true,						 	
 						 ]);
 	}
+
+
+
+	public function actionCrearAcumuladoPlanilla(Request $request)
+	{
+
+		//$idopcion 			=   $request['data_opcion'];
+		$idperiodoinicio 	=   'PRMAECEN000000000313';
+		$idperiodo 			=   'IICHPE0000000087';
+
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+		$periodoinicio		=   CONPeriodo::where('COD_ANIO','=',$periodo->COD_ANIO)->where('COD_MES','=','1')->where('COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)->first();		
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+
+		$periodos 			=	DB::table('CON.PERIODO')
+							    ->whereBetween('COD_PERIODO', [$periodoinicio->COD_PERIODO, $periodo->COD_PERIODO])
+							    ->get();
+
+        $array_detalle     	=   array();
+        $array_cabecera    	=   array();
+
+        foreach ($periodos as $index => $item) {
+
+			$periodo_p			=   Periodo::where('anio','=',$item->COD_ANIO)->where('mes','=',$item->COD_MES)->where('codempresa','=',$empresa_id)->first();
+			$periodoid 			=   $periodo_p->id;
+	        $values      		=   [$periodoid,$empresa_id];
+	        $objplanilla 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
+	        						->where('importe','>', 0)
+	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->count();
+			$glosa 				= 	'ASIENTO DE PLANILLAS';
+			$funcion 			= 	$this;
+
+	        if($objplanilla != 0 ){
+
+				$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
+		        $linea 				=	1;
+		        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($item->FEC_FIN), 'd-m-Y'));
+				//SUELDOS
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldo_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_salud_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_senati_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_vacaciones_nuevo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_renta_quinta($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_onp($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_contribucion_senati($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_essalud_vida($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_habitad($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_integra($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_profuturo($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);		
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_afp_prima($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_ocpd($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_otcpd($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		       	list($linea, $array_detalle) =   $this->gn_generar_planilla_prestamo_personal($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+				list($linea, $array_detalle) =   $this->gn_generar_planilla_convenios_seguros($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_retencion_judicial($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_planilla_sueldos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_adelanto_remuneracion($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_prestamos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        list($linea, $array_detalle) =   $this->gn_generar_subsidio($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+
+		        //crear destinos de los asientos
+				list($linea, $array_detalle) =   $this->gn_generar_destinos($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp);
+		        //crear CABECERA
+				$array_cabecera 			 =   $this->gr_cabecera_asiento_planilla($datosplanilla,$item,$array_detalle,$linea,$tipo_cambio_cp,$array_cabecera,$glosa);
+
+	        }
+        }
+
+        dd($array_detalle);
+
+
+		return View::make('planilla/modal/ajax/amplanillacc',
+						 [		 	
+						 	'array_cabecera' 		=> $array_cabecera,
+						 	'array_detalle' 		=> $array_detalle,
+						 	'periodo' 				=> $periodo,
+						 	'glosa' 				=> $glosa,
+						 	'funcion' 				=> $funcion,
+						 	'idopcion' 				=> $idopcion,
+						 	'ajax' 					=> true,						 	
+						 ]);
+	}
+
+
 
 	public function actionAjaxModalListarCrearLiquidacion(Request $request)
 	{
@@ -582,14 +875,24 @@ class PlanillaController extends Controller
         if($objplanilla != 0 ){
 
         	$datosplanilla 				 =   DB::connection('sqlsrv_p')->select('exec sp_plame_liquidaciones_meta ?,?',$values);
+
+			$listacc 				     =   $this->gn_generar_planilla_validar_centro_costo($datosplanilla);
+
+			//dd($listacc);
+
+
 	        $linea 						 =	 1;
-	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
+	        $tipo_cambio_cp   			 =   $this->gn_tipo_cambio_(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
 			//SUELDOS
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_sueldo_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+			
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_salud_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_vacaciones_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_cts_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_gratificacion_nuevo($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
+
+
 
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_quinta_categoria($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
 			list($linea, $array_detalle) =   $this->gn_generar_liquidacion_essalud($datosplanilla,$periodo,$array_detalle,$linea,$tipo_cambio_cp);
@@ -615,6 +918,8 @@ class PlanillaController extends Controller
 						 [		 	
 						 	'array_cabecera' 		=> $array_cabecera,
 						 	'array_detalle' 		=> $array_detalle,
+						 	'listacc' 				=> $listacc,
+
 						 	'periodo' 				=> $periodo,
 						 	'glosa' 				=> $glosa,
 						 	'funcion' 				=> $funcion,
@@ -646,21 +951,27 @@ class PlanillaController extends Controller
 								->where('trabajadores.codempresa','=',$empresa_id)
 								//->whereIn('situacion_id',['PRMAECEN000000000003','PRMAECEN000000000002'])
 								->orderBy('apellidopaterno','asc')
-								->select(
-									'trabajadores.id',
-									'apellidopaterno',
-									'apellidomaterno',
-									'nombres',
-									'fechaingreso',
-									'dni',
-									'cargos.descripcion as cargo',
-									'gerencias.descripcion as gerencia',
-									'areas.descripcion as area',
-									'locales.nombre as sede',
-									'centrocostos.descripcion as centrocosto',
-									'grupocentrocostos.descripcion as grupocentrocosto',
-									'situaciones.descripcionabreviada as estadotrabajador'
-								)
+								->selectRaw("trabajadores.id,
+									apellidopaterno,
+									apellidomaterno,
+									nombres,
+									fechaingreso,
+									dni,
+									cargos.descripcion as cargo,
+									gerencias.descripcion as gerencia,
+									areas.descripcion as area,
+									locales.nombre as sede,
+									centrocostos.descripcion as centrocosto,
+									grupocentrocostos.descripcion as grupocentrocosto,
+									situaciones.descripcionabreviada as estadotrabajador,
+								    (
+								        SELECT TOP 1 CENTROCOSTO 
+								        FROM centrocostosconta 
+								        WHERE centrocostosconta.dni = trabajadores.dni 
+								          AND EMPRESA_ID = ?
+								    ) AS CentroCostoConta
+																")
+								->setBindings([$empresa_id], 'select') // dos veces porque hay dos ?
 								->get();
 
 		return View::make('trabajador/lista/listatrabajadores',
@@ -679,7 +990,7 @@ class PlanillaController extends Controller
 	    /******************************************************/
         View::share('titulo', 'Lista de asiento planilla');
 		$listaperiodo		=   CONPeriodo::where('CON.PERIODO.COD_EMPR','=',Session::get('empresas_meta')->COD_EMPR)
-								->where('COD_ANIO','>=','2024')
+								->where('COD_ANIO','>=','2025')
 								->orderBy('COD_ANIO','desc')
 								->orderBy('COD_MES','desc')
 								->get();
@@ -1222,7 +1533,7 @@ class PlanillaController extends Controller
         $urlxml = 'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
 
         $valores_planilla = $this->buscar_planilla_curl($urlxml);
-		//dd($valores_planilla);
+		//dd($urlxml);
 
         $listatrabajadores 				=  collect($valores_planilla['listatrabajadores']);
         $datosListaTrabPla 				=  $valores_planilla['datosListaTrabPla'];
