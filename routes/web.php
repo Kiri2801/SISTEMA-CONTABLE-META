@@ -186,6 +186,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-archivo-reporte-caja-contabilidad', 'ReporteController@actionListarReporteCajaContabilidadExcel');
     Route::any('/cargar-caja-centro', 'ReporteController@actionListarCajaCentro');;
 
+    Route::any('/reporte-caja-bancos/{idopcion}', 'ReporteController@actionListarReporteCajaBancos');
+    Route::any('/ajax-reporte-caja-bancos', 'ReporteController@actionListarReporteCajaBancosAjax');
+    Route::any('/descargar-archivo-reporte-caja-bancos', 'ReporteController@actionListarReporteCajaBancosExcel');
+
     Route::any('/ajax-combo-periodo-xanio-xempresa-gc', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresaGC');
     Route::any('/gestion-observacion-documentos/{tipo_asiento_id}/{anio}', 'MigrarVentaController@actionListarObservacionDocumentos');
     Route::any('/ajax-modal-detalle-producto-migracion-ventas', 'MigrarVentaController@actionAjaxModalDetalleProductoMigracionVentas');
