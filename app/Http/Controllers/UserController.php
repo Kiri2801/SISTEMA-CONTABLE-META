@@ -185,31 +185,26 @@ class UserController extends Controller
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
 
         $lista_ventas = $this->mv_lista_ventas_observadas($tipo_asiento_venta, Session::get('empresas_meta')->COD_EMPR, $anio);
-        //$lista_productos_sc = $this->mv_lista_productos_sin_configuracion($tipo_asiento_venta, Session::get('empresas_meta')->COD_EMPR, $anio);
 
         $lista_productos_sc = $this->obtener_tabla_lista_anio('V', 'P', $anio);
 
         $lista_documento_sin_enviar = $this->al_lista_documentos_sin_enviar_agrupado(Session::get('empresas_meta')->COD_EMPR);
-//        dd($lista_documento_sin_enviar);
+
         $lista_documento_correlativo = $this->al_lista_documentos_correlativos_faltante_agrupado(Session::get('empresas_meta')->COD_EMPR);
-//        dd($lista_documento_correlativo);
+
         $lista_compras = $this->mv_lista_ventas_observadas($tipo_asiento_compra, Session::get('empresas_meta')->COD_EMPR, $anio);
-        //$lista_productos_sc_comp = $this->mv_lista_productos_sin_configuracion($tipo_asiento_compra, Session::get('empresas_meta')->COD_EMPR, $anio);
-//        dd($lista_compras);
+
         $lista_productos_sc_comp = $this->obtener_tabla_lista_anio('C', 'P', $anio);
-//        dd($lista_productos_sc_comp);
-        //dd($lista_productos_sc_comp);
 
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
         $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
-//dd($combo_anio_pc);
-        //indicadores
+
         $diferencimontos = $this->indicadores_asientos_contables($empresa_id, 'DIFERENCIA_MONTOS');
-//        dd($diferencimontos);
+
         $documentositemcero = $this->indicadores_asientos_contables($empresa_id, 'DOCUMENTO_ITEM_CERO');
-//        dd($documentositemcero);
+
         $documentosdiferenciadestino = $this->indicadores_asientos_contables($empresa_id, 'DIFERENCIAS_DESTINO');
-//        dd($documentosdiferenciadestino);
+
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
 
         return View::make('bienvenido',

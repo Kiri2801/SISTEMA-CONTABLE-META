@@ -152,6 +152,24 @@ class ReporteController extends Controller
             ]);
     }
 
+    public function actionListarReporteCajaBancos($idopcion)
+    {
+        $fecha_inicio = date('Y-m-d');
+        $fecha_fin = date('Y-m-d');
+
+        View::share('titulo', 'Reporte de Movimiento de Caja / Bancos');
+
+        return View::make('reporte/reportecajabancos',
+            [
+                'fecha_inicio' => $fecha_inicio,
+                'fecha_fin' => $fecha_fin,
+                'listareportecajacontabilidad' => [],
+                'idopcion' => $idopcion,
+                'funcion' => $this,
+                'ajax' => true
+            ]);
+    }
+
     public function actionListarCajaCentro(Request $request)
     {
         $cod_centro = is_null($request['centro']) ? '' : $request['centro'];;
@@ -189,6 +207,28 @@ class ReporteController extends Controller
         $funcion = $this;
 
         return View::make('reporte/ajax/alistareportecajacontabilidad',
+            [
+                'listareportecajacontabilidad' => $listareportecajacontabilidad,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
+            ]);
+    }
+
+    public function actionListarReporteCajaBancosAjax(Request $request)
+    {
+        $tipo_operacion = 'CBC';
+        $codempresa = Session::get('empresas_meta')->COD_EMPR;
+        $fechaini = $request['startDate'];
+        $fechafin = $request['endDate'];
+        $idopcion = $request['idopcion'];
+
+        $listareportecajacontabilidad = $this->obtener_tabla_reporte_caja($tipo_operacion, $codempresa, '',
+            $fechaini, $fechafin, '', 0, 0, '');
+
+        $funcion = $this;
+
+        return View::make('reporte/ajax/alistareportecajabancos',
             [
                 'listareportecajacontabilidad' => $listareportecajacontabilidad,
                 'idopcion' => $idopcion,
@@ -258,6 +298,41 @@ class ReporteController extends Controller
                 $sheet->loadView('reporte/excel/alistareportecajacontabilidad')
                     ->with('funcion', $funcion)
                     ->with('listareportecajacontabilidad', $listareportecajacontabilidad);
+            });
+        })->export('xlsx');
+    }
+
+    public function actionListarReporteCajaBancosExcel(Request $request)
+    {
+        set_time_limit(0);
+
+        $tipo_operacion = 'CBC';
+        $codempresa = Session::get('empresas_meta')->COD_EMPR;
+        $fechaini = $request['startDate'];
+        $fechafin = $request['endDate'];
+        $funcion = $this;
+
+        $listareportecajacontabilidad = $this->obtener_tabla_reporte_caja($tipo_operacion, $codempresa, '',
+            $fechaini, $fechafin, '', 0, 0, '');
+
+        $titulo = 'REPORTE-CAJA-BANCOS-' . Session::get('empresas_meta')->NOM_EMPR;
+
+        Excel::create($titulo, function ($excel) use ($listareportecajacontabilidad, $funcion) {
+            $excel->sheet('Reporte Caja', function ($sheet) use ($listareportecajacontabilidad, $funcion) {
+                $sheet->setStyle(array(
+                    'font' => array(
+                        'name' => 'Calibri',
+                        'size' => 9
+                    )
+                ));
+                $sheet->setColumnFormat(array(
+                    'N:O' => '#,##0.00',
+                    'E:F' => NumberFormat::FORMAT_DATE_YYYYMMDD
+                ));
+                $sheet->setAutoSize(true);
+                $sheet->loadView('reporte/excel/alistareportecajabancos')
+                    ->with('funcion', $funcion)
+                    ->with('listacajabanco', $listareportecajacontabilidad);
             });
         })->export('xlsx');
     }
