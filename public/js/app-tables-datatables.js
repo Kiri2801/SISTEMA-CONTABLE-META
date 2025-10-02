@@ -60,10 +60,10 @@ var App = (function () {
         });
 
         let tableplan = $("#plancontable").DataTable({
-            dom: 'Bfrtip',
-            buttons: [
-                'csv', 'excel', 'pdf'
-            ],
+            //dom: 'Bfrtip',
+            //buttons: [
+            //    'csv', 'excel', 'pdf'
+            //],
             responsive: true,
             select: {
                 style: 'os',
@@ -238,6 +238,15 @@ var App = (function () {
             ordering: false,
         });
 
+        $("#reportecaja").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "450px",
+            ordering: false,
+        });
+
         $("#asientoslista").dataTable({
             responsive: true,
             autoWidth: true,
@@ -355,6 +364,7 @@ var App = (function () {
             scrollX: true,
         });
 
+        /*
         $("#balance").dataTable({
             dom: 'Bfrtip',
             buttons: [
@@ -368,6 +378,101 @@ var App = (function () {
             }],
             ordering: false,
             autoWidth: true,
+        });*/
+
+        $("#balance").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+            /*
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            scrollY: "400px",
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+            scrollX: true,*/
+        });
+
+        $("#divsaldos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte1").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte2").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte3").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte4").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte5").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte6").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte7").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
         });
 
         $("#cnoemitidot").dataTable({

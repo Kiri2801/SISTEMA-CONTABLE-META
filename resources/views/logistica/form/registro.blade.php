@@ -126,7 +126,7 @@
 											</div>
 									</label>
 									<input type="text" id="itemple" name='itemple' 
-										value="{{ isset($activofijo) ? old('itemple', $activofijo->item_ple) : $item_ple[0] }}"
+										value="{{ isset($activofijo) ? old('itemple', $activofijo->item_ple) : $item_ple }}"
 										placeholder="Item PLE"
 										@if(isset($producto) && $cantidad_productos > 1) disabled @else required="" @endif
 										maxlength="10"
@@ -285,6 +285,7 @@
 								<div class="card-body">
 									<h5 class="card-title">RUC Proveedor</h5>
 									<p class="card-text">{{ isset($activofijo) ? $activofijo->empresa->NRO_DOCUMENTO : $producto->NRO_DOCUMENTO }}</p>
+									<input type="hidden" name="hruc_empresa" id='hruc_empresa' value="{{ $producto->NRO_DOCUMENTO }}" />
 									<input type="hidden" name="coddocumentoctble" value="{{ isset($activofijo) ? $activofijo->cod_documento_ctble  : $producto->COD_DOCUMENTO_CTBLE }}" />
 									<input type="hidden" name="codtabla" value="{{ isset($activofijo) ? $activofijo->cod_tabla  : $producto->COD_TABLA }}" />
 									<input type="hidden" name="codtablaasoc" value="{{ isset($activofijo) ? $activofijo->cod_tabla_asoc  : $producto->COD_TABLA_ASOC }}" />
@@ -297,6 +298,7 @@
 								<div class="card-body">
 									<h5 class="card-title">Razón Social</h5>
 									<p class="card-text">{{ isset($activofijo) ? $activofijo->empresa->NOM_EMPR : $producto->NOM_EMPR }}</p>
+									<input type="hidden" name="hproveedor" id='hproveedor' value="{{ $producto->NOM_EMPR }}">
 								</div>
 							</div>
 						</div>
@@ -306,6 +308,8 @@
 								<div class="card-body">
 									<h5 class="card-title">Factura</h5>
 									<p class="card-text">{{ isset($activofijo) ? $activofijo->documento->NRO_SERIE : $producto->NRO_SERIE }}-{{ isset($activofijo) ? $activofijo->documento->NRO_DOC : $producto->NRO_DOC }}</p>
+									<input type="hidden" value="{{ $producto->NRO_SERIE }}-{{ $producto->NRO_DOC }}" id='hfactura' name="hfactura">
+									{{-- <p ">{{ isset($activofijo) ? $activofijo->documento->NRO_SERIE : $producto->NRO_SERIE }}-{{ isset($activofijo) ? $activofijo->documento->NRO_DOC : $producto->NRO_DOC }}</p> --}}
 								</div>
 							</div>
 						</div>
@@ -314,7 +318,8 @@
 								<div class="card-icon"><i class="icon mdi mdi-calendar-alt info-card"></i></div>
 								<div class="card-body">
 									<h5 class="card-title">Fecha Adquisici&oacute;n</h5>
-									<p class="card-text">{{ isset($activofijo) ? date("d/m/Y", strtotime($activofijo->documento->FEC_EMISION)) : date("d/m/Y", strtotime($producto->FEC_EMISION)) }}</p>
+									<p class="card-text">{{ isset($activofijo) ? date("d/m/Y", strtotime($activofijo->documento->FEC_EMISION)) : date("d-m-Y", strtotime($producto->FEC_EMISION)) }}</p>
+									<input type="hidden" id='hfechaemision' name='hfechaemision' value="{{$producto->FEC_EMISION}}">
 								</div>
 							</div>
 						</div>
@@ -339,7 +344,7 @@
 														<span class="tooltiptext">Item PLE</span>
 												</div>
 										</label>
-										<input type="text" id="itemple_$i" name='itemples[]' value="{{ $item_ple[$i] }}" placeholder="Item PLE" maxlength="10" autocomplete="off" class="form-control input-sm" data-aw="1" />
+										<input type="text" id="itemple_$i" name='itemples[]' value="" placeholder="Item PLE" maxlength="10" autocomplete="off" class="form-control input-sm" data-aw="1" />
 											@include('error.erroresvalidate', [ 'id' => $errors->has('itemple') ,
 											'error' => $errors->first('itemple', ':message') ,
 											'data' => '1'])
@@ -533,7 +538,7 @@
 									<span class="tooltiptext">Saldo Inicial de Depreciaci&oacute;n Acumulada</span>
 								</div>
 							</label>
-							<input type="text" id="saldoiniciodepreciacionacumulada" 
+							<input type="number" id="saldoiniciodepreciacionacumulada" 
 							name='saldoiniciodepreciacionacumulada' 
 							value="{{ isset($activofijo) ? old('saldoiniciodepreciacionacumulada', $activofijo->depreciacion_acumulada) : old('saldoiniciodepreciacionacumulada', 0) }}" 
 							placeholder="Saldo Inicial Dep. Acumulada" 

@@ -48,7 +48,7 @@
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
-                                    <thead>
+                                    <thead class="background-th-azul">
                                     <tr>
                                         <th>Empresa</th>
                                         <th>Cantidad</th>
@@ -95,7 +95,7 @@
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
-                                    <thead>
+                                    <thead class="background-th-azul">
                                     <tr>
                                         <th>Documento</th>
                                         <th>Fecha</th>
@@ -124,7 +124,7 @@
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
-                                    <thead>
+                                    <thead class="background-th-azul">
                                     <tr>
                                         <th>Documento</th>
                                         <th>Fecha</th>
@@ -157,7 +157,7 @@
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
-                                    <thead>
+                                    <thead class="background-th-azul">
                                     <tr>
                                         <th>Documento</th>
                                         <th>Fecha</th>
