@@ -372,6 +372,7 @@ $(document).ready(function(){
         if(fechafin ==''){ alerterrorajax("Seleccione un fecha fin."); return false;}
         if(cod_empr ==''){ alerterrorajax("Seleccione una empresa."); return false;}
         //if(cod_centro ==''){ alerterrorajax("Seleccione un centro."); return false;}
+        
         if(tipo == 'PRT' && cod_proceso == 'NIN'){alerterrorajax("Seleccione un proceso."); return false;}
 
         href = $(this).attr('data-href')+'/'+fechaini+'/'+fechafin+'/'+cod_empr+'/'+cod_centro+'/'+tipo+'/'+cod_proceso;
