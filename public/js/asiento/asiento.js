@@ -447,26 +447,11 @@ $(document).ready(function () {
 
         let _token = $('#token').val();
 
-        if (fechaini === '') {
-            alerterrorajax("Seleccione una fecha inicio.");
-            return false;
-        }
-        if (fechafin === '') {
-            alerterrorajax("Seleccione un fecha fin.");
-            return false;
-        }
-        if (cod_empr === '') {
-            alerterrorajax("Seleccione una empresa.");
-            return false;
-        }
-        if (cod_centro === '') {
-            alerterrorajax("Seleccione un centro.");
-            return false;
-        }
-        if (tipo === 'PRT' && cod_proceso === 'NIN') {
-            alerterrorajax("Seleccione un proceso.");
-            return false;
-        }
+        if(fechaini ==''){ alerterrorajax("Seleccione una fecha inicio."); return false;}
+        if(fechafin ==''){ alerterrorajax("Seleccione un fecha fin."); return false;}
+        if(cod_empr ==''){ alerterrorajax("Seleccione una empresa."); return false;}
+        //if(cod_centro ==''){ alerterrorajax("Seleccione un centro."); return false;}
+        if(tipo == 'PRT' && cod_proceso == 'NIN'){alerterrorajax("Seleccione un proceso."); return false;}
 
         //href = $("#carpeta").val() + '/cargar-kardex-cascara/' + fechaini + '/' + fechafin + '/' + cod_empr + '/' + cod_centro + '/' + tipo + '/' + cod_proceso;
         href = '/cargar-kardex-cascara/' + fechaini + '/' + fechafin + '/' + cod_empr + '/' + cod_centro + '/' + tipo + '/' + cod_proceso;

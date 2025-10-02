@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Response;
 use Illuminate\Support\Facades\Storage;
 
 use App\Modelos\ALMSaldoInicialKardex;
+use App\Modelos\ALMRegistroKardex;
 use App\Modelos\WEBKardexSaldo;
 use App\Modelos\WEBCostoProduccionDetalle;
 use Excel;
@@ -635,10 +636,23 @@ trait CostoProduccionTraits
 
         foreach ($datos as $row) {  
             
+             $imi_temp     = 	ALMSaldoInicialKardex::Where('COD_LOTE',$row["COD_LOTE"])
+                                                            ->Where('COD_PRODUCTO',$row["COD_PRODUCTO"])->Where('IND_ACTIVO',1)
+                                                            ->first();
+            if($imi_temp){
+                $kx_pr_sal   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp->NOM_MAQ, $row["FEC_EMISION"]);
+                if($kx_pr_sal) {
+                    $row["CAN_PRECIO_COSTO"]= $kx_pr_sal->costo_uni;
+                }
+            }
+
             if($row["TIPO"] == "E"){
-                $costo   = $this->funciones->ObtenerCostoMPUnitario($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], str_replace(' ', '', $row["PROCESO"]),$row['COD_PRODUCCION'], $row['FEC_EMISION']);
-                if($costo) {
-                    $row["CAN_PRECIO_COSTO"]= $costo->costounitario;   
+
+                if($row['COD_PRODUCCION'] !== ""){
+                    $costo   = $this->funciones->ObtenerCostoMPUnitario($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], str_replace(' ', '', $row["PROCESO"]),$row['COD_PRODUCCION'], $row['FEC_EMISION']);
+                    if($costo) {
+                        $row["CAN_PRECIO_COSTO"]= $costo->costounitario;   
+                    }
                 }
 
                 $registroKX = $this->LlenarRegistroKx($row); 
@@ -712,24 +726,6 @@ trait CostoProduccionTraits
                         }
                     }
                 }    
-                
-                // para las salidass tomamos el costo del kardex saldo                    
-                $imi_temp     = 	ALMSaldoInicialKardex::Where('COD_LOTE',$row["COD_LOTE"])
-                                                            ->Where('COD_PRODUCTO',$row["COD_PRODUCTO"])->Where('IND_ACTIVO',1)
-                                                            ->first();
-                if($imi_temp){
-                    $kx_pr_sal   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp->NOM_MAQ, $row["FEC_EMISION"]);
-                    if($kx_pr_sal) {
-                        $row["CAN_PRECIO_COSTO"]= $kx_pr_sal->costo_uni;
-                    }
-                    // else{
-                    //     dd("No encontré saldo en kardex",$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $imi_temp, $row);
-                    // }
-                }
-                // else{ 
-                //     dd("No encontré saldo inicial para la salida de producción",$row);
-                // }
-
 
                 $registroKX = $this->LlenarRegistroKx($row);                                     
 
@@ -805,7 +801,13 @@ trait CostoProduccionTraits
                     }
                 }else{
                     array_push($sinEncontrar,$row);                      
-                }
+                }                
+
+                // DEBIDO A QUE PRIMERO SE REGISTRA LA UNION Y DESPUES LA SALIDA, HAY QUE IR CALCULANDO CONFORME SE VA CONSUMIENDO LOS LOTES INDIVUDUALES
+                if($row['OPERACION'] == "CONSUMO POR UNIÓN DE LOTES"){
+                    // BUSCAMOS EL LOTE UNIDO Y RECALCULAMOS EL COSTO
+                    $this->ActualizarCostoUnion($row);  
+                }                
 
             }
         } 
@@ -919,6 +921,40 @@ trait CostoProduccionTraits
         // }              
     }
 
+    public function ActualizarCostoUnion($row){
+
+        $LoteUnion = DB::table('CMP.ORDEN_PRODUCTO_LOTE')
+                    ->where('COD_LOTE', $row['COD_LOTE'])
+                    ->where('TXT_REFERENCIA', '<>', '')
+                    ->where('COD_ESTADO', 1)
+                    ->value('TXT_REFERENCIA');
+
+        $kx_union = ALMRegistroKardex::where('COD_LOTE', $LoteUnion)
+                        ->where('TIPO_KX', 'CASCARA_UNION')
+                        ->where('COD_ACTIVO', 1)
+                        ->where('TIPO', 'E')
+                        ->first();
+        
+        if($kx_union){
+            $costo   = $this->ObtenerCostoUnionKx($row['COD_LOTE']);                 
+            if($costo && is_numeric($costo->CAN_COSTO) && $costo->CAN_COSTO > 0) {
+                $kx_union->CAN_PRECIO_COSTO = $costo->CAN_COSTO;   
+            }     
+            $kx_union->save();   
+            
+            // actualizamos el kardex saldo de la union con el nuevo costo
+            $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $kx_union->COD_PRODUCTO, $kx_union->TIPO_KX, $row["FEC_EMISION"]);
+            if($kxs) {           
+                $kxs->costo_uni = $kx_union->CAN_PRECIO_COSTO;     
+                $kxs->total = $kxs->cantidad * $kxs->costo_uni;
+                $kxs->fec_mod = $this->fechaactual;
+                $kxs->save();               
+            }else { dd("No se encontró kardex saldo de la unión", $row["COD_EMPR"], $row["COD_CENTRO"], $kx_union->COD_PRODUCTO, $kx_union->TIPO_KX, $row["FEC_EMISION"]);}
+
+        }  
+    }
+                      
+
     public function LlenarKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo,$fecha) {
 
         $kxs   = $this->funciones->ObtenerKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $fecha);
@@ -929,7 +965,11 @@ trait CostoProduccionTraits
             
             if($fec_mov === $fecha){
                 $kxs->cantidad = $kxs->cantidad + $can_producto;
-                $kxs->costo_uni = ($kxs->total + ($can_producto * $can_precio_costo)) / ($kxs->cantidad);
+                $costo_uni = ($kxs->total + ($can_producto * $can_precio_costo)) / ($kxs->cantidad);                
+                if (stripos((string)$costo_uni, 'e') !== false) {
+                    $costo_uni = sprintf('%.10f', $costo_uni);
+                }
+                $kxs->costo_uni = $costo_uni;
                 $kxs->total = $kxs->cantidad * $kxs->costo_uni;
                 $kxs->fec_mod = $this->fechaactual;
                 $kxs->save();
@@ -939,7 +979,15 @@ trait CostoProduccionTraits
                 $nuevoRegistro->fill($kxs->getAttributes());  
                 
                 $nuevoRegistro->cantidad = $kxs->cantidad + $can_producto;
-                $nuevoRegistro->costo_uni = ($nuevoRegistro->total + ($can_producto * $can_precio_costo)) / ($nuevoRegistro->cantidad);
+
+                if($nuevoRegistro->cantidad <= 0){
+                    dd("Error: La cantidad en kardex no puede ser menor o igual a cero.", $cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo,$fecha);
+                }
+                $costo_uni = ($nuevoRegistro->total + ($can_producto * $can_precio_costo)) / ($nuevoRegistro->cantidad);
+                if (stripos((string)$costo_uni, 'e') !== false) {
+                    $costo_uni = sprintf('%.10f', $costo_uni);
+                }
+                $nuevoRegistro->costo_uni = $costo_uni;
                 $nuevoRegistro->total = $nuevoRegistro->cantidad * $nuevoRegistro->costo_uni;
                 $nuevoRegistro->fec_mod = $this->fechaactual;
                 $nuevoRegistro->fecha = $fecha;
@@ -994,5 +1042,14 @@ trait CostoProduccionTraits
         $stmt->execute();
         return $stmt;
     }
+
+    public function ObtenerCostoUnionKx($codlote){         
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ObtenerCostoUnionKx @COD_LOTE = ?');                
+        $stmt->bindParam(1, $codlote  ,PDO::PARAM_STR);      
+        $stmt->execute();        
+        $resultado = $stmt->fetch(PDO::FETCH_OBJ);
+        return $resultado;
+    }
+
 
 }
