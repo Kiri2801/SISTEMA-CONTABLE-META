@@ -16,6 +16,8 @@
         <th>COD. OPERACIÓN</th>
         <th>NRO. OPERACIÓN</th>
         <th>COD. DOCUMENTO</th>
+        <th>FLUJO CAJA</th>
+        <th>ITEM MOVIMIENTO</th>
         <th>CONCEPTO CONCILIACIÓN</th>
         <th>DOCUMENTO</th>
         <th>TIPO DOC</th>
@@ -39,6 +41,8 @@
             <td>{{ $item["COD_OPERACION"] }}</td>
             <td>{{ $item["NRO_OPERACION"] }}</td>
             <td>{{ $item["COD_DOCUMENTO_CTBLE"] }}</td>
+            <td>{{ $item["TFLUJO_CAJA"] }}</td>
+            <td>{{ $item["ITEM_MOVIMIENTO"] }}</td>
             <td>{{ $item["CONCEPTO_CONCILIACION"] }}</td>
             <td>{{ $item["DOCUMENTO"] }}</td>
             <td>{{ $item["TIPO_DOCUMENTO"] }}</td>
@@ -48,7 +52,6 @@
             <td>{{ $item["EMPRESA_AFECTA"] }}</td>
             <td>{{ $item["DESCRIPCION"] }}</td>
             <td>{{ $item["GLOSA"] }}</td>
-
         </tr>
         @php
             $total_importe += $item['IMPORTE'];
