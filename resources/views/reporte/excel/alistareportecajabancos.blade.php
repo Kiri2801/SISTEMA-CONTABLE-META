@@ -42,6 +42,8 @@
         <th class="center tablaho">COD. OPERACIÓN</th>
         <th class="center tablaho">NRO. OPERACIÓN</th>
         <th class="center tablaho">COD. DOCUMENTO</th>
+        <th class="center tablaho">FLUJO CAJA</th>
+        <th class="center tablaho">ITEM MOVIMIENTO</th>
         <th class="center tablaho">CONCEPTO CONCILIACIÓN</th>
         <th class="center tablaho">DOCUMENTO</th>
         <th class="center tablaho">TIPO DOC</th>
@@ -65,6 +67,8 @@
             <td class="border">{{ $item["COD_OPERACION"] }}</td>
             <td class="border">{{ $item["NRO_OPERACION"] }}</td>
             <td class="border">{{ $item["COD_DOCUMENTO_CTBLE"] }}</td>
+            <td class="border">{{ $item["TFLUJO_CAJA"] }}</td>
+            <td class="border">{{ $item["ITEM_MOVIMIENTO"] }}</td>
             <td class="border">{{ $item["CONCEPTO_CONCILIACION"] }}</td>
             <td class="border">{{ $item["DOCUMENTO"] }}</td>
             <td class="border">{{ $item["TIPO_DOCUMENTO"] }}</td>
