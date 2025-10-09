@@ -25,6 +25,8 @@ use App\Modelos\WEBOpcion;
 use App\Modelos\WEBRol;
 use App\User;
 
+use App\Modelos\CMPDetalleProductoAF;
+use App\Modelos\CMPDetalleProducto;
 
 use App\Traits\GeneralesTraits;
 use App\Traits\AsientoModeloTraits;
@@ -176,6 +178,7 @@ class ActivoFijoController extends Controller
 				}
 				else
 				{	
+					// dd($request['codtablaasoc']);
 					//AQUI ENTRA UN SOLO PRODUCTO
 					$id_activo_fijo = $this->funciones->getCreateIdActivoFijo('WEB.activosfijos');
 					$cabecera 									=	new WEBActivoFijo;
@@ -277,8 +280,10 @@ class ActivoFijoController extends Controller
 
 			$webactivofijo = new WEBActivoFijo();
 			$idalmacen = $webactivofijo->obtenerAlmacen();
-			$producto = $webactivofijo->obtenerActivoFijoAlmacen($idproducto, $idalmacen, $iddocumento);
+			$producto = $webactivofijo->obtenerActivoFijoAlmacen($idproducto,$iddocumento);
 			// dd($producto);
+			$producto_cat = $webactivofijo->obtenerCategoriaActivoFijo($producto[0]);
+			// dd($producto_cat);
 			$cantidad_productos = $cantidad;//$producto[0]->CAN_PRODUCTO;
 			
 			$idcategoriasdatoscompra = WEBCategoriaActivoFijo::where('inddatoscompra',1)->pluck('id')->toArray();
@@ -287,7 +292,8 @@ class ActivoFijoController extends Controller
 			$idcategoriasdepaut = WEBCategoriaActivoFijo::where('inddepaut',1)->pluck('id')->toArray();
 			$idcategoriasdepaut=(implode(',',$idcategoriasdepaut));
 
-			$combo_categoria_activo_fijo = [''=>'SELECCIONE OPCION']+$this->funciones->combo_categoria_activo_fijo();
+			$combo_categoria_activo_fijo = $this->funciones->combo_categoria_activo_fijo($producto_cat);
+			// dd($combo_categoria_activo_fijo);
 			$combo_obra = $this->funciones->combo_obra();
 			$item_ple = '';//$this->funciones->getCreateItemPle("WEB.activosfijos", $cantidad_productos);
 			// dd($item_ple);
