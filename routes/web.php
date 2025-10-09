@@ -359,6 +359,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-archivo-diario-mayor', 'ReporteController@actionDescargarArchivoDiarioMayor');
     Route::any('/ajax-buscar-lista-ple-diario', 'ReporteController@actionAjaxBuscarListaPleDiario');
 
+    Route::any('/reportes-contabilidad-operativo/{idopcion}', 'ReporteController@actionGestionReportesContabilidadOperativo');
+    Route::any('/descargar-archivo-reportes-contabilidad-operativo', 'ReporteController@actionDescargarReportesContabilidadOperativo');
+    Route::any('/ajax-buscar-reportes-contabilidad-operativo', 'ReporteController@actionAjaxBuscarReportesContabilidadOperativo');
+
     Route::any('/gestion-balance-comprobacion/{idopcion}', 'ReporteController@actionGestionBalanceComprobacion');
     Route::any('/ajax-buscar-balance-comprobacion', 'ReporteController@actionAjaxBuscarBalanceComprobacion');
     Route::any('/descargar-balance-comprobacion-excel', 'ReporteController@actionDescargarBalanceComprobacionExcel');

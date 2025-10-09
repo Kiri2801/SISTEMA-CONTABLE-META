@@ -475,6 +475,15 @@ var App = (function () {
             ordering: false,
         });
 
+        $("#reporteasientos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "400px",
+            ordering: false,
+        });
+
         $("#cnoemitidot").dataTable({
             responsive: true,
             autoWidth: true,
