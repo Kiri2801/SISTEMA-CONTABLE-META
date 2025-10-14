@@ -150,7 +150,8 @@ trait CostoProduccionTraits
         $total_mp = 0;
         $total_cv = 0;
         $total_mo = 0;
-        
+        $total_inversion = 0;
+
         $total_costo_produccion = 0;
         $total_kg_producido_mes = 0;
 
@@ -181,6 +182,8 @@ trait CostoProduccionTraits
                 $total_mp += ($item['CAN_KG'] * $costo);
                 
                 $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MPR",$item['COD_PRODUCTO'],$nro_item,$item['CAN_KG'],$costo);
+
+                $total_inversion = $total_inversion + $item['CAN_PRECIO_COSTO'];
             } else{
                 $nombre = $item['NOM_PRODUCTO'];
                 if (!isset($dataTotalKg[$nombre])) {
@@ -229,23 +232,12 @@ trait CostoProduccionTraits
         
         $total_costo_produccion = $total_mp + $total_cv + $total_mo;
 
-        // Determinacion Costos Produccion X KG de 50 - Salidas de PT y SUB PT
-        // $data_PT              =   $this->ListarProduccionPTSUBHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProducto);
-        // foreach ($data_PT as $item) {
-        //     $cod_pro = $item['COD_PRODUCTO'];
-        //     $cod_cen = $item['COD_CENTRO'];
-        //     $g_ptsub[$cod_pro][$cod_cen][] = $item;
-        // }    
-
-        
         // Determinacion Precio de Venta X KG 
         $data_Venta              =   $this->ListarVentasPTSUBPrdcHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
         foreach ($data_Venta as $det) {
-            // $cod_pro = $item['COD_PRODUCTO'];
-            // $cod_cen = $item['COD_CENTRO'];
-            // $g_venta[$cod_pro][$cod_cen][] = $item;
             $nombre       = $det['TXT_NOMBRE_PRODUCTO'];
-            $precio_total = $det['CAN_COSTO_TOT'];
+            //$precio_total = $det['CAN_COSTO_TOT'];
+
             $cantidad_venta = $det['PESO_MAT'];
 
             if (!isset($dataTotalPrecio[$nombre])) {
@@ -271,17 +263,17 @@ trait CostoProduccionTraits
                 $precio = $item['precio_mercado'] ?? 0;                       
                 
                 //if (array_key_exists($producto, $dataTotalPrecio)) {
-                if (isset($dataTotalPrecio[$producto])) {
-                    $datos = $dataTotalPrecio[$producto];
-                    $precio = $datos['total'] ?? 0;
-                }
+                // if (isset($dataTotalPrecio[$producto])) {
+                //     $datos = $dataTotalPrecio[$producto];
+                //     $precio = $datos['total'] ?? 0;
+                // }
 
-                if ($precio == 0) { // buscamos la ultima venta des ese producto
-                   $pre = $this->ObtemerUltimoPrecio($cod_empr,$cod_centro,$item['producto_id']);                   
-                     foreach ($pre as $pobj) {
-                        $precio = $pobj['PRE_UNI'];                        
-                    }  
-                }
+                // if ($precio == 0) { // buscamos la ultima venta des ese producto
+                //    $pre = $this->ObtemerUltimoPrecio($cod_empr,$cod_centro,$item['producto_id']);                   
+                //      foreach ($pre as $pobj) {
+                //         $precio = $pobj['PRE_UNI'];                        
+                //     }  
+                // }
                 
                 $precio = ($precio == 0) ? 1.1 : $precio; // en caso no entuentre le pongo 1.1 de prueba
 
@@ -318,6 +310,7 @@ trait CostoProduccionTraits
             }
         }
 
+        $totalAjuste = array_sum($AjusteVentaxPro); // SUMATORIA PARA HALLAR EL FACTOR Y PRORRRATEAR EL COSTO DE PRODUCCION
         foreach($dataTotalKg as $producto => $item){      
             $pre = $AjusteVentaxPro[$producto] ?? 0;
             $prd_kg = $item['can_kg'] ?? 0;  
@@ -327,293 +320,26 @@ trait CostoProduccionTraits
             }else{
                 $total = $pre / $prd_kg; 
             }          
-            if (isset($item['producto_id'])) {     
-                //dd($cod_empr,$cod_centro,$item['producto_id'], $codProceso, $fec_emision,$total, $codProduccion);
+            
+            // factor de venta
+            $factorVenta = $totalVentaxProd[$producto] ?? 0 / $totalAjuste;
+            $prorrateo = $factorVenta * $total_inversion;
 
+            // recalculamos el precio unitario
+            $costotot_temp = $prd_kg * $total; 
+            $costotot_temp += $prorrateo;
+            $total = $costotot_temp / $prd_kg; // nuevo precio unitario
+
+            if (isset($item['producto_id'])) {     
                 $funcion->funciones->GuardarCostoMPUnitario($cod_empr,$cod_centro,$item['producto_id'],
                                                         $codProceso,$codProduccion, $fec_emision,$total);
                 
                 $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKA",$item['producto_id'],$nro_item,$prd_kg,$pre);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKP",$item['producto_id'],$nro_item,$costotot_temp,$total);
             }           
             
         }
-        
 
-
-
-
-        // $CostoProyMes = [];
-        // for ($i = 1; $i <= 12; $i++){                        
-        //     $canProduccion = $sumaTotalPorMesGeneral[$i] ?? 0;
-        //     $canVentaTot = $sumaGeneralMes[$i] ?? 0;
-                                                                                
-        //     if ($canVentaTot == 0) {
-        //         $tot = 0;
-        //     }else{
-        //         $tot = $canProduccion / $canVentaTot; 
-        //     }
-
-        //     if (!isset($CostoProyMes[$i])) { $CostoProyMes[$i] = 0; }
-        //     $CostoProyMes[$i] = $tot;
-        // }
-        
-
-        // dd($g_producto,$g_productoCV,$g_ptsub, $g_venta);
-
-        //     $stck_ini = 0;
-        //     $fecha = new DateTime($fecha_ini);
-        //     $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
-
-        //     //Costo de Produccion - Resumen
-        //     $sumaProductoMes = [];
-        //     $sumaTotalPorMes = [];
-        //     $sumaTotalPorProducto = [];
-
-        //     foreach($g_producto as $index => $item){
-        //         $can_producto = 0;
-        //         $total_mes = 0;
-
-        //         foreach ($item as $centros) {            
-        //             foreach ($centros as $det) {
-
-        //                 $nombre       = $det['NOM_PRODUCTO'];
-        //                 $precio_total = $det['CAN_PRECIO_TOTAL'];
-
-        //                 $nro_mes      = $det["NRO_MES"];
-        //                 $total_mes     += $precio_total;
-
-        //                 if (!isset($sumaProductoMes[$nombre][$nro_mes])) {
-        //                     $sumaProductoMes[$nombre][$nro_mes] = 0;
-        //                 }
-        //                 $sumaProductoMes[$nombre][$nro_mes] += $precio_total;
-
-        //                 if (!isset($sumaTotalPorMes[$nro_mes])) { $sumaTotalPorMes[$nro_mes] = 0; }
-        //                 $sumaTotalPorMes[$nro_mes] += $precio_total;
-
-        //                 $index = array_search($nombre, array_column($sumaTotalPorProducto, 'producto'));
-        //                 if ($index !== false) {
-        //                     $sumaTotalPorProducto[$index]['total'] += $precio_total;
-        //                 } else {
-        //                     $sumaTotalPorProducto[] = ["producto" => $nombre, "total" => $precio_total];
-        //                 }
-        //             }
-        //         }   
-        //     }    
-            
-        //     // Costo de Produccion - Costos Vinculados
-        //     $sumaProductoMesCV = [];
-        //     $sumaTotalPorMesCV = [];
-        //     $sumaTotalPorProductoCV = [];
-
-        //     foreach($g_productoCV as $index => $item){                   
-        //             $sumaPorMes = [];
-        //             $can_producto = 0;
-        //             $total_mes = 0;
-
-        //             foreach ($item as $centros) {            
-        //                 foreach ($centros as $det) {
-        //                     $nombre       = $det['TXT_NOMBRE_SERVICIO'];
-        //                     $precio_total = $det['CAN_TOTAL_SERV'];
-
-        //                     if($det['MONEDA'] == 'DOLARES') {
-        //                         $precio_total = $precio_total * $det['CAN_TIPO_CAMBIO'];
-        //                     }
-        //                     // si $nombre contiene "electricidad", se debe multiplicar por CAN_PORCENTAJE  
-        //                     if (stripos($nombre, 'ELECTRICIDAD') !== false) {
-        //                         $precio_total = $precio_total * ($det['CAN_PORCENTAJE'] / 100);
-        //                     }
-
-        //                     $nro_mes      = $det["NRO_MES"];
-        //                     $total_mes     += $precio_total;
-                      
-        //                     if (!isset($sumaProductoMesCV[$nombre][$nro_mes])) {
-        //                         $sumaProductoMesCV[$nombre][$nro_mes] = 0;
-        //                     }
-        //                     $sumaProductoMesCV[$nombre][$nro_mes] += $precio_total;
-
-        //                     if (!isset($sumaTotalPorMesCV[$nro_mes])) { $sumaTotalPorMesCV[$nro_mes] = 0; }
-        //                     $sumaTotalPorMesCV[$nro_mes] += $precio_total;
-
-        //                     $index = array_search($nombre, array_column($sumaTotalPorProductoCV, 'producto'));
-        //                     if ($index !== false) {
-        //                         $sumaTotalPorProductoCV[$index]['total'] += $precio_total;
-        //                     } else {
-        //                         $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $precio_total];
-        //                     }
-        //                 }
-        //             }    
-        //     }
-
-        //    // Sumamos ambos arrays para obtener el total general por mes
-        //     $sumaTotalPorMesGeneral = [];
-        //     for ($i = 1; $i <= 12; $i++) {
-        //         $cv  = isset($sumaTotalPorMesCV[$i]) ? $sumaTotalPorMesCV[$i] : 0;
-        //         $pt  = isset($sumaTotalPorMes[$i]) ? $sumaTotalPorMes[$i] : 0;                            
-        //         $sumaTotalPorMesGeneral[$i] = $cv + $pt;
-        //     }      
-
-        //     $funcion 				= 	$this;
-
-        //     $dataTotalKg = [];
-        //     $dataTotalPrecio = [];
-
-        //     $sumaTotalPorMes = [];
-        //     $sumaTotalPorProducto = [];
-
-        //     $sumaGeneralMes = [];
-            
-        //     foreach($g_ptsub as $index => $item)  {     
-
-        //         $sumaPorMes = [];
-        //         $can_producto = 0;
-        //         $total_mes = 0;
-
-        //         foreach ($item as $centros) {            
-        //             foreach ($centros as $det) {
-
-        //                 $nombre       = $det['NOM_PRODUCTO'];
-        //                 $producto_id       = $det['COD_PRODUCTO'];
-        //                 $can_kg = $det['CAN_KG'];
-        //                 $precio_merca = $det['PRECIO_MERCADO'];
-
-        //                 $nro_mes      = $det["NRO_MES"];
-        //                 $total_mes     += $can_kg;
-
-        //                 if (!isset($sumaPorMes[$nro_mes])) { $sumaPorMes[$nro_mes] = 0; }                            
-        //                 $sumaPorMes[$nro_mes] += $can_kg;
-
-        //                 if (!isset($sumaTotalPorMes[$nro_mes])) { $sumaTotalPorMes[$nro_mes] = 0; }
-        //                 $sumaTotalPorMes[$nro_mes] += $can_kg;
-
-        //                 $index = array_search($nombre, array_column($sumaTotalPorProducto, 'producto'));
-        //                 if ($index !== false) {
-        //                     $sumaTotalPorProducto[$index]['total'] += $can_kg;
-        //                 } else {
-        //                     $sumaTotalPorProducto[] = ["producto" => $nombre, "total" => $can_kg];
-        //                 }
-
-        //                 // Datos para el precio por KG TOTAL
-        //                 if (!isset($dataTotalKg[$nombre][$nro_mes])) {
-        //                     $dataTotalKg[$nombre][$nro_mes]['can_kg'] = 0;
-        //                     $dataTotalKg[$nombre][$nro_mes]['precio_mercado'] = 0;
-        //                     $dataTotalKg[$nombre][$nro_mes]['producto_id'] = '';
-        //                 }
-        //                 $dataTotalKg[$nombre][$nro_mes]['can_kg'] += $can_kg;
-        //                 $dataTotalKg[$nombre][$nro_mes]['precio_mercado'] = $precio_merca;
-        //                 $dataTotalKg[$nombre][$nro_mes]['producto_id'] = $producto_id;
-        //             }
-        //         }    
-        //     }      
-
-        //     foreach($g_venta as $index => $item){        
-        //         $sumaPorMes = [];
-        //         $can_producto = 0;
-        //         $precio_total =0;
-        //         foreach ($item as $centros) {            
-        //             foreach ($centros as $det) {
-
-        //                 $nombre       = $det['TXT_NOMBRE_PRODUCTO'];
-        //                 $precio_total = $det['CAN_COSTO_TOT'];
-        //                 $cantidad_venta = $det['PESO_MAT'];
-
-        //                 $nro_mes      = $det["NRO_MES"];
-
-        //                 if (!isset($sumaPorMes[$nro_mes])) { 
-        //                     $sumaPorMes[$nro_mes] = [
-        //                             'cant_producto' => 0,
-        //                             'subtotal'      => 0,
-        //                             'total'         => 0
-        //                         ];
-        //                 }    
-
-        //                 $sumaPorMes[$nro_mes]['cant_producto'] += $cantidad_venta;
-        //                 $sumaPorMes[$nro_mes]['subtotal'] += $precio_total;
-        //                 $sumaPorMes[$nro_mes]['total'] = $sumaPorMes[$nro_mes]['subtotal'] / $sumaPorMes[$nro_mes]['cant_producto'];   
-                        
-
-        //                 // Datos para el precio por Precio TOTAL
-        //                 if (!isset($dataTotalPrecio[$nombre][$nro_mes])) {
-        //                     $dataTotalPrecio[$nombre][$nro_mes] = 0;
-        //                 }
-        //                 $dataTotalPrecio[$nombre][$nro_mes] = $sumaPorMes[$nro_mes]['total'];
-        //             }
-        //         }    
-        //     }
-
-        //     $totalVentaxProd = []; // inicializa arreglo para el producto
-    
-        //     foreach($dataTotalKg as $producto => $item){             
-        //         for ($i = 1; $i <= 12; $i++){                         
-        //             $kg = $item[$i]['can_kg'] ?? 0;                                  
-        //             $precio = (isset($dataTotalPrecio[$producto]) && array_key_exists($i, $dataTotalPrecio[$producto]))
-        //                                 ? $dataTotalPrecio[$producto][$i] : (($item[$i]['precio_mercado'] ?? 0)) ; 
-
-        //             $total = $kg * $precio;      
-                    
-        //             if (!isset($sumaGeneralMes[$i])) { $sumaGeneralMes[$i] = 0; }
-        //             $sumaGeneralMes[$i] += $total;
-
-        //             // Guardar total mensual por producto
-        //             if (!isset($totalVentaxProd[$producto][$i])) {
-        //                 $totalVentaxProd[$producto][$i] = 0;
-        //             }
-        //             $totalVentaxProd[$producto][$i] = $total;
-        //         }
-        //     }
-
-        //     $CostoProyMes = [];
-        //     for ($i = 1; $i <= 12; $i++){                        
-        //         $canProduccion = $sumaTotalPorMesGeneral[$i] ?? 0;
-        //         $canVentaTot = $sumaGeneralMes[$i] ?? 0;
-                                                                                    
-        //         if ($canVentaTot == 0) {
-        //             $tot = 0;
-        //         }else{
-        //             $tot = $canProduccion / $canVentaTot; 
-        //         }
-
-        //         if (!isset($CostoProyMes[$i])) { $CostoProyMes[$i] = 0; }
-        //         $CostoProyMes[$i] = $tot;
-        //     }
-
-        //     $AjusteVentaxPro = [];                    
-        //     foreach($dataTotalKg as $producto => $item){             
-        //         for ($i = 1; $i <= 12; $i++){            
-        //             $pre = $CostoProyMes[$i] ?? 0;
-        //             $ven = $totalVentaxProd[$producto][$i] ?? 0;    
-        //             $total = $pre * $ven;
-                
-        //             // Guardar total mensual por producto
-        //             if (!isset($AjusteVentaxPro[$producto][$i])) {
-        //                 $AjusteVentaxPro[$producto][$i] = 0;
-        //             }
-        //             $AjusteVentaxPro[$producto][$i] += $total;
-        //         }
-        //     }
-
-
-        //     foreach($dataTotalKg as $producto => $item){            
-        //         for ($i = 1; $i <= 12; $i++){
-        //             $pre = $AjusteVentaxPro[$producto][$i] ?? 0;
-        //             $prd_kg = $item[$i]['can_kg'] ?? 0;  
-
-        //             if ($prd_kg == 0) {
-        //                 $total = 0;
-        //             }else{
-        //                 $total = $pre / $prd_kg; 
-        //             }
-        //             if (isset($item[$i]['producto_id'])) {                        
-        //                 dd($cod_empr,$cod_centro,$item[$i]['producto_id'], $codProceso, $fec_emision,$total);
-        //                 // $cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$prod_kg)
-
-        //                 $funcion->funciones->GuardarCostoMPUnitario($cod_empr,$cod_centro,$item[$i]['producto_id'],
-        //                                                             $codProceso, $fec_emision,$total);
-
-        //                 //$funcion->funciones->GuardarCostoUnitario($cod_empr,$cod_centro,$item[$i]['producto_id'],$codProceso, $periodo,$total);
-        //             }
-        //         }
-        //     }
-           
     }
 
 
@@ -647,6 +373,10 @@ trait CostoProduccionTraits
             }
 
             if($row["TIPO"] == "E"){
+
+                if($row["COD_OPERACION"] == "CLQ" && $row["COSTO_ORI"] > 0){   // colocamos el costo de la liquidacion de compra
+                    $row["CAN_PRECIO_COSTO"] = $row["COSTO_ORI"];
+                }
 
                 if($row['COD_PRODUCCION'] !== ""){
                     $costo   = $this->funciones->ObtenerCostoMPUnitario($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], str_replace(' ', '', $row["PROCESO"]),$row['COD_PRODUCCION'], $row['FEC_EMISION']);
@@ -783,6 +513,9 @@ trait CostoProduccionTraits
                         
                         if($fec_mo === $fec_emi){
                             $kxs->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
+                            if($kxs->cantidad < 0){
+                                dd("Error: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);
+                            }
                             $kxs->total = $kxs->cantidad * $kxs->costo_uni;
                             $kxs->fec_mod = $this->fechaactual;
                             $kxs->save();
@@ -792,6 +525,9 @@ trait CostoProduccionTraits
                             $nuevoRegistro->fill($kxs->getAttributes());  
                             
                             $nuevoRegistro->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
+                              if($nuevoRegistro->cantidad < 0){
+                                dd("Error: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);
+                            }
                             $nuevoRegistro->total = $nuevoRegistro->cantidad * $kxs->costo_uni;
                             $nuevoRegistro->fec_mod = $this->fechaactual;
                             $nuevoRegistro->fecha = $fec_emi;
@@ -811,114 +547,7 @@ trait CostoProduccionTraits
 
             }
         } 
-
-
-        // dd("terminó");
-        // // Agrupar productos por categoría
-        // $g_producto = [];
-
-        // foreach ($inicial as $item) {
-        //     $cod_pro = $item['COD_PRODUCTO'];
-        //     $cod_cen = $item['COD_CENTRO'];
-        //     $g_producto[$cod_pro][$cod_cen][] = $item;
-        // } 
-
-        // $producto_agregar_ini = [];
-        
-        // // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
-        // $codigos = array_column($datosArray, 'COD_PRODUCTO');    
-        // $codigosUnicos = array_unique($codigos);
-        // // agregamos los productos que no se encuentran en el listado de inicial
-        // foreach ($codigosUnicos as $codigo) {
-        //     if (!array_key_exists($codigo, $g_producto)) {
-        //         $producto_agregar_ini[$codigo] = [
-        //             'COD_PRODUCTO' => $codigo,
-        //             'CAN_FIN_MAT' => 0,
-        //             'CAN_COSTO' => 0,
-        //             'NOM_PRODUCTO' => ALMProducto::where('COD_PRODUCTO', $codigo)->value('NOM_PRODUCTO'),
-        //         ];
-        //     }
-        // }
-        // // agregamos los productos que no se encuentran en el listado de inicial al array de productos iniciales con este formato  $g_producto[$cod_pro][$cod_cen][] = $item;
-        // foreach ($producto_agregar_ini as $item) {
-        //     $cod_pro = $item['COD_PRODUCTO'];
-        //     $cod_cen = $cod_centro;
-        //     $g_producto[$cod_pro][$cod_cen][] = $item;
-        // }
-        
-        // foreach($g_producto as $index => $item){
-        
-        //     $stck_ini = 0;
-        //     $cost_ini = 0;
-        //     $tota_cos = 0;
-        //     $cadena = '';
-        //     $nombre = $index;
-            
-        //     foreach ($item as $centros) {            
-        //         foreach ($centros as $det) {
-        //             $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
-        //             $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
-        //             $nombre = $det['NOM_PRODUCTO'];                     
-        //         }
-        //     }
-
-        //     $cost_ini = ($stck_ini == 0) ? 0 : ($tota_cos /  $stck_ini);
-
-        //     $saldo_inicial = [
-        //         "INICIAL" => "APERTURA",
-        //         "FEC_INICIAL" => date('d-m-Y', strtotime('-1 day', strtotime($fecha_ini))),
-        //         "NOM_PRODUCTO" => $nombre,
-        //         "CAN_INICIAL" => $stck_ini,
-        //         "COS_INICIAL" => $cost_ini,
-        //         "TOT_INICIAL" => $stck_ini * $cost_ini,
-        //     ];
-                            
-        //     $ls_producto = array_filter($datosArray, function ($obj) use ($index) {
-        //         return $obj['COD_PRODUCTO'] === $index;
-        //     });
-            
-        //     // Agregamos lo que está en reportekardexarrizcascara.blade.php
-        //     $can_saldo        =   $saldo_inicial["CAN_INICIAL"];                   
-        //     $cos_saldo        =   $saldo_inicial["COS_INICIAL"];                   
-        //     $tot_saldo        =   $saldo_inicial["TOT_INICIAL"];
-            
-        //     $tot_ent          =   0;
-        //     $tot_sal          =   0;
-        //     $cos_sal          =   0;
-
-        //     $cos_ant          =   $cos_saldo;
-        //     $tot_ant          =   $tot_saldo;
-
-        //     foreach($ls_producto as $index => $item){
-        //         if($item["TIPO"] == "E"){
-        //             $can_saldo += $item["CAN_PRODUCTO"];
-        //             $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
-
-        //             $tot_saldo = $tot_ant + $tot_ent;
-        //             $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
-
-        //         }else{                        
-        //             $can_saldo -= $item["CAN_PRODUCTO"];
-        //             $cos_sal = $cos_ant;
-        //             $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
-                    
-        //             $tot_saldo = $tot_ant - $tot_sal;
-        //             $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
-                    
-        //             // guardamos el costo unitario actual para las salidas, solo para proceso                
-        //             if($item['PROCESO'] != ''){ 
-        //                 //$fecha = new DateTime($item['FEC_EMISION']);
-        //                 //$periodo = $fecha->format('Y') . $fecha->format('n');
-        //                 dd($item);
-        //                 $funcion->funciones->GuardarCostoMateriaPrima($item['COD_EMPR'],$item['COD_CENTRO'],$item['COD_PRODUCTO'],
-        //                                                                 $item['PROCESO'], $item['FEC_EMISION'],$tot_sal);
-                        
-        //             }       
-        //         }   
-        //         $cos_ant  = $cos_saldo;
-        //         $tot_ant  = $tot_saldo;
-        //     }            
-        // }              
+   
     }
 
     public function ActualizarCostoUnion($row){
@@ -981,7 +610,7 @@ trait CostoProduccionTraits
                 $nuevoRegistro->cantidad = $kxs->cantidad + $can_producto;
 
                 if($nuevoRegistro->cantidad <= 0){
-                    dd("Error: La cantidad en kardex no puede ser menor o igual a cero.", $cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo,$fecha);
+                    dd("Error: La cantidad en kardex no puede ser menor o igual a cero.", $nuevoRegistro, $nuevoRegistro->cantidad , $kxs->cantidad,$cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo,$fecha);
                 }
                 $costo_uni = ($nuevoRegistro->total + ($can_producto * $can_precio_costo)) / ($nuevoRegistro->cantidad);
                 if (stripos((string)$costo_uni, 'e') !== false) {

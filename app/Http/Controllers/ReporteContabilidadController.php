@@ -733,6 +733,7 @@ class ReporteContabilidadController extends Controller
             }
 
             if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION'){
+                //dd($g_producto, $datos,$mes);
                 $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos,$mes);
                 $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos,$mes);
             }
@@ -816,6 +817,7 @@ class ReporteContabilidadController extends Controller
         $registro->COD_ACTIVO = 1;     
         $registro->FEC_USUARIO_CREADO = $row["FEC_USUARIO_CREA_AUD"]; 
         $registro->COD_PRODUCCION = $row["COD_PRODUCCION"]; 
+        $registro->ORDEN_REF = $row["ORDEN_REF"];
          $registro->save();
         return $registro;
     }
@@ -996,16 +998,15 @@ class ReporteContabilidadController extends Controller
     /*************************************  GENERAR DATA KARDEX Y COSTO  ***********************************************/
     public function ReprocesarCostosProduccion(){
         // GENERAMOS CASCARA
-        $fecha_ini = '2025-05-01';
-        $fecha_fin = '2025-05-31';
-
+        $fecha_ini = '2025-09-01';
+        $fecha_fin = '2025-09-30';
         $aEmpresa = [
             'IACHEM0000010394',
             'IACHEM0000007086'
         ];
         $aCentro = [
              'CEN0000000000001',
-             'CEN0000000000002',
+             ///'CEN0000000000002',
              'CEN0000000000004',
              'CEN0000000000006'
         ];      
