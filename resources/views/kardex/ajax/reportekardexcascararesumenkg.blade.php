@@ -64,12 +64,12 @@
                         }else{              
                             if($item["TIPO"] == "E"){
                               
-                                $can_producto   = round((float) $item['CAN_PRODUCTO'] * (float) $item['CAN_PRECIO_COSTO'], 4);                              
+                                $can_producto   = (float) $item['CAN_PRODUCTO'] * (float) $item['CAN_PRECIO_COSTO'];                              
                                 $tot_can        += (float) $item['CAN_PRODUCTO'];
                                 $tot_saldo      += $can_producto;
                                 $cos_prom       = ($tot_can == 0) ? 0 : ($tot_saldo / $tot_can);
                             }else{                                                                
-                                $can_producto   = round((float) $item['CAN_PRODUCTO'] * (float) $item['CAN_PRECIO_COSTO'], 4);  
+                                $can_producto   = (float) $item['CAN_PRODUCTO'] * (float) $item['CAN_PRECIO_COSTO'];  
                                 $tot_saldo      -= $can_producto;
                                 $tot_can        -= (float) $item['CAN_PRODUCTO'];
                             }  
@@ -82,7 +82,7 @@
 
                         $sumaPorMes[$nro_mes][$tipo] += $can_producto;
                     }
-
+                     
                     // colocamos el saldo inicial
                     $tot_ini = $stck_ini;
 
