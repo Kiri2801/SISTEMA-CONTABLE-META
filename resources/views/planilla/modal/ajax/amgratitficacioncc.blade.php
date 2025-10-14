@@ -12,77 +12,88 @@
 <div class="modal-body">
 	<div class="scroll_text scroll_text_heigth_aler" style = "padding: 0px !important;"> 
 
-		@if(count($array_cabecera)>0)
-			<table  class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-			    <thead>
-			      <tr>
-	                  <th>Periodo</th>
-	                  <th>Fecha</th>
-	                  <th>Glosa</th>
-	                  <th>Moneda</th>
-	                  <th>T.C.</th>
-	                  <th>Total Debe</th>
-	                  <th>Total Haber</th>
-			      </tr>
-			    </thead>
-			    <tbody>
-			    @foreach($array_cabecera as $index => $item)
-			      	<tr>
-				       <td>{{$item['nombre_periodo']}}</td>
-				       <td>{{date_format(date_create($item['fecha']), 'd-m-Y')}}</td>
-				       <td>{{$item['glosa']}}</td>
-				       <td>{{$item['moneda']}}</td>
-				       <td>{{$item['tipo_cambio']}}</td>
-				       <td>{{number_format($item['total_debe'], 2, '.', ',')}}</td>
-				       <td>{{number_format($item['total_haber'], 2, '.', ',')}}</td>
-			      	</tr>                  
-			    @endforeach
-			    </tbody>
-			</table>
 
-			<table id="nso_d" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
-			    <thead>
-			      <tr>
-		              <th>Linea</th>
-		              <th>Cuenta</th>
-		              <th>Glosa</th>
-		              <th>Debe MN</th>
-		              <th>Haber MN</th>
-		              <th>Debe ME</th>
-		              <th>Haber ME</th>
-			      </tr>
-			    </thead>
-			    <tbody>
-			    @foreach($array_detalle as $index => $item)
-			      	<tr>
-	                  <td>{{$item['NRO_LINEA']}}</td>
-	                  <td>{{$item['TXT_CUENTA_CONTABLE']}}</td>
-	                  <td>{{$item['TXT_GLOSA']}}</td>
-	                  <td>{{number_format($item['CAN_DEBE_MN'], $redondeo, '.', ',')}}</td>
-	                  <td>{{number_format($item['CAN_HABER_MN'], $redondeo, '.', ',')}}</td>
-	                  <td>{{number_format($item['CAN_DEBE_ME'], $redondeo, '.', ',')}}</td>
-	                  <td>{{number_format($item['CAN_HABER_ME'], $redondeo, '.', ',')}}</td>
-			      	</tr>                  
-			    @endforeach
-			    </tbody>
+		@if(count($listacc)<=0)
 
-		        <tfoot>
-		            <tr>
-		              <th colspan="3">Totales</th>
-		              <th>{{number_format(array_sum(array_column($array_detalle,'CAN_DEBE_MN')), $redondeo, '.', ',')}}</th>
-		              <th>{{number_format(array_sum(array_column($array_detalle,'CAN_HABER_MN')), $redondeo, '.', ',')}}</th>
-		              <th>{{number_format(array_sum(array_column($array_detalle,'CAN_DEBE_ME')), $redondeo, '.', ',')}}</th>
-		              <th>{{number_format(array_sum(array_column($array_detalle,'CAN_HABER_ME')), $redondeo, '.', ',')}}</th>
-		            </tr>
-		        </tfoot>
-			</table>
 
+			@if(count($array_cabecera)>0)
+				<table  class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
+				    <thead>
+				      <tr>
+		                  <th>Periodo</th>
+		                  <th>Fecha</th>
+		                  <th>Glosa</th>
+		                  <th>Moneda</th>
+		                  <th>T.C.</th>
+		                  <th>Total Debe</th>
+		                  <th>Total Haber</th>
+				      </tr>
+				    </thead>
+				    <tbody>
+				    @foreach($array_cabecera as $index => $item)
+				      	<tr>
+					       <td>{{$item['nombre_periodo']}}</td>
+					       <td>{{date_format(date_create($item['fecha']), 'd-m-Y')}}</td>
+					       <td>{{$item['glosa']}}</td>
+					       <td>{{$item['moneda']}}</td>
+					       <td>{{$item['tipo_cambio']}}</td>
+					       <td>{{number_format($item['total_debe'], 2, '.', ',')}}</td>
+					       <td>{{number_format($item['total_haber'], 2, '.', ',')}}</td>
+				      	</tr>                  
+				    @endforeach
+				    </tbody>
+				</table>
+
+				<table id="nso_d" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
+				    <thead>
+				      <tr>
+			              <th>Linea</th>
+			              <th>Cuenta</th>
+			              <th>Glosa</th>
+			              <th>Debe MN</th>
+			              <th>Haber MN</th>
+			              <th>Debe ME</th>
+			              <th>Haber ME</th>
+				      </tr>
+				    </thead>
+				    <tbody>
+				    @foreach($array_detalle as $index => $item)
+				      	<tr>
+		                  <td>{{$item['NRO_LINEA']}}</td>
+		                  <td>{{$item['TXT_CUENTA_CONTABLE']}}</td>
+		                  <td>{{$item['TXT_GLOSA']}}</td>
+		                  <td>{{number_format($item['CAN_DEBE_MN'], $redondeo, '.', ',')}}</td>
+		                  <td>{{number_format($item['CAN_HABER_MN'], $redondeo, '.', ',')}}</td>
+		                  <td>{{number_format($item['CAN_DEBE_ME'], $redondeo, '.', ',')}}</td>
+		                  <td>{{number_format($item['CAN_HABER_ME'], $redondeo, '.', ',')}}</td>
+				      	</tr>                  
+				    @endforeach
+				    </tbody>
+
+			        <tfoot>
+			            <tr>
+			              <th colspan="3">Totales</th>
+			              <th>{{number_format(array_sum(array_column($array_detalle,'CAN_DEBE_MN')), $redondeo, '.', ',')}}</th>
+			              <th>{{number_format(array_sum(array_column($array_detalle,'CAN_HABER_MN')), $redondeo, '.', ',')}}</th>
+			              <th>{{number_format(array_sum(array_column($array_detalle,'CAN_DEBE_ME')), $redondeo, '.', ',')}}</th>
+			              <th>{{number_format(array_sum(array_column($array_detalle,'CAN_HABER_ME')), $redondeo, '.', ',')}}</th>
+			            </tr>
+			        </tfoot>
+				</table>
+
+			@else
+				<div role="alert" class="alert alert-danger alert-dismissible">
+	                   No se puede exportar reportes en este periodo, porque la Planilla no ha sido consolidada y enviada.
+	            </div>
+			@endif
 		@else
 			<div role="alert" class="alert alert-danger alert-dismissible">
-                   No se puede exportar reportes en este periodo, porque la Planilla no ha sido consolidada y enviada.
+                  Cargos sin Centro de Costo <br>
+									@foreach($listacc as $index => $cargo)
+									    {{ $cargo }}<br>
+									@endforeach
             </div>
 		@endif
-
 
 
 

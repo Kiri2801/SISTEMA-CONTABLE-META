@@ -13,7 +13,10 @@
         <th>Area</th>
 
         <th>Cargo</th>   
-        <th>Centro Costo</th>              
+        <th>Centro Costo</th>  
+        <th>Centro Costo Conta</th>  
+
+
         <th>Grupo Centro Costo</th>
 
     </tr>
@@ -33,6 +36,8 @@
               <td>{{$item->area}}</td>
               <td>{{$item->cargo}}</td>
               <td>{{$item->centrocosto}}</td>  
+              <td>{{$item->CentroCostoConta}}</td>  
+              
               <td>{{$item->grupocentrocosto}}</td>
 
           </tr>   
