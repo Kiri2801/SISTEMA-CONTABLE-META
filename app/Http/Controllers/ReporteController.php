@@ -43,6 +43,7 @@ use Session;
 use Hashids;
 use Nexmo;
 use Keygen;
+use Yajra\Datatables\Datatables;
 use ZipArchive;
 use Maatwebsite\Excel\Facades\Excel;
 use PDO;
@@ -708,7 +709,6 @@ class ReporteController extends Controller
         /******************************************************/
         View::share('titulo', 'Estado de resultado por funcion');
         $sel_periodo = '';
-
 
         $anio = $this->anio;
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
@@ -5456,14 +5456,14 @@ class ReporteController extends Controller
     public function actionGestionReportesContabilidadOperativo($idopcion)
     {
 
-        View::share('titulo', 'Reportes Contabilidad Asientos Operativo');
+        View::share('titulo', 'Reportes Validaciones Contabilidad Operativo');
 
         $sel_reporte = 0;
         $sel_periodo = '';
         $anio = $this->anio;
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
         $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
-        $combo_reporte = array(0 => 'Asientos Compras Operativo', 1 => 'Asientos RxH Operativo', 2 => 'Asientos Rev. IGV Operativo', 3 => 'Asientos Ventas Operativo');;
+        $combo_reporte = array(0 => 'VALIDACION DE COMPRAS', 1 => 'VALIDACION DE RxH', 2 => 'VALIDACIÓN REV. IGV', 3 => 'VALIDACIÓN DE VENTAS', 4 => 'VALIDACIÓN BC VS ASIENTOS', 5 => 'VALIDACIONES CONSOLIDADAS - EGyP');;
         $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
         $funcion = $this;
 
@@ -6025,9 +6025,21 @@ class ReporteController extends Controller
 
         $empresa = Session::get('empresas_meta')->NOM_EMPR;
 
-        $nombre = 'AsientosOperativo(' . $empresa . ')';
+        $nombre = 'ValidacionesAsientosContabilidad(' . $empresa . ')';
 
         $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
+
+        $format = array(
+            'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
+            'H' => '#,##0.00',
+            'K:L' => '#,##0.00',
+            'M' => '#,##0.00',
+            'P:Q' => '#,##0.00',
+            'R' => '#,##0.00',
+            'U:V' => '#,##0.00',
+            'R' => '#,##0.00',
+            'Y:Z' => '#,##0.00',
+        );
 
         switch ($reporte_id) {
             case '0':
@@ -6038,56 +6050,64 @@ class ReporteController extends Controller
                 break;
             case '2':
                 $titulo = $empresa . ' - VALIDACIONES DE REVERSIONES DEL IGV VERSUS ASIENTOS CONTABLES DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $format = array(
+                    'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
+                    'H:J' => '#,##0.00',
+                    'M:N' => '#,##0.00',
+                    'Q:S' => '#,##0.00'
+                );
+                break;
+            case '3':
+                $titulo = $empresa . ' - VALIDACIONES DE VENTAS VERSUS ASIENTOS CONTABLES DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $format = array(
+                    'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
+                    'H:J' => '#,##0.00',
+                    'M:O' => '#,##0.00'
+                );
+                break;
+            case '4':
+                $titulo = $empresa . ' - VALIDACIONES DE OPERACIONES DEL EGyP VERSUS BALANCE DE COMPROBACIÓN DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $format = array(
+                    'C:D' => '#,##0.00',
+                    'G:H' => '#,##0.00'
+                );
+                break;
+            case '5':
+                $titulo = $empresa . ' - VALIDACIONES CONSOLIDADAS CON EL ESTADOS DE GANANCIAS Y PERDIDAS ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $format = array(
+                    'C:E' => '#,##0.00'
+                );
                 break;
         }
 
-        if ($reporte_id !== '2') {
-            Excel::create($nombre, function ($excel) use ($listaasiento, $periodo, $titulo) {
-                $excel->sheet($periodo->COD_MES . $periodo->COD_ANIO, function ($sheet) use ($listaasiento, $periodo, $titulo) {
+        // Mapeo de las vistas según el reporte_id
+        $vistas = [
+            '0' => 'reporte/excel/alistareportescontabilidadoperativo',
+            '1' => 'reporte/excel/alistareportescontabilidadoperativo',
+            '2' => 'reporte/excel/alistareportescontabilidadoperativorev',
+            '3' => 'reporte/excel/alistareportescontabilidadoperativoventa',
+            '4' => 'reporte/excel/alistareportescontabilidadoperativobalance',
+            '5' => 'reporte/excel/alistareportescontabilidadoperativoconsolidado',
+        ];
+
+        // Verificar si el ID existe en el arreglo
+        if (array_key_exists($reporte_id, $vistas)) {
+            Excel::create($nombre, function ($excel) use ($listaasiento, $periodo, $titulo, $vistas, $reporte_id, $format) {
+                $excel->sheet($periodo->COD_MES . $periodo->COD_ANIO, function ($sheet) use ($listaasiento, $periodo, $titulo, $vistas, $reporte_id, $format) {
                     $sheet->setStyle(array(
                         'font' => array(
                             'name' => 'Calibri',
                             'size' => 9
                         )
                     ));
-                    $sheet->setColumnFormat(array(
-                        'H' => '#,##0.00',
-                        'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
-                        'K:L' => '#,##0.00',
-                        'M' => '#,##0.00',
-                        'P:Q' => '#,##0.00',
-                        'R' => '#,##0.00',
-                        'U:V' => '#,##0.00',
-                        'R' => '#,##0.00',
-                        'Y:Z' => '#,##0.00',
-                    ));
-                    $sheet->loadView('reporte/excel/alistareportescontabilidadoperativo')->with('lista_asiento', $listaasiento)->with('titulo', $titulo);
-                });
-            })->export('xlsx');
-        } else {
-            Excel::create($nombre, function ($excel) use ($listaasiento, $periodo, $titulo) {
-                $excel->sheet($periodo->COD_MES . $periodo->COD_ANIO, function ($sheet) use ($listaasiento, $periodo, $titulo) {
-                    $sheet->setStyle(array(
-                        'font' => array(
-                            'name' => 'Calibri',
-                            'size' => 9
-                        )
-                    ));
-                    $sheet->setColumnFormat(array(
-                        'H' => '#,##0.00',
-                        'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
-                        'K:L' => '#,##0.00',
-                        'M' => '#,##0.00',
-                        'P:Q' => '#,##0.00',
-                        'R' => '#,##0.00',
-                        'U:V' => '#,##0.00',
-                        'R' => '#,##0.00',
-                        'Y:Z' => '#,##0.00',
-                    ));
-                    $sheet->loadView('reporte/excel/alistareportescontabilidadoperativorev')->with('lista_asiento', $listaasiento)->with('titulo', $titulo);
+                    $sheet->setColumnFormat($format);
+                    $sheet->loadView($vistas[$reporte_id])->with('lista_asiento', $listaasiento)->with('titulo', $titulo);
                 });
             })->export('xlsx');
         }
+
+        // Caso por defecto si el ID no existe
+        return response()->json(['error' => 'ID de reporte no válido'], 400);
 
     }
 
@@ -6310,23 +6330,235 @@ class ReporteController extends Controller
 
         $funcion = $this;
 
-        if ($reporte_id !== '2') {
-            return View::make('reporte/ajax/alistareportescontabilidadoperativo',
-                [
-                    'lista_asiento' => $listaasiento,
-                    'idopcion' => $idopcion,
-                    'funcion' => $funcion,
-                    'ajax' => true
-                ]);
-        } else {
-            return View::make('reporte/ajax/alistareportescontabilidadoperativorev',
-                [
-                    'lista_asiento' => $listaasiento,
-                    'idopcion' => $idopcion,
-                    'funcion' => $funcion,
-                    'ajax' => true
-                ]);
+        // Mapeo de las vistas según el reporte_id
+        $vistas = [
+            '0' => 'reporte/ajax/alistareportescontabilidadoperativo',
+            '1' => 'reporte/ajax/alistareportescontabilidadoperativo',
+            '2' => 'reporte/ajax/alistareportescontabilidadoperativorev',
+            '3' => 'reporte/ajax/alistareportescontabilidadoperativoventa',
+            '4' => 'reporte/ajax/alistareportescontabilidadoperativobalance',
+            '5' => 'reporte/ajax/alistareportescontabilidadoperativoconsolidado',
+        ];
+
+        // Verificar si el ID existe en el arreglo
+        if (array_key_exists($reporte_id, $vistas)) {
+            return View::make($vistas[$reporte_id], [
+                'lista_asiento' => $listaasiento,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true,
+            ]);
         }
+
+        // Caso por defecto si el ID no existe
+        return response()->json(['error' => 'ID de reporte no válido'], 400);
+
+    }
+
+    public function actionGestionAnalisisGastos($idopcion)
+    {
+
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+        View::share('titulo', 'Análisis de Gastos Mensual');;
+        $sel_periodo = '';
+
+        $anio = $this->anio;
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $array_nivel_pc = $this->pc_array_nivel_cuentas_contable(Session::get('empresas_meta')->COD_EMPR, $anio);
+        $combo_nivel_pc = $this->gn_generacion_combo_array('Seleccione nivel', '', $array_nivel_pc);
+        $combo_cuenta = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', array());
+        $defecto_nivel = '';
+        $defecto_cuenta = '';
+
+        $funcion = $this;
+        $lista_situacion_fin = array();
+
+
+        return View::make('reporte/analisisgastos',
+            [
+                'combo_anio_pc' => $combo_anio_pc,
+                'combo_periodo' => $combo_periodo,
+                'anio' => $anio,
+                'sel_periodo' => $sel_periodo,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'combo_nivel_pc' => $combo_nivel_pc,
+                'combo_cuenta' => $combo_cuenta,
+                'defecto_nivel' => $defecto_nivel,
+                'defecto_cuenta' => $defecto_cuenta,
+                'lista_situacion_fin' => $lista_situacion_fin,
+            ]);
+    }
+
+    public function actionAjaxComboCuentaContableNivelGastos(Request $request)
+    {
+        $nivel = $request['nivel'];
+        $anio = $this->anio;
+        $combo_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR, $nivel, $anio);
+        $defecto_cuenta = '';
+
+        return View::make('plancontable/combo/cnrocuentanombredoble',
+            [
+                'combo_cuenta' => $combo_cuenta,
+                'defecto_cuenta' => $defecto_cuenta,
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionAjaxListarAnalisisGastosTabla(Request $request)
+    {
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $idopcion = $request['idopcion'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $cuenta_contable_id = $request['cuenta_contable_id'];
+        $cuenta_contable_fin_id = $request['cuenta_contable_fin_id'];
+        $ind_reporte = 6;
+        $cod_empresa = Session::get('empresas_meta')->COD_EMPR;
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[REPORTES_CONTABILIDAD_ASIENTOS_OPERATIVO] @COD_PERIODO = ?,
+                                                                                                                                     @COD_PERIODO_FIN = ?,
+                                                                                                                                     @IND_REPORTE = ?,
+                                                                                                                                     @COD_CUENTA_INI = ?,
+                                                                                                                                     @COD_CUENTA_FIN = ?,
+                                                                                                                                     @COD_ANIO = ?,
+                                                                                                                                     @COD_EMPRESA = ?');
+        $stmt->bindParam(1, $periodo_inicio_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $periodo_fin_id, PDO::PARAM_STR);
+        $stmt->bindParam(3, $ind_reporte, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cuenta_contable_id, PDO::PARAM_STR);
+        $stmt->bindParam(5, $cuenta_contable_fin_id, PDO::PARAM_STR);
+        $stmt->bindParam(6, $anio, PDO::PARAM_STR);
+        $stmt->bindParam(7, $cod_empresa, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $headers = array_keys((array)$listaasiento[0]);
+
+        $funcion = $this;
+
+        return View::make('reporte/ajax/alistaanalisisgastos', [
+            'lista_asiento' => $listaasiento,
+            'headers' => $headers,
+            'idopcion' => $idopcion,
+            'funcion' => $funcion,
+            'ajax' => true,
+        ]);
+    }
+
+    public function actionAjaxListarAnalisisGastos(Request $request)
+    {
+
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $titulo = '';
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $idopcion = $request['idopcion'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $cuenta_contable_id = $request['cuenta_contable_id'];
+        $cuenta_contable_fin_id = $request['cuenta_contable_fin_id'];
+        $ind_reporte = 6;
+        $cod_empresa = Session::get('empresas_meta')->COD_EMPR;
+        $empresa = Session::get('empresas_meta')->NOM_EMPR;
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[REPORTES_CONTABILIDAD_ASIENTOS_OPERATIVO] @COD_PERIODO = ?,
+                                                                                                                                     @COD_PERIODO_FIN = ?,
+                                                                                                                                     @IND_REPORTE = ?,
+                                                                                                                                     @COD_CUENTA_INI = ?,
+                                                                                                                                     @COD_CUENTA_FIN = ?,
+                                                                                                                                     @COD_ANIO = ?,
+                                                                                                                                     @COD_EMPRESA = ?');
+        $stmt->bindParam(1, $periodo_inicio_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $periodo_fin_id, PDO::PARAM_STR);
+        $stmt->bindParam(3, $ind_reporte, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cuenta_contable_id, PDO::PARAM_STR);
+        $stmt->bindParam(5, $cuenta_contable_fin_id, PDO::PARAM_STR);
+        $stmt->bindParam(6, $anio, PDO::PARAM_STR);
+        $stmt->bindParam(7, $cod_empresa, PDO::PARAM_STR);
+        $stmt->execute();
+
+        $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $headers = array_keys((array)$listaasiento[0]);
+
+        $funcion = $this;
+
+        $nombre = 'REPORTEGASTOSMENSUALES(' . $empresa . ')';
+
+        $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodo_fin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        // Mapeo de las vistas según el reporte_id
+        $letras = [
+            '0' => 'D',
+            '1' => 'E',
+            '2' => 'F',
+            '3' => 'G',
+            '4' => 'H',
+            '5' => 'I',
+            '6' => 'J',
+            '7' => 'K',
+            '8' => 'L',
+            '9' => 'M',
+            '10' => 'N',
+            '11' => 'O',
+        ];
+
+        $letra = 'C:' . $letras[$periodo_fin->COD_MES - $periodo->COD_MES];
+        $letra_b = 'C2:' . $letras[$periodo_fin->COD_MES - $periodo->COD_MES] . '2';
+
+        $format = array(
+            $letra => '#,##0.00',
+            $letra_b => '@',
+        );
+
+        $titulo = $empresa . ' - ANÁLISIS DE ASTOS MENSUAL DE LOS PERIODOS ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' AL ' . str_pad($periodo_fin->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_fin->COD_ANIO;
+
+        // Mapeo de las vistas según el reporte_id
+        $vistas = [
+            '0' => 'reporte/excel/alistareportescontabilidadoperativo',
+            '1' => 'reporte/excel/alistareportescontabilidadoperativo',
+            '2' => 'reporte/excel/alistareportescontabilidadoperativorev',
+            '3' => 'reporte/excel/alistareportescontabilidadoperativoventa',
+            '4' => 'reporte/excel/alistareportescontabilidadoperativobalance',
+            '5' => 'reporte/excel/alistareportescontabilidadoperativoconsolidado',
+            '6' => 'reporte/excel/alistaanalisisgastos',
+        ];
+
+        // Verificar si el ID existe en el arreglo
+        if (array_key_exists($ind_reporte, $vistas)) {
+            ob_end_clean();
+            Excel::create($nombre, function ($excel) use ($listaasiento, $periodo, $titulo, $vistas, $ind_reporte, $format, $headers, $periodo_fin) {
+                $excel->sheet(str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . '-' . str_pad($periodo_fin->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_fin->COD_ANIO, function ($sheet) use ($listaasiento, $periodo, $titulo, $vistas, $ind_reporte, $format, $headers) {
+                    $sheet->setStyle(array(
+                        'font' => array(
+                            'name' => 'Calibri',
+                            'size' => 9
+                        )
+                    ));
+                    $sheet->setColumnFormat($format);
+                    $sheet->loadView($vistas[$ind_reporte])->with('lista_asiento', $listaasiento)->with('headers', $headers)->with('titulo', $titulo);
+                });
+            })->export('xlsx');
+        }
+
+        // Caso por defecto si el ID no existe
+        return response()->json(['error' => 'ID de reporte no válido'], 400);
 
     }
 

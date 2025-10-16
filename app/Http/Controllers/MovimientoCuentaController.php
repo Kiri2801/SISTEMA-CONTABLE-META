@@ -7,9 +7,11 @@ use App\Traits\GeneralesTraits;
 use App\Traits\MovimientoCuentaTraits;
 use App\Traits\PlanContableTraits;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 use View;
 use Session;
+use Yajra\Datatables\Datatables;
 
 
 class MovimientoCuentaController extends Controller
@@ -259,9 +261,52 @@ class MovimientoCuentaController extends Controller
                 $nro_cuentas = $nro_cuentas . ',' . $nro_cuenta;
             }
         }
-        $ind_empresa = $request['tipo_empresa'];
-        $cod_empresa_ini = $request['cod_empresa_ini'];
-        $cod_empresa_fin = $request['cod_empresa_ini'];
+        $ind_empresa = empty($request['tipo_empresa']) ? '' : $request['tipo_empresa'];
+        $cod_empresa_ini = empty($request['cod_empresa_ini']) ? '' : $request['cod_empresa_ini'];
+        $cod_empresa_fin = empty($request['cod_empresa_ini']) ? '' : $request['cod_empresa_ini'];
+        // $cod_empresa_fin = $request['cliente_id_fin'];
+        $cod_moneda = $request['cod_moneda'];
+        $orden_reporte = $request['cod_orden'];
+        $ind_analisis = $request['cod_analisis'];
+        $tipo_busqueda = '';
+        if ($ind_empresa == 'TEM0000000000009') {
+            $tipo_busqueda = 'C';
+        } else {
+            $tipo_busqueda = 'P';
+        }
+
+        /*
+        $lista_analisis = $this->obtener_tabla_analisis_cuenta($anio, $mes, $ind_del_al, $nro_cuentas, $tipo_busqueda,
+            $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
+            $orden_reporte, $ind_analisis);*/
+
+        return View::make('reporte/ajax/alistaanalisiscuenta',
+            [
+                'listaanalisis' => array(),
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionAjaxListarAnalisisDataServer(Request $request)
+    {
+        $anio = $this->anio;
+        //dd($request);
+        $mes = $request['mes'];
+        $ind_del_al = $request['ind_al_del'];
+        $nro_cuentas_array = $request['cuentas'];
+        $nro_cuentas = '';
+        $ind_inicio = 0;
+        foreach ($nro_cuentas_array as $nro_cuenta) {
+            if ($ind_inicio = 0) {
+                $nro_cuentas = $nro_cuenta;
+                $ind_inicio = 1;
+            } else {
+                $nro_cuentas = $nro_cuentas . ',' . $nro_cuenta;
+            }
+        }
+        $ind_empresa = empty($request['tipo_empresa']) ? '' : $request['tipo_empresa'];
+        $cod_empresa_ini = empty($request['cod_empresa_ini']) ? '' : $request['cod_empresa_ini'];
+        $cod_empresa_fin = empty($request['cod_empresa_ini']) ? '' : $request['cod_empresa_ini'];
         // $cod_empresa_fin = $request['cliente_id_fin'];
         $cod_moneda = $request['cod_moneda'];
         $orden_reporte = $request['cod_orden'];
@@ -277,11 +322,7 @@ class MovimientoCuentaController extends Controller
             $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
             $orden_reporte, $ind_analisis);
 
-        return View::make('reporte/ajax/alistaanalisiscuenta',
-            [
-                'listaanalisis' => $lista_analisis,
-                'ajax' => true,
-            ]);
+        return Datatables::of(collect($lista_analisis))->make(true);
     }
 
 }
