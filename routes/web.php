@@ -131,6 +131,12 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-combo-cuentacontable-xnivel-analisis', 'MovimientoCuentaController@actionAjaxComboCuentaContableNivelAnalisis');
     Route::any('/descargar-archivo-analisis-cuenta', 'MovimientoCuentaController@actionAjaxListarAnalisisCuenta');
     Route::any('/ajax-analisis-cuenta', 'MovimientoCuentaController@actionAjaxListarAnalisisCuentaTabla');
+    Route::any('/ajax-listado-analisis-cuenta', 'MovimientoCuentaController@actionAjaxListarAnalisisDataServer');
+
+    Route::any('/gestion-analisis-gastos/{idopcion}', 'ReporteController@actionGestionAnalisisGastos');
+    Route::any('/ajax-combo-cuentacontable-xnivel-gastos', 'ReporteController@actionAjaxComboCuentaContableNivelGastos');
+    Route::any('/descargar-archivo-analisis-gastos', 'ReporteController@actionAjaxListarAnalisisGastos');
+    Route::any('/ajax-analisis-gastos', 'ReporteController@actionAjaxListarAnalisisGastosTabla');
 
     Route::any('/gestion-configuracion-producto/{idopcion}/{tipo_asiento_id}/{anio}', 'ConfiguracioProductoController@actionListarConfiguracionProducto');
     Route::any('/gestion-configuracion-producto/{idopcion}', 'ConfiguracioProductoController@actionListarConfiguracionProductoMenu');
