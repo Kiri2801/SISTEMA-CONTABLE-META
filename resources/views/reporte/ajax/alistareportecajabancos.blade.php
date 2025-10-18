@@ -2,31 +2,36 @@
        class="table table-striped table-bordered table-hover td-color-borde td-padding-7 display nowrap"
        cellspacing="0" width="100%">
     @php
-        $total_importe = 0.0000;
-        $total_importe_dolares = 0.0000;
+        $ingreso = 0.0000;
+        $egreso = 0.0000;
+        $saldo = 0.0000;
     @endphp
     <thead class="background-th-azul">
     <tr>
         <th>EMPRESA</th>
         <th>CENTRO</th>
+        <th>CATEGORIA OPERACION ORIGEN</th>
+        <th>TIPO CUENTA</th>
         <th>CAJA / BANCO</th>
-        <th>NRO. CUENTA</th>
+        <th>NRO. CUENTA CCI</th>
         <th>FECHA REGISTRO</th>
         <th>FECHA MOVIMIENTO</th>
         <th>COD. OPERACIÓN</th>
         <th>NRO. OPERACIÓN</th>
-        <th>COD. DOCUMENTO</th>
+        <th>MONEDA</th>
+        <th>TIPO OPERACIÓN CAJA</th>
+        <th>CAN. INGRESO</th>
+        <th>CAN. EGRESO</th>
+        <th>CAN. SALDO</th>
         <th>FLUJO CAJA</th>
         <th>ITEM MOVIMIENTO</th>
         <th>CONCEPTO CONCILIACIÓN</th>
-        <th>DOCUMENTO</th>
-        <th>TIPO DOC</th>
-        <th>MONEDA</th>
-        <th>IMPORTE (MN)</th>
-        <th>IMPORTE (ME)</th>
-        <th>EMPRESA AFECTA</th>
         <th>DESCRIPCIÓN</th>
         <th>GLOSA</th>
+        <th>EMPRESA AFECTA</th>
+        <th>COD. DOCUMENTO</th>
+        <th>DOCUMENTOS</th>
+        <th>USUARIO CREACIÓN</th>
     </tr>
     </thead>
     <tbody>
@@ -34,37 +39,43 @@
         <tr>
             <td>{{ $item["EMPRESA_SISTEMA"] }}</td>
             <td>{{ $item["NOM_CENTRO"] }}</td>
-            <td>{{ $item["NOMBRE_CAJA_BANCO"] }}</td>
-            <td>{{ $item["NRO_CUENTA"] }}</td>
+            <td>{{ $item["NOM_CAT_OP_ORIGEN"] }}</td>
+            <td>{{ $item["TIPO_CUENTA"] }}</td>
+            <td>{{ $item["NOM_BANCO_CAJA"] }}</td>
+            <td>{{ $item["TXT_NRO_CCI"] }}</td>
             <td class="align-center-tb">{{ $item["FEC_REGISTO_CAJABANCO"] }}</td>
             <td class="align-center-tb">{{ $item["FEC_MOVIMIENTO_CAJABANCO"] }}</td>
             <td>{{ $item["COD_OPERACION"] }}</td>
             <td>{{ $item["NRO_OPERACION"] }}</td>
-            <td>{{ $item["COD_DOCUMENTO_CTBLE"] }}</td>
-            <td>{{ $item["TFLUJO_CAJA"] }}</td>
+            <td>{{ $item["MONEDA"] }}</td>
+            <td>{{ $item["TIPO"] }}</td>
+            <td class="align-right-tb">{{ number_format($item["CAN_INGRESO"], 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($item["CAN_EGRESO"], 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($item["CAN_SALDO"], 2, '.', ',') }}</td>
+            <td>{{ $item["FLUJO_CAJA"] }}</td>
             <td>{{ $item["ITEM_MOVIMIENTO"] }}</td>
             <td>{{ $item["CONCEPTO_CONCILIACION"] }}</td>
-            <td>{{ $item["DOCUMENTO"] }}</td>
-            <td>{{ $item["TIPO_DOCUMENTO"] }}</td>
-            <td>{{ $item["MONEDA"] }}</td>
-            <td class="align-right-tb">{{ number_format($item["IMPORTE"], 2, '.', ',') }}</td>
-            <td class="align-right-tb">{{ number_format($item["IMPORTE_DOLARES"], 2, '.', ',') }}</td>
-            <td>{{ $item["EMPRESA_AFECTA"] }}</td>
             <td>{{ $item["DESCRIPCION"] }}</td>
-            <td>{{ $item["GLOSA"] }}</td>
+            <td>{{ $item["TXT_GLOSA"] }}</td>
+            <td>{{ $item["EMPR_AFECTA"] }}</td>
+            <td>{{ $item["COD_DOCUMENTO"] }}</td>
+            <td>{{ $item["DOCUMENTO"] }}</td>
+            <td>{{ $item["USUARIOCREACION"] }}</td>
         </tr>
         @php
-            $total_importe += $item['IMPORTE'];
-            $total_importe_dolares += $item['IMPORTE_DOLARES'];
+            $ingreso += $item['CAN_INGRESO'];
+            $egreso += $item['CAN_EGRESO'];
+            $saldo += $item['CAN_SALDO'];
         @endphp
     @endforeach
     </tbody>
     <tfoot>
     <tr style="background: #4285f4; color: white; text-align: left">
-        <th colspan="13" class="center footerho">TOTAL</th>
-        <th class="align-right-tb">{{ number_format($total_importe, 2, '.', ',') }}</th>
-        <th class="align-right-tb">{{ number_format($total_importe_dolares, 2, '.', ',') }}</th>
-        <th colspan="3"></th>
+        <th colspan="12" class="center footerho">TOTAL</th>
+        <th class="align-right-tb">{{ number_format($ingreso, 2, '.', ',') }}</th>
+        <th class="align-right-tb">{{ number_format($egreso, 2, '.', ',') }}</th>
+        <th class="align-right-tb">{{ number_format($saldo, 2, '.', ',') }}</th>
+        <th colspan="9"></th>
     </tr>
     </tfoot>
 </table>
