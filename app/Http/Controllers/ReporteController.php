@@ -327,8 +327,8 @@ class ReporteController extends Controller
                     )
                 ));
                 $sheet->setColumnFormat(array(
-                    'N:O' => '#,##0.00',
-                    'E:F' => NumberFormat::FORMAT_DATE_YYYYMMDD
+                    'M:O' => '#,##0.00',
+                    'G:H' => NumberFormat::FORMAT_DATE_YYYYMMDD
                 ));
                 $sheet->setAutoSize(true);
                 $sheet->loadView('reporte/excel/alistareportecajabancos')
