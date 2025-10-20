@@ -102,13 +102,13 @@
         @endif
 
         <div class="col-xs-3">
-            USUARIO REGISTRO: {{$usuario->NOM_TRABAJADOR}}
+            USUARIO REGISTRO: @if(!empty($usuario)) {{$usuario->NOM_TRABAJADOR}} @endif
         </div>
-
 
         <div class="col-xs-3">
             DOCUMENTO REFERENCIA : {{$asiento->TXT_CATEGORIA_TIPO_DOCUMENTO_REF}}
         </div>
+
         <div class="col-xs-3">
             DOCUMENTO REFERENCIA : @if($asiento->NRO_SERIE_REF <> '' and $asiento->NRO_DOC_REF <> '')
                 {{$asiento->NRO_SERIE_REF}} - {{$asiento->NRO_DOC_REF}}
