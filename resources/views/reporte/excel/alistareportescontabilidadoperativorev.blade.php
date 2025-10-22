@@ -34,10 +34,10 @@
 <table>
     <thead>
     <tr>
-        <th class="tablaho center" colspan="19">{{$titulo}}</th>
+        <th class="tablaho center" colspan="20">{{$titulo}}</th>
     </tr>
     <tr>
-        <th class="tablaho center" colspan="10">OPERACIONES DE COMPRA</th>
+        <th class="tablaho center" colspan="11">OPERACIONES DE COMPRA</th>
         <th class="tablaho center" colspan="4">DETALLE COMPRA</th>
         <th class="tablaho center" colspan="4">REVERSIÓN DEL IGV</th>
         <th class="tablaho center" colspan="1">VALIDACIÓN</th>
@@ -49,6 +49,7 @@
         <th class="tablaho center">CÓDIGO SUNAT</th>
         <th class="tablaho center">SERIE</th>
         <th class="tablaho center">CORRELATIVO</th>
+        <th class="tablaho center">RUC PROVEEDOR</th>
         <th class="tablaho center">PROVEEDOR</th>
         <th class="tablaho center">DESCRIPCIÓN</th>
         <th class="tablaho center">BASE IMPONIBLE</th>
@@ -75,6 +76,7 @@
             <td class="border">{{ $item['TABLA_10'] }}</td>
             <td class="border">{{ $item['SERIE'] }}</td>
             <td class="border">{{ $item['CORRELATIVO'] }}</td>
+            <td class="border">{{ $item['RUC_PROVEEDOR'] }}</td>
             <td class="border">{{ $item['PROVEEDOR'] }}</td>
             <td class="border">{{ $item['DESCRIPCION'] }}</td>
             <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE'], 2, '.', '') }}</td>
@@ -98,7 +100,7 @@
     </tbody>
     <tfoot>
     <tr>
-        <th class="footerho center" colspan="12">TOTALES</th>
+        <th class="footerho center" colspan="13">TOTALES</th>
         <th class="footerho align-right">{{ number_format($totalDebe, 2, '.', '') }}</th>
         <th class="footerho align-right">{{ number_format($totalHaber, 2, '.', '') }}</th>
         <th class="footerho" colspan="5"></th>

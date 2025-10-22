@@ -8,7 +8,7 @@
 
     <thead class="background-th-azul">
     <tr>
-        <th colspan="8">OPERACIONES DE COMPRA</th>
+        <th colspan="9">OPERACIONES DE COMPRA</th>
         <th colspan="4">DETALLE COMPRA</th>
         <th colspan="5">DESTINO 01</th>
         <th colspan="5">DESTINO 02</th>
@@ -21,6 +21,7 @@
         <th>TIPO DOC. TABLA 10 SUNAT</th>
         <th>SERIE</th>
         <th>CORRELATIVO</th>
+        <th>RUC PROVEEDOR</th>
         <th>PROVEEDOR</th>
         <th>DESCRIPCIÓN</th>
         <th>BASE IMPONIBLE</th>
@@ -55,6 +56,7 @@
             <td>{{ $item["TABLA_10"] }}</td>
             <td>{{ $item["SERIE"] }}</td>
             <td>{{ $item["CORRELATIVO"] }}</td>
+            <td>{{ $item["RUC_PROVEEDOR"] }}</td>
             <td>{{ $item["PROVEEDOR"] }}</td>
             <td>{{ $item["DESCRIPCION"] }}</td>
             <td class="align-right-tb">{{ number_format($item["BASE_IMPONIBLE"], 2, '.', ',') }}</td>
@@ -88,7 +90,7 @@
 
     <tfoot>
     <tr style="background: #4285f4; color: white; text-align: left">
-        <th colspan="10" class="center footerho">TOTAL GENERAL</th>
+        <th colspan="11" class="center footerho">TOTAL GENERAL</th>
         <th class="align-right-tb">{{ number_format($total_debe, 2, '.', ',') }}</th>
         <th class="align-right-tb">{{ number_format($total_haber, 2, '.', ',') }}</th>
         <th colspan="16"></th>
