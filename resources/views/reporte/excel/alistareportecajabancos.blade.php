@@ -58,6 +58,7 @@
         <th class="center tablaho">COD. DOCUMENTO</th>
         <th class="center tablaho">DOCUMENTOS</th>
         <th class="center tablaho">USUARIO CREACIÓN</th>
+        <th class="center tablaho">COD. ASIENTO</th>
     </tr>
     </thead>
     <tbody>
@@ -87,6 +88,7 @@
             <td class="border">{{ $item["COD_DOCUMENTO"] }}</td>
             <td class="border">{{ $item["DOCUMENTO"] }}</td>
             <td class="border">{{ $item["USUARIOCREACION"] }}</td>
+            <td class="border">{{ $item["COD_ASIENTO_DOC"] }}</td>
         </tr>
         @php
              $ingreso += $item['CAN_INGRESO'];
@@ -101,7 +103,7 @@
         <th class="footerho">{{ number_format($ingreso, 2, '.', '') }}</th>
         <th class="footerho">{{ number_format($egreso, 2, '.', '') }}</th>
         <th class="footerho">{{ number_format($saldo, 2, '.', '') }}</th>
-        <th class="footerho" colspan="9"></th>
+        <th class="footerho" colspan="10"></th>
     </tr>
     </tfoot>
 </table>
