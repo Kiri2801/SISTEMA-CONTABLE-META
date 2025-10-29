@@ -34,7 +34,7 @@
                         @for ($i = 1; $i <= 12; $i++)
                             <th style="text-align:center; background-color: #A6A6A6; font-weight:bold;">S/.</th>
                         @endfor      
-                    </tr>
+                    </tr>                  
                 </thead>
                 @php 
                     $fmt = new IntlDateFormatter(
@@ -47,33 +47,60 @@
                     );
                 @endphp 
 
-                @foreach($sumaProductoMes as $index => $item)    
+                    <tr>
+                        <th></th><th>Variedad Individuales:</th>    
+                    </tr>
+                @foreach($mp_ind as $index => $item)    
                     <tr>
                         <td></td>
                         <td style="background-color: #F2F2F2;">{{$index}}</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="text-align:right;">{{ isset($item[$i]) ? number_format($item[$i], 2, ',', '.') : '-' }}</td>
+                            <td style="text-align:right;">{{ isset($item[$i]) ?  $item[$i]  : 0.00 }}</td>
                         @endfor                        
-                        <td style="background-color: #D0CECE; text-align:right;"> 
-                            @php 
-                                $indexTablet = array_search($index, array_column($sumaTotalPorProducto, 'producto'));
-                                if ($indexTablet !== false) 
-                                    { echo number_format($sumaTotalPorProducto[$indexTablet]['total'], 2, ',', '.');
-                                    } else { echo "-"; }
-                            @endphp
+                        <td style="background-color: #D0CECE; text-align:right;">                            
                         </td>      
                     </tr>
                 @endforeach   
 
                     <tr>
+                        <th></th><th>Variedad Unión:</th>    
+                    </tr>
+                @foreach($mp_uni as $index => $item)    
+                    <tr>
+                        <td></td>
+                        <td style="background-color: #F2F2F2;">{{$index}}</td>  
+                        @for ($i = 1; $i <= 12; $i++)                
+                            <td style="text-align:right;">{{ isset($item[$i]) ?  $item[$i]  : 0.00 }}</td>
+                        @endfor                        
+                        <td style="background-color: #D0CECE; text-align:right;">                            
+                        </td>      
+                    </tr>
+                @endforeach  
+
+                    <tr>
+                        <th></th><th>Pt y Sub Pt:</th>    
+                    </tr>
+                @foreach($mp_pt as $index => $item)    
+                    <tr>
+                        <td></td>
+                        <td style="background-color: #F2F2F2;">{{$index}}</td>  
+                        @for ($i = 1; $i <= 12; $i++)                
+                            <td style="text-align:right;">{{ isset($item[$i]) ?  $item[$i]  : 0.00 }}</td>
+                        @endfor                        
+                        <td style="background-color: #D0CECE; text-align:right;">                            
+                        </td>      
+                    </tr>
+                @endforeach  
+
+                    <tr>
                         <td></td>
                         <td></td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="background-color: #A6A6A6; font-weight:bold;text-align:right;">{{ isset($sumaTotalPorMes[$i]) ? number_format($sumaTotalPorMes[$i], 2, ',', '.') : '-' }}</td>
+                            <td style="background-color: #A6A6A6; font-weight:bold;text-align:right;">{{ isset($sumaTotalPorMes[$i]) ?  $sumaTotalPorMes[$i] : 0.00 }}</td>
                         @endfor   
                         <td style="background-color: #A6A6A6; font-weight:bold;text-align:right;">
                             @php 
-                                echo number_format(array_sum(array_column($sumaTotalPorProducto, 'total')), 2, ',', '.');
+                               // echo  array_sum(array_column($sumaTotalPorProducto, 'total'));
                             @endphp
                         </td>   
                     </tr>    
@@ -88,14 +115,29 @@
                     </tr>
                 </thead>
 
-            <tbody>  
-                <tr>     
-                    <td></td>      
-                    <td style="background-color: #F2F2F2;">MANO OBRA</td>      
-                    @for ($i = 1; $i <= 12; $i++)                       
-                        <td style="text-align:right;">{{ isset($manobra_mes[$i]) ? number_format($manobra_mes[$i], 2, ',', '.') : '-' }}</td>
-                    @endfor  
-                </tr>
+            <tbody>       
+                    @foreach($manobracargo_mes as $index => $item) 
+                        @foreach($item as $cargo => $detalle) 
+                            <tr>   
+                                <td></td>
+                                <td style="background-color: #F2F2F2;">{{$cargo}}</td>  
+                                @for ($i = 1; $i <= 12; $i++)                       
+                                    <td style="text-align:right;">{{ isset($manobracargo_mes[$i][$cargo]) ?  $manobracargo_mes[$i][$cargo] : 0.00 }}</td>
+                                @endfor 
+                            </tr>
+                        @endforeach  
+                        @break
+                    @endforeach  
+                    <tr>
+                        <td></td>
+                        <td></td>  
+                        @for ($i = 1; $i <= 12; $i++)                
+                            <td style="background-color: #A6A6A6; font-weight:bold;text-align:right;">{{ isset($manobracargo_mes[$i]) ?  array_sum($manobracargo_mes[$i]) : 0.00 }}</td>
+                        @endfor   
+                        <td style="background-color: #A6A6A6; font-weight:bold;text-align:right;">
+                         
+                        </td>   
+                    </tr>   
             </tbody>
         </table>
 
@@ -103,7 +145,7 @@
             <table id="tablereporte2" class="table table-striped table-hover table-fw-widget">    
                 <thead>
                     <tr>
-                        <th colspan=2 style="text-align: left;">Costos Vinculados</th>     
+                        <th colspan=2 style="text-align: left;">Costos Indirectos de Fabricación</th>     
                     </tr>
                 </thead>
 
@@ -114,14 +156,14 @@
                         <td></td>
                         <td style="background-color: #F2F2F2;">{{$index}}</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="text-align:right;">{{ isset($item[$i]) ? number_format($item[$i], 2, ',', '.') : '-' }}</td>
+                            <td style="text-align:right;">{{ isset($item[$i]) ?  $item[$i] : 0.00 }}</td>
                         @endfor                        
                         <td style="background-color: #D0CECE; text-align:right;"> 
                             @php 
-                                $indexTablet = array_search($index, array_column($sumaTotalPorProductoCV, 'producto'));
-                                if ($indexTablet !== false) 
-                                    { echo number_format($sumaTotalPorProductoCV[$indexTablet]['total'], 2, ',', '.');
-                                    } else { echo "-"; }
+                                //$indexTablet = array_search($index, array_column($sumaTotalPorProductoCV, 'producto'));
+                                //if ($indexTablet !== false) 
+                                //    { echo  $sumaTotalPorProductoCV[$indexTablet]['total'] ;
+                                //    } else {  echo "0"; }
                             @endphp
                         </td>      
                     </tr>
@@ -131,11 +173,11 @@
                     <td></td>
                     <td></td>  
                     @for ($i = 1; $i <= 12; $i++)                
-                        <td style="background-color: #A6A6A6; font-weight:bold; text-align:right;">{{ isset($sumaTotalPorMesCV[$i]) ? number_format($sumaTotalPorMesCV[$i], 2, ',', '.') : '-' }}</td>
+                        <td style="background-color: #A6A6A6; font-weight:bold; text-align:right;">{{ isset($sumaTotalPorMesCV[$i]) ?  $sumaTotalPorMesCV[$i] : 0.00 }}</td>
                     @endfor   
                     <td style="background-color: #A6A6A6; font-weight:bold; text-align:right;">
                         @php 
-                            echo number_format(array_sum(array_column($sumaTotalPorProductoCV, 'total')), 2, ',', '.');
+                            //echo  array_sum(array_column($sumaTotalPorProductoCV, 'total')) ;
                         @endphp
                     </td>   
                 </tr>   
@@ -147,7 +189,7 @@
                     <td></td>  
                     @for ($i = 1; $i <= 12; $i++)                
                         <td style="background-color: #D9D9D9; font-weight:bold; text-align:right;">
-                            {{ isset($sumaTotalPorMesGeneral[$i]) ? number_format($sumaTotalPorMesGeneral[$i], 2, ',', '.') : '-' }}
+                            {{ isset($sumaTotalPorMesGeneral[$i]) ?  $sumaTotalPorMesGeneral[$i] : 0.00 }}
                         </td>
                     @endfor   
                     <td style="background-color: #A6A6A6; font-weight:bold">

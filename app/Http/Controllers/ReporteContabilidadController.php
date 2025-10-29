@@ -1134,23 +1134,43 @@ class ReporteContabilidadController extends Controller
     /*************************************  GENERAR DATA KARDEX Y COSTO  ***********************************************/
     public function ReprocesarCostosProduccion(){
         // GENERAMOS CASCARA
-        $fecha_ini = '2025-09-01';
-        $fecha_fin = '2025-09-30';
+       // $fecha_ini = '2025-01-01';
+       // $fecha_fin = '2025-01-31';
         $aEmpresa = [
             'IACHEM0000010394',
             'IACHEM0000007086'
         ];
         $aCentro = [
              'CEN0000000000001',
-             ///'CEN0000000000002',
+             'CEN0000000000002',
              'CEN0000000000004',
              'CEN0000000000006'
         ];      
-       
-        for ($i = 0; $i < count($aEmpresa); $i++) {
-             for ($j = 0; $j < count($aCentro); $j++) {
-                $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1);
-             }
+        
+        //for ($i = 0; $i < count($aEmpresa); $i++) {
+        ///     for ($j = 0; $j < count($aCentro); $j++) {
+        //        $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1); 
+        //     }
+       // }
+       for ($mes = 5; $mes <= 7; $mes++) {
+            // Crear las fechas dinámicamente
+            $fecha_ini = date('Y-m-01', strtotime("2025-$mes-01"));
+            $fecha_fin = date('Y-m-t', strtotime("2025-$mes-01")); // último día del mes
+
+            // Recorrer empresas y centros
+            for ($i = 0; $i < count($aEmpresa); $i++) {
+                for ($j = 0; $j < count($aCentro); $j++) {
+                    
+                    $this->GuardarSaldoMes();
+                    $this->LlenarMateriaPrimaKardex(
+                        $aEmpresa[$i],
+                        $aCentro[$j],
+                        $fecha_ini,
+                        $fecha_fin,
+                        1
+                    );
+                }
+            }
         }
 
         dd("terminó reproceso todo");
@@ -1197,6 +1217,12 @@ class ReporteContabilidadController extends Controller
         // }
         dd("terminó todo");
     }
+
+     public function GuardarSaldoMes(){      
+         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes ');
+         $stmt->execute();
+         return $stmt;
+     }
 
     // Llenar Costo Unitario
     public function LlenarCostoProduccion_Unitario2($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso){

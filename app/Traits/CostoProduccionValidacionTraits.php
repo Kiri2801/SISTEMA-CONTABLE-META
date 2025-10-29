@@ -28,7 +28,7 @@ trait CostoProduccionValidacionTraits
         $d_producido          =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_vendido            =   $this->ProcesoVentaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_SalidaDeMaquila    =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,1)->fetchAll(PDO::FETCH_ASSOC); 
-        $d_SalidaDeMaquilaOtros   =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,0)->fetchAll(PDO::FETCH_ASSOC); 
+        //$d_SalidaDeMaquilaOtros   =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,0)->fetchAll(PDO::FETCH_ASSOC); 
 
         // Agregamos un dia para obtener el saldo final
         // $fecha_fin_dt = new DateTime($fecha_fin);
@@ -83,11 +83,11 @@ trait CostoProduccionValidacionTraits
         }
      
         $g_SalidaDeMaquilaOtros = [];
-        foreach ($d_SalidaDeMaquilaOtros as $item) {
-            $cod_pro = $item['COD_PRODUCTO'];
-            $cod_cen = $item['COD_CENTRO'];
-            $g_SalidaDeMaquilaOtros[$cod_pro][$cod_cen][] = $item;
-        }
+        // foreach ($d_SalidaDeMaquilaOtros as $item) {
+        //     $cod_pro = $item['COD_PRODUCTO'];
+        //     $cod_cen = $item['COD_CENTRO'];
+        //     $g_SalidaDeMaquilaOtros[$cod_pro][$cod_cen][] = $item;
+        // }
 
         Excel::create($titulo, function($excel) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos,$g_SalidaDeMaquilaOtros) {
 

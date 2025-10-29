@@ -362,7 +362,7 @@ trait CostoProduccionTraits
 
         foreach ($datos as $row) {  
             
-             $imi_temp     = 	ALMSaldoInicialKardex::Where('COD_LOTE',$row["COD_LOTE"])
+            $imi_temp     = 	ALMSaldoInicialKardex::Where('COD_LOTE',$row["COD_LOTE"])
                                                             ->Where('COD_PRODUCTO',$row["COD_PRODUCTO"])->Where('IND_ACTIVO',1)
                                                             ->first();
             if($imi_temp){
@@ -376,6 +376,10 @@ trait CostoProduccionTraits
 
                 if($row["COD_OPERACION"] == "CLQ" && $row["COSTO_ORI"] > 0){   // colocamos el costo de la liquidacion de compra
                     $row["CAN_PRECIO_COSTO"] = $row["COSTO_ORI"];
+                }
+
+                if($row["COD_OPERACION"] == "MIE0000000000090"){   // si es transerencia local, colocamos el origen
+                    $row["PROCESO"] = $row["ORIGEN"];
                 }
 
                 if($row['COD_PRODUCCION'] !== ""){
@@ -479,6 +483,9 @@ trait CostoProduccionTraits
                     //dd($fec_mov,$fecha);
                     if($fec_temp_formatted === $fecha_formatted){
                         $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
+                        if($inicial->CAN_FIN_MAT < 0){
+                            dd("Error: Fecha:Igual, La cantidad en saldo de kardex no puede ser menor a cero.", $inicial, $row);
+                        }
                         $inicial->FEC_MODIF = $this->fechaactual;
                         $inicial->save();  
 
@@ -490,6 +497,9 @@ trait CostoProduccionTraits
                         $nuevoRegistro = new ALMSaldoInicialKardex();
                         $nuevoRegistro->fill($inicial->getAttributes());      
                         $nuevoRegistro->CAN_FIN_MAT = $canActual-$cantidadARestar; 
+                        if($nuevoRegistro->CAN_FIN_MAT < 0){
+                            dd("Error: Fecha: Diferente, La cantidad en saldo de kardex no puede ser menor a cero.", $nuevoRegistro, $row);
+                        }
                         $nuevoRegistro->FEC_ACTIVO = $fecha;
                         $nuevoRegistro->IND_ACTIVO = 1;
                         $nuevoRegistro->FEC_MODIF = $this->fechaactual;
@@ -503,11 +513,6 @@ trait CostoProduccionTraits
                     // guardamos el salddo en kardex general de producto
                     $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX, $row["FEC_EMISION"]);
                     if($kxs) {
-                        // $kxs->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
-                        // $kxs->total = $kxs->cantidad * $kxs->costo_uni;
-                        // $kxs->fec_mod = $this->fechaactual;
-                        // $kxs->save();
-
                         $fec_mo = $kxs->fecha;
                         $fec_emi = $row["FEC_EMISION"];
                         
@@ -533,6 +538,9 @@ trait CostoProduccionTraits
                             $nuevoRegistro->fecha = $fec_emi;
                             $nuevoRegistro->save();                 
                         } 
+
+                        // Si es salida por transferencia, guardamos el costo de salida
+                        
                         
                     }
                 }else{
