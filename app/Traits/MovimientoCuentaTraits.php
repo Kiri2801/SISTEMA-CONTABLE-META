@@ -48,9 +48,7 @@ trait MovimientoCuentaTraits
         $stmt->bindParam(5, $decimales  ,PDO::PARAM_INT);
         $stmt->execute();
 
-        while ($row = $stmt->fetch()){
-            array_push($array_lista_movimiento_cuenta, $row);
-        }
+        $array_lista_movimiento_cuenta = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         return $array_lista_movimiento_cuenta;
     }
@@ -89,9 +87,7 @@ trait MovimientoCuentaTraits
         $stmt->bindParam(11, $ind_analisis  ,PDO::PARAM_STR);
         $stmt->execute();
 
-        while ($row = $stmt->fetch()){
-            array_push($array_lista_analisis_cuenta, $row);
-        }
+        $array_lista_analisis_cuenta = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         return $array_lista_analisis_cuenta;
     }

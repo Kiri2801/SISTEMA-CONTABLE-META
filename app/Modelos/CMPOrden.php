@@ -13,4 +13,12 @@ class CMPOrden extends Model
 	public $incrementing = false;
     public $keyType = 'string';
     
+
+    public function scopeCentro($query,$centro_id){
+        if(trim($centro_id) != 'TODO'){
+            $query->where('CMP.Orden.COD_CENTRO', '=', $centro_id);
+        }
+    }
+
+
 }

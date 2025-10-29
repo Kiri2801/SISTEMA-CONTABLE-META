@@ -40,212 +40,270 @@ class ExportarFormatoIatrController extends Controller
 
     public function exportarFormatoIATR(Request $request)
 	{
-		set_time_limit(0);		
+		set_time_limit(0);
 
-		$funcion = $this;	
-
+        $funcion = $this;   
         $anio = $request["anio"];
-
-		$empresa = Session::get('empresas_meta')->NOM_EMPR;
-		$centro = 'CEN0000000000001';								
-
+        $empresa = Session::get('empresas_meta')->NOM_EMPR;
+        $centro = 'CEN0000000000001';                               
         $formato = $request["formato"];
         $extension = $request["extension"];
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $ruc_empresa = Session::get('empresas_meta')->NRO_DOCUMENTO;
 
-        if($formato == 'iatr' || $formato == 'iach'){
-            
-        $activosfijos =  DB::table('WEB.activosfijos')
-                             ->join('WEB.depreciacionesactivosfijos', function($join) use ($anio){
-                                    $empresa_id = Session::get('empresas_meta')->COD_EMPR;
-                                    $join->on('WEB.activosfijos.id', '=', 'WEB.depreciacionesactivosfijos.activo_fijo_id')   
-                                    ->where('WEB.depreciacionesactivosfijos.anio','=',$anio)
-                                    ->where('WEB.activosfijos.cod_empresa','=',$empresa_id);
-                                    })
-							 ->join('WEB.categoriasactivosfijos', function($join){
-                                    $join->on('WEB.activosfijos.categoria_activo_fijo_id', '=', 'WEB.categoriasactivosfijos.id');
-                                    })			
-							 ->leftJoin('CMP.DOCUMENTO_CTBLE', function($join){
-                                    $join->on('WEB.activosfijos.cod_documento_ctble', '=', 'CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE');
-                                    })
-							 ->leftJoin('STD.EMPRESA', function($join){
-                                    $join->on('CMP.DOCUMENTO_CTBLE.COD_EMPR_EMISOR', '=', 'STD.EMPRESA.COD_EMPR');
-                                    })
-                                    ->select('WEB.activosfijos.*', 'WEB.categoriasactivosfijos.nombre as categoria', 'WEB.categoriasactivosfijos.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR')
-                             ->get();
+        // Configuraciones que se usan una sola vez
+        setlocale(LC_TIME, "es_ES");
+        $meses_esp = [
+            1 => 'Enero', 2 => 'Febrero', 3 => 'Marzo', 4 => 'Abril', 
+            5 => 'Mayo', 6 => 'Junio', 7 => 'Julio', 8 => 'Agosto',
+            9 => 'Setiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'
+        ];
 
+        if ($formato == 'iatr' || $formato == 'iach') {
+            // OPTIMIZACIÓN: Una sola consulta con todas las depreciaciones calculadas
+
+
+            //dd("hola");
+
+            $activosfijos = DB::table('WEB.activosfijos as af')
+                ->join('WEB.depreciacionesactivosfijos as d_actual', function($join) use ($anio, $empresa_id) {
+                    $join->on('af.id', '=', 'd_actual.activo_fijo_id')   
+                        ->where('d_actual.anio', '=', $anio)
+                        ->where('af.cod_empresa', '=', $empresa_id);
+                })
+                ->join('WEB.categoriaactivofijo as cat', 'af.categoria_activo_fijo_id', '=', 'cat.id')
+                ->leftJoin('CMP.DOCUMENTO_CTBLE as doc', 'af.cod_documento_ctble', '=', 'doc.COD_DOCUMENTO_CTBLE')
+                ->leftJoin('STD.EMPRESA as emp', 'doc.COD_EMPR_EMISOR', '=', 'emp.COD_EMPR')
+                //->where('af.id','=','ACTF000000004383')
+                // SUBQUERIES para calcular depreciaciones de una vez
+                ->leftJoin(DB::raw("(
+                    SELECT 
+                        activo_fijo_id,
+                        SUM(CASE WHEN anio < {$anio} THEN monto ELSE 0 END) as dep_acum_anterior,
+                        SUM(CASE WHEN anio <= {$anio} THEN monto ELSE 0 END) as dep_acum_total,
+                        SUM(CASE WHEN anio = {$anio} THEN monto ELSE 0 END) as dep_anio_actual
+                    FROM WEB.depreciacionesactivosfijos 
+                    GROUP BY activo_fijo_id
+                ) as dep_calc"), 'af.id', '=', 'dep_calc.activo_fijo_id')
+                ->select([
+                    'af.*', 
+                    'cat.nombre as categoria', 
+                    'cat.cuenta_activo', 
+                    'd_actual.mes', 
+                    'd_actual.anio', 
+                    'd_actual.tasa_depreciacion', 
+                    'd_actual.monto',
+                    'doc.NRO_SERIE', 
+                    'doc.NRO_DOC', 
+                    'doc.FEC_EMISION', 
+                    'doc.CAN_TOTAL', 
+                    'emp.NRO_DOCUMENTO', 
+                    'emp.NOM_EMPR',
+                    // Depreciaciones calculadas
+                    DB::raw('ISNULL(dep_calc.dep_acum_anterior, 0) as depreciacion_acumulada_anio_anterior'),
+                    DB::raw('ISNULL(dep_calc.dep_acum_total, 0) as depreciacion_acumulada_total'),
+                    DB::raw('ISNULL(dep_calc.dep_anio_actual, 0) as depreciacion_anio')
+                ])
+                ->get();
+                
         } else {
-
-        $activosfijos =  DB::table('WEB.activosfijos')
-                            /*  ->join('WEB.depreciacionesactivosfijos', function($join) use ($anio){
-                                    $empresa_id = Session::get('empresas_meta')->COD_EMPR;
-                                    $join->on('WEB.activosfijos.id', '=', 'WEB.depreciacionesactivosfijos.activo_fijo_id')   
-                                    ->where('WEB.depreciacionesactivosfijos.anio','=',$anio)
-                                    ->where('WEB.activosfijos.cod_empresa','=',$empresa_id);
-                                    }) */
-							 ->join('WEB.categoriasactivosfijos', function($join){
-                                    $join->on('WEB.activosfijos.categoria_activo_fijo_id', '=', 'WEB.categoriasactivosfijos.id');
-                                    })
-                             ->join('WEB.asientoscompraactivosfijos', function($join){
-                                    $join->on('WEB.activosfijos.id', '=', 'WEB.asientoscompraactivosfijos.COD_ACTIVO_FIJO')
-                                    ->where('WEB.asientoscompraactivosfijos.FEC_ASIENTO','>=',date("Y").'-01-01')
-                                    ->where('WEB.asientoscompraactivosfijos.FEC_ASIENTO','<=',date("Y").'-12-31'); //TEST
-                                    })                                    			
-							 ->leftJoin('CMP.DOCUMENTO_CTBLE', function($join){
-                                    $join->on('WEB.activosfijos.cod_documento_ctble', '=', 'CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE');
-                                    })
-							 ->leftJoin('STD.EMPRESA', function($join){
-                                    $join->on('CMP.DOCUMENTO_CTBLE.COD_EMPR_EMISOR', '=', 'STD.EMPRESA.COD_EMPR');
-                                    })
-                             //->select('WEB.activosfijos.*', 'WEB.categoriasactivosfijos.nombre as categoria', 'WEB.categoriasactivosfijos.cuenta_activo', 'WEB.depreciacionesactivosfijos.mes', 'WEB.depreciacionesactivosfijos.anio', 'WEB.depreciacionesactivosfijos.tasa_depreciacion', 'WEB.depreciacionesactivosfijos.monto', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientos.*')                             
-                             ->select('WEB.activosfijos.*', 'WEB.categoriasactivosfijos.nombre as categoria', 'WEB.categoriasactivosfijos.cuenta_activo', 'WEB.categoriasactivosfijos.tasa_depreciacion', 'CMP.DOCUMENTO_CTBLE.NRO_SERIE', 'CMP.DOCUMENTO_CTBLE.NRO_DOC', 'CMP.DOCUMENTO_CTBLE.FEC_EMISION', 'CMP.DOCUMENTO_CTBLE.CAN_TOTAL', 'STD.EMPRESA.NRO_DOCUMENTO', 'STD.EMPRESA.NOM_EMPR', 'WEB.asientoscompraactivosfijos.*')
-                             ->get();                             
+            // Para otros formatos
+            $activosfijos = DB::table('WEB.activosfijos as af')
+                ->join('WEB.categoriaactivofijo as cat', 'af.categoria_activo_fijo_id', '=', 'cat.id')
+                ->leftJoin('WEB.asientoscompraactivosfijos as asientos', function($join) use ($anio) {
+                    $join->on('af.id', '=', 'asientos.COD_ACTIVO_FIJO')
+                        ->where('asientos.FEC_ASIENTO', '>=', $anio.'-01-01')
+                        ->where('asientos.FEC_ASIENTO', '<=', $anio.'-12-31');
+                })                                              
+                ->leftJoin('CMP.DOCUMENTO_CTBLE as doc', 'af.cod_documento_ctble', '=', 'doc.COD_DOCUMENTO_CTBLE')
+                ->leftJoin('STD.EMPRESA as emp', 'doc.COD_EMPR_EMISOR', '=', 'emp.COD_EMPR')
+                // SUBQUERY para calcular todas las depreciaciones
+                ->leftJoin(DB::raw("(
+                    SELECT 
+                        activo_fijo_id,
+                        SUM(CASE WHEN anio < {$anio} THEN monto ELSE 0 END) as dep_acum_anterior,
+                        SUM(CASE WHEN anio <= {$anio} THEN monto ELSE 0 END) as dep_acum_total,
+                        SUM(CASE WHEN anio = {$anio} THEN monto ELSE 0 END) as dep_anio_actual
+                    FROM WEB.depreciacionesactivosfijos 
+                    GROUP BY activo_fijo_id
+                ) as dep_calc"), 'af.id', '=', 'dep_calc.activo_fijo_id')
+                ->select([
+                    'af.*', 
+                    'cat.nombre as categoria', 
+                    'cat.cuenta_activo', 
+                    'cat.tasa_depreciacion', 
+                    'doc.NRO_SERIE', 
+                    'doc.NRO_DOC', 
+                    'doc.FEC_EMISION', 
+                    'doc.CAN_TOTAL', 
+                    'emp.NRO_DOCUMENTO', 
+                    'emp.NOM_EMPR', 
+                    'asientos.*',
+                    // Depreciaciones calculadas
+                    DB::raw('ISNULL(dep_calc.dep_acum_anterior, 0) as depreciacion_acumulada_anio_anterior'),
+                    DB::raw('ISNULL(dep_calc.dep_acum_total, 0) as depreciacion_acumulada_total'),
+                    DB::raw('ISNULL(dep_calc.dep_anio_actual, 0) as depreciacion_anio')
+                ])
+                ->get();                             
         }
-            //dd($activosfijos);
-
-        //$mes =  DB::table('WEB.depreciacionesactivosfijos')->max('mes');   
 
         $mes = 0;
-
-        $meses_esp = array(1=>'Enero', 2=>'Febrero', 3=>'Marzo', 4=>'Abril', 5=>'Mayo', 6=>'Junio', 7=>'Julio', 8=>'Agosto',
-        9=>'Setiembre', 10=>'Octubre', 11=>'Noviembre', 12=>'Diciembre');
-        
-        $catalogo = array();
+        $catalogo = [];
         $i = 0;
-        //dd($activosfijos);
-        foreach ($activosfijos as $item) {	
-            
-			$depreciacion_acumulada_anio_anterior = DB::table('WEB.depreciacionesactivosfijos')
-                                                          ->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
-                                                          ->where('activo_fijo_id','=', $item->id)                                                          
-                                                          ->where('anio','<', $anio)
-                                                          ->first()
-                                                          ->monto;
-			$depreciacion_acumulada_total = DB::table('WEB.depreciacionesactivosfijos')
-                                                          ->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
-                                                          ->where('activo_fijo_id','=', $item->id)                                                          
-                                                          ->where('anio','<=', $anio)
-                                                          ->first()
-                                                          ->monto;														  
-			$depreciacion_anio = DB::table('WEB.depreciacionesactivosfijos')
-                                                          ->select(DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
-                                                          ->where('activo_fijo_id','=', $item->id)                                                          
-                                                          ->where('anio','=', $anio)
-                                                          ->first()
-                                                          ->monto;														  														  
-            
-          
-            if($formato == 'iatr' || $formato == 'iach'){
 
-                if($item->mes > $mes){
+        foreach ($activosfijos as $item) {
+            // Ya no necesitamos hacer consultas adicionales, todo está calculado
+            $depreciacion_acumulada_anio_anterior = $item->depreciacion_acumulada_anio_anterior ?? 0;
+            $depreciacion_acumulada_total = $item->depreciacion_acumulada_total ?? 0;
+            $depreciacion_anio = $item->depreciacion_anio ?? 0;
+            
+            // Determinar el índice según el formato
+            $index = ($formato == 'iatr' || $formato == 'iach') ? $item->id : $i;
+            
+            // Calcular campos comunes una sola vez
+            $saldo_inicial = $item->saldo_inicio_depreciacion_acumulada > 0 ? 
+                            $item->saldo_inicio_depreciacion_acumulada : 
+                            $item->base_de_calculo;
+            
+            $fecha_adquisicion = $item->fecha_emision ?? '';
+            $mes_adquisicion = $fecha_adquisicion ? date("n", strtotime($fecha_adquisicion)) : '';
+            $fecha_inicio_depreciacion = date("d/m/Y", strtotime($item->fecha_inicio_depreciacion));
+            
+            // Calcular días una sola vez
+            $dias = $this->funciones->dias_mes(date("m", strtotime($item->fecha_inicio_depreciacion))) - 
+                    date("d", strtotime($item->fecha_inicio_depreciacion)) + 1;
+            
+            // Para formatos iatr/iach
+            if ($formato == 'iatr' || $formato == 'iach') {
+                if ($item->mes > $mes) {
                     $mes = $item->mes;
                 }
                 
-                $catalogo[$item->id]["fecha_registro"] = $item->fecha_registro;
-                $catalogo[$item->id]["cuenta_activo"] = $item->cuenta_activo;			
-                $catalogo[$item->id]["item_ple"] = $item->item_ple;
-                $catalogo[$item->id]["tipo_activo"] = "";
-                $catalogo[$item->id]["saldo_inicial"] = $item->saldo_inicio_depreciacion_acumulada > 0 ? $item->saldo_inicio_depreciacion_acumulada : $item->base_de_calculo;
-                $catalogo[$item->id]["nombre"] = $item->nombre;
-                $catalogo[$item->id]["factura"] = $item->NRO_SERIE . "-" . $item->NRO_DOC;
-                $catalogo[$item->id]["empresa"] = $item->NOM_EMPR;
-                $catalogo[$item->id]["ruc"] = $item->NRO_DOCUMENTO;
-                $catalogo[$item->id]["modelo"] = $item->modelo;
-                $catalogo[$item->id]["marca"] = $item->marca;
-                $catalogo[$item->id]["numero_serie"] = $item->numero_serie;            
-                $catalogo[$item->id]["categoria"] = $item->categoria;
-                setlocale(LC_TIME,"es_ES");
-                $catalogo[$item->id]["fecha_adquisicion"] = isset($item->FEC_EMISION) ? $item->FEC_EMISION : '';
-                $catalogo[$item->id]["mes_adquisicion"] = isset($item->FEC_EMISION) ? date("n", strtotime($item->FEC_EMISION)) : '';
-                $catalogo[$item->id]["adquisicion"] = $item->CAN_TOTAL;
-                $catalogo[$item->id]["fecha_baja"] = $item->fecha_baja;
-                $catalogo[$item->id]["base_de_calculo"] = $item->base_de_calculo;
-                $catalogo[$item->id]["fecha_inicio_depreciacion"] = date("d/m/Y",strtotime($item->fecha_inicio_depreciacion));
-                $catalogo[$item->id]["tasa_depreciacion"] = $item->tasa_depreciacion;
-                $catalogo[$item->id]["depreciacion_acumulada_anio_anterior"] = $depreciacion_acumulada_anio_anterior;
-                $catalogo[$item->id]["dias"] = $this->funciones->dias_mes(date("m",strtotime($item->fecha_inicio_depreciacion))) - date("d",strtotime($item->fecha_inicio_depreciacion)) + 1;
-                $catalogo[$item->id]["por_depreciar"] = $item->base_de_calculo - $depreciacion_acumulada_anio_anterior;
-                $catalogo[$item->id]["condicion"] = $item->estado_depreciacion;
-                $catalogo[$item->id]["meses"][$item->mes] = $item->monto;
-                $catalogo[$item->id]["depreciacion_acumulada_total"] = $depreciacion_acumulada_total;		
-                $catalogo[$item->id]["depreciacion_anio"] = $depreciacion_anio;
-                $catalogo[$item->id]["saldo_final_depreciacion"] = $depreciacion_acumulada_total;
-                $catalogo[$item->id]["saldo_a_depreciar"] = $item->base_de_calculo - $depreciacion_acumulada_total;	
-                $catalogo[$item->id]["mes"] = array(1=>'Enero', 2=>'Febrero', 3=>'Marzo', 4=>'Abril', 5=>'Mayo', 6=>'Junio', 7=>'Julio', 8=>'Agosto',
-                9=>'Setiembre', 10=>'Octubre', 11=>'Noviembre', 12=>'Diciembre');   
-                /* $catalogo[$item->id]["cod_periodo"] = $item->COD_PERIODO;
-                $catalogo[$item->id]["nro_asiento"] = $item->NRO_ASIENTO;
-                $catalogo[$item->id]["cond_asiento"] = $item->COND_ASIENTO; */
-            
-            } else {
-                
-                $catalogo[$i]["fecha_registro"] = $item->fecha_registro;
-                $catalogo[$i]["cuenta_activo"] = $item->cuenta_activo;			
-                $catalogo[$i]["item_ple"] = $item->item_ple;
-                $catalogo[$i]["tipo_activo"] = "";
-                $catalogo[$i]["saldo_inicial"] = $item->saldo_inicio_depreciacion_acumulada > 0 ? $item->saldo_inicio_depreciacion_acumulada : $item->base_de_calculo;
-                $catalogo[$i]["nombre"] = $item->nombre;
-                $catalogo[$i]["factura"] = $item->NRO_SERIE . "-" . $item->NRO_DOC;
-                $catalogo[$i]["empresa"] = $item->NOM_EMPR;
-                $catalogo[$i]["ruc"] = $item->NRO_DOCUMENTO;
-                $catalogo[$i]["modelo"] = $item->modelo;
-                $catalogo[$i]["marca"] = $item->marca;
-                $catalogo[$i]["numero_serie"] = $item->numero_serie;            
-                $catalogo[$i]["categoria"] = $item->categoria;
-                setlocale(LC_TIME,"es_ES");
-                $catalogo[$i]["fecha_adquisicion"] = isset($item->FEC_EMISION) ? $item->FEC_EMISION : '';
-                $catalogo[$i]["mes_adquisicion"] = isset($item->FEC_EMISION) ? date("n", strtotime($item->FEC_EMISION)) : '';
-                $catalogo[$i]["adquisicion"] = $item->CAN_TOTAL;
-                $catalogo[$i]["fecha_baja"] = $item->fecha_baja;
-                $catalogo[$i]["base_de_calculo"] = $item->base_de_calculo;
-                $catalogo[$i]["fecha_inicio_depreciacion"] = date("d/m/Y",strtotime($item->fecha_inicio_depreciacion));
-                $catalogo[$i]["tasa_depreciacion"] = $item->tasa_depreciacion;
-                $catalogo[$i]["depreciacion_acumulada_anio_anterior"] = $depreciacion_acumulada_anio_anterior;
-                $catalogo[$i]["dias"] = $this->funciones->dias_mes(date("m",strtotime($item->fecha_inicio_depreciacion))) - date("d",strtotime($item->fecha_inicio_depreciacion)) + 1;
-                $catalogo[$i]["por_depreciar"] = $item->base_de_calculo - $depreciacion_acumulada_anio_anterior;
-                $catalogo[$i]["condicion"] = $item->estado_depreciacion;
-                $catalogo[$i]["depreciacion_acumulada_total"] = $depreciacion_acumulada_total;		
-                $catalogo[$i]["depreciacion_anio"] = $depreciacion_anio;
-                $catalogo[$i]["saldo_final_depreciacion"] = $depreciacion_acumulada_total;
-                $catalogo[$i]["saldo_a_depreciar"] = $item->base_de_calculo - $depreciacion_acumulada_total;	
-                $catalogo[$i]["mes"] = array(1=>'Enero', 2=>'Febrero', 3=>'Marzo', 4=>'Abril', 5=>'Mayo', 6=>'Junio', 7=>'Julio', 8=>'Agosto',
-                9=>'Setiembre', 10=>'Octubre', 11=>'Noviembre', 12=>'Diciembre');   
-                $catalogo[$i]["cod_periodo"] = $item->COD_PERIODO;
-                $catalogo[$i]["nro_asiento"] = $item->NRO_ASIENTO;
-                $catalogo[$i]["cond_asiento"] = $item->COND_ASIENTO;
+                // Si ya existe el activo, solo agregar el mes adicional
+                if (!isset($catalogo[$index])) {
+                    $catalogo[$index] = [
+                        "fecha_registro" => $item->fecha_registro,
+                        "cuenta_activo" => $item->cuenta_activo,
+                        "periodo" => $anio . '0000',
+                        "item_ple" => $item->item_ple,
+                        "tipo_activo" => "",
+                        "saldo_inicial" => $saldo_inicial,
+                        "nombre" => $item->nombre,
+                        "factura" => $item->NRO_SERIE . "-" . $item->NRO_DOC,
+                        "empresa" => $item->NOM_EMPR,
+                        "ruc" => $item->NRO_DOCUMENTO,
+                        "modelo" => $item->modelo,
+                        "marca" => $item->marca,
+                        "numero_serie" => $item->numero_serie,
+                        "centro_costo" => $item->centro_costo,
+                        "proceso" => $item->proceso,
 
+
+                        "categoria" => $item->categoria,
+                        "fecha_adquisicion" => $fecha_adquisicion,
+                        "mes_adquisicion" => $mes_adquisicion,
+                        "adquisicion" => $item->CAN_TOTAL,
+                        "fecha_baja" => $item->fecha_baja,
+                        "base_de_calculo" => $item->base_de_calculo,
+                        "fecha_inicio_depreciacion" => $fecha_inicio_depreciacion,
+                        "tasa_depreciacion" => $item->tasa_depreciacion,
+                        "depreciacion_acumulada_anio_anterior" => $item->saldo_inicio_depreciacion_acumulada_data,
+                        "dias" => $dias,
+                        "por_depreciar" => $item->base_de_calculo - $depreciacion_acumulada_anio_anterior,
+                        "condicion" => $item->estado_depreciacion,
+                        "depreciacion_acumulada_total" => $item->depreciacion_acumulada_data,
+                        "depreciacion_anio" => $depreciacion_anio,
+                        "saldo_final_depreciacion" => $depreciacion_acumulada_total,
+                        "saldo_a_depreciar" => $item->base_de_calculo - $depreciacion_acumulada_total,
+                        "mes" => $meses_esp,
+                        "meses" => []
+                    ];
+                }
+                
+                // Agregar el monto del mes específico
+                $catalogo[$index]["meses"][$item->mes] = $item->monto;
+                
+            } else {
+                // Para otros formatos
+                $catalogo[$i] = [
+                    "fecha_registro" => $item->fecha_registro,
+                    "cuenta_activo" => $item->cuenta_activo,
+                    "periodo" => $anio . '0000',
+                    "item_ple" => $item->item_ple,
+                    "tipo_activo" => "",
+                    "saldo_inicial" => $saldo_inicial,
+                    "nombre" => $item->nombre,
+                    "factura" => $item->NRO_SERIE . "-" . $item->NRO_DOC,
+                    "empresa" => $item->NOM_EMPR,
+                    "ruc" => $item->NRO_DOCUMENTO,
+                    "modelo" => $item->modelo,
+                    "marca" => $item->marca,
+                    "numero_serie" => $item->numero_serie,
+                    "categoria" => $item->categoria,
+                    "fecha_adquisicion" => $fecha_adquisicion,
+                    "mes_adquisicion" => $mes_adquisicion,
+                    "adquisicion" => $item->CAN_TOTAL,
+                    "fecha_baja" => $item->fecha_baja,
+                    "base_de_calculo" => $item->base_de_calculo,
+                    "fecha_inicio_depreciacion" => $fecha_inicio_depreciacion,
+                    "tasa_depreciacion" => $item->tasa_depreciacion,
+                    "depreciacion_acumulada_anio_anterior" => $depreciacion_acumulada_anio_anterior,
+                    "dias" => $dias,
+                    "por_depreciar" => $item->base_de_calculo - $depreciacion_acumulada_anio_anterior,
+                    "condicion" => $item->estado_depreciacion,
+                    "depreciacion_acumulada_total" => $depreciacion_acumulada_total,
+                    "depreciacion_anio" => $depreciacion_anio,
+                    "saldo_final_depreciacion" => $depreciacion_acumulada_total,
+                    "saldo_a_depreciar" => $item->base_de_calculo - $depreciacion_acumulada_total,
+                    "mes" => $meses_esp,
+                    "cod_periodo" => $item->COD_PERIODO,
+                    "nro_asiento" => $item->NRO_ASIENTO,
+                    "cond_asiento" => $item->COND_ASIENTO
+                ];
+                
                 $i++;
             }
         }
 		//dd($catalogo);		
+        $pestana = 'IAIS';
+        if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394'){
+            $pestana = 'IAII';
+        }
 
         switch ($formato) {
             case 'iatr':
                 $view = 'logistica/excel/formatoiatr';
-                $titulo = 'Formato Contable IATR';
+                $titulo = 'Formato Contable ' . $pestana;
                 break;
             case 'iach':
                 $view = 'logistica/excel/formatoiach';
-                $titulo = 'Formato Contable IACH';
+                $titulo = 'Formato Contable ' . $pestana;
                 break;
             case 'pleuno':
                 $view = 'logistica/excel/formatopleuno';
                 $titulo = 'Formato PLE 7.1';
                 break;
+            case 'pletres':
+                $view = 'logistica/excel/formatopletres';
+                $titulo = 'Formato PLE 7.3';
+                break;            
             case 'plecuatro':
                 $view = 'logistica/excel/formatoplecuatro';
                 $titulo = 'Formato PLE 7.4';
                 break;            
             default:
                 $view = 'logistica/excel/formatoiatr';
-                $titulo = 'Formato Contable IATR';
+                $titulo = 'Formato Contable IAII';
                 break;
         }
 
         $ext = $extension == 'excel' ? 'xls' : 'csv';
 
-	    Excel::create($titulo, function($excel) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view) {
 
-	        $excel->sheet('Formato IATR', function($sheet) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view) {
+
+	    Excel::create($titulo, function($excel) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view,$ruc_empresa,$pestana) {
+
+	        $excel->sheet('Formato '.$pestana, function($sheet) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view,$ruc_empresa) {
 
 	            $sheet->loadView($view)->with('catalogo',$catalogo)
 	                                         		 ->with('titulo',$titulo)
@@ -254,6 +312,7 @@ class ExportarFormatoIatrController extends Controller
 	                                         		 ->with('funcion',$funcion)
 	                                         		 ->with('mes',$mes)
                                                      ->with('meses_esp',$meses_esp)
+                                                     ->with('ruc_empresa',$ruc_empresa)
                                                      ->with('anio_actual',$anio);	                                         		 
 	        });
 	    })->export($ext);

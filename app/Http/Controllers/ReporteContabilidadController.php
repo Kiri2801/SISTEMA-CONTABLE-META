@@ -46,7 +46,7 @@ use Excel;
 use PDO;
 use DateTime;
 use Carbon\Carbon;
- 
+
 use App\Traits\ProduccionLineal;
 use App\Traits\CostoProduccionTraits;
 use App\Traits\CostoProduccionValidacionTraits;
@@ -58,27 +58,26 @@ class ReporteContabilidadController extends Controller
 	use HojaCostoTraits;
 	use CostoProduccionTraits;
 	use CostoProduccionValidacionTraits;
-    use CostoProduccionRecalculoTraits;
-    
+  use CostoProduccionRecalculoTraits;
 
     public function comboProceso($tipo)
-    {   
+    {
         $combo_proceso = [];
 
         if($tipo == 'CP'){
-            $combo_proceso  =   array( 
+            $combo_proceso  =   array(
                                     'AÑEJAMIENTO' => 'AÑEJAMIENTO',
                                     'DESCASCARADO' => 'DESCASCARADO',
                                     'EMBOLSADO' => 'EMBOLSADO',
                                     'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
-                                    'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
-                                    'PILADO' => 'PILADO', 
+                                    'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL',
+                                    'PILADO' => 'PILADO',
                                     'REPROCESO' => 'REPROCESO');
             return $combo_proceso;
-            
+
         }else{
 
-         $combo_proceso  =   array( 'NIN' => 'NINGUNO',  
+         $combo_proceso  =   array( 'NIN' => 'NINGUNO',
                                 'CASCARA' => 'CASCARA',
                                 'CASCARA_UNION' => 'CASCARA_UNION',
                                 'COMERCIAL' => 'COMERCIAL',
@@ -87,8 +86,8 @@ class ReporteContabilidadController extends Controller
                                 'ENVASE' => 'ENVASE',
                                 'EMBOLSADO' => 'EMBOLSADO',
                                 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
-                                'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
-                                'PILADO' => 'PILADO', 
+                                'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL',
+                                'PILADO' => 'PILADO',
                                 'REPROCESO' => 'REPROCESO',
                                 'TEMPORAL' => 'TEMPORAL');
 
@@ -108,66 +107,65 @@ class ReporteContabilidadController extends Controller
 
     public function actionGestionCostoProduccionContabilidad($idopcion)
 	 {
-   
+
 		 /******************* validar url **********************/
 		 $validarurl = $this->funciones->getUrl($idopcion,'Ver');
 		 if($validarurl <> 'true'){return $validarurl;}
 		 /******************************************************/
-      
-        $codopcion = $this->funciones->decodificarmaestra($idopcion);   
-		$opcion    = 	WEBOpcion::where('id','=',$codopcion)->first();      
+
+        $codopcion = $this->funciones->decodificarmaestra($idopcion);
+		$opcion    = 	WEBOpcion::where('id','=',$codopcion)->first();
 		View::share('titulo',$opcion->descripcion);
-                
+
 		$funcion 				 = 	$this;
 		$idopcion 				 =   0;
 		$combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
-      
-		$combo_centro           =   $this->comboCentro();   
-        $combo_proceso           =  $this->comboProceso($opcion->parametros);
+    $combo_centro           =   $this->comboCentro();
+    $combo_proceso           =  $this->comboProceso($opcion->parametros);
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
 		 $combo_cen_sel	            =   '';
 		 $combo_pro_sel	            =   '';
-   
+
 		 return View::make('kardex/listakardexcascara',
 						  [
 							  'idopcion' 				=> $idopcion,
-							  'funcion' 				=> $funcion,	
+							  'funcion' 				=> $funcion,
 							  'combo_empresa'			=> $combo_empresa,
 							  'combo_centro'			=> $combo_centro,
 							  'combo_emp_sel'			=> $combo_emp_sel,
 							  'combo_cen_sel'			=> $combo_cen_sel,
                               'combo_proceso'			=> $combo_proceso,
                               'combo_pro_sel'           => $combo_pro_sel,
-                              'esCostoProduccion'       => $opcion->parametros, 
-                              'nombre_proceso'          => ($opcion->parametros == 'CP' ? 'Proceso' : 'Tipo Kardex')			 	
-						  ]);	
+                              'esCostoProduccion'       => $opcion->parametros,
+                              'nombre_proceso'          => ($opcion->parametros == 'CP' ? 'Proceso' : 'Tipo Kardex')
+						  ]);
 	 }
 
 	public function actionGestionKardexCascaraContabilidad($idopcion)
 	 {
-   
+
 		 /******************* validar url **********************/
 		 $validarurl = $this->funciones->getUrl($idopcion,'Ver');
 		 if($validarurl <> 'true'){return $validarurl;}
 		 /******************************************************/
 		 View::share('titulo','kardex Cascara');
-   
+
 		 $funcion 				 = 	$this;
 		 $idopcion 				 =   0;
 		 $combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
-   		
-		 $combo_centro           =   $this->comboCentro();   
-         $combo_proceso           =  $this->comboProceso('TD');
+
+		 $combo_centro           =   $this->comboCentro();
+     $combo_proceso           =  $this->comboProceso('TD');
 
 		 $combo_emp_sel 			=   Session::get('empresas_meta')->COD_EMPR;
 		 $combo_cen_sel	            =   '';
 		 $combo_pro_sel	            =   '';
-   
+
 		 return View::make('kardex/listakardexcascara',
 						  [
 							  'idopcion' 				=> $idopcion,
-							  'funcion' 				=> $funcion,	
+							  'funcion' 				=> $funcion,
 							  'combo_empresa'			=> $combo_empresa,
 							  'combo_centro'			=> $combo_centro,
 							  'combo_emp_sel'			=> $combo_emp_sel,
@@ -175,9 +173,9 @@ class ReporteContabilidadController extends Controller
                               'combo_proceso'			=> $combo_proceso,
                               'combo_pro_sel'           => $combo_pro_sel,
                               'esCostoProduccion'       => 'TD',
-                              'titulo'                  => 'Kárdex',		
-                              'nombre_proceso'          => 'Tipo Kardex'	 			 	
-						  ]);	
+                              'titulo'                  => 'Kárdex',
+                              'nombre_proceso'          => 'Tipo Kardex'
+						  ]);
 	 }
 
 
@@ -199,25 +197,162 @@ class ReporteContabilidadController extends Controller
 
         }elseif($tipo == "HOC" || $tipo == "CXU"){
             $this->GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
-            
+
         }elseif($tipo == "LIN" || $tipo == "LIH" || $tipo == "VER" || $tipo == "VEH"){
             $this->GenerarReportePL($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
         }elseif($tipo == "VAL"){
             $this->GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
-        }      
+        }
+    }
+
+    public function actionDescargarKardexCascaraContabilidadPantalla($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo,$codProceso)
+    {
+        $array_lista = $this->GenerarHojaTrabajoCostoArray($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
+
+        $titulo = "DETERMINACIÓN COSTO PRODUCCIÓN - " . $codProceso . " - " . $this->ObtenerNombreEmpCen($cod_empr, $cod_centro) . " (" . $fecha_ini . " al " . $fecha_fin . ")";
+        $titulo_secundario_01 = "Materia Prima - Consumo Maquila";
+        $titulo_secundario_02 = "Costos Vinculados";
+        $titulo_secundario_03 = "Energía";
+        $titulo_secundario_04 = "Mano Obra";
+        $titulo_secundario_05 = "Costo de Producción";
+
+        // Aplanar datos en PHP
+        $flatten = [];
+        foreach ($array_lista[0] as $centros) {
+            foreach ($centros as $items) {
+                foreach ($items as $fila) {
+                    $flatten[] = $fila;
+                }
+            }
+        }
+
+        // Encabezados
+        $encabezados_01 = [];
+        if (!empty($flatten)) {
+            $encabezados_01 = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+        }
+        $flatten_01 = $flatten;
+
+        // Aplanar datos en PHP
+        $flatten = [];
+        foreach ($array_lista[1] as $centros) {
+            foreach ($centros as $items) {
+                foreach ($items as $fila) {
+                    $flatten[] = $fila;
+                }
+            }
+        }
+
+        // Encabezados
+        $encabezados_02 = [];
+        if (!empty($flatten)) {
+            $encabezados_02 = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+        }
+        $flatten_02 = $flatten;
+
+        // Aplanar para exportar
+        $flatten = [];
+        foreach ($array_lista[2] as $fila) {
+            $flatten[] = $fila;
+        }
+
+        // Encabezados
+        $encabezados_03 = [];
+        if (!empty($flatten)) {
+            $encabezados_03 = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+        }
+        $flatten_03 = $flatten;
+
+        // Aplanar para exportar
+        $flatten = [];
+        foreach ($array_lista[3] as $fila) {
+            $flatten[] = $fila;
+        }
+
+        // Encabezados
+        $encabezados_04 = [];
+        if (!empty($flatten)) {
+            $encabezados_04 = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+        }
+        $flatten_04 = $flatten;
+
+        $data = $array_lista[4];
+
+        $sumaProductoMes        = $data['sumaProductoMes'];
+        $sumaTotalPorMes        = $data['sumaTotalPorMes'];
+        $sumaTotalPorProducto   = $data['sumaTotalPorProducto'];
+        $sumaProductoMesCV      = $data['sumaProductoMesCV'];
+        $sumaTotalPorMesCV      = $data['sumaTotalPorMesCV'];
+        $sumaTotalPorProductoCV = $data['sumaTotalPorProductoCV'];
+        $sumaTotalPorMesGeneral = $data['sumaTotalPorMesGeneral'];
+        $manobra_mes = $data['manobra_mes'];
+
+// Encapsular todos los datos en un solo array
+//        $datos_json = [
+//            'titulo'                 => $titulo,
+//            'titulo_secundario_01'   => $titulo_secundario_01,
+//            'titulo_secundario_02'   => $titulo_secundario_02,
+//            'titulo_secundario_03'   => $titulo_secundario_03,
+//            'titulo_secundario_04'   => $titulo_secundario_04,
+//            'titulo_secundario_05'   => $titulo_secundario_05,
+//            'encabezados_01'         => $encabezados_01,
+//            'encabezados_02'         => $encabezados_02,
+//            'encabezados_03'         => $encabezados_03,
+//            'encabezados_04'         => $encabezados_04,
+//            'flatten_01'             => $flatten_01,
+//            'flatten_02'             => $flatten_02,
+//            'flatten_03'             => $flatten_03,
+//            'flatten_04'             => $flatten_04,
+//            'sumaProductoMes'        => $sumaProductoMes,
+//            'sumaTotalPorMes'        => $sumaTotalPorMes,
+//            'sumaTotalPorProducto'   => $sumaTotalPorProducto,
+//            'sumaProductoMesCV'      => $sumaProductoMesCV,
+//            'sumaTotalPorMesCV'      => $sumaTotalPorMesCV,
+//            'sumaTotalPorProductoCV' => $sumaTotalPorProductoCV,
+//            'sumaTotalPorMesGeneral' => $sumaTotalPorMesGeneral,
+//        ];
+//
+//        // Retornar los datos en formato JSON
+//        return response()->json($datos_json);
+
+        return View::make('kardex/ajax/alistacostoproduccion', [
+            'titulo'                 => $titulo,
+            'titulo_secundario_01'   => $titulo_secundario_01,
+            'titulo_secundario_02'   => $titulo_secundario_02,
+            'titulo_secundario_03'   => $titulo_secundario_03,
+            'titulo_secundario_04'   => $titulo_secundario_04,
+            'titulo_secundario_05'   => $titulo_secundario_05,
+            'encabezados_01'         => $encabezados_01,
+            'encabezados_02'         => $encabezados_02,
+            'encabezados_03'         => $encabezados_03,
+            'encabezados_04'         => $encabezados_04,
+            'flatten_01'             => $flatten_01,
+            'flatten_02'             => $flatten_02,
+            'flatten_03'             => $flatten_03,
+            'flatten_04'             => $flatten_04,
+            'sumaProductoMes'        => $sumaProductoMes,
+            'sumaTotalPorMes'        => $sumaTotalPorMes,
+            'sumaTotalPorProducto'   => $sumaTotalPorProducto,
+            'sumaProductoMesCV'      => $sumaProductoMesCV,
+            'sumaTotalPorMesCV'      => $sumaTotalPorMesCV,
+            'sumaTotalPorProductoCV' => $sumaTotalPorProductoCV,
+            'sumaTotalPorMesGeneral' => $sumaTotalPorMesGeneral,
+            'manobra_mes' => $manobra_mes
+        ]);
+
     }
 
 
     /*************************************  REPORTE CASCARA ***********************************************/
     public function GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$ind_union){
-     
-        $titulo                 =   'REPORTE ARROZ CASCARA '. ($ind_union==1 ? 'UNION' : '').'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
-       
+
+        $titulo                 =   'REPORTE ARROZ CASCARA '. ($ind_union==1 ? 'UNION' : '').'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')';
+
         $inicial                =   $this->ListarArrozCascaraInicial($cod_empr,$cod_centro,$fecha_ini,$ind_union);
-        $datos                  =   $this->ListarArrozCascara($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$ind_union); 
+        $datos                  =   $this->ListarArrozCascara($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$ind_union);
 
         $datosArray             =   $datos->fetchAll(PDO::FETCH_ASSOC);
-      
+
         // Agrupar productos por categoría
         $g_producto = [];
 
@@ -225,12 +360,12 @@ class ReporteContabilidadController extends Controller
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_producto[$cod_pro][$cod_cen][] = $item;
-        } 
+        }
 
         $producto_agregar_ini = [];
-        
+
         // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
-        $codigos = array_column($datosArray, 'COD_PRODUCTO');    
+        $codigos = array_column($datosArray, 'COD_PRODUCTO');
         $codigosUnicos = array_unique($codigos);
         // agregamos los productos que no se encuentran en el listado de inicial
         foreach ($codigosUnicos as $codigo) {
@@ -255,9 +390,9 @@ class ReporteContabilidadController extends Controller
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
-                             
+
             //Resumen en KG
-            $excel->sheet('KG', function($sheet) use ($g_producto,$mes,$stck_ini, $datosArray){                    
+            $excel->sheet('KG', function($sheet) use ($g_producto,$mes,$stck_ini, $datosArray){
                 $sheet->setWidth('A', 28);
                 $sheet->setWidth('B', 30);
                 $sheet->setWidth('C', 15);
@@ -273,13 +408,13 @@ class ReporteContabilidadController extends Controller
                 $sheet->setWidth('M', 15);
                 $sheet->setWidth('N', 15);
                 $sheet->loadView('kardex/ajax/reportekardexcascararesumenkg')->with('lsData',$g_producto)
-                                                                             ->with('lsMov',$datosArray)   
-                                                                             ->with('mes',$mes)      
+                                                                             ->with('lsMov',$datosArray)
+                                                                             ->with('mes',$mes)
                                                                              ->with('tip_rep','KG');
             });
             // Resumen en soles
              //Resumen en KG
-             $excel->sheet('Soles', function($sheet) use ($g_producto,$mes,$stck_ini, $datosArray){                    
+             $excel->sheet('Soles', function($sheet) use ($g_producto,$mes,$stck_ini, $datosArray){
                 $sheet->setWidth('A', 28);
                 $sheet->setWidth('B', 30);
                 $sheet->setWidth('C', 15);
@@ -295,29 +430,29 @@ class ReporteContabilidadController extends Controller
                 $sheet->setWidth('M', 15);
                 $sheet->setWidth('N', 15);
                 $sheet->loadView('kardex/ajax/reportekardexcascararesumenkg')->with('lsData',$g_producto)
-                                                                             ->with('lsMov',$datosArray)   
-                                                                             ->with('mes',$mes)   
-                                                                             ->with('tip_rep','SOLES');       
+                                                                             ->with('lsMov',$datosArray)
+                                                                             ->with('mes',$mes)
+                                                                             ->with('tip_rep','SOLES');
             });
 
             foreach($g_producto as $index => $item){
-         
+
                 $stck_ini = 0;
                 $cost_ini = 0;
                 $tota_cos = 0;
                 $cadena = '';
                 $nombre = $index;
-                
-                foreach ($item as $centros) {            
+
+                foreach ($item as $centros) {
                     foreach ($centros as $det) {
                         $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
                         $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
-                        $nombre = $det['NOM_PRODUCTO'];                     
+                        $nombre = $det['NOM_PRODUCTO'];
                     }
                 }
-               
+
                 $npestania =  str_replace("/", "%", (strlen($nombre) > 31) ? substr($nombre, 0, 31) : $nombre);
-              
+
                 //$cost_ini = $tota_cos /  $stck_ini;
                 $cost_ini = ($stck_ini == 0) ? 0 : ($tota_cos /  $stck_ini);
 
@@ -329,14 +464,14 @@ class ReporteContabilidadController extends Controller
                     "COS_INICIAL" => $cost_ini,
                     "TOT_INICIAL" => $stck_ini * $cost_ini,
                 ];
-                                
+
                 $ls_producto = array_filter($datosArray, function ($obj) use ($index) {
                     return $obj['COD_PRODUCTO'] === $index;
                 });
-                                    
-                
+
+
                 $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial,$funcion){
-                    
+
                     $sheet->setWidth('A', 20);
                     $sheet->setWidth('B', 20);
                     $sheet->setWidth('C', 20);
@@ -359,59 +494,59 @@ class ReporteContabilidadController extends Controller
 
                     $sheet->loadView('kardex/ajax/reportekardexarrozcascara')->with('lskardex',$ls_producto)
                                                             ->with('saldo_inicial',$saldo_inicial)
-                                                            ->with('funcion',$funcion);       
+                                                            ->with('funcion',$funcion);
                 });
             }
 
         })->export('xls');
     }
 
-    public function ListarArrozCascaraInicial($cod_empr,$cod_centro,$fec_ini,$ind_union){         
+    public function ListarArrozCascaraInicial($cod_empr,$cod_centro,$fec_ini,$ind_union){
 
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_CASCARA_INICIAL @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_HASTA = ?,  @IND_UNION = ?');
-                
+
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);   
-        $stmt->bindParam(4, $ind_union ,PDO::PARAM_STR);        
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $ind_union ,PDO::PARAM_STR);
         $stmt->execute();
         return $stmt;
     }
-    
-    public function ListarArrozCascara($cod_empr,$cod_centro,$fec_ini, $fec_fin,$ind_union){          
+
+    public function ListarArrozCascara($cod_empr,$cod_centro,$fec_ini, $fec_fin,$ind_union){
         $tabla = $ind_union == 1 ? "WEB.MR_LISTAR_KARDEX_CASCARA_UNION" : "WEB.MR_LISTAR_KARDEX_CASCARA";
 
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC '. $tabla .' @COD_EMPR = ?,
                                     @COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
-                
+
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);        
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);
         $stmt->execute();
         return $stmt;
     }
 
-   
+
 
  /*************************************  REPORTE ENVASES y BOBINAS  ***********************************************/
 
     public function GenerarReporteEnvases($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo){
-        
-        $titulo                 =   ''; 
+
+        $titulo                 =   '';
         $datos                  =    [];
         $inicial                =    [];
-       
+
         if ($tipo == "ENV"){
-            $titulo                 =   'REPORTE ENVASES - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')';             
+            $titulo                 =   'REPORTE ENVASES - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')';
             $inicial                =   $this->ListarPTEnvBobInicial($cod_empr,$cod_centro,'FAM0000000000026',$fecha_ini);
             $datos                  =   $this->ListarEnvases($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
 
         }elseif($tipo == "BOB"){
-            $titulo                 =   'REPORTE BOBINAS - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+            $titulo                 =   'REPORTE BOBINAS - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')';
             $inicial                =   $this->ListarPTEnvBobInicial($cod_empr,$cod_centro,'FAM0000000000069',$fecha_ini);
             $datos                  =   $this->ListarBobinas($cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
-        }  
+        }
         $datosArray                 =   $datos->fetchAll(PDO::FETCH_ASSOC);
 
         // Agrupar productos por categoría
@@ -421,12 +556,12 @@ class ReporteContabilidadController extends Controller
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_producto[$cod_pro][$cod_cen][] = $item;
-        } 
-      
+        }
+
         $producto_agregar_ini = [];
-        
+
         // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
-        $codigos = array_column($datosArray, 'COD_PRODUCTO');    
+        $codigos = array_column($datosArray, 'COD_PRODUCTO');
         $codigosUnicos = array_unique($codigos);
         // agregamos los productos que no se encuentran en el listado de inicial
         foreach ($codigosUnicos as $codigo) {
@@ -444,8 +579,8 @@ class ReporteContabilidadController extends Controller
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $cod_centro;
             $g_producto[$cod_pro][$cod_cen][] = $item;
-        }      
-        
+        }
+
         Excel::create($titulo, function($excel) use ($g_producto,$datosArray,$fecha_ini) {
 
             foreach($g_producto as $index => $item){
@@ -454,15 +589,15 @@ class ReporteContabilidadController extends Controller
                 $cost_ini = 0;
                 $tota_cos = 0;
                 $nombre = '';
-         
-                foreach ($item as $centros) {            
+
+                foreach ($item as $centros) {
                     foreach ($centros as $det) {
                         $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
                         $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
                         $nombre = $det['NOM_PRODUCTO'];
                     }
                 }
-                
+
                 $npestania = str_replace("/", "%",substr($nombre, 0, 31));
 
                 $cost_ini = ($stck_ini == 0) ? 0 : ($tota_cos /  $stck_ini);
@@ -475,14 +610,14 @@ class ReporteContabilidadController extends Controller
                     "COS_INICIAL" => $cost_ini,
                     "TOT_INICIAL" => $stck_ini * $cost_ini,
                 ];
-                                
+
                 $ls_producto = array_filter($datosArray, function ($obj) use ($index) {
                     return $obj['COD_PRODUCTO'] === $index;
                 });
 
 
                 $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial){
-                    
+
                     $sheet->setWidth('A', 20);
                     $sheet->setWidth('B', 20);
                     $sheet->setWidth('C', 20);
@@ -503,48 +638,48 @@ class ReporteContabilidadController extends Controller
                     $sheet->setWidth('R', 20);
 
                     $sheet->loadView('kardex/ajax/reportekardexenvases')->with('lskardex',$ls_producto)
-                                                            ->with('saldo_inicial',$saldo_inicial);       
+                                                            ->with('saldo_inicial',$saldo_inicial);
                 });
             }
 
         })->export('xls');
     }
 
-    public function ListarPTEnvBobInicial($cod_empr,$cod_centro,$codFam,$fec_ini){     
+    public function ListarPTEnvBobInicial($cod_empr,$cod_centro,$codFam,$fec_ini){
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_BOB_ENV_INICIAL @COD_EMPR = ?
                                 ,@COD_CENTRO = ?,@COD_FAMILIA = ?, @FEC_HASTA = ?');
-                
+
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
         $stmt->bindParam(3, $codFam ,PDO::PARAM_STR);
-        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);       
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);
         $stmt->execute();
         return $stmt;
     }
-    
 
-    public function ListarEnvases($cod_empr,$cod_centro,$fec_ini, $fec_fin){          
-       
+
+    public function ListarEnvases($cod_empr,$cod_centro,$fec_ini, $fec_fin){
+
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_ENVASE @COD_EMPR = ?,
                                                     @COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
-                
+
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);       
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);
         $stmt->execute();
         return $stmt;
     }
 
-    public function ListarBobinas($cod_empr,$cod_centro,$fec_ini, $fec_fin){          
+    public function ListarBobinas($cod_empr,$cod_centro,$fec_ini, $fec_fin){
 
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_BOBINA @COD_EMPR = ?,
                                                     @COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
-                
+
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);         
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);
         $stmt->execute();
         return $stmt;
     }
@@ -552,7 +687,7 @@ class ReporteContabilidadController extends Controller
 
   /*************************************  REPORTE PT  ***********************************************/
     public function ObtenerNombreEmpCen($cod_empr,$cod_centro){
-   
+
         $nombre = '';
         if($cod_empr == 'IACHEM0000010394'){
             $nombre = 'INTERNACIONAL - ';
@@ -572,15 +707,15 @@ class ReporteContabilidadController extends Controller
     }
 
     public function GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipoProceso){
-        
-        $titulo                 =   ''; 
+
+        $titulo                 =   '';
         $datos                  =    [];
 
         if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION'){            
             $titulo                 =   'REPORTE ARROZ CASCARA '. ($codProceso=='CASCARA_UNION' ? 'UNION' : '').'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
 
         }else{
-            $titulo                 =   'REPORTE PT - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro)  .' - ' . $codProceso .' ('.$fecha_ini.' hasta '.$fecha_fin.')' ; 
+            $titulo                 =   'REPORTE PT - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro)  .' - ' . $codProceso .' ('.$fecha_ini.' hasta '.$fecha_fin.')' ;
         }
         //dd($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
         $inicial                =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fecha_ini);
@@ -617,18 +752,19 @@ class ReporteContabilidadController extends Controller
                                     ->toArray();
         }
 
+
         // Agrupar productos por categoría
         $g_producto = [];
 
         foreach ($inicial as $item) {
             $cod_pro = $item["COD_PRODUCTO"];
             $cod_cen = $item["COD_CENTRO"];
-            $g_producto[$cod_pro][$cod_cen][] = $item;            
-        } 
-     
+            $g_producto[$cod_pro][$cod_cen][] = $item;
+        }
+
         $producto_agregar_ini = [];
         // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
-        $codigos = array_column($datos, 'COD_PRODUCTO');    
+        $codigos = array_column($datos, 'COD_PRODUCTO');
         $codigosUnicos = array_unique($codigos);
         // agregamos los productos que no se encuentran en el listado de inicial
         foreach ($codigosUnicos as $codigo) {
@@ -646,7 +782,7 @@ class ReporteContabilidadController extends Controller
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $cod_centro;
             $g_producto[$cod_pro][$cod_cen][] = $item;
-        }  
+        }
 
         // validamos si $g_producto esta vacio retornamos un mensaje de no hay datos
         if (empty($g_producto)) {
@@ -659,17 +795,17 @@ class ReporteContabilidadController extends Controller
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
 
             foreach($g_producto as $index => $item){
-                
+
                 $stck_ini = 0;
                 $cost_ini = 0;
                 $tota_cos = 0;
                 $nombre = '';
-         
-                foreach ($item as $centros) {            
+
+                foreach ($item as $centros) {
                     foreach ($centros as $det) {
                         $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
                         $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
-                        $nombre = $det['NOM_PRODUCTO'];      
+                        $nombre = $det['NOM_PRODUCTO'];
                     }
                 }
 
@@ -686,16 +822,16 @@ class ReporteContabilidadController extends Controller
                     "COS_INICIAL" => $cost_ini,
                     "TOT_INICIAL" => $stck_ini * $cost_ini,
                 ];
-                                
+
                 $ls_producto = array_filter($datos, function ($obj) use ($index) {
                     return $obj['COD_PRODUCTO'] === $index;
                 });
                 usort($ls_producto, function ($a, $b) {
                     //return strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']); // Orden alfabético ascendente
-                    
+
                      // Primero comparar por fecha
                     $dateCompare = strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']);
-                    
+
                     if ($dateCompare === 0) {
                         // Si las fechas son iguales, ordenar por TIPO: 'E' antes que 'S'
                         return strcmp($a['TIPO'], $b['TIPO']);
@@ -704,9 +840,9 @@ class ReporteContabilidadController extends Controller
                     return $dateCompare;
                 });
 
-               
+
                 $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial){
-                    
+
                     $sheet->setWidth('A', 20);
                     $sheet->setWidth('B', 20);
                     $sheet->setWidth('C', 20);
@@ -728,7 +864,7 @@ class ReporteContabilidadController extends Controller
                     $sheet->setWidth('S', 20);
 
                     $sheet->loadView('kardex/ajax/reportekardexProductoTerminado')->with('lskardex',$ls_producto)
-                                                            ->with('saldo_inicial',$saldo_inicial);       
+                                                            ->with('saldo_inicial',$saldo_inicial);
                 });
             }
 
@@ -773,25 +909,25 @@ class ReporteContabilidadController extends Controller
 
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);      
-        $stmt->bindParam(4, $codProceso ,PDO::PARAM_STR);         
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $codProceso ,PDO::PARAM_STR);
         $stmt->execute();
         return $stmt;
     }
-    
-    public function ListarPT($cod_empr,$cod_centro,$fec_ini, $fec_fin){          
+
+    public function ListarPT($cod_empr,$cod_centro,$fec_ini, $fec_fin){
 
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MR_LISTAR_KARDEX_PT @COD_EMPR = ?,
                                                     @COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
-                
+
         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);         
+        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);
         $stmt->execute();
         return $stmt;
     }
-    
+
     public function LlenarRegistroKx($row){
 
         $registro 	=	new ALMRegistroKardex;
@@ -821,10 +957,10 @@ class ReporteContabilidadController extends Controller
          $registro->save();
         return $registro;
     }
-    
-    public function GenerarKardexPT(){       
+
+    public function GenerarKardexPT(){
         // try {
-        //    // DB::beginTransaction(); 
+        //    // DB::beginTransaction();
         //     $fec_temp_formatted = ""; $fecha_formatted="";$registroKX="";$inicial;
         //   // $fecha                  =   '2024-11-02'; //$this->fechaactual;
         //      $fec               = new DateTime('2025-01-01');
@@ -834,23 +970,23 @@ class ReporteContabilidadController extends Controller
         //      $fech22 			= date_format($fec2, 'd-m-Y');
 
         //     $codFamilia         = "FAM0000000000008";
-            
-        //     $datos          =   $this->ListarPT('','',$fecha, $fech22)->fetchAll(PDO::FETCH_ASSOC);   
+
+        //     $datos          =   $this->ListarPT('','',$fecha, $fech22)->fetchAll(PDO::FETCH_ASSOC);
         //     //dd($fecha);
         //     $sinEncontrar = array();
 
-        //     foreach ($datos as $row) {      
+        //     foreach ($datos as $row) {
         //         // cambiamos a KG
         //         // $producto 		     = 	ALMProducto::Where('COD_PRODUCTO', $row["COD_PRODUCTO"])->first();
-        //         // $row['CAN_PRODUCTO'] = $row['CAN_PRODUCTO'] * $producto->CAN_PESO_MATERIAL; 
+        //         // $row['CAN_PRODUCTO'] = $row['CAN_PRODUCTO'] * $producto->CAN_PESO_MATERIAL;
         //         //$row['CAN_PRODUCTO'] = $row['PESO_KG'];
 
-        //         if($row["TIPO"] == "E"){    
+        //         if($row["TIPO"] == "E"){
         //             //  Generamos Costo de Produccion y Costo Unitario
-                    
 
-        //             $registroKX = $this->LlenarRegistroKx($row); 
-                    
+
+        //             $registroKX = $this->LlenarRegistroKx($row);
+
         //             //$fecha = $row["FEC_EMISION"];
 
         //             $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
@@ -862,18 +998,18 @@ class ReporteContabilidadController extends Controller
         //                                                     ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
         //                                                     ->Where('COD_FAMILIA',$codFamilia)
         //                                                     ->first();
-                                                         
-        //             if($inicial) {       
-        //                 $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;          
-        //                 $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0;   
-                                                                          
-        //                 $inicial->CAN_FIN_MAT = $canActual+$cantidadARestar; 
+
+        //             if($inicial) {
+        //                 $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;
+        //                 $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0;
+
+        //                 $inicial->CAN_FIN_MAT = $canActual+$cantidadARestar;
         //                 $inicial->FEC_MODIF = $this->fechaactual;
-        //                 $inicial->save();  
+        //                 $inicial->save();
 
         //                 // Colocamos el registro kardex a que proceso pertenece
         //                 $registroKX->TIPO_KX = str_replace(' ', '', $inicial->NOM_MAQ);
-        //                 $registroKX->save();  
+        //                 $registroKX->save();
         //             }else{
         //                 $registro = new ALMSaldoInicialKardex();
         //                 $registro->COD_EMPR = $row["COD_EMPR"];
@@ -886,34 +1022,34 @@ class ReporteContabilidadController extends Controller
         //                 $registro->NOM_ALMACEN = $row["NOM_ALMACEN"];
 
         //                 if (substr($row["COD_OPERACION"], 0, 3) === "PRO" || substr($row["COD_OPERACION"], 0, 3) === "CPR") {
-        //                     $registro->NOM_MAQ = $row["OPERACION"];  
+        //                     $registro->NOM_MAQ = $row["OPERACION"];
         //                 }else{
-        //                     $registro->NOM_MAQ = "MEZCLAARTESANAL"; 
+        //                     $registro->NOM_MAQ = "MEZCLAARTESANAL";
         //                 }
 
         //                 $registro->CAN_FIN_MAT = $row["CAN_PRODUCTO"];
         //                 $registro->CAN_COSTO = $row["CAN_PRECIO_COSTO"];
-        //                 $registro->IND_ACTIVO = 1;  
+        //                 $registro->IND_ACTIVO = 1;
         //                 $registro->FEC_ACTIVO = $fecha;
         //                 $registro->FEC_MODIF = $this->fechaactual;
         //                 $registro->save();
 
         //                 // Colocamos el registro kardex a que proceso pertenece
         //                 $registroKX->TIPO_KX = str_replace(' ', '', $registro->NOM_MAQ);
-        //                 $registroKX->save(); 
+        //                 $registroKX->save();
         //             }
-                
-        //         }     
+
+        //         }
         //     }
 
-        //     foreach ($datos as $row) {      
-                
-        //         if($row["TIPO"] == "S"){ 
+        //     foreach ($datos as $row) {
+
+        //         if($row["TIPO"] == "S"){
         //             // Verificamos si existe costo unitario
         //             $periodo = date('Y', strtotime($row["FEC_EMISION"])) . date('n', strtotime($row["FEC_EMISION"]));
         //             $costo_uni   = $this->funciones->ObtenerCostoUnitario($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], str_replace(' ', '', $row["OPERACION"]), $periodo);
         //             if($costo_uni) {
-                        
+
         //             }else{
         //                 // la salida es mi materia prima
         //                 $tot_sal= $row["CAN_PRODUCTO"] * $row["CAN_PRECIO_COSTO"];
@@ -929,9 +1065,9 @@ class ReporteContabilidadController extends Controller
         //             }
         //         }
 
-                    
-        //             $registroKX = $this->LlenarRegistroKx($row); 
-                                        
+
+        //             $registroKX = $this->LlenarRegistroKx($row);
+
 
         //             $inicial 		        = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha)
         //                                                     ->Where('IND_ACTIVO',1)
@@ -942,54 +1078,54 @@ class ReporteContabilidadController extends Controller
         //                                                     ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
         //                                                     ->Where('COD_FAMILIA', $codFamilia)
         //                                                     ->first();
-                                                        
-        //             if($inicial){      
 
-        //                 $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;          
-        //                 $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0; 
+        //             if($inicial){
+
+        //                 $cantidadARestar = isset($row['CAN_PRODUCTO']) ? floatval($row['CAN_PRODUCTO']) : 0;
+        //                 $canActual = isset($inicial->CAN_FIN_MAT) ? floatval($inicial->CAN_FIN_MAT) : 0;
         //                 $fec_mov = $inicial->FEC_ACTIVO;
 
         //                 $fec_temp_formatted = DateTime::createFromFormat('Y-m-d', $fec_mov)->format('Y-m-d');
         //                 //$fecha_formatted = DateTime::createFromFormat('Y-m-d', $fecha)->format('Y-m-d');
         //                 $fecha_formatted = DateTime::createFromFormat('d-m-Y', $fecha)->format('Y-m-d');
-                      
+
         //                 if($fec_temp_formatted === $fecha_formatted){
-        //                     $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
+        //                     $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar;
         //                     $inicial->FEC_MODIF = $this->fechaactual;
-        //                     $inicial->save();  
+        //                     $inicial->save();
 
         //                 }else{
         //                     $inicial->IND_ACTIVO = 0;
         //                     $inicial->FEC_MODIF = $this->fechaactual;
         //                     $inicial->save();
-        
+
         //                     $nuevoRegistro = new ALMSaldoInicialKardex();
-        //                     $nuevoRegistro->fill($inicial->getAttributes());      
-        //                     $nuevoRegistro->CAN_FIN_MAT = $canActual-$cantidadARestar; 
+        //                     $nuevoRegistro->fill($inicial->getAttributes());
+        //                     $nuevoRegistro->CAN_FIN_MAT = $canActual-$cantidadARestar;
         //                     $nuevoRegistro->FEC_ACTIVO = $fecha;
         //                     $nuevoRegistro->IND_ACTIVO = 1;
         //                     $nuevoRegistro->FEC_MODIF = $this->fechaactual;
-        //                     $nuevoRegistro->save();  
+        //                     $nuevoRegistro->save();
 
-        //                 } 
-                        
+        //                 }
+
         //                 // Colocamos el registro kardex a que proceso pertenece
         //                 $registroKX->TIPO_KX = str_replace(' ', '', $inicial->NOM_MAQ);
-        //                 $registroKX->save();  
+        //                 $registroKX->save();
 
         //             }else{
-        //                 array_push($sinEncontrar,$row);                      
+        //                 array_push($sinEncontrar,$row);
         //             }
         //         }
         //     }
 
-        //     dd($sinEncontrar);            
-           
+        //     dd($sinEncontrar);
+
         //    // DB::commit(); // Confirma las operaciones si todo sale bien
         // } catch (\Exception $e) {
         //     //DB::rollBack(); // Deshace las operaciones en caso de error
         //     // Manejar el error
-        //     //dd($fec_temp_formatted, $fecha_formatted,$registroKX,$inicial);    
+        //     //dd($fec_temp_formatted, $fecha_formatted,$registroKX,$inicial);
         //     return response()->json(['error' => $e->getMessage()], 500);
         // }
 
@@ -1055,30 +1191,30 @@ class ReporteContabilidadController extends Controller
         //      'CEN0000000000004',
         //      'CEN0000000000006'
         // ];      
-        
+       
         // $aProceso = [
-        //     //'PILADO', 
+        //     //'PILADO',
         //      'AÑEJAMIENTO',
         //     // 'REPROCESO',
         //     // 'DESCASCARADO',
         //     // 'EMBOLSADO',
         //     // 'MEZCLAARTESANAL',
-        //     // 'MEZCLAINDUSTRIAL' 
-        // ]; 
-        
+        //     // 'MEZCLAINDUSTRIAL'
+        // ];
+
         for ($i = 0; $i < count($aEmpresa); $i++) {
              for ($j = 0; $j < count($aCentro); $j++) {
-                $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 0); 
+                $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 0);
              }
         }
-        
+
         // for ($i = 0; $i < count($aEmpresa); $i++) {
         //     for ($k = 0; $k < count($aProceso); $k++) {
         //         for ($j = 0; $j < count($aCentro); $j++) {
         //             $this->LlenarCostoUnitario($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin,$aProceso[$k]);
         //         }
-        //     }   
-        // }      
+        //     }
+        // }
         dd("terminó todo");
     }
 
@@ -1093,7 +1229,7 @@ class ReporteContabilidadController extends Controller
         $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $man_obra               =   $this->ListarManoObraProceso($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-       
+
         $anio = date("Y", strtotime($fecha_ini));
 
         // Agrupar productos por categoría
@@ -1106,33 +1242,33 @@ class ReporteContabilidadController extends Controller
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_producto[$cod_pro][$cod_cen][] = $item;
-        }    
+        }
 
         foreach ($cos_vincu as $item) {
             $cod_pro = $item['COD_SERVICIO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
-        }   
+        }
         foreach ($man_obra as $item) {
             $cod_pro = $item['COD_SERVICIO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
-        }   
+        }
         // Determinacion Costos Produccion X KG de 50 - Salidas de PT y SUB PT
         $data_PT              =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         foreach ($data_PT as $item) {
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_ptsub[$cod_pro][$cod_cen][] = $item;
-        }    
+        }
 
-        // Determinacion Precio de Venta X KG 
+        // Determinacion Precio de Venta X KG
         $data_Venta              =   $this->ListarVentasPTSUBPrdc($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         foreach ($data_Venta as $item) {
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_venta[$cod_pro][$cod_cen][] = $item;
-        }    
+        }
 
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
@@ -1147,7 +1283,7 @@ class ReporteContabilidadController extends Controller
                 $can_producto = 0;
                 $total_mes = 0;
 
-                foreach ($item as $centros) {            
+                foreach ($item as $centros) {
                     foreach ($centros as $det) {
 
                         $nombre       = $det['NOM_PRODUCTO'];
@@ -1171,20 +1307,20 @@ class ReporteContabilidadController extends Controller
                             $sumaTotalPorProducto[] = ["producto" => $nombre, "total" => $precio_total];
                         }
                     }
-                }   
-            }    
-            
+                }
+            }
+
             // Costo de Produccion - Costos Vinculados
             $sumaProductoMesCV = [];
             $sumaTotalPorMesCV = [];
             $sumaTotalPorProductoCV = [];
 
-            foreach($g_productoCV as $index => $item){                   
+            foreach($g_productoCV as $index => $item){
                     $sumaPorMes = [];
                     $can_producto = 0;
                     $total_mes = 0;
 
-                    foreach ($item as $centros) {            
+                    foreach ($item as $centros) {
                         foreach ($centros as $det) {
                             $nombre       = $det['TXT_NOMBRE_SERVICIO'];
                             $precio_total = $det['CAN_TOTAL_SERV'];
@@ -1192,14 +1328,14 @@ class ReporteContabilidadController extends Controller
                             if($det['MONEDA'] == 'DOLARES') {
                                 $precio_total = $precio_total * $det['CAN_TIPO_CAMBIO'];
                             }
-                            // si $nombre contiene "electricidad", se debe multiplicar por CAN_PORCENTAJE  
+                            // si $nombre contiene "electricidad", se debe multiplicar por CAN_PORCENTAJE
                             if (stripos($nombre, 'ELECTRICIDAD') !== false) {
                                 $precio_total = $precio_total * ($det['CAN_PORCENTAJE'] / 100);
                             }
 
                             $nro_mes      = $det["NRO_MES"];
                             $total_mes     += $precio_total;
-                      
+
                             if (!isset($sumaProductoMesCV[$nombre][$nro_mes])) {
                                 $sumaProductoMesCV[$nombre][$nro_mes] = 0;
                             }
@@ -1215,16 +1351,16 @@ class ReporteContabilidadController extends Controller
                                 $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $precio_total];
                             }
                         }
-                    }    
+                    }
             }
 
            // Sumamos ambos arrays para obtener el total general por mes
             $sumaTotalPorMesGeneral = [];
             for ($i = 1; $i <= 12; $i++) {
                 $cv  = isset($sumaTotalPorMesCV[$i]) ? $sumaTotalPorMesCV[$i] : 0;
-                $pt  = isset($sumaTotalPorMes[$i]) ? $sumaTotalPorMes[$i] : 0;                            
+                $pt  = isset($sumaTotalPorMes[$i]) ? $sumaTotalPorMes[$i] : 0;
                 $sumaTotalPorMesGeneral[$i] = $cv + $pt;
-            }      
+            }
 
             $funcion 				= 	$this;
 
@@ -1235,14 +1371,14 @@ class ReporteContabilidadController extends Controller
             $sumaTotalPorProducto = [];
 
             $sumaGeneralMes = [];
-            
-            foreach($g_ptsub as $index => $item)  {     
+
+            foreach($g_ptsub as $index => $item)  {
 
                 $sumaPorMes = [];
                 $can_producto = 0;
                 $total_mes = 0;
 
-                foreach ($item as $centros) {            
+                foreach ($item as $centros) {
                     foreach ($centros as $det) {
 
                         $nombre       = $det['NOM_PRODUCTO'];
@@ -1253,7 +1389,7 @@ class ReporteContabilidadController extends Controller
                         $nro_mes      = $det["NRO_MES"];
                         $total_mes     += $can_kg;
 
-                        if (!isset($sumaPorMes[$nro_mes])) { $sumaPorMes[$nro_mes] = 0; }                            
+                        if (!isset($sumaPorMes[$nro_mes])) { $sumaPorMes[$nro_mes] = 0; }
                         $sumaPorMes[$nro_mes] += $can_kg;
 
                         if (!isset($sumaTotalPorMes[$nro_mes])) { $sumaTotalPorMes[$nro_mes] = 0; }
@@ -1276,14 +1412,14 @@ class ReporteContabilidadController extends Controller
                         $dataTotalKg[$nombre][$nro_mes]['precio_mercado'] = $precio_merca;
                         $dataTotalKg[$nombre][$nro_mes]['producto_id'] = $producto_id;
                     }
-                }    
-            }      
+                }
+            }
 
-            foreach($g_venta as $index => $item){        
+            foreach($g_venta as $index => $item){
                 $sumaPorMes = [];
                 $can_producto = 0;
                 $precio_total =0;
-                foreach ($item as $centros) {            
+                foreach ($item as $centros) {
                     foreach ($centros as $det) {
 
                         $nombre       = $det['TXT_NOMBRE_PRODUCTO'];
@@ -1292,18 +1428,18 @@ class ReporteContabilidadController extends Controller
 
                         $nro_mes      = $det["NRO_MES"];
 
-                        if (!isset($sumaPorMes[$nro_mes])) { 
+                        if (!isset($sumaPorMes[$nro_mes])) {
                             $sumaPorMes[$nro_mes] = [
                                     'cant_producto' => 0,
                                     'subtotal'      => 0,
                                     'total'         => 0
                                 ];
-                        }    
+                        }
 
                         $sumaPorMes[$nro_mes]['cant_producto'] += $cantidad_venta;
                         $sumaPorMes[$nro_mes]['subtotal'] += $precio_total;
-                        $sumaPorMes[$nro_mes]['total'] = $sumaPorMes[$nro_mes]['subtotal'] / $sumaPorMes[$nro_mes]['cant_producto'];   
-                        
+                        $sumaPorMes[$nro_mes]['total'] = $sumaPorMes[$nro_mes]['subtotal'] / $sumaPorMes[$nro_mes]['cant_producto'];
+
 
                         // Datos para el precio por Precio TOTAL
                         if (!isset($dataTotalPrecio[$nombre][$nro_mes])) {
@@ -1311,19 +1447,19 @@ class ReporteContabilidadController extends Controller
                         }
                         $dataTotalPrecio[$nombre][$nro_mes] = $sumaPorMes[$nro_mes]['total'];
                     }
-                }    
+                }
             }
 
             $totalVentaxProd = []; // inicializa arreglo para el producto
-    
-            foreach($dataTotalKg as $producto => $item){             
-                for ($i = 1; $i <= 12; $i++){                         
-                    $kg = $item[$i]['can_kg'] ?? 0;                                  
-                    $precio = (isset($dataTotalPrecio[$producto]) && array_key_exists($i, $dataTotalPrecio[$producto]))
-                                        ? $dataTotalPrecio[$producto][$i] : (($item[$i]['precio_mercado'] ?? 0)) ; 
 
-                    $total = $kg * $precio;      
-                    
+            foreach($dataTotalKg as $producto => $item){
+                for ($i = 1; $i <= 12; $i++){
+                    $kg = $item[$i]['can_kg'] ?? 0;
+                    $precio = (isset($dataTotalPrecio[$producto]) && array_key_exists($i, $dataTotalPrecio[$producto]))
+                                        ? $dataTotalPrecio[$producto][$i] : (($item[$i]['precio_mercado'] ?? 0)) ;
+
+                    $total = $kg * $precio;
+
                     if (!isset($sumaGeneralMes[$i])) { $sumaGeneralMes[$i] = 0; }
                     $sumaGeneralMes[$i] += $total;
 
@@ -1336,27 +1472,27 @@ class ReporteContabilidadController extends Controller
             }
 
             $CostoProyMes = [];
-            for ($i = 1; $i <= 12; $i++){                        
+            for ($i = 1; $i <= 12; $i++){
                 $canProduccion = $sumaTotalPorMesGeneral[$i] ?? 0;
                 $canVentaTot = $sumaGeneralMes[$i] ?? 0;
-                                                                                    
+
                 if ($canVentaTot == 0) {
                     $tot = 0;
                 }else{
-                    $tot = $canProduccion / $canVentaTot; 
+                    $tot = $canProduccion / $canVentaTot;
                 }
 
                 if (!isset($CostoProyMes[$i])) { $CostoProyMes[$i] = 0; }
                 $CostoProyMes[$i] = $tot;
             }
 
-            $AjusteVentaxPro = [];                    
-            foreach($dataTotalKg as $producto => $item){             
-                for ($i = 1; $i <= 12; $i++){            
+            $AjusteVentaxPro = [];
+            foreach($dataTotalKg as $producto => $item){
+                for ($i = 1; $i <= 12; $i++){
                     $pre = $CostoProyMes[$i] ?? 0;
-                    $ven = $totalVentaxProd[$producto][$i] ?? 0;    
+                    $ven = $totalVentaxProd[$producto][$i] ?? 0;
                     $total = $pre * $ven;
-                
+
                     // Guardar total mensual por producto
                     if (!isset($AjusteVentaxPro[$producto][$i])) {
                         $AjusteVentaxPro[$producto][$i] = 0;
@@ -1366,15 +1502,15 @@ class ReporteContabilidadController extends Controller
             }
 
 
-            foreach($dataTotalKg as $producto => $item){            
+            foreach($dataTotalKg as $producto => $item){
                 for ($i = 1; $i <= 12; $i++){
                     $pre = $AjusteVentaxPro[$producto][$i] ?? 0;
-                    $prd_kg = $item[$i]['can_kg'] ?? 0;  
+                    $prd_kg = $item[$i]['can_kg'] ?? 0;
 
                     if ($prd_kg == 0) {
                         $total = 0;
                     }else{
-                        $total = $pre / $prd_kg; 
+                        $total = $pre / $prd_kg;
                     }
                     $periodo = $anio . $i;
                     if (isset($item[$i]['producto_id'])) {
@@ -1382,17 +1518,17 @@ class ReporteContabilidadController extends Controller
                     }
                 }
             }
-           
+
     }
 
 
 
     // Generar Data
     public function LlenarMateriaPrimaKardex2($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$ind_union){
-   
+
         // consultams datos
         $inicial                =   $this->ListarArrozCascaraInicial($cod_empr,$cod_centro,$fecha_ini,$ind_union);
-        $datos                  =   $this->ListarArrozCascara($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$ind_union); 
+        $datos                  =   $this->ListarArrozCascara($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$ind_union);
 
         $datosArray             =   $datos->fetchAll(PDO::FETCH_ASSOC);
         $funcion                =   $this;
@@ -1404,12 +1540,12 @@ class ReporteContabilidadController extends Controller
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_producto[$cod_pro][$cod_cen][] = $item;
-        } 
+        }
 
         $producto_agregar_ini = [];
-        
+
         // creamos un array para almacenar los productos que no se encuentran en el listado de inicial
-        $codigos = array_column($datosArray, 'COD_PRODUCTO');    
+        $codigos = array_column($datosArray, 'COD_PRODUCTO');
         $codigosUnicos = array_unique($codigos);
         // agregamos los productos que no se encuentran en el listado de inicial
         foreach ($codigosUnicos as $codigo) {
@@ -1428,20 +1564,20 @@ class ReporteContabilidadController extends Controller
             $cod_cen = $cod_centro;
             $g_producto[$cod_pro][$cod_cen][] = $item;
         }
-        
+
         foreach($g_producto as $index => $item){
-        
+
             $stck_ini = 0;
             $cost_ini = 0;
             $tota_cos = 0;
             $cadena = '';
             $nombre = $index;
-            
-            foreach ($item as $centros) {            
+
+            foreach ($item as $centros) {
                 foreach ($centros as $det) {
                     $stck_ini += (float) $det['CAN_FIN_MAT']; // Sumar los valores como números flotantes
                     $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
-                    $nombre = $det['NOM_PRODUCTO'];                     
+                    $nombre = $det['NOM_PRODUCTO'];
                 }
             }
 
@@ -1455,16 +1591,16 @@ class ReporteContabilidadController extends Controller
                 "COS_INICIAL" => $cost_ini,
                 "TOT_INICIAL" => $stck_ini * $cost_ini,
             ];
-                            
+
             $ls_producto = array_filter($datosArray, function ($obj) use ($index) {
                 return $obj['COD_PRODUCTO'] === $index;
             });
-            
+
             // Agregamos lo que está en reportekardexarrizcascara.blade.php
-            $can_saldo        =   $saldo_inicial["CAN_INICIAL"];                   
-            $cos_saldo        =   $saldo_inicial["COS_INICIAL"];                   
+            $can_saldo        =   $saldo_inicial["CAN_INICIAL"];
+            $cos_saldo        =   $saldo_inicial["COS_INICIAL"];
             $tot_saldo        =   $saldo_inicial["TOT_INICIAL"];
-            
+
             $tot_ent          =   0;
             $tot_sal          =   0;
             $cos_sal          =   0;
@@ -1480,28 +1616,28 @@ class ReporteContabilidadController extends Controller
                     $tot_saldo = $tot_ant + $tot_ent;
                     $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
 
-                }else{                        
+                }else{
                     $can_saldo -= $item["CAN_PRODUCTO"];
                     $cos_sal = $cos_ant;
                     $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
-                    
+
                     $tot_saldo = $tot_ant - $tot_sal;
                     $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
-                    
-                    // guardamos el costo unitario actual para las salidas, solo para proceso                
-                    if($item['PROCESO'] != ''){ 
+
+                    // guardamos el costo unitario actual para las salidas, solo para proceso
+                    if($item['PROCESO'] != ''){
                         $fecha = new DateTime($item['FEC_EMISION']);
                         $periodo = $fecha->format('Y') . $fecha->format('n');
                         dd("asdasd");
                         $funcion->funciones->GuardarCostoMateriaPrima($item['COD_EMPR'],$item['COD_CENTRO'],$item['COD_PRODUCTO'],
                                                                         $item['PROCESO'], $periodo,$tot_sal);
 
-                    }       
-                }   
+                    }
+                }
                 $cos_ant  = $cos_saldo;
                 $tot_ant  = $tot_saldo;
-            }            
-        }              
+            }
+        }
     }
 
 

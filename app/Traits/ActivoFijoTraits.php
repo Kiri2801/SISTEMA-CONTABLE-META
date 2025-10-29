@@ -21,6 +21,15 @@ use App\Modelos\WEBRolOpcion;
 use App\Modelos\WEBOpcion;
 use App\Modelos\WEBAsiento;
 use App\Modelos\WEBAsientoMovimiento;
+use App\Modelos\WEBCategoriaActivoFijo;
+
+use App\Modelos\STDEmpresa;
+use App\Modelos\CMPCategoria;
+use App\Modelos\SGDUsuario;
+use App\Modelos\STD\STDTrabajador;
+
+use App\Modelos\WEBDepreciacionActivoFijo;
+use App\Modelos\WEBDepreciacionActivosFijosAnio;
 
 use View;
 use Session;
@@ -143,5 +152,123 @@ trait ActivoFijoTraits
         return true;
 
     }
+
+	private function gn_validarDepreciacionAnio($activofijo,$periodo,$condicion)
+	{
+		$anio					=	$periodo->COD_ANIO;
+		$idactivofijo			=	$activofijo->id;
+		$consulta				=	WEBDepreciacionActivosFijosAnio::where('activo_fijo_id','=',$activofijo->id)
+									->where('anio','=',$anio)
+									->where('activo','=',1)
+									->first();
+		$depreciacionprim		=	WEBDepreciacionActivoFijo::where('activo_fijo_id','=',$activofijo->id)->where('anio','=',$anio)->orderby('mes','asc')->first();
+		$depreciacionult		=	WEBDepreciacionActivoFijo::where('activo_fijo_id','=',$activofijo->id)->where('anio','=',$anio)->orderby('mes','desc')->first();
+		$fecha_inicio			=	($depreciacionprim)?$depreciacionprim->fecha_inicio:$activofijo->fecha_inicio_depreciacion;
+		$fecha_fin				=	($depreciacionult)?$depreciacionult->fecha_fin:$activofijo->ultima_fecha_depreciacion;
+		$tipo_activo			=	WEBCategoriaActivoFijo::where('id','=',$activofijo->categoria_activo_fijo_id)->first();
+		if(!$consulta){
+			$registro						=	new WEBDepreciacionActivosFijosAnio();
+			$id_nuevo						=	$this->funciones->getCreateIdActivoFijo('WEB.depreciacionactivosfijosanio');
+			$registro->id					=	$id_nuevo;
+			$registro->activo_fijo_id		=	$activofijo->id;
+			$registro->anio					=	$anio;
+			$registro->fecha_inicio			=	$fecha_inicio;
+			$registro->fecha_fin			=	(is_null($fecha_fin))?$activofijo->fecha_inicio_depreciacion:$fecha_fin;
+			$registro->tasa_depreciacion	=	$tipo_activo->tasa_depreciacion;
+			$registro->condicion			=	$condicion;
+			$registro->usuario_id			= 	Session::get('usuario_meta')->id;
+			$registro->save();
+			$rpta=$registro;
+		}
+		else{
+			//UPDATE
+			$rpta = $consulta;
+		}
+		return $rpta;
+	}
+
+	private function gn_UpdateDepreciacionAnio($activofijo,$periodo,$condicion)
+	{
+		$anio					=	$periodo->COD_ANIO;
+		$idactivofijo			=	$activofijo->id;
+		$consulta				=	WEBDepreciacionActivosFijosAnio::where('activo_fijo_id','=',$activofijo->id)
+									->where('anio','=',$anio)
+									->where('activo','=',1)
+									->first();
+		$depreciacionprim		=	WEBDepreciacionActivoFijo::where('activo_fijo_id','=',$activofijo->id)->where('anio','=',$anio)->orderby('mes','asc')->first();
+		$depreciacionult		=	WEBDepreciacionActivoFijo::where('activo_fijo_id','=',$activofijo->id)->where('anio','=',$anio)->orderby('mes','desc')->first();
+		$fecha_inicio			=	($depreciacionprim)?$depreciacionprim->fecha_inicio:$activofijo->fecha_inicio_depreciacion;
+		$fecha_fin				=	($depreciacionult)?$depreciacionult->fecha_fin:$activofijo->ultima_fecha_depreciacion;
+		$tipo_activo			=	WEBCategoriaActivoFijo::where('id','=',$activofijo->categoria_activo_fijo_id)->first();
+		// $registro				=	WEBDepreciacionActivosFijosAnio::where('activo_fijo_id','=',$activofijo->id)->where('anio','=',$anio)->first();
+		if($consulta){
+			
+			$consulta->id					=	$id_nuevo;
+			$consulta->activo_fijo_id		=	$activofijo->id;
+			$consulta->anio					=	$anio;
+			$consulta->fecha_inicio			=	$fecha_inicio;
+			$consulta->fecha_fin			=	(is_null($fecha_fin))?$activofijo->fecha_inicio_depreciacion:$fecha_fin;
+			$consulta->tasa_depreciacion	=	$tipo_activo->tasa_depreciacion;
+			$consulta->condicion			=	$condicion;
+			$consulta->usuario_id			= 	Session::get('usuario_meta')->id;
+			$consulta->save();
+			$rpta=$consulta;
+		}
+		return $rpta;
+	}
+
+	private function gn_getCuentaDebeSegunTrabajador($NRO_DOCUMENTO,$COD_EMPR)
+	{
+
+		$mensaje		=	'';
+		$error			=	false;
+		$cuenta_debe	=	'cuenta_debe_';
+		$cod_trabajador	=	NULL;
+
+
+		$trabajador		=	STDTrabajador::where('NRO_DOCUMENTO','=',$NRO_DOCUMENTO)->where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)->first();
+		// dd($trabajador);
+		if($trabajador){
+			$cod_trabajador=$trabajador->COD_TRABAJADOR;
+			$nombreTrabajador = $trabajador->TXT_NOMBRES.' '.$trabajador->TXT_APE_MATERNO;
+			// $nombreTrabajador = $trabajador->TXT_NOMBRES.' '.$trabajador->TXT_APE_PATERNO.' '.$trabajador->TXT_APE_MATERNO;
+			// $usuario	=	SGDUsuario::where('COD_TRABAJADOR','=',$trabajador->COD_TRAB)->where('IND_ACTIVO','=',1)->first();
+			$usuario	=	SGDUsuario::where('COD_TRABAJADOR','=',$trabajador->COD_TRAB)->first();
+			if($usuario){
+				if(!is_null($usuario->COD_CATEGORIA_AREA)){
+					$categoria = CMPCategoria::where('COD_CATEGORIA',$usuario->COD_CATEGORIA_AREA)->first();
+					if($categoria){
+						if(!is_null($categoria->TXT_GLOSA) && !empty($categoria->TXT_GLOSA)){
+							$cuenta_debe .= strtolower($categoria->TXT_GLOSA);
+						}
+						else{
+							$error	=	true;
+							$mensaje=	'LA CATEGORIA : '.$categoria->TXT_GRUPO.' / '.$categoria->TXT_NOM_CATEGORIA.' NO TIENE GLOSA ASIGNADA';
+						}
+					}
+					else{
+						$error	=	true;
+						$mensaje=	'NO EXISTE CATEGORIA CON COD_CATEGORIA : '.$usuario->COD_CATEGORIA_AREA;
+					}
+				}
+				else{
+					$error	=	true;
+					$mensaje=	'EL TRABAJADOR : '.$nombreTrabajador.' NO TIENE AREA ASIGNADA';
+				}
+			}
+			else{
+				$error	=	true;
+				$mensaje=	'EL TRABAJADOR : '.$nombreTrabajador.' NO TIENE USUARIO EN LA EMPRESA ACTUAL';
+			}
+		}
+		else{
+			$error	=	true;
+			$mensaje=	'NO EXISTE EL TRABAJADOR EN LA EMPRESA ACTUAL';
+		}
+
+		// dd(compact('error','mensaje','cuenta_debe'));
+		return compact('error','mensaje','cuenta_debe');
+
+	}
 
 }

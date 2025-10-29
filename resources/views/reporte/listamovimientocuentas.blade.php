@@ -66,8 +66,8 @@
                                       action="{{ url('/descargar-archivo-movimiento-cuenta') }}"
                                       style="border-radius: 0px;"
                                 >
+                                    {{ csrf_field() }}
                                     <div class="col-xs-12">
-                                        {{ csrf_field() }}
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio

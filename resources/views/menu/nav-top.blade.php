@@ -19,6 +19,14 @@
                 <div class="user-position online">DISPONIBLE</div>
               </div>
             </li>
+            @if(Session::get('database')!=='')
+              <li>
+                  <a href="#">
+                    <span class="icon mdi mdi-cloud"></span> 
+                    {{ Session::get('database') }}
+                  </a>
+              </li>
+            @endif
             <li><a href="{{ url('/cambiarperfil/') }}"><span class="icon mdi mdi-settings"></span> Cambiar de perfil</a></li>
             <li><a href="{{ url('/cerrarsession') }}"><span class="icon mdi mdi-power"></span> Cerrar sesión</a></li>
           </ul>

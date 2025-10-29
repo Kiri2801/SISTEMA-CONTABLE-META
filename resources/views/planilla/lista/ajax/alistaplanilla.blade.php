@@ -25,58 +25,55 @@
                 <div class="btn-group btn-hspace">
                   <button type="button" data-toggle="dropdown" class="btn btn-default dropdown-toggle">Acción <span class="icon-dropdown mdi mdi-chevron-down"></span></button>
                   <ul role="menu" class="dropdown-menu pull-right">
+
+
+                    <li>
+                      <a  href="#" class="crearcuentacontableverificacion" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
+                        Verificacion
+                      </a>
+                    </li>
+
                     <li>
                       <a  href="#" class="crearcuentacontableplanilla" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
                         Crear Asiento Planilla
                       </a>
                     </li>
+
                     <li>
                       <a  href="#" class="crearcuentacontableliquidacion" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
                         Crear Asiento Liquidacion
                       </a>
                     </li>
-
                     <li>
                       <a  href="#" class="crearcuentacontablegratificacion" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
                         Crear Asiento Gratificacion
                       </a>
                     </li>
-
                     <li>
                       <a  href="#" class="crearcuentacontablects" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
                         Crear Asiento CTS
                       </a>
                     </li>
-
-
                     <li>
                       <a  href="#" class="crearcuentacontablevacaciones" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
                         Crear Asiento Vacaciones
                       </a>
                     </li>
-
-
-
                     <li>
                       <a href="{{ url('/descargar-declaracion-plame/'.$idopcion.'/'.$item->COD_PERIODO) }}">
                         Descargar Plame
                       </a>  
                     </li>
-
                     <li>
                       <a href="{{ url('/descargar-planilla/'.$idopcion.'/'.$item->COD_PERIODO) }}">
                         Descargar Planilla
                       </a>  
                     </li>
-
                     <li>
                       <a href="{{ url('/descargar-vacaciones/'.$idopcion.'/'.$item->COD_PERIODO.'/'.$empresa_id) }}">
                         Descargar Vacaciones
                       </a>  
                     </li>
-
-
-
                   </ul>
                 </div>
               </td>
