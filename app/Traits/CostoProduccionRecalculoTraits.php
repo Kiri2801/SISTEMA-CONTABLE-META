@@ -255,27 +255,27 @@ trait CostoProduccionRecalculoTraits
         $total_costo_produccion = $total_mp + $total_cv + $total_mo;
         
         // Determinacion Precio de Venta X KG 
-        $data_Venta              =   $this->ListarVentasPTSUBPrdcHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
-        foreach ($data_Venta as $det) {
-            // $cod_pro = $item['COD_PRODUCTO'];
-            // $cod_cen = $item['COD_CENTRO'];
-            // $g_venta[$cod_pro][$cod_cen][] = $item;
-            $nombre       = $det['TXT_NOMBRE_PRODUCTO'];
-            $precio_total = $det['CAN_COSTO_TOT'];
-            $cantidad_venta = $det['PESO_MAT'];
+        // $data_Venta              =   $this->ListarVentasPTSUBPrdcHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
+        // foreach ($data_Venta as $det) {
+        //     // $cod_pro = $item['COD_PRODUCTO'];
+        //     // $cod_cen = $item['COD_CENTRO'];
+        //     // $g_venta[$cod_pro][$cod_cen][] = $item;
+        //     $nombre       = $det['TXT_NOMBRE_PRODUCTO'];
+        //     $precio_total = $det['CAN_COSTO_TOT'];
+        //     $cantidad_venta = $det['PESO_MAT'];
 
-            if (!isset($dataTotalPrecio[$nombre])) {
-                $dataTotalPrecio[$nombre]['cant_producto'] = 0;
-                $dataTotalPrecio[$nombre]['subtotal'] = 0;
-                $dataTotalPrecio[$nombre]['total'] = '';
-            }
+        //     if (!isset($dataTotalPrecio[$nombre])) {
+        //         $dataTotalPrecio[$nombre]['cant_producto'] = 0;
+        //         $dataTotalPrecio[$nombre]['subtotal'] = 0;
+        //         $dataTotalPrecio[$nombre]['total'] = '';
+        //     }
 
-            $dataTotalPrecio[$nombre]['cant_producto'] += $cantidad_venta;
-            $dataTotalPrecio[$nombre]['subtotal'] += $precio_total;
-            $dataTotalPrecio[$nombre]['total'] = $dataTotalPrecio[$nombre]['subtotal'] / $dataTotalPrecio[$nombre]['cant_producto'];   
+        //     $dataTotalPrecio[$nombre]['cant_producto'] += $cantidad_venta;
+        //     $dataTotalPrecio[$nombre]['subtotal'] += $precio_total;
+        //     $dataTotalPrecio[$nombre]['total'] = $dataTotalPrecio[$nombre]['subtotal'] / $dataTotalPrecio[$nombre]['cant_producto'];   
             
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PXP",$det['COD_PRODUCTO'],$nro_item,$cantidad_venta,$precio_total);
-        }    
+        //     $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PXP",$det['COD_PRODUCTO'],$nro_item,$cantidad_venta,$precio_total);
+        // }    
         //dd($dataTotalKg,$dataTotalPrecio );
 
          $totalVentaxProd = []; // inicializa arreglo para el producto
@@ -287,10 +287,10 @@ trait CostoProduccionRecalculoTraits
                 $precio = $item['precio_mercado'] ?? 0;                       
                 
                 //if (array_key_exists($producto, $dataTotalPrecio)) {
-                if (isset($dataTotalPrecio[$producto])) {
-                    $datos = $dataTotalPrecio[$producto];
-                    $precio = $datos['total'] ?? 0;
-                }
+                // if (isset($dataTotalPrecio[$producto])) {
+                //     $datos = $dataTotalPrecio[$producto];
+                //     $precio = $datos['total'] ?? 0;
+                // }
 
                 if ($precio == 0) { // buscamos la ultima venta des ese producto
                    $pre = $this->ObtemerUltimoPrecio($cod_empr,$cod_centro,$item['producto_id']);                   
@@ -299,7 +299,9 @@ trait CostoProduccionRecalculoTraits
                     }  
                 }
                 
-                $precio = ($precio == 0) ? 1.1 : $precio; // en caso no entuentre le pongo 1.1 de prueba
+                //$precio = ($precio == 0) ? 1.1 : $precio; // en caso no entuentre le pongo 1.1 de prueba
+                
+                if($precio ==0 ) { dd ("no encontré precio de en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item ); }
 
                 $total = $kg * $precio;   
                 if (!isset($totalVentaxProd[$producto])) {

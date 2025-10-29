@@ -83,10 +83,16 @@ trait HojaCostoTraits
         $g_energia_mes= [];
         $g_manobra_mes= [];
         $g_depreciacion_mes= [];
+        $gc_manobra_mes= [];
+        $kg_producido_mes= [];
 
         $total_kg_producido_mes = 0;
+
         foreach ($prdc_mes as $item) {
-           $total_kg_producido_mes += $item['CAN_KG'];
+           //$total_kg_producido_mes += $item['CAN_KG'];
+            $nro_mes = $item["NRO_MES"];
+            if (!isset($kg_producido_mes[$nro_mes])) { $kg_producido_mes[$nro_mes] = 0; }  
+            $kg_producido_mes[$nro_mes] += $item['CAN_KG'];   
         }  
 
         foreach ($mat_prima as $item) {
@@ -103,9 +109,14 @@ trait HojaCostoTraits
 
         foreach ($man_obra as $item) {  
             $nro_mes = $item["NRO_MES"];
+            $cargo = $item["CARGO"];
             if (!isset($g_manobra_mes[$nro_mes])) { $g_manobra_mes[$nro_mes] = 0; }  
             //$g_manobra_mes[$nro_mes] += $item['PROPORCION'];          
-            $g_manobra_mes[$nro_mes] += $item['IMPORTE'];          
+            $g_manobra_mes[$nro_mes] += $item['IMPORTE'];    
+            
+            
+            //if (!isset($gc_manobra_mes[$nro_mes][$cargo])) { $gc_manobra_mes[$nro_mes][$cargo] = 0; }    
+            $gc_manobra_mes[$cargo][] = $item;  
         }      
 
         // Procesamos depreciacion
@@ -143,17 +154,34 @@ trait HojaCostoTraits
         }
         // guardamos la mano de obra mensual
         $manobra_mes = [];
+        $manobracargo_mes = [];
+
         for ($i = 1; $i <= 12; $i++){             
-            $factorManoObra =  ($g_manobra_mes[$i] ?? 0) / $total_kg_producido_mes;
+            $factorManoObra =  ($g_manobra_mes[$i] ?? 0) /  ($kg_producido_mes[$i] ?? 0.0000001); //$total_kg_producido_mes;
             $total_manoobra_prod = $factorManoObra * ($sumaPorMesOut[$i] ?? 0);
 
             $manobra_mes[$i] =  $total_manoobra_prod;
            // $manobra_mes[$i] = ($g_manobra_mes[$i] ?? 0) * ($sumaPorMesOut[$i] ?? 0);
+
+           foreach ($gc_manobra_mes as $cargo => $items) {
+                $total_cargo = 0;
+                foreach ($items as $item) {
+                    if ($item["NRO_MES"] == $i) {
+                        $total_cargo += $item['IMPORTE'];
+                    }
+                }
+                $factorManoObraCargo =  ($total_cargo ?? 0) /  ($kg_producido_mes[$i] ?? 0.0000001); //$total_kg_producido_mes;
+                $total_manoobra_cargo_prod = $factorManoObraCargo * ($sumaPorMesOut[$i] ?? 0);
+                if (!isset($manobracargo_mes[$i])) { $manobracargo_mes[$i] = []; }
+                $manobracargo_mes[$i][$cargo] =  $total_manoobra_cargo_prod;
+            }
+
         }
+
         // guardamos la depreciacion mensual
         $depreciacion_mes = [];
         for ($i = 1; $i <= 12; $i++){             
-            $factorDepre =  ($g_depreciacion_mes[$i] ?? 0) / $total_kg_producido_mes;
+            $factorDepre =  ($g_depreciacion_mes[$i] ?? 0) / ($kg_producido_mes[$i] ?? 0.000001); //$total_kg_producido_mes;
             $total_depre = $factorDepre * ($sumaPorMesOut[$i] ?? 0);
 
             $depreciacion_mes[$i] =  $total_depre;
@@ -173,7 +201,7 @@ trait HojaCostoTraits
             $titulo = 'DETERMINACIÓN COSTO UNITARIO - '. $codProceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion)  {
+        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion, $manobracargo_mes)  {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
@@ -183,12 +211,19 @@ trait HojaCostoTraits
             $sumaTotalPorMes = [];
             $sumaTotalPorProducto = [];
 
+            $mp_ind = [];
+            $mp_uni = [];
+            $mp_pt = [];
+
             foreach($g_producto as $index => $item){
                 $can_producto = 0;
                 $total_mes = 0;
 
                 foreach ($item as $centros) {            
                     foreach ($centros as $det) {
+
+                        $cod_pro = $det['COD_PRODUCTO'];
+                        $cod_cen = $det['COD_CENTRO'];
 
                         $nombre       = $det['NOM_PRODUCTO'];
                         $precio_total = $det['CAN_PRECIO_TOTAL'];
@@ -210,6 +245,28 @@ trait HojaCostoTraits
                         } else {
                             $sumaTotalPorProducto[] = ["producto" => $nombre, "total" => $precio_total];
                         }
+                        
+                        
+                        if(trim($det['TIPO_KX']) == "CASCARA"){
+                            if (!isset($mp_ind[$nombre][$nro_mes])) {
+                                $mp_ind[$nombre][$nro_mes] = 0;
+                            }
+                            $mp_ind[$nombre][$nro_mes] += $precio_total;
+
+                        }elseif(trim($det['TIPO_KX']) == "CASCARA_UNION"){
+                            if (!isset($mp_uni[$nombre][$nro_mes])) {
+                                $mp_uni[$nombre][$nro_mes] = 0;
+                            }
+                            $mp_uni[$nombre][$nro_mes] += $precio_total;
+
+                        }else{
+                             if (!isset($mp_pt[$nombre][$nro_mes])) {
+                                $mp_pt[$nombre][$nro_mes] = 0;
+                            }
+                            $mp_pt[$nombre][$nro_mes] += $precio_total;                         
+                        }
+
+
                     }
                 }   
             }    
@@ -290,43 +347,89 @@ trait HojaCostoTraits
                 }
             }
 
-            // Agregamos la mano obra
-             for ($i = 1; $i <= 12; $i++){ 
-                if (isset($sumaTotalPorMesCV[$i])) {
-                    $nombre = "MANO DE OBRA";
-                    $monto = ($manobra_mes[$i] ?? 0);
+            // // Agregamos la mano obra
+            //  for ($i = 1; $i <= 12; $i++){ 
+            //     if (isset($sumaTotalPorMesCV[$i])) {
+            //         $nombre = "MANO DE OBRA";
+            //         $monto = ($manobra_mes[$i] ?? 0);
 
-                    if($monto <> 0){
-                        $sumaTotalPorMesCV[$i] += $monto;     
+            //         if($monto <> 0){
+            //             $sumaTotalPorMesCV[$i] += $monto;     
 
-                        // if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                        //     $sumaProductoMesCV[$nombre][$i] = 0;
-                        // }
-                        // $sumaProductoMesCV[$nombre][$i] += $monto;
+            //             // if (!isset($sumaProductoMesCV[$nombre][$i])) {
+            //             //     $sumaProductoMesCV[$nombre][$i] = 0;
+            //             // }
+            //             // $sumaProductoMesCV[$nombre][$i] += $monto;
 
-                        // $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
-                    }                    
-                }
-            }
+            //             // $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+            //         }                    
+            //     }
+            // }
 
            // Sumamos ambos arrays para obtener el total general por mes
             $sumaTotalPorMesGeneral = [];
             for ($i = 1; $i <= 12; $i++) {
                 $cv  = isset($sumaTotalPorMesCV[$i]) ? $sumaTotalPorMesCV[$i] : 0;
+                $mo  = isset($manobra_mes[$i]) ? $manobra_mes[$i] : 0;
                 $pt  = isset($sumaTotalPorMes[$i]) ? $sumaTotalPorMes[$i] : 0;                            
-                $sumaTotalPorMesGeneral[$i] = $cv + $pt;
+                $sumaTotalPorMesGeneral[$i] = $cv + $mo + $pt;
             }      
 		    $funcion 				= 	$this;
             
             if ($tipo == "HOC"){    
-                $this->AgregarHojaExcel($excel, "Materia Prima - Consumo Maquila", $g_producto);
-                $this->AgregarHojaExcel($excel, "Costos Vinculados", $g_productoCV);
-                $this->AgregarHojaExcelPlano($excel, "Energia", $energia);
-                $this->AgregarHojaExcelPlano($excel, "Mano Obra", $man_obra);
-                $this->AgregarHojaExcelPlano($excel, "Depreciacion", $depreciacion);
+                // $this->AgregarHojaExcelMP($excel, "Materia Prima - Consumo Maquila", $g_producto);
+                // $this->AgregarHojaExcel($excel, "Costos Vinculados", $g_productoCV);
+                // $this->AgregarHojaExcelPlano($excel, "Energia", $energia);
+                // $this->AgregarHojaExcelPlano($excel, "Mano Obra", $man_obra);
+                // $this->AgregarHojaExcelPlano($excel, "Depreciacion", $depreciacion);
+          
+                $excel->sheet('Materia Prima - Consumo Maquila', function($sheet) use ($g_producto) {                    
+                    $sheet->setWidth('A', 30);
+                    $sheet->setWidth('B', 15);
+                    $sheet->setWidth('C', 25);
+                    $sheet->setWidth('D', 20);
+                    $sheet->setWidth('E', 30);
+                    $sheet->setWidth('F', 40);
+                    $sheet->setWidth('G', 15);
+                    $sheet->setWidth('H', 18);
+                    $sheet->setWidth('I', 20);
+                    $sheet->setWidth('J', 30);
+                    $sheet->setWidth('K', 15);
+                    $sheet->setWidth('L', 15);
+                    $sheet->setWidth('M', 15);         
+                    $sheet->loadView('costoproduccion/excel/materiaPrima')->with('datos_mp',$g_producto);
+                });
 
-                $excel->sheet('Costo de Producción', function($sheet) use ($sumaProductoMes,$sumaTotalPorMes,$sumaTotalPorProducto, $sumaTotalPorMesGeneral,
-                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV,$manobra_mes) {                    
+                $excel->sheet('Mano Obra', function($sheet) use ($man_obra) {                    
+                    $sheet->setWidth('A', 15);
+                    $sheet->setWidth('B', 15);
+                    $sheet->setWidth('C', 40);
+                    $sheet->setWidth('D', 30);
+                    $sheet->setWidth('E', 30);
+                    $sheet->setWidth('F', 20);         
+                    $sheet->loadView('costoproduccion/excel/manoObra')->with('datos_mo',$man_obra);
+                });
+
+                $excel->sheet('Costos Indirectos', function($sheet) use ($energia,$g_productoCV, $depreciacion) {                    
+                    $sheet->setWidth('A', 15);
+                    $sheet->setWidth('B', 15);
+                    $sheet->setWidth('C', 40);
+                    $sheet->setWidth('D', 30);
+                    $sheet->setWidth('E', 30);
+                    $sheet->setWidth('F', 40);  
+                    $sheet->setWidth('G', 15);   
+                    $sheet->setWidth('H', 15);   
+                    $sheet->setWidth('I', 15);    
+                    $sheet->setWidth('J', 15); 
+                    $sheet->setWidth('K', 15);          
+                    $sheet->loadView('costoproduccion/excel/costosIndirectos')->with('datos_en',$energia)
+                                                                              ->with('datos_cv',$g_productoCV)
+                                                                              ->with('datos_de',$depreciacion);
+                });
+
+
+                $excel->sheet('Costo de Producción', function($sheet) use ($mp_ind,$mp_uni,$mp_pt, $sumaProductoMes,$sumaTotalPorMes,$sumaTotalPorProducto, $sumaTotalPorMesGeneral,
+                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV,$manobra_mes,$manobracargo_mes) {                    
                     $sheet->setWidth('A', 10);
                     $sheet->setWidth('B', 60);
                     $sheet->setWidth('C', 15);
@@ -343,14 +446,18 @@ trait HojaCostoTraits
                     $sheet->setWidth('N', 15);
                     $sheet->setWidth('O', 15);
             
-                    $sheet->loadView('kardex/ajax/hojaCostoProduccion')->with('sumaProductoMes',$sumaProductoMes) 
+                    $sheet->loadView('kardex/ajax/hojaCostoProduccion')->with('mp_ind',$mp_ind)
+                                                                        ->with('mp_uni',$mp_uni)
+                                                                        ->with('mp_pt',$mp_pt)
+                                                                        ->with('sumaProductoMes',$sumaProductoMes) 
                                                                         ->with('sumaTotalPorMes',$sumaTotalPorMes) 
                                                                         ->with('sumaTotalPorProducto',$sumaTotalPorProducto) 
                                                                         ->with('sumaProductoMesCV',$sumaProductoMesCV) 
                                                                         ->with('sumaTotalPorMesCV',$sumaTotalPorMesCV) 
                                                                         ->with('sumaTotalPorProductoCV',$sumaTotalPorProductoCV)
                                                                         ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral)
-                                                                        ->with('manobra_mes',$manobra_mes);
+                                                                        ->with('manobra_mes',$manobra_mes)
+                                                                        ->with('manobracargo_mes',$manobracargo_mes);
                 });
 
             }else{
@@ -452,6 +559,56 @@ trait HojaCostoTraits
         $stmt->bindParam(6, $codProceso ,PDO::PARAM_STR);               
         $stmt->execute();
         return $stmt;
+    }
+
+    public function CambiarColumnas($fila){
+         unset($fila['TIPO'],$fila['TIP_DOC'],$fila['NRO_SERIE'],$fila['RUC'],$fila['CLIENTE'],$fila['COD_EMPR'], $fila['COD_CENTRO'], $fila['COD_PRODUCTO'], $fila['COD_MOVIMIENTO'], $fila['COD_ALMACEN'], $fila['COD_ACTIVO'], $fila['COD_PRODUCCION'], $fila['NRO_MES'], $fila['FECHA']);
+                       
+        if (isset($fila['FEC_EMISION'])) {
+            $fila['FECHA DE CONSUMO'] = $fila['FEC_EMISION'];
+            unset($fila['FEC_EMISION']);
+        }
+            if (isset($fila['FEC_USUARIO_CREADO'])) {
+            $fila['FECHA HORA DE REGISTRO DE OPERACION'] = $fila['FEC_USUARIO_CREADO'];
+            unset($fila['FEC_USUARIO_CREADO']);
+        }
+    }
+
+    public function AgregarHojaExcelMP($excel, $titulo, $datos){
+        $excel->sheet($titulo, function($sheet) use ($datos) {
+            // Aplanar para exportar
+            $flatten = [];
+            foreach ($datos as $centros) {
+                foreach ($centros as $items) {
+                    foreach ($items as $fila) {
+                        //$this->CambiarColumnas($fila);
+                        unset($fila['TIPO'],$fila['TIP_DOC'],$fila['NRO_SERIE'],$fila['RUC'],$fila['CLIENTE'],$fila['COD_EMPR'], $fila['COD_CENTRO'], $fila['COD_PRODUCTO'], $fila['COD_MOVIMIENTO'], $fila['COD_ALMACEN'], $fila['COD_ACTIVO'], $fila['COD_PRODUCCION'], $fila['NRO_MES'], $fila['FECHA']);
+            
+                        $flatten[] = $fila;
+                    }
+                }
+            }
+            // Encabezados
+            if (!empty($flatten)) {
+                $encabezados = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
+                $sheet->row(1, $encabezados);
+
+                // Poner encabezados en negrita y centrados
+                $ultimaColumna = \PHPExcel_Cell::stringFromColumnIndex(count($encabezados) - 1);
+                $sheet->cells("A1:{$ultimaColumna}1", function($cells) {
+                    $cells->setFont(['bold' => true]);
+                    $cells->setAlignment('center');
+                });
+
+                // Datos
+                $fila = 2;
+                foreach ($flatten as $registro) {
+                    //$this->CambiarColumnas($registro);
+                    $sheet->row($fila, array_values(array_filter($registro, 'is_string', ARRAY_FILTER_USE_KEY)));
+                    $fila++;
+                }
+            }            
+        });
     }
 
     public function AgregarHojaExcel($excel, $titulo, $datos){
