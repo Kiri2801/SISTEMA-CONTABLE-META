@@ -80,7 +80,9 @@ class ActivoFijoController extends Controller
 				// dd($fecha_emision);
 				$proveedor		=	$request['hproveedor'];
 
-				$categoria_id = $request['categoria'];
+				// $categoria_id = $request['categoria'];
+				$categoria_id = $request['producto_cat'];
+				// dd($categoria_id);
 				$categoria = WEBCategoriaActivoFijo::where('id',$categoria_id)->first();
 				// dd($categoria);
 				if($request['tipoactivo']=='INDIVIDUAL')
@@ -119,7 +121,7 @@ class ActivoFijoController extends Controller
 						// dd($id_activo_fijo);
 						$cabecera 										=	new WEBActivoFijo;
 						$cabecera->id 									=	$id_activo_fijo;
-						$cabecera->item_ple 							=	'';//trim($request['itemples'][$i]);
+						$cabecera->item_ple 							=	trim($request['itemples'][$i]);
 						$cabecera->nombre 								=	trim($request['nomproducto']);
 						$cabecera->observacion 							=	trim($request['observacion']);
 						$cabecera->estado 								=	trim($request['estado']);
@@ -154,6 +156,7 @@ class ActivoFijoController extends Controller
 						$cabecera->estado_depreciacion					=	((float)$request['saldoiniciodepreciacionacumulada'] > 0)? "DEPRECIANDOSE":"SIN DEPRECIAR";
 					
 						if($movimiento == 'transferencia') {
+							// $cabecera->item_ple = $request['itemples'][$i];
 							$cabecera->marca = $request['marca'][$i];
 							$cabecera->modelo = $request['modelo'][$i];
 							$cabecera->numero_serie = $request['numero_serie'][$i];
@@ -183,7 +186,7 @@ class ActivoFijoController extends Controller
 					$id_activo_fijo = $this->funciones->getCreateIdActivoFijo('WEB.activosfijos');
 					$cabecera 									=	new WEBActivoFijo;
 					$cabecera->id 								=	$id_activo_fijo;
-					$cabecera->item_ple 						=	trim($request['itemple']);
+					$cabecera->item_ple 						=	isset($request['itemple'])?trim($request['itemple']):$this->funciones->getItemPleAF("WEB.activosfijos", 1);;
 					$cabecera->nombre 							=	trim($request['nomproducto']);
 					$cabecera->observacion 						=	trim($request['observacion']);
 					$cabecera->estado 							=	trim($request['estado']);
@@ -295,7 +298,7 @@ class ActivoFijoController extends Controller
 			$combo_categoria_activo_fijo = $this->funciones->combo_categoria_activo_fijo($producto_cat);
 			// dd($combo_categoria_activo_fijo);
 			$combo_obra = $this->funciones->combo_obra();
-			$item_ple = '';//$this->funciones->getCreateItemPle("WEB.activosfijos", $cantidad_productos);
+			$item_ple = $this->funciones->getItemPleAF("WEB.activosfijos", $cantidad_productos);
 			// dd($item_ple);
 			$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']+STDTrabajador::Where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)
 											->selectraw("NRO_DOCUMENTO,CONCAT(TXT_APE_PATERNO,' ',TXT_APE_MATERNO,' ',TXT_NOMBRES) AS TRABAJADOR")
@@ -321,6 +324,7 @@ class ActivoFijoController extends Controller
 															'select_combo_trabajadores_asignar'=>$combo_trabajadores_asignar,
 															'idcategoriasdatoscompra'=>$idcategoriasdatoscompra,
 															'idcategoriasdepaut'=>$idcategoriasdepaut,
+															'producto_cat'=>$producto_cat,
 															]);
 		}
 	}
