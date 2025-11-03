@@ -25,67 +25,6 @@ $(document).ready(function(){
 	});
 
 
-	function  ValidarCategoriaProdAF(selectedValue)
-	{
-		debugger;
-		var validValues = $('#idtiposactivosdatoscompra').val().split(',');
-		var depaut	=$('#idtiposactivosdepaut').val().split(',');
-		// Obtener el valor seleccionado del select
-		if(canproducto>0){
-			alerterrorajax('cantidad mayor a cero : '+ canproducto);
-		}
-
-		// var selectedValue = $(this).val();
-
-		if(canproducto==1)
-		{
-
-			if (validValues.includes(selectedValue)) {
-				$('#marca').attr("required", true);
-				$('#modelo').attr("required", true);
-				$('#numero_serie').attr("required", true);
-				$('#descripcion').attr("required", true);
-
-				$('#marca').show(300);
-				$('#modelo').show(300);
-				$('#numero_serie').show(300);
-				$('#descripcion').show(300);
-
-			}
-			else
-			{
-				$('#marca').attr("required", false);
-				$('#modelo').attr("required", false);
-				$('#numero_serie').attr("required", false);
-				$('#descripcion').attr("required", false);
-				
-				$('#marca').hide(300);
-				$('#modelo').hide(300);
-				$('#numero_serie').hide(300);
-				$('#descripcion').hide(300);
-
-			}
-		}
-		else{
-			if(validValues.includes(selectedValue)) {
-				$(".datos-series").css('display', 'block');
-			}
-			else{
-				$(".datos-series").css('display', 'none');
-			}
-		}
-
-		if (depaut.includes(selectedValue)) {
-			$('#fechainiciodepreciacion').attr("required", true);
-			$('.sectiondepreciacion').css('display', 'block');
-		}
-		else
-		{
-			$('#fechainiciodepreciacion').attr("required", false);
-			$('.sectiondepreciacion').css('display', 'none');
-		}
-	}
-
 	$("#categoria").change(function() {
 		debugger;
 		// var validValues = $('#idtiposactivosdatoscompra').val().split(',');
@@ -346,6 +285,68 @@ $(document).ready(function(){
 
 });
 
+
+function  ValidarCategoriaProdAF(selectedValue)
+	{
+		debugger;
+		var validValues = $('#idtiposactivosdatoscompra').val().split(',');
+		var depaut	=$('#idtiposactivosdepaut').val().split(',');
+		// Obtener el valor seleccionado del select
+		if(canproducto>0){
+			alerterrorajax('cantidad mayor a cero : '+ canproducto);
+		}
+
+		// var selectedValue = $(this).val();
+
+		if(canproducto==1)
+		{
+
+			if (validValues.includes(selectedValue)) {
+				$('#marca').attr("required", true);
+				$('#modelo').attr("required", true);
+				$('#numero_serie').attr("required", true);
+				$('#descripcion').attr("required", true);
+
+				$('#marca').show(300);
+				$('#modelo').show(300);
+				$('#numero_serie').show(300);
+				$('#descripcion').show(300);
+
+			}
+			else
+			{
+				$('#marca').attr("required", false);
+				$('#modelo').attr("required", false);
+				$('#numero_serie').attr("required", false);
+				$('#descripcion').attr("required", false);
+				
+				$('#marca').hide(300);
+				$('#modelo').hide(300);
+				$('#numero_serie').hide(300);
+				$('#descripcion').hide(300);
+
+			}
+		}
+		else{
+			if(validValues.includes(selectedValue)) {
+				$(".datos-series").css('display', 'block');
+			}
+			else{
+				$(".datos-series").css('display', 'none');
+			}
+		}
+
+		if (depaut.includes(selectedValue)) {
+			$('#fechainiciodepreciacion').attr("required", true);
+			$('.sectiondepreciacion').css('display', 'block');
+		}
+		else
+		{
+			$('#fechainiciodepreciacion').attr("required", false);
+			$('.sectiondepreciacion').css('display', 'none');
+		}
+	}
+	
 function dataenviargeneral(data_tabla){
 	var data = [];
 	$(".listatabla"+data_tabla+" tr").each(function(){
