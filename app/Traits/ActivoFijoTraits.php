@@ -253,7 +253,7 @@ trait ActivoFijoTraits
 				}
 				else{
 					$error	=	true;
-					$mensaje=	'EL TRABAJADOR : '.$nombreTrabajador.' NO TIENE AREA ASIGNADA';
+					$mensaje=	'EL TRABAJADOR : '.$nombreTrabajador.' / USUARIO: '.$usuario->COD_USUARIO.' NO TIENE AREA ASIGNADA';
 				}
 			}
 			else{

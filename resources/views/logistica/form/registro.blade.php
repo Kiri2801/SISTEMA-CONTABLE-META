@@ -83,6 +83,7 @@
 					@endif
 					<input type="hidden" name="idtiposactivosdatoscompra" id='idtiposactivosdatoscompra' value={{ $idcategoriasdatoscompra }}>
 					<input type="hidden" name="idtiposactivosdepaut" id='idtiposactivosdepaut' value={{ $idcategoriasdepaut }}>
+					<input type="hidden" name="producto_cat" id='producto_cat' value={{ $producto_cat }}>
 
 					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
 						<div class="card border-primary mb-3">
@@ -118,6 +119,7 @@
 				</div>
 
 				<div class="row">
+					@if($cantidad_productos==1)
 					<div class="col-xs-12 col-sm-4 col-md-3 col-lg-2">
 							<div class="form-group">
 									<label class="control-label">
@@ -140,6 +142,7 @@
 										'data' => '1'])
 							</div>
 					</div>
+					@endif
 					<div class="col-xs-12 col-sm-8 col-md-6 col-lg-6">
 						<div class="form-group">
 							<label class="control-label">
@@ -152,6 +155,7 @@
 							'class' => 'form-control control select2' ,
 							'id' => 'categoria',
 							'required'=>'',
+							// 'disabled'=>'true',
 							'data-aw' => '1',
 							]) !!}
 						</div>
@@ -344,7 +348,7 @@
 														<span class="tooltiptext">Item PLE</span>
 												</div>
 										</label>
-										<input type="text" id="itemple_$i" name='itemples[]' value="" placeholder="Item PLE" maxlength="10" autocomplete="off" class="form-control input-sm" data-aw="1" />
+										<input type="text" id="itemple_$i" name='itemples[]' value="{{ $item_ple[$i] }}" placeholder="Item PLE" maxlength="10" autocomplete="off" class="form-control input-sm" data-aw="1" />
 											@include('error.erroresvalidate', [ 'id' => $errors->has('itemple') ,
 											'error' => $errors->first('itemple', ':message') ,
 											'data' => '1'])
@@ -481,7 +485,7 @@
 								data-date-format="dd-mm-yyyy"  
 								class="input-group date datetimepicker">
 								<input size="16" type="text" 
-								value="{{ date_format(date_create($producto->FEC_EMISION), 'd-m-Y') }}"
+								value="{{ date_format(date_create(date('d-m-Y')), 'd-m-Y') }}"
 								id='fechainiciodepreciacion' name='fechainiciodepreciacion' required = ""
 								placeholder="Fecha Inicio" class="form-control input-sm" {{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'disabled' : '' }}>
 								<span class="input-group-addon btn btn-primary">
