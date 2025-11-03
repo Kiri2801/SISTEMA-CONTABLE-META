@@ -155,7 +155,7 @@
 							'class' => 'form-control control select2' ,
 							'id' => 'categoria',
 							'required'=>'',
-							// 'disabled'=>'true',
+							'disabled'=>'true',
 							'data-aw' => '1',
 							]) !!}
 						</div>
