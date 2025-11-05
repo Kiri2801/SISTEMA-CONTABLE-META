@@ -381,6 +381,26 @@ $(document).ready(function(){
 
     });
 
+    $(".resumen_costo").on('click','.btn-listar-resumen-costo', function(e) {
+
+        var fechaini               = $('#fechainicio').val();
+        var fechafin               = $('#fechafin').val();
+        //var tipo                   = $(this).attr('m_tipo');
+        //var cod_empr               = $('#cod_empr').val();
+        var cod_centro             = $('#cod_centro').val();
+
+        var _token                  =   $('#token').val();
+
+        if(fechaini ==''){ alerterrorajax("Seleccione una fecha inicio."); return false;}
+        if(fechafin ==''){ alerterrorajax("Seleccione un fecha fin."); return false;}
+        //if(cod_empr ==''){ alerterrorajax("Seleccione una empresa."); return false;}
+        
+        href = $(this).attr('data-href')+'/'+fechaini+'/'+fechafin+'/'+cod_centro; //+'/'+tipo;
+        $(this).prop('href', href);
+        return true;
+
+    });
+
 
 });
 

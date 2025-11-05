@@ -118,7 +118,7 @@ trait HojaCostoTraits
             //if (!isset($gc_manobra_mes[$nro_mes][$cargo])) { $gc_manobra_mes[$nro_mes][$cargo] = 0; }    
             $gc_manobra_mes[$cargo][] = $item;  
         }      
-
+        //dd($g_manobra_mes);
         // Procesamos depreciacion
         foreach ($depreciacion as $item) { 
             $nro_mes = $item["NRO_MES"];   
