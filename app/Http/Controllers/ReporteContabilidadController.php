@@ -51,6 +51,7 @@ use App\Traits\ProduccionLineal;
 use App\Traits\CostoProduccionTraits;
 use App\Traits\CostoProduccionValidacionTraits;
 use App\Traits\CostoProduccionRecalculoTraits;
+use App\Traits\ResumenCostoProduccionTraits;
 // @DPZ1
 class ReporteContabilidadController extends Controller
 {
@@ -59,6 +60,8 @@ class ReporteContabilidadController extends Controller
 	use CostoProduccionTraits;
 	use CostoProduccionValidacionTraits;
   use CostoProduccionRecalculoTraits;
+  use ResumenCostoProduccionTraits;
+    
 
     public function comboProceso($tipo)
     {
@@ -1137,14 +1140,14 @@ class ReporteContabilidadController extends Controller
        // $fecha_ini = '2025-01-01';
        // $fecha_fin = '2025-01-31';
         $aEmpresa = [
-            'IACHEM0000010394',
-            'IACHEM0000007086'
+            // 'IACHEM0000010394',
+            // 'IACHEM0000007086'
         ];
         $aCentro = [
-             'CEN0000000000001',
-             'CEN0000000000002',
-             'CEN0000000000004',
-             'CEN0000000000006'
+            //  'CEN0000000000001',
+            //  'CEN0000000000002',
+            //  'CEN0000000000004',
+            //  'CEN0000000000006'
         ];      
         
         //for ($i = 0; $i < count($aEmpresa); $i++) {
@@ -1152,16 +1155,16 @@ class ReporteContabilidadController extends Controller
         //        $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1); 
         //     }
        // }
-       for ($mes = 5; $mes <= 7; $mes++) {
+       for ($mes = 1; $mes <= 9; $mes++) {
             // Crear las fechas dinámicamente
             $fecha_ini = date('Y-m-01', strtotime("2025-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("2025-$mes-01")); // último día del mes
 
+            $this->GuardarSaldoMes($mes);
             // Recorrer empresas y centros
             for ($i = 0; $i < count($aEmpresa); $i++) {
                 for ($j = 0; $j < count($aCentro); $j++) {
                     
-                    $this->GuardarSaldoMes();
                     $this->LlenarMateriaPrimaKardex(
                         $aEmpresa[$i],
                         $aCentro[$j],
@@ -1218,8 +1221,10 @@ class ReporteContabilidadController extends Controller
         dd("terminó todo");
     }
 
-     public function GuardarSaldoMes(){      
-         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes ');
+     public function GuardarSaldoMes($mes){      
+         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_bk @MES = ?');
+
+        $stmt->bindParam(1, $mes  ,PDO::PARAM_STR);
          $stmt->execute();
          return $stmt;
      }
