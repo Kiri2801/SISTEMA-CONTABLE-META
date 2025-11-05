@@ -60,6 +60,7 @@ $(document).ready(function () {
         let cod_orden = $('#orden_id').val();
         let cod_analisis = $('#analisis_id').val();
 
+        /*
         if (cod_empresa_ini === '' || cod_empresa_ini === null || cod_empresa_ini === 'Seleccione cliente' || cod_empresa_ini === 'Seleccione proveedor') {
             alerterrorajax("Seleccione empresa inicio");
             return false;
@@ -67,7 +68,7 @@ $(document).ready(function () {
         if (cod_empresa_fin === '' || cod_empresa_fin === null || cod_empresa_ini === 'Seleccione cliente' || cod_empresa_ini === 'Seleccione proveedor') {
             alerterrorajax("Seleccione empresa fin");
             return false;
-        }
+        }*/
         if (mes < 1 || mes > 12) {
             alerterrorajax("El mes no puede ser menor a cero o mayor a doce");
             return false;
@@ -121,6 +122,7 @@ $(document).ready(function () {
         let cod_orden = $('#orden_id').val();
         let cod_analisis = $('#analisis_id').val();
 
+        /*
         if (cod_empresa_ini === '' || cod_empresa_ini === null || cod_empresa_ini === 'Seleccione cliente' || cod_empresa_ini === 'Seleccione proveedor') {
             alerterrorajax("Seleccione empresa inicio");
             return false;
@@ -128,7 +130,7 @@ $(document).ready(function () {
         if (cod_empresa_fin === '' || cod_empresa_fin === null || cod_empresa_ini === 'Seleccione cliente' || cod_empresa_ini === 'Seleccione proveedor') {
             alerterrorajax("Seleccione empresa fin");
             return false;
-        }
+        }*/
         if (mes < 1 || mes > 12) {
             alerterrorajax("El mes no puede ser menor a cero o mayor a doce");
             return false;

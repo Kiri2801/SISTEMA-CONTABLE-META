@@ -6,10 +6,20 @@ use App\Traits\AsientoModeloTraits;
 use App\Traits\GeneralesTraits;
 use App\Traits\MovimientoCuentaTraits;
 use App\Traits\PlanContableTraits;
+use Box\Spout\Common\Entity\Style\Border;
+use Box\Spout\Common\Entity\Style\CellAlignment;
+use Box\Spout\Common\Entity\Style\Color;
+use Box\Spout\Writer\Common\Creator\Style\BorderBuilder;
+use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
+use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Response;
 use Maatwebsite\Excel\Facades\Excel;
 use View;
 use Session;
+use DateTime;
+use Yajra\Datatables\Datatables;
 
 
 class MovimientoCuentaController extends Controller
@@ -186,6 +196,133 @@ class MovimientoCuentaController extends Controller
             ]);
     }
 
+    // Convierte un DateTime a número de serie compatible con Excel
+    private function dateToExcelSerialNumber(DateTime $date)
+    {
+        $unixTime = $date->getTimestamp();
+        $excelStart = (new DateTime('1899-12-30'))->getTimestamp(); // Excel base
+        return ($unixTime - $excelStart) / 86400;
+    }
+
+    public function llenar_excel_analisis($path, $listageneral)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('#,##0.00')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('yyyy-mm-dd')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('Análisis Cuentas');
+
+        $headers = [
+            'FECHA', 'NRO_LIBRO', 'NUMERO_ASIENTO', 'TIPO_DOC_PAGO', 'NRO_DOC_PAGO',
+            'COD_SUNAT_DOCUMENTO', 'SERIE_NUMERO', 'CUENTA_CONTABLE', 'NOMBRE_EMPRESA',
+            'NUMERO_DOCUMENTO', 'TIPO_CAMBIO', 'MONEDA', 'DEBE_SOLES', 'HABER_SOLES',
+            'DEBE_DOLARES', 'HABER_DOLARES', 'CENTRO_COSTO', 'GLOSA',
+            'CENTRO_COSTO_DESCRIPCION', 'COD_POS', 'NOMBRE_EMPR', 'RUC',
+            'ORIGEN_ORI', 'COMPRO_ORI', 'MES_ORI', 'FECHA_MOV', 'FECHA_EMISION',
+            'FECHA_VENCIMIENTO', 'FECHA_DOC', 'SALDO', 'SALDO_US', 'TIPO_CAMBIO_FINAL'
+        ];
+
+        $headerRow = WriterEntityFactory::createRowFromArray($headers, $style_cabecera);
+        $writer->addRow($headerRow);
+
+        foreach ($listageneral as $item) {
+            $date = DateTime::createFromFormat('d/m/Y', $item['FECHA']);
+            $date01 = DateTime::createFromFormat('d/m/Y', $item['FECHA_MOV']);
+            $date02 = DateTime::createFromFormat('d/m/Y', $item['FECHA_EMISION']);
+            $date03 = DateTime::createFromFormat('d/m/Y', $item['FECHA_VENCIMIENTO']);
+            $date04 = DateTime::createFromFormat('d/m/Y', $item['FECHA_DOC']);
+
+            // Convertir a número de serie Excel
+            $excelDate = $this->dateToExcelSerialNumber($date);
+            $excelDate01 = $this->dateToExcelSerialNumber($date01);
+            $excelDate02 = $this->dateToExcelSerialNumber($date02);
+            $excelDate03 = $this->dateToExcelSerialNumber($date03);
+            $excelDate04 = $this->dateToExcelSerialNumber($date04);
+
+            $cells = [
+                WriterEntityFactory::createCell($excelDate, $style_fecha),
+                WriterEntityFactory::createCell($item['NRO_LIBRO'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['NUMERO_ASIENTO'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['TIPO_DOC_PAGO'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['NRO_DOC_PAGO'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['COD_SUNAT_DOCUMENTO'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['SERIE_NUMERO'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['CUENTA_CONTABLE'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['NOMBRE_EMPRESA'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['NUMERO_DOCUMENTO'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell((float)$item['TIPO_CAMBIO'], $style_number),
+                WriterEntityFactory::createCell($item['MONEDA'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell((float)$item['DEBE_SOLES'], $style_number),
+                WriterEntityFactory::createCell((float)$item['HABER_SOLES'], $style_number),
+                WriterEntityFactory::createCell((float)$item['DEBE_DOLARES'], $style_number),
+                WriterEntityFactory::createCell((float)$item['HABER_DOLARES'], $style_number),
+                WriterEntityFactory::createCell($item['CENTRO_COSTO'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['GLOSA'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['CENTRO_COSTO_DESCRIPCION'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['COD_POS'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['NOMBRE_EMPR'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['RUC'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['ORIGEN_ORI'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['COMPRO_ORI'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($item['MES_ORI'], Cell::TYPE_STRING),
+                WriterEntityFactory::createCell($excelDate01, $style_fecha),
+                WriterEntityFactory::createCell($excelDate02, $style_fecha),
+                WriterEntityFactory::createCell($excelDate03, $style_fecha),
+                WriterEntityFactory::createCell($excelDate04, $style_fecha),
+                WriterEntityFactory::createCell((float)$item['SALDO'], $style_number),
+                WriterEntityFactory::createCell((float)$item['SALDO_US'], $style_number),
+                WriterEntityFactory::createCell((float)$item['TIPO_CAMBIO_FINAL'], $style_number),
+            ];
+
+            $row = WriterEntityFactory::createRow($cells);
+            $writer->addRow($row);
+        }
+
+        $writer->close();
+
+    }
+
     public function actionAjaxListarAnalisisCuenta(Request $request)
     {
         $anio = $this->anio;
@@ -221,11 +358,22 @@ class MovimientoCuentaController extends Controller
 
         //dd($lista_analisis);
 
-        $nombre_excel_tm = 'ANALISIS_CUENTAS';
+        //$nombre_excel_tm = 'ANALISIS_CUENTAS';
 
-        $titulo_tm = $nombre_excel_tm;
+        //$titulo_tm = $nombre_excel_tm;
 
         if (count($lista_analisis) > 0) {
+
+            $nombre = 'ANALISIS_CUENTAS.xlsx';
+            $path = storage_path('reportesdiv/' . $nombre);
+
+            $this->llenar_excel_analisis($path, $lista_analisis);
+
+            if (file_exists($path)) {
+                return Response::download($path);
+            }
+
+            /*
             Excel::create($titulo_tm, function ($excel) use ($lista_analisis) {
                 $excel->sheet('Movimiento Cuenta', function ($sheet) use ($lista_analisis) {
                     $sheet->setAutoFilter('A1:Z1');
@@ -236,7 +384,7 @@ class MovimientoCuentaController extends Controller
                     $sheet->loadView('reporte/excel/contenedoranalisiscuenta')->with('listaanalisis',
                         $lista_analisis);
                 });
-            })->download('xlsx');
+            })->download('xlsx');*/
         } else {
             echo "<script languaje='javascript' type='text/javascript'>window.close();</script>";
         }
@@ -259,9 +407,52 @@ class MovimientoCuentaController extends Controller
                 $nro_cuentas = $nro_cuentas . ',' . $nro_cuenta;
             }
         }
-        $ind_empresa = $request['tipo_empresa'];
-        $cod_empresa_ini = $request['cod_empresa_ini'];
-        $cod_empresa_fin = $request['cod_empresa_ini'];
+        $ind_empresa = empty($request['tipo_empresa']) ? '' : $request['tipo_empresa'];
+        $cod_empresa_ini = empty($request['cod_empresa_ini']) ? '' : $request['cod_empresa_ini'];
+        $cod_empresa_fin = empty($request['cod_empresa_ini']) ? '' : $request['cod_empresa_ini'];
+        // $cod_empresa_fin = $request['cliente_id_fin'];
+        $cod_moneda = $request['cod_moneda'];
+        $orden_reporte = $request['cod_orden'];
+        $ind_analisis = $request['cod_analisis'];
+        $tipo_busqueda = '';
+        if ($ind_empresa == 'TEM0000000000009') {
+            $tipo_busqueda = 'C';
+        } else {
+            $tipo_busqueda = 'P';
+        }
+
+        /*
+        $lista_analisis = $this->obtener_tabla_analisis_cuenta($anio, $mes, $ind_del_al, $nro_cuentas, $tipo_busqueda,
+            $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
+            $orden_reporte, $ind_analisis);*/
+
+        return View::make('reporte/ajax/alistaanalisiscuenta',
+            [
+                'listaanalisis' => array(),
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionAjaxListarAnalisisDataServer(Request $request)
+    {
+        $anio = $this->anio;
+        //dd($request);
+        $mes = $request['mes'];
+        $ind_del_al = $request['ind_al_del'];
+        $nro_cuentas_array = $request['cuentas'];
+        $nro_cuentas = '';
+        $ind_inicio = 0;
+        foreach ($nro_cuentas_array as $nro_cuenta) {
+            if ($ind_inicio = 0) {
+                $nro_cuentas = $nro_cuenta;
+                $ind_inicio = 1;
+            } else {
+                $nro_cuentas = $nro_cuentas . ',' . $nro_cuenta;
+            }
+        }
+        $ind_empresa = empty($request['tipo_empresa']) ? '' : $request['tipo_empresa'];
+        $cod_empresa_ini = empty($request['cod_empresa_ini']) ? '' : $request['cod_empresa_ini'];
+        $cod_empresa_fin = empty($request['cod_empresa_ini']) ? '' : $request['cod_empresa_ini'];
         // $cod_empresa_fin = $request['cliente_id_fin'];
         $cod_moneda = $request['cod_moneda'];
         $orden_reporte = $request['cod_orden'];
@@ -277,11 +468,7 @@ class MovimientoCuentaController extends Controller
             $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
             $orden_reporte, $ind_analisis);
 
-        return View::make('reporte/ajax/alistaanalisiscuenta',
-            [
-                'listaanalisis' => $lista_analisis,
-                'ajax' => true,
-            ]);
+        return Datatables::of(collect($lista_analisis))->make(true);
     }
 
 }
