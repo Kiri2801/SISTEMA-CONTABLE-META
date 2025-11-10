@@ -385,7 +385,7 @@ $(document).ready(function(){
 
         var fechaini               = $('#fechainicio').val();
         var fechafin               = $('#fechafin').val();
-        //var tipo                   = $(this).attr('m_tipo');
+        var tipo                   = $(this).attr('m_tipo');
         //var cod_empr               = $('#cod_empr').val();
         var cod_centro             = $('#cod_centro').val();
 
@@ -395,7 +395,7 @@ $(document).ready(function(){
         if(fechafin ==''){ alerterrorajax("Seleccione un fecha fin."); return false;}
         //if(cod_empr ==''){ alerterrorajax("Seleccione una empresa."); return false;}
         
-        href = $(this).attr('data-href')+'/'+fechaini+'/'+fechafin+'/'+cod_centro; //+'/'+tipo;
+        href = $(this).attr('data-href')+'/'+fechaini+'/'+fechafin+'/'+cod_centro+'/'+tipo;
         $(this).prop('href', href);
         return true;
 

@@ -79,6 +79,7 @@ trait HojaCostoTraits
         $g_productoCV = [];
         $g_venta = [];
         $g_ptsub = [];
+        $d_energia= [];
 
         $g_energia_mes= [];
         $g_manobra_mes= [];
@@ -104,9 +105,11 @@ trait HojaCostoTraits
         foreach ($energia as $item) {          
             $nro_mes = $item["NRO_MES"];
             if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }  
-            $g_energia_mes[$nro_mes] += $item['PROPORCION'];          
+            $g_energia_mes[$nro_mes] += $item['PROPORCION'];  
+            
+            $d_energia[] = $item;
         }    
-
+      
         foreach ($man_obra as $item) {  
             $nro_mes = $item["NRO_MES"];
             $cargo = $item["CARGO"];
@@ -161,7 +164,6 @@ trait HojaCostoTraits
             $total_manoobra_prod = $factorManoObra * ($sumaPorMesOut[$i] ?? 0);
 
             $manobra_mes[$i] =  $total_manoobra_prod;
-           // $manobra_mes[$i] = ($g_manobra_mes[$i] ?? 0) * ($sumaPorMesOut[$i] ?? 0);
 
            foreach ($gc_manobra_mes as $cargo => $items) {
                 $total_cargo = 0;
@@ -201,7 +203,7 @@ trait HojaCostoTraits
             $titulo = 'DETERMINACIÓN COSTO UNITARIO - '. $codProceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion, $manobracargo_mes)  {
+        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$d_energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion, $manobracargo_mes)  {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
@@ -410,7 +412,7 @@ trait HojaCostoTraits
                     $sheet->loadView('costoproduccion/excel/manoObra')->with('datos_mo',$man_obra);
                 });
 
-                $excel->sheet('Costos Indirectos', function($sheet) use ($energia,$g_productoCV, $depreciacion) {                    
+                $excel->sheet('Costos Indirectos', function($sheet) use ($d_energia,$g_productoCV, $depreciacion) {                    
                     $sheet->setWidth('A', 15);
                     $sheet->setWidth('B', 15);
                     $sheet->setWidth('C', 40);
@@ -422,7 +424,7 @@ trait HojaCostoTraits
                     $sheet->setWidth('I', 15);    
                     $sheet->setWidth('J', 15); 
                     $sheet->setWidth('K', 15);          
-                    $sheet->loadView('costoproduccion/excel/costosIndirectos')->with('datos_en',$energia)
+                    $sheet->loadView('costoproduccion/excel/costosIndirectos')->with('datos_en',$d_energia)
                                                                               ->with('datos_cv',$g_productoCV)
                                                                               ->with('datos_de',$depreciacion);
                 });

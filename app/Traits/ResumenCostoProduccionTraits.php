@@ -52,16 +52,21 @@ trait ResumenCostoProduccionTraits
 							  'combo_cen_sel'			=> $combo_cen_sel,
                               'combo_proceso'			=> $combo_proceso,
                               'combo_pro_sel'           => $combo_pro_sel,
-                              'esCostoProduccion'       => $opcion->parametros, 
+                              'tipo'                    => $opcion->parametros, 
                               'nombre_proceso'          => ($opcion->parametros == 'CP' ? 'Proceso' : 'Tipo Kardex')			 	
 						  ]);	
 	}
 
-     public function actionDescargarResumenCostoProduccion($fecha_ini,$fecha_fin,$cod_centro)
+     public function actionDescargarResumenCostoProduccion($fecha_ini,$fecha_fin,$cod_centro,$tipo)
     {   
 		$cod_empr =   Session::get('empresas_meta')->COD_EMPR;
 
-        $this->ResumenCostosProduccion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);    
+        if($tipo == 'RC'){           
+            $this->ResumenCostosProduccion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);    
+
+        }elseif($tipo == 'CC'){  
+            $this->ComparacionCostosProduccion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);    
+        }
     }
 
 

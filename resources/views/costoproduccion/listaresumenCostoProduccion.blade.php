@@ -62,11 +62,12 @@
                 <a href="{{ url('/descargar-resumen-costo') }}" 
                     target="_blank"
                     class="tooltipcss opciones btn-listar-resumen-costo"
+                    m_tipo="{{ $tipo }}"
                     data-href="{{ url('/descargar-resumen-costo') }}"
                 >
                     <span class="badgex">
                         <span class="icon mdi mdi--file-excel"></span>
-                        <span>Resúmen Costo</span>
+                        <span>Descargar Costos</span>
                     </span>
                 </a>
                 <!-- <a href="{{ url('/descargar-kardex-cascara') }}"
