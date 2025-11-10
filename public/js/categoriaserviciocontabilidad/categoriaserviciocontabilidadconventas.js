@@ -324,7 +324,7 @@ $(document).ready(function () {
         let marcador_gasto_ne = 0;
         let marcador_centro = 0;
         let marcador_energia = 0;
-        let procentaje_energia = 0;
+        let porcentaje_energia = 0;
 
         if(indicador_elemento == 0) {
 
@@ -468,9 +468,16 @@ $(document).ready(function () {
                 marcador_energia++;
             }
 
-            procentaje_energia = porcentaje_producccion + porcentaje_administracion;
+            console.log(porcentaje_producccion);
+            console.log(porcentaje_administracion);
+            console.log(porcentaje_producccion + porcentaje_administracion);
 
-            if(procentaje_energia){
+            porcentaje_energia = parseFloat(porcentaje_producccion) + parseFloat(porcentaje_administracion);
+
+            console.log(porcentaje_energia);
+            console.log(porcentaje_energia !== 100.00);
+
+            if(porcentaje_energia !== 100.00){
                 alerterrorajax("El % de energía para Producción y Administrativos de sumar 100%");
                 return false;
             }

@@ -177,171 +177,171 @@ class FormatoComprasController extends Controller
         $sheet = $writer->getCurrentSheet();
         $sheet->setName('Compras Emitidas');
 
-        $newSheet = $writer->addNewSheetAndMakeItCurrent();
-
-        $cells = [
-            WriterEntityFactory::createCell('ID'),
-            WriterEntityFactory::createCell('CUENTA CONTABLE'),
-            WriterEntityFactory::createCell('TIPO COMPRA'),
-            WriterEntityFactory::createCell('PERIODO'),
-            WriterEntityFactory::createCell('CUO'),
-            WriterEntityFactory::createCell('NUMERO CORRELATIVO DEL ASIENTO CONTABLE'),
-            WriterEntityFactory::createCell('FECHA DE EMISIÓN DEL COMPROBANTE DE PAGO O DOCUMENTO'),
-            WriterEntityFactory::createCell('FECHA DE VENCIMIENTO O FECHA DE PAGO'),
-            WriterEntityFactory::createCell('TIPO CP'),
-            WriterEntityFactory::createCell('SERIE/CÓDIGO ADUANA CP'),
-            WriterEntityFactory::createCell('NUMERO CP'),
-            WriterEntityFactory::createCell('DESCRIPCIÓN CP'),
-            WriterEntityFactory::createCell('TIPO DOC. PROV.'),
-            WriterEntityFactory::createCell('NUMERO DOC. PROV.'),
-            WriterEntityFactory::createCell('APELLIDOS Y NOMBRES, DENOMINACIÓN O RAZÓN SOCIAL PROV.'),
-            WriterEntityFactory::createCell('BASE IMPONIBLE GRAVADAS Y/O EXPORTACIÓN'),
-            WriterEntityFactory::createCell('IGV GRAVADAS Y/O EXPORTACIÓN'),
-            WriterEntityFactory::createCell('BASE IMPONIBLE 18% NO GRAVADAS'),
-            WriterEntityFactory::createCell('BASE IMPONIBLE 10% NO GRAVADAS'),
-            WriterEntityFactory::createCell('IGV NO GRAVADAS'),
-            WriterEntityFactory::createCell('NACIONALES NO GRAVADAS'),
-            WriterEntityFactory::createCell('IMPORTADAS NO GRAVADAS'),
-            WriterEntityFactory::createCell('OTROS TRIBUTOS Y CARGOS QUE NO FORMAN PARTE DE LA BASE IMPONIBLE'),
-            WriterEntityFactory::createCell('IMPORTE TOTAL'),
-            WriterEntityFactory::createCell('TIPO DE CAMBIO'),
-            WriterEntityFactory::createCell('FECHA CP REF.'),
-            WriterEntityFactory::createCell('TIPO CP REF.'),
-            WriterEntityFactory::createCell('SERIE CP REF.'),
-            WriterEntityFactory::createCell('CÓDIGO DUA CP REF.'),
-            WriterEntityFactory::createCell('N° DEL COMPROBANTE DE PAGO O DOCUMENTO CP REF.'),
-            WriterEntityFactory::createCell('FECHA CONSTANCIA DEPOSITO'),
-            WriterEntityFactory::createCell('NUMERO CONSTANCIA DEPOSITO'),
-            WriterEntityFactory::createCell('ESTADO QUE IDENTIFICA LA OPORTUNIDAD DE LA ANOTACIÓN O INDICACIÓN SI CORRESPONDE A UN AJUSTE')
-        ];
-
-        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
-        $writer->addRow($singleRow);
-
-        foreach ($listaasientoformatone as $index => $item) {
-            $cells = [
-                WriterEntityFactory::createCell($index + 1, $style_fecha),
-                WriterEntityFactory::createCell($item["CUENTA_CONTABLE"], $style_general),
-                WriterEntityFactory::createCell($item["TIPO_COMPRA"], $style_general),
-                WriterEntityFactory::createCell($item["PERIODO"], $style_general),
-                WriterEntityFactory::createCell($item["CUO"], $style_general),
-                WriterEntityFactory::createCell($item["NRO_ASIENTO"], $style_general),
-                WriterEntityFactory::createCell($item["FECHA_EMISION"], $style_fecha),
-                WriterEntityFactory::createCell($item["FECHA_VENCIMIENTO"], $style_fecha),
-                WriterEntityFactory::createCell($item["COD_SUNAT_DOCUMENTO"], $style_general),
-                WriterEntityFactory::createCell($item["SERIE"], $style_general),
-                WriterEntityFactory::createCell($item["NUMERO"], $style_general),
-                WriterEntityFactory::createCell($item["TIPO_DESCRIPCION"], $style_general),
-                WriterEntityFactory::createCell($item["COD_SUNAT_TIPO"], $style_general),
-                WriterEntityFactory::createCell($item["NUMERO_DOCUMENTO"], $style_general),
-                WriterEntityFactory::createCell($item["NOMBRE_EMPRESA"], $style_general),
-                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_IGV_EXPORTACION"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["IGV_EXPORTACION"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_18"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_10"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["IGV"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["NACIONALES"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["IMPORTADAS"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["OTROS_CARGOS"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["TOTAL"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["TIPO_CAMBIO"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell($item["FECHA_DOC_MOD"], $style_fecha),
-                WriterEntityFactory::createCell($item["TIPO_DOC_MOD"], $style_general),
-                WriterEntityFactory::createCell($item["SERIE_DOC_MOD"], $style_general),
-                WriterEntityFactory::createCell($item["COD_DUA"], $style_general),
-                WriterEntityFactory::createCell($item["NRO_DOC_MOD"], $style_general),
-                WriterEntityFactory::createCell($item["FEC_DEPOSITO"], $style_fecha),
-                WriterEntityFactory::createCell($item["CONSTANCIA_DEPOSITO"], $style_general),
-                WriterEntityFactory::createCell($item["ESTADO_INDICE"], $style_general)
-            ];
-            $singleRow = WriterEntityFactory::createRow($cells);
-            $writer->addRow($singleRow);
-        }
-
-        $newSheet->setName('Compras No Emitidas');
-
-        $newSheet = $writer->addNewSheetAndMakeItCurrent();
-
-        $cells = [
-            WriterEntityFactory::createCell('ID'),
-            WriterEntityFactory::createCell('CUENTA CONTABLE'),
-            WriterEntityFactory::createCell('TIPO COMPRA'),
-            WriterEntityFactory::createCell('PERIODO'),
-            WriterEntityFactory::createCell('CUO'),
-            WriterEntityFactory::createCell('NUMERO CORRELATIVO DEL ASIENTO CONTABLE'),
-            WriterEntityFactory::createCell('FECHA DE EMISIÓN DEL COMPROBANTE DE PAGO O DOCUMENTO'),
-            WriterEntityFactory::createCell('FECHA DE VENCIMIENTO O FECHA DE PAGO'),
-            WriterEntityFactory::createCell('TIPO CP'),
-            WriterEntityFactory::createCell('SERIE/CÓDIGO ADUANA CP'),
-            WriterEntityFactory::createCell('NUMERO CP'),
-            WriterEntityFactory::createCell('DESCRIPCIÓN CP'),
-            WriterEntityFactory::createCell('TIPO DOC. PROV.'),
-            WriterEntityFactory::createCell('NUMERO DOC. PROV.'),
-            WriterEntityFactory::createCell('APELLIDOS Y NOMBRES, DENOMINACIÓN O RAZÓN SOCIAL PROV.'),
-            WriterEntityFactory::createCell('BASE IMPONIBLE GRAVADAS Y/O EXPORTACIÓN'),
-            WriterEntityFactory::createCell('IGV GRAVADAS Y/O EXPORTACIÓN'),
-            WriterEntityFactory::createCell('BASE IMPONIBLE 18% NO GRAVADAS'),
-            WriterEntityFactory::createCell('BASE IMPONIBLE 10% NO GRAVADAS'),
-            WriterEntityFactory::createCell('IGV NO GRAVADAS'),
-            WriterEntityFactory::createCell('NACIONALES NO GRAVADAS'),
-            WriterEntityFactory::createCell('IMPORTADAS NO GRAVADAS'),
-            WriterEntityFactory::createCell('OTROS TRIBUTOS Y CARGOS QUE NO FORMAN PARTE DE LA BASE IMPONIBLE'),
-            WriterEntityFactory::createCell('IMPORTE TOTAL'),
-            WriterEntityFactory::createCell('TIPO DE CAMBIO'),
-            WriterEntityFactory::createCell('FECHA CP REF.'),
-            WriterEntityFactory::createCell('TIPO CP REF.'),
-            WriterEntityFactory::createCell('SERIE CP REF.'),
-            WriterEntityFactory::createCell('CÓDIGO DUA CP REF.'),
-            WriterEntityFactory::createCell('N° DEL COMPROBANTE DE PAGO O DOCUMENTO CP REF.'),
-            WriterEntityFactory::createCell('FECHA CONSTANCIA DEPOSITO'),
-            WriterEntityFactory::createCell('NUMERO CONSTANCIA DEPOSITO'),
-            WriterEntityFactory::createCell('ESTADO QUE IDENTIFICA LA OPORTUNIDAD DE LA ANOTACIÓN O INDICACIÓN SI CORRESPONDE A UN AJUSTE')
-        ];
-
-        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
-        $writer->addRow($singleRow);
-
-        foreach ($listaasientoformatopmdti as $index => $item) {
-            $cells = [
-                WriterEntityFactory::createCell($index + 1, $style_fecha),
-                WriterEntityFactory::createCell($item["CUENTA_CONTABLE"], $style_general),
-                WriterEntityFactory::createCell($item["TIPO_COMPRA"], $style_general),
-                WriterEntityFactory::createCell($item["PERIODO"], $style_general),
-                WriterEntityFactory::createCell($item["CUO"], $style_general),
-                WriterEntityFactory::createCell($item["NRO_ASIENTO"], $style_general),
-                WriterEntityFactory::createCell($item["FECHA_EMISION"], $style_fecha),
-                WriterEntityFactory::createCell($item["FECHA_VENCIMIENTO"], $style_fecha),
-                WriterEntityFactory::createCell($item["COD_SUNAT_DOCUMENTO"], $style_general),
-                WriterEntityFactory::createCell($item["SERIE"], $style_general),
-                WriterEntityFactory::createCell($item["NUMERO"], $style_general),
-                WriterEntityFactory::createCell($item["TIPO_DESCRIPCION"], $style_general),
-                WriterEntityFactory::createCell($item["COD_SUNAT_TIPO"], $style_general),
-                WriterEntityFactory::createCell($item["NUMERO_DOCUMENTO"], $style_general),
-                WriterEntityFactory::createCell($item["NOMBRE_EMPRESA"], $style_general),
-                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_IGV_EXPORTACION"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["IGV_EXPORTACION"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_18"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_10"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["IGV"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["NACIONALES"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["IMPORTADAS"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["OTROS_CARGOS"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["TOTAL"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item["TIPO_CAMBIO"], 4, '.', ''), $style_number),
-                WriterEntityFactory::createCell($item["FECHA_DOC_MOD"], $style_fecha),
-                WriterEntityFactory::createCell($item["TIPO_DOC_MOD"], $style_general),
-                WriterEntityFactory::createCell($item["SERIE_DOC_MOD"], $style_general),
-                WriterEntityFactory::createCell($item["COD_DUA"], $style_general),
-                WriterEntityFactory::createCell($item["NRO_DOC_MOD"], $style_general),
-                WriterEntityFactory::createCell($item["FEC_DEPOSITO"], $style_fecha),
-                WriterEntityFactory::createCell($item["CONSTANCIA_DEPOSITO"], $style_general),
-                WriterEntityFactory::createCell($item["ESTADO_INDICE"], $style_general)
-            ];
-            $singleRow = WriterEntityFactory::createRow($cells);
-            $writer->addRow($singleRow);
-        }
-
-        $newSheet->setName('PM Y DTI');
+//        $newSheet = $writer->addNewSheetAndMakeItCurrent();
+//
+//        $cells = [
+//            WriterEntityFactory::createCell('ID'),
+//            WriterEntityFactory::createCell('CUENTA CONTABLE'),
+//            WriterEntityFactory::createCell('TIPO COMPRA'),
+//            WriterEntityFactory::createCell('PERIODO'),
+//            WriterEntityFactory::createCell('CUO'),
+//            WriterEntityFactory::createCell('NUMERO CORRELATIVO DEL ASIENTO CONTABLE'),
+//            WriterEntityFactory::createCell('FECHA DE EMISIÓN DEL COMPROBANTE DE PAGO O DOCUMENTO'),
+//            WriterEntityFactory::createCell('FECHA DE VENCIMIENTO O FECHA DE PAGO'),
+//            WriterEntityFactory::createCell('TIPO CP'),
+//            WriterEntityFactory::createCell('SERIE/CÓDIGO ADUANA CP'),
+//            WriterEntityFactory::createCell('NUMERO CP'),
+//            WriterEntityFactory::createCell('DESCRIPCIÓN CP'),
+//            WriterEntityFactory::createCell('TIPO DOC. PROV.'),
+//            WriterEntityFactory::createCell('NUMERO DOC. PROV.'),
+//            WriterEntityFactory::createCell('APELLIDOS Y NOMBRES, DENOMINACIÓN O RAZÓN SOCIAL PROV.'),
+//            WriterEntityFactory::createCell('BASE IMPONIBLE GRAVADAS Y/O EXPORTACIÓN'),
+//            WriterEntityFactory::createCell('IGV GRAVADAS Y/O EXPORTACIÓN'),
+//            WriterEntityFactory::createCell('BASE IMPONIBLE 18% NO GRAVADAS'),
+//            WriterEntityFactory::createCell('BASE IMPONIBLE 10% NO GRAVADAS'),
+//            WriterEntityFactory::createCell('IGV NO GRAVADAS'),
+//            WriterEntityFactory::createCell('NACIONALES NO GRAVADAS'),
+//            WriterEntityFactory::createCell('IMPORTADAS NO GRAVADAS'),
+//            WriterEntityFactory::createCell('OTROS TRIBUTOS Y CARGOS QUE NO FORMAN PARTE DE LA BASE IMPONIBLE'),
+//            WriterEntityFactory::createCell('IMPORTE TOTAL'),
+//            WriterEntityFactory::createCell('TIPO DE CAMBIO'),
+//            WriterEntityFactory::createCell('FECHA CP REF.'),
+//            WriterEntityFactory::createCell('TIPO CP REF.'),
+//            WriterEntityFactory::createCell('SERIE CP REF.'),
+//            WriterEntityFactory::createCell('CÓDIGO DUA CP REF.'),
+//            WriterEntityFactory::createCell('N° DEL COMPROBANTE DE PAGO O DOCUMENTO CP REF.'),
+//            WriterEntityFactory::createCell('FECHA CONSTANCIA DEPOSITO'),
+//            WriterEntityFactory::createCell('NUMERO CONSTANCIA DEPOSITO'),
+//            WriterEntityFactory::createCell('ESTADO QUE IDENTIFICA LA OPORTUNIDAD DE LA ANOTACIÓN O INDICACIÓN SI CORRESPONDE A UN AJUSTE')
+//        ];
+//
+//        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+//        $writer->addRow($singleRow);
+//
+//        foreach ($listaasientoformatone as $index => $item) {
+//            $cells = [
+//                WriterEntityFactory::createCell($index + 1, $style_fecha),
+//                WriterEntityFactory::createCell($item["CUENTA_CONTABLE"], $style_general),
+//                WriterEntityFactory::createCell($item["TIPO_COMPRA"], $style_general),
+//                WriterEntityFactory::createCell($item["PERIODO"], $style_general),
+//                WriterEntityFactory::createCell($item["CUO"], $style_general),
+//                WriterEntityFactory::createCell($item["NRO_ASIENTO"], $style_general),
+//                WriterEntityFactory::createCell($item["FECHA_EMISION"], $style_fecha),
+//                WriterEntityFactory::createCell($item["FECHA_VENCIMIENTO"], $style_fecha),
+//                WriterEntityFactory::createCell($item["COD_SUNAT_DOCUMENTO"], $style_general),
+//                WriterEntityFactory::createCell($item["SERIE"], $style_general),
+//                WriterEntityFactory::createCell($item["NUMERO"], $style_general),
+//                WriterEntityFactory::createCell($item["TIPO_DESCRIPCION"], $style_general),
+//                WriterEntityFactory::createCell($item["COD_SUNAT_TIPO"], $style_general),
+//                WriterEntityFactory::createCell($item["NUMERO_DOCUMENTO"], $style_general),
+//                WriterEntityFactory::createCell($item["NOMBRE_EMPRESA"], $style_general),
+//                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_IGV_EXPORTACION"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["IGV_EXPORTACION"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_18"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_10"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["IGV"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["NACIONALES"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["IMPORTADAS"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["OTROS_CARGOS"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["TOTAL"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["TIPO_CAMBIO"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell($item["FECHA_DOC_MOD"], $style_fecha),
+//                WriterEntityFactory::createCell($item["TIPO_DOC_MOD"], $style_general),
+//                WriterEntityFactory::createCell($item["SERIE_DOC_MOD"], $style_general),
+//                WriterEntityFactory::createCell($item["COD_DUA"], $style_general),
+//                WriterEntityFactory::createCell($item["NRO_DOC_MOD"], $style_general),
+//                WriterEntityFactory::createCell($item["FEC_DEPOSITO"], $style_fecha),
+//                WriterEntityFactory::createCell($item["CONSTANCIA_DEPOSITO"], $style_general),
+//                WriterEntityFactory::createCell($item["ESTADO_INDICE"], $style_general)
+//            ];
+//            $singleRow = WriterEntityFactory::createRow($cells);
+//            $writer->addRow($singleRow);
+//        }
+//
+//        $newSheet->setName('Compras No Emitidas');
+//
+//        $newSheet = $writer->addNewSheetAndMakeItCurrent();
+//
+//        $cells = [
+//            WriterEntityFactory::createCell('ID'),
+//            WriterEntityFactory::createCell('CUENTA CONTABLE'),
+//            WriterEntityFactory::createCell('TIPO COMPRA'),
+//            WriterEntityFactory::createCell('PERIODO'),
+//            WriterEntityFactory::createCell('CUO'),
+//            WriterEntityFactory::createCell('NUMERO CORRELATIVO DEL ASIENTO CONTABLE'),
+//            WriterEntityFactory::createCell('FECHA DE EMISIÓN DEL COMPROBANTE DE PAGO O DOCUMENTO'),
+//            WriterEntityFactory::createCell('FECHA DE VENCIMIENTO O FECHA DE PAGO'),
+//            WriterEntityFactory::createCell('TIPO CP'),
+//            WriterEntityFactory::createCell('SERIE/CÓDIGO ADUANA CP'),
+//            WriterEntityFactory::createCell('NUMERO CP'),
+//            WriterEntityFactory::createCell('DESCRIPCIÓN CP'),
+//            WriterEntityFactory::createCell('TIPO DOC. PROV.'),
+//            WriterEntityFactory::createCell('NUMERO DOC. PROV.'),
+//            WriterEntityFactory::createCell('APELLIDOS Y NOMBRES, DENOMINACIÓN O RAZÓN SOCIAL PROV.'),
+//            WriterEntityFactory::createCell('BASE IMPONIBLE GRAVADAS Y/O EXPORTACIÓN'),
+//            WriterEntityFactory::createCell('IGV GRAVADAS Y/O EXPORTACIÓN'),
+//            WriterEntityFactory::createCell('BASE IMPONIBLE 18% NO GRAVADAS'),
+//            WriterEntityFactory::createCell('BASE IMPONIBLE 10% NO GRAVADAS'),
+//            WriterEntityFactory::createCell('IGV NO GRAVADAS'),
+//            WriterEntityFactory::createCell('NACIONALES NO GRAVADAS'),
+//            WriterEntityFactory::createCell('IMPORTADAS NO GRAVADAS'),
+//            WriterEntityFactory::createCell('OTROS TRIBUTOS Y CARGOS QUE NO FORMAN PARTE DE LA BASE IMPONIBLE'),
+//            WriterEntityFactory::createCell('IMPORTE TOTAL'),
+//            WriterEntityFactory::createCell('TIPO DE CAMBIO'),
+//            WriterEntityFactory::createCell('FECHA CP REF.'),
+//            WriterEntityFactory::createCell('TIPO CP REF.'),
+//            WriterEntityFactory::createCell('SERIE CP REF.'),
+//            WriterEntityFactory::createCell('CÓDIGO DUA CP REF.'),
+//            WriterEntityFactory::createCell('N° DEL COMPROBANTE DE PAGO O DOCUMENTO CP REF.'),
+//            WriterEntityFactory::createCell('FECHA CONSTANCIA DEPOSITO'),
+//            WriterEntityFactory::createCell('NUMERO CONSTANCIA DEPOSITO'),
+//            WriterEntityFactory::createCell('ESTADO QUE IDENTIFICA LA OPORTUNIDAD DE LA ANOTACIÓN O INDICACIÓN SI CORRESPONDE A UN AJUSTE')
+//        ];
+//
+//        $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
+//        $writer->addRow($singleRow);
+//
+//        foreach ($listaasientoformatopmdti as $index => $item) {
+//            $cells = [
+//                WriterEntityFactory::createCell($index + 1, $style_fecha),
+//                WriterEntityFactory::createCell($item["CUENTA_CONTABLE"], $style_general),
+//                WriterEntityFactory::createCell($item["TIPO_COMPRA"], $style_general),
+//                WriterEntityFactory::createCell($item["PERIODO"], $style_general),
+//                WriterEntityFactory::createCell($item["CUO"], $style_general),
+//                WriterEntityFactory::createCell($item["NRO_ASIENTO"], $style_general),
+//                WriterEntityFactory::createCell($item["FECHA_EMISION"], $style_fecha),
+//                WriterEntityFactory::createCell($item["FECHA_VENCIMIENTO"], $style_fecha),
+//                WriterEntityFactory::createCell($item["COD_SUNAT_DOCUMENTO"], $style_general),
+//                WriterEntityFactory::createCell($item["SERIE"], $style_general),
+//                WriterEntityFactory::createCell($item["NUMERO"], $style_general),
+//                WriterEntityFactory::createCell($item["TIPO_DESCRIPCION"], $style_general),
+//                WriterEntityFactory::createCell($item["COD_SUNAT_TIPO"], $style_general),
+//                WriterEntityFactory::createCell($item["NUMERO_DOCUMENTO"], $style_general),
+//                WriterEntityFactory::createCell($item["NOMBRE_EMPRESA"], $style_general),
+//                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_IGV_EXPORTACION"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["IGV_EXPORTACION"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_18"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["BASE_IMPONIBLE_10"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["IGV"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["NACIONALES"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["IMPORTADAS"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["OTROS_CARGOS"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["TOTAL"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell(number_format($item["TIPO_CAMBIO"], 4, '.', ''), $style_number),
+//                WriterEntityFactory::createCell($item["FECHA_DOC_MOD"], $style_fecha),
+//                WriterEntityFactory::createCell($item["TIPO_DOC_MOD"], $style_general),
+//                WriterEntityFactory::createCell($item["SERIE_DOC_MOD"], $style_general),
+//                WriterEntityFactory::createCell($item["COD_DUA"], $style_general),
+//                WriterEntityFactory::createCell($item["NRO_DOC_MOD"], $style_general),
+//                WriterEntityFactory::createCell($item["FEC_DEPOSITO"], $style_fecha),
+//                WriterEntityFactory::createCell($item["CONSTANCIA_DEPOSITO"], $style_general),
+//                WriterEntityFactory::createCell($item["ESTADO_INDICE"], $style_general)
+//            ];
+//            $singleRow = WriterEntityFactory::createRow($cells);
+//            $writer->addRow($singleRow);
+//        }
+//
+//        $newSheet->setName('PM Y DTI');
 
         $writer->close();
 
