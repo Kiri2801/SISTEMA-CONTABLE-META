@@ -52,6 +52,7 @@ use App\Traits\CostoProduccionTraits;
 use App\Traits\CostoProduccionValidacionTraits;
 use App\Traits\CostoProduccionRecalculoTraits;
 use App\Traits\ResumenCostoProduccionTraits;
+use App\Traits\ComparacionCostoProduccionTraits;
 // @DPZ1
 class ReporteContabilidadController extends Controller
 {
@@ -61,6 +62,7 @@ class ReporteContabilidadController extends Controller
 	use CostoProduccionValidacionTraits;
   use CostoProduccionRecalculoTraits;
   use ResumenCostoProduccionTraits;
+  use ComparacionCostoProduccionTraits;
     
 
     public function comboProceso($tipo)
@@ -1140,14 +1142,15 @@ class ReporteContabilidadController extends Controller
        // $fecha_ini = '2025-01-01';
        // $fecha_fin = '2025-01-31';
         $aEmpresa = [
-            // 'IACHEM0000010394',
-            // 'IACHEM0000007086'
+            'IACHEM0000010394',
+            'IACHEM0000007086'
         ];
-        $aCentro = [
-            //  'CEN0000000000001',
-            //  'CEN0000000000002',
+
+        $aCentro = [             
+            // 'CEN0000000000001', 
             //  'CEN0000000000004',
-            //  'CEN0000000000006'
+            //  'CEN0000000000006',         
+            'CEN0000000000002'
         ];      
         
         //for ($i = 0; $i < count($aEmpresa); $i++) {
@@ -1155,12 +1158,12 @@ class ReporteContabilidadController extends Controller
         //        $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1); 
         //     }
        // }
-       for ($mes = 1; $mes <= 9; $mes++) {
+       for ($mes = 10; $mes <= 10; $mes++) {
             // Crear las fechas dinámicamente
             $fecha_ini = date('Y-m-01', strtotime("2025-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("2025-$mes-01")); // último día del mes
 
-            $this->GuardarSaldoMes($mes);
+           // $this->GuardarSaldoMes($mes);
             // Recorrer empresas y centros
             for ($i = 0; $i < count($aEmpresa); $i++) {
                 for ($j = 0; $j < count($aCentro); $j++) {

@@ -514,7 +514,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ResumenCostosProduccion', 'ReporteContabilidadController@ResumenCostosProduccion');
 
 	Route::any('/gestion-resumen-costo/{idopcion}', 'ReporteContabilidadController@actionGestionResumenCostoProduccion');
-	Route::any('/descargar-resumen-costo/{fec_ini}/{fec_fin}/{codCentro}', 'ReporteContabilidadController@actionDescargarResumenCostoProduccion');
+	Route::any('/descargar-resumen-costo/{fec_ini}/{fec_fin}/{codCentro}/{tipo}', 'ReporteContabilidadController@actionDescargarResumenCostoProduccion');
 
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');

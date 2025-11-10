@@ -189,6 +189,8 @@ trait CostoProduccionRecalculoTraits
                 //if($kxs) { $costo = $kxs->costo_uni; }
                 if($costo == 0 ) { $costo = $item["PRECIO_MERCADO"]; }
 
+                if($costo == 0 ) { $costo = $item["precio_mer"]; }
+
                 if($costo ==0 ) { dd ("no encontré costo de materia prima en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item["COD_PRODUCTO"], $codProceso,$costo ); }
                 $total_mp += ($item['CAN_KG'] * $costo);
                 
