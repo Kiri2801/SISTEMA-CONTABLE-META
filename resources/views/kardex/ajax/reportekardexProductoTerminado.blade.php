@@ -118,7 +118,7 @@
                     <td>{{$item["NOM_PRODUCTO"]}}</td>
                     <td>{{$item["COD_LOTE"]}}</td>
                     <td>{{$item["ORDEN_REF"]}}</td>
-                    <td>{{$item["RUC"]}}</td>
+                    <td style="text-align: left;">{{$item["RUC"]}}</td>
                     <td>{{$item["CLIENTE"]}}</td>
                     <td style="text-align: right;">
                         @if($item["TIPO"] == "E")
