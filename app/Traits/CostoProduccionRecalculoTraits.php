@@ -20,109 +20,19 @@ use PDO;
 trait CostoProduccionRecalculoTraits
 {
 
-    // public function ListarManoObraProcesoPromedio($cod_empr,$cod_centro,$fec_periodo, $proceso){      
+    public function ListarEnergiaMes($tipo,$cod_empr,$cod_centro,$fec_ini, $fec_fin, $proceso){      
 
-    //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_MANO_OBRA @COD_EMPR = ?,@COD_CENTRO = ?, @PERIODO = ?, @PROCESO = ?');
-                
-    //     $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(3, $fec_periodo ,PDO::PARAM_STR);    
-    //     $stmt->bindParam(4, $proceso ,PDO::PARAM_STR);                
-    //     $stmt->execute();
-    //     return $stmt;
-    // }
-
-    // public function ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fec_ini, $fec_fin, $fec_hora, $proceso,$codProduccion){      
-
-    //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_COSTOS_VINCULADOS @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @FEC_HORA= ?, @PROCESO = ?, @COD_PRODUCCION = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ENERGIA_MES @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
           
-    //     $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-    //     $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
-    //     $stmt->bindParam(5, $fec_hora ,PDO::PARAM_STR); 
-    //     $stmt->bindParam(6, $proceso ,PDO::PARAM_STR);   
-    //     $stmt->bindParam(7, $codProduccion ,PDO::PARAM_STR);                
-    //     $stmt->execute();
-    //     return $stmt;
-    // }
-
-    // public function ListarEnergiaPromedio($cod_empr,$cod_centro,$fec_ini, $fec_fin, $proceso){      
-
-    //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_ENERGIA_PRODUCCION @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
-          
-    //     $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-    //     $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
-    //     $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                 
-    //     $stmt->execute();
-    //     return $stmt;
-    // }
-
-    // public function ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso){   
-
-    //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_DEPRECIACION @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
-          
-    //     $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-    //     $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
-    //     $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                 
-    //     $stmt->execute();
-    //     return $stmt;
-    // }
-
-    // public function ListarProduccionPTSUBHora($cod_empr,$cod_centro,$fec_ini, $fec_fin,$codProceso){      
-
-    //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PRODUCCION_PT_SUB @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @COD_PROCESO = ?');
-                
-    //     $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-    //     $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);    
-    //     $stmt->bindParam(5, $codProceso ,PDO::PARAM_STR);               
-    //     $stmt->execute();
-    //     return $stmt;
-    // }
- 
-    // public function ListarVentasPTSUBPrdcHora($cod_empr,$cod_centro,$fec_ini, $fec_fin, $fec_hora,$codProceso,$codProduccion){      
-
-    //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VENTAS_PT_SUB_PRDC @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?,@FEC_HORA= ?, @COD_PROCESO = ?, @COD_PRODUCCION = ?');
-                
-    //     $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-    //     $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);  
-    //     $stmt->bindParam(5, $fec_hora ,PDO::PARAM_STR); 
-    //     $stmt->bindParam(6, $codProceso ,PDO::PARAM_STR);   
-    //     $stmt->bindParam(7, $codProduccion ,PDO::PARAM_STR);                 
-    //     $stmt->execute();
-    //     return $stmt;
-    // }
-
-    // public function ListarMateriaPrimaPromedio($cod_empr,$cod_centro,$fec_hora, $proceso,$codProduccion){      
-
-    //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.HT_MATERIA_PRIMA_PRODUCCION @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @COD_PRODUCCION = ?');
-                
-    //     $stmt->bindParam(1, $cod_empr ,PDO::PARAM_STR);
-    //     $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(3, $fec_hora ,PDO::PARAM_STR);    
-    //     $stmt->bindParam(4, $codProduccion ,PDO::PARAM_STR);          
-    //     $stmt->execute();
-    //     return $stmt;
-    // }
-
-    //  public function ObtemerUltimoPrecio($cod_empr,$cod_centro,$codProd){      
-
-    //     $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ObtenerUltimoPrecio @empresa_id = ?,@centro_id = ?, @producto_id = ?');
-                
-    //     $stmt->bindParam(1, $cod_empr ,PDO::PARAM_STR);
-    //     $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-    //     $stmt->bindParam(3, $codProd ,PDO::PARAM_STR);          
-    //     $stmt->execute();
-    //     return $stmt;
-    // }
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(5, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(6, $proceso ,PDO::PARAM_STR);                 
+        $stmt->execute();
+        return $stmt;
+    }
 
     public function ListarProduccionPTSUBHC($cod_empr,$cod_centro,$fec_ini, $fec_fin,$codProceso){      
 
@@ -137,19 +47,81 @@ trait CostoProduccionRecalculoTraits
         return $stmt;
     }
 
- public function RecalcularCostoProduccion_Unitario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion,$fec_emision){
+    public function ListarCostoEnvaseProduccion($codProduccion){      
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.COSTO_ENVASE_PRODUCCION @COD_PRODUCCION = ?');                
+        $stmt->bindParam(1, $codProduccion  ,PDO::PARAM_STR);             
+        $stmt->execute();
+        return $stmt;
+    }
+
+    public function ListarFleteKx($tipo,$cod_empr,$cod_centro,$fec_ini, $fec_fin){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.COSTO_FLETE_KX @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
+                
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(5, $fec_fin ,PDO::PARAM_STR);               
+        $stmt->execute();
+        return $stmt;
+    }
+
+    public function ListarEstibaKx($tipo,$cod_empr,$cod_centro,$fec_ini, $fec_fin){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.COSTO_ESTIBA_KX @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
+                
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(5, $fec_fin ,PDO::PARAM_STR);               
+        $stmt->execute();
+        return $stmt;
+    }
+    public function ListarProduccionTotalProcesos($tipo,$cod_empr,$cod_centro,$fec_ini, $fec_fin){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PRODUCCION_TOTAL_MES @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?');
+                
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(5, $fec_fin ,PDO::PARAM_STR);               
+        $stmt->execute();
+        return $stmt;
+    }
+
+
+    public function RecalcularCostoProduccion_Unitario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion,$fec_emision){
 
         $anio = date("Y", strtotime($fecha_ini));
         $mes = date("m", strtotime($fecha_ini));
+        
+        $total_flete = 0;
+        $total_estiba = 0;
+
 
         $periodo =  $anio . $mes;
         $mat_prima              =   $this->ListarMateriaPrimaPromedio($cod_empr,$cod_centro,$fec_hora,$codProceso,$codProduccion);
         $cos_vincu              =   $this->ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
-        $energia                =   $this->ListarEnergiaPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $man_obra               =   $this->ListarManoObraProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso);
-        $depreciacion           =   $this->ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $prdc_mes               =   $this->ListarProduccionPTSUBHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-      
+        $energia                =   $this->ListarEnergiaMes('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        $man_obra               =   $this->ListarManoObraProcesoPromedio('S',$cod_empr,$cod_centro,$periodo,$codProceso);
+        $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        $prdc_mes               =   $this->ListarProduccionPTSUBHora('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        $prdc_mes_todo          =   $this->ListarProduccionTotalProcesos('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
+        $env_prdc               =   $this->ListarCostoEnvaseProduccion($codProduccion);
+        
+        //if($codProceso == 'EMBOLSADO' || $codProceso == 'MEZCLAINDUSTRIAL' || $codProceso == 'MEZCLAARTESANAL' || $codProceso == 'REPROCESO' ){
+        $flete               =   $this->ListarFleteKx('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin); // S: solo suma            
+        foreach ($flete as $item) {
+            $total_flete += $item['TOTAL'];
+        } 
+        $estiba              =   $this->ListarEstibaKx('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin); // S: solo suma
+        foreach ($estiba as $item) {
+            $total_estiba += $item['TOTAL'];
+        }
+
 		$funcion 				 = 	$this;
 
         // Agrupar productos por categoría
@@ -157,21 +129,38 @@ trait CostoProduccionRecalculoTraits
         $g_productoCV = [];
         $g_venta = [];
         $g_ptsub = [];
+        $g_envprdc = [];
 
         $total_kg_producido = 0;
         $total_mp = 0;
         $total_cv = 0;
         $total_mo = 0;
+        $total_inversion = 0;
         
         $total_costo_produccion = 0;
         $total_kg_producido_mes = 0;
+        $total_kg_producido_todo_mes = 0;
 
         $dataTotalKg[] = 0;
         $dataTotalPrecio[] = 0;
         
         foreach ($prdc_mes as $item) {
            $total_kg_producido_mes += $item['CAN_KG'];
-        }  
+        } 
+
+        foreach ($prdc_mes_todo as $item) {
+           $total_kg_producido_todo_mes += $item['CAN_PRODUCTO'];
+        } 
+//        dd($total_kg_producido_todo_mes, $total_kg_producido_mes, $cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
+
+        foreach ($env_prdc as $item) {
+            $producto = $item['NOM_PRODUCTO'];
+            
+            if (!isset($g_envprdc[$producto])) {
+                $g_envprdc[$producto] = 0;
+            }
+            $g_envprdc[$producto] += $item['COSTO_ENVASE'];
+        } 
 
         $nro_item = 0;
         foreach ($mat_prima as $item) {
@@ -195,6 +184,7 @@ trait CostoProduccionRecalculoTraits
                 $total_mp += ($item['CAN_KG'] * $costo);
                 
                 $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MPR",$item['COD_PRODUCTO'],$nro_item,$item['CAN_KG'],$costo);
+                $total_inversion = $total_inversion + $item['CAN_PRECIO_COSTO'];
             } else{
                 $nombre = $item['NOM_PRODUCTO'];
                 if (!isset($dataTotalKg[$nombre])) {
@@ -214,14 +204,21 @@ trait CostoProduccionRecalculoTraits
         
 
         // Procesamos la energia
-        $propocion = 0;
+        // $propocion = 0;
+        // foreach ($energia as $item) {    
+        //     $propocion += $item['PROPORCION'];
+        // }       
+        // $total_energia_prod = $propocion * $total_kg_producido;
+        // $total_cv = $total_cv + $total_energia_prod;
+        // $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,0);        
+        $total_energia_prod_mes = 0;
         foreach ($energia as $item) {    
-            $propocion += $item['PROPORCION'];
+            $total_energia_prod_mes += $item['CAN_TOTAL_SOLES'];
         }       
-        $total_energia_prod = $propocion * $total_kg_producido;
+        $factorEnergia =  $total_energia_prod_mes / $total_kg_producido_mes;
+        $total_energia_prod = $factorEnergia * $total_kg_producido;
         $total_cv = $total_cv + $total_energia_prod;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,0);
-        
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,$factorEnergia);
 
         // Procesmos mano de obra vinculados
         $totalsueldopagadomes = 0;
@@ -254,6 +251,21 @@ trait CostoProduccionRecalculoTraits
             $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['COD_SERVICIO'],$nro_item,$item['CAN_TOTAL_SERV'],0);
         }   
         
+        // ESTIBAS
+        if ($total_estiba <> 0) {  
+            $factor =  $total_estiba / $total_kg_producido_todo_mes;
+            $estiba_proporcion = $factor * $total_kg_producido;
+            $total_cv += $estiba_proporcion;
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","EST","ESTIBA",$nro_item,$total_estiba,$estiba_proporcion);
+        }
+        // FLETE
+        if ($total_flete <> 0) {  
+            $factor =  $total_flete / $total_kg_producido_todo_mes;
+            $flete_proporcion = $factor * $total_kg_producido;
+            $total_cv += $flete_proporcion;
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FLE","FLETE",$nro_item,$total_flete,$flete_proporcion);
+        }
+
         $total_costo_produccion = $total_mp + $total_cv + $total_mo;
         
         // Determinacion Precio de Venta X KG 
@@ -338,22 +350,49 @@ trait CostoProduccionRecalculoTraits
             }
         }
 
-        foreach($dataTotalKg as $producto => $item){      
-            $pre = $AjusteVentaxPro[$producto] ?? 0;
-            $prd_kg = $item['can_kg'] ?? 0;  
+        $totalAjuste = array_sum($AjusteVentaxPro); // SUMATORIA PARA HALLAR EL FACTOR Y PRORRRATEAR EL COSTO DE PRODUCCION
+        foreach($dataTotalKg as $producto => $item){   
 
-            if ($prd_kg == 0) {
-                $total = 0;
-            }else{
-                $total = $pre / $prd_kg; 
-            }          
-            if (isset($item['producto_id'])) {     
+            if (isset($item['producto_id'])) {    
+
+                $pre = $AjusteVentaxPro[$producto] ?? 0;
+                $prd_kg = $item['can_kg'] ?? 0;  
+
+                if ($prd_kg == 0) {
+                    $total = 0;
+                }else{
+                    $total = $pre / $prd_kg; 
+                }          
+                
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKA",$item['producto_id'],$nro_item,$prd_kg,$pre);
+
+                // factor de venta
+                // $factorVenta = $totalVentaxProd[$producto] ?? 0;
+                // $factorVenta = $totalAjuste == 0 ? 0 : $factorVenta / $totalAjuste;
+
+                // $prorrateo = $factorVenta * $total_inversion;
+                // $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","FVT",$item['producto_id'],$nro_item,$factorVenta,$total_inversion);
+                
+
+                // recalculamos el precio unitario
+                 $costotot_temp = $prd_kg * $total; 
+                // $costotot_temp += $prorrateo;
+                // $total = $costotot_temp / $prd_kg; // Para guardar el nuevo precio unitario, despues se actualiza
+               
+                // $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKP",$item['producto_id'],$nro_item,$costotot_temp,$total);
+                
+                // Agramos costo de envases
+                $cos_env = $g_envprdc[$producto] ?? 0;
+                $costotot_temp += $cos_env;
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","ENV",$item['producto_id'],$nro_item,$cos_env,$total);
+
+                $total = $costotot_temp / $prd_kg; // nuevo precio unitario
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKE",$item['producto_id'],$nro_item,$costotot_temp,$total);
+ 
                 //dd($cod_empr,$cod_centro,$item['producto_id'], $codProceso, $fec_emision,$total, $codProduccion);
                 
                 $funcion->funciones->GuardarCostoMPUnitario($cod_empr,$cod_centro,$item['producto_id'],
                                                         $codProceso,$codProduccion, $fec_emision,$total);
-
-                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKA",$item['producto_id'],$nro_item,$prd_kg,$pre);
                 
                 //$this->ActualizarCostoKardexSaldo($cod_empr, $cod_centro, $item["producto_id"], $codProceso, $total);
             }           

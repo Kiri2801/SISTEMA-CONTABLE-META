@@ -83,12 +83,14 @@ class ReporteContabilidadController extends Controller
         }else{
 
          $combo_proceso  =   array( 'NIN' => 'NINGUNO',  
+                                'AÑEJAMIENTO' => 'AÑEJAMIENTO',
+                                'BOBINAS' => 'BOBINAS',
                                 'CASCARA' => 'CASCARA',
                                 'CASCARA_UNION' => 'CASCARA_UNION',
                                 'COMERCIAL' => 'COMERCIAL',
-                                'AÑEJAMIENTO' => 'AÑEJAMIENTO',
+                                'COMPRAS_ENVASES' => 'COMPRAS_ENVASES',
                                 'DESCASCARADO' => 'DESCASCARADO',
-                                'ENVASE' => 'ENVASE',
+                                'ENVASES' => 'ENVASES',
                                 'EMBOLSADO' => 'EMBOLSADO',
                                 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
                                 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
@@ -195,10 +197,11 @@ class ReporteContabilidadController extends Controller
         // }if ($tipo == "UNI"){
         //     $this->GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,1);
 
-        if($tipo == "ENV" || $tipo == "BOB"){
+        /*if($tipo == "ENV" || $tipo == "BOB"){
             $this->GenerarReporteEnvases($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo);
 
-        }elseif($tipo == "PRT" || $tipo == "CAS" || $tipo == "UNI" ){
+        }else*/
+        if($tipo == "PRT" || $tipo == "CAS" || $tipo == "UNI"){            
             $this->GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
 
         }elseif($tipo == "HOC" || $tipo == "CXU"){
@@ -718,7 +721,7 @@ class ReporteContabilidadController extends Controller
                     $sheet->setWidth('E', 20);
                     $sheet->setWidth('F', 30);
                     $sheet->setWidth('G', 60);
-                    $sheet->setWidth('H', 60);
+                    $sheet->setWidth('H', 20);
                     $sheet->setWidth('I', 20);
                     $sheet->setWidth('J', 40);
                     $sheet->setWidth('K', 20);
@@ -730,6 +733,7 @@ class ReporteContabilidadController extends Controller
                     $sheet->setWidth('Q', 20);
                     $sheet->setWidth('R', 20);
                     $sheet->setWidth('S', 20);
+                    $sheet->setWidth('T', 20);
 
                     $sheet->loadView('kardex/ajax/reportekardexProductoTerminado')->with('lskardex',$ls_producto)
                                                             ->with('saldo_inicial',$saldo_inicial);       
@@ -796,35 +800,7 @@ class ReporteContabilidadController extends Controller
         return $stmt;
     }
     
-    public function LlenarRegistroKx($row){
-
-        $registro 	=	new ALMRegistroKardex;
-        $registro->TIPO = $row["TIPO"];
-        $registro->MES = $row["MES"];
-        $registro->FEC_EMISION = $row["FEC_EMISION"];
-        //$registro->TIP_DOC = $row["TIP_DOC"];
-        $registro->NRO_SERIE = $row["NRO_DOC"];
-        $registro->NRO_PROCESO = $row["NRO_PROCESO"];
-        $registro->OPERACION = $row["OPERACION"];
-        $registro->RUC = $row["RUC"];
-        $registro->CLIENTE = $row["CLIENTE"];
-        $registro->COD_EMPR = $row["COD_EMPR"];
-        $registro->COD_CENTRO = $row["COD_CENTRO"];
-        $registro->CAN_PRODUCTO = $row["CAN_PRODUCTO"];
-        $registro->CAN_PRECIO_COSTO = $row["CAN_PRECIO_COSTO"];
-        $registro->COD_PRODUCTO = $row["COD_PRODUCTO"];
-        $registro->NOM_PRODUCTO = $row["NOM_PRODUCTO"];
-        $registro->NOM_CENTRO = $row["NOM_CENTRO"];
-        $registro->COD_MOVIMIENTO = '';
-        $registro->COD_LOTE = $row["COD_LOTE"];
-        $registro->COD_ALMACEN = $row["COD_ALMACEN"];
-        $registro->COD_ACTIVO = 1;     
-        $registro->FEC_USUARIO_CREADO = $row["FEC_USUARIO_CREA_AUD"]; 
-        $registro->COD_PRODUCCION = $row["COD_PRODUCCION"]; 
-        $registro->ORDEN_REF = $row["ORDEN_REF"];
-         $registro->save();
-        return $registro;
-    }
+   
     
     public function GenerarKardexPT(){       
         // try {
@@ -1004,16 +980,17 @@ class ReporteContabilidadController extends Controller
         // GENERAMOS CASCARA
        // $fecha_ini = '2025-01-01';
        // $fecha_fin = '2025-01-31';
+
         $aEmpresa = [
             'IACHEM0000010394',
-            'IACHEM0000007086'
+            //'IACHEM0000007086'
         ];
 
-        $aCentro = [             
-            // 'CEN0000000000001', 
-            //  'CEN0000000000004',
-            //  'CEN0000000000006',         
-            'CEN0000000000002'
+        $aCentro = [                
+              'CEN0000000000002',    
+              //'CEN0000000000001', 
+              'CEN0000000000004',
+              'CEN0000000000006'
         ];      
         
         //for ($i = 0; $i < count($aEmpresa); $i++) {
@@ -1021,12 +998,12 @@ class ReporteContabilidadController extends Controller
         //        $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1); 
         //     }
        // }
-       for ($mes = 10; $mes <= 10; $mes++) {
+       for ($mes = 7; $mes <= 10; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
             // Crear las fechas dinámicamente
             $fecha_ini = date('Y-m-01', strtotime("2025-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("2025-$mes-01")); // último día del mes
 
-           // $this->GuardarSaldoMes($mes);
+            $this->GuardarSaldoMes($mes);
             // Recorrer empresas y centros
             for ($i = 0; $i < count($aEmpresa); $i++) {
                 for ($j = 0; $j < count($aCentro); $j++) {
