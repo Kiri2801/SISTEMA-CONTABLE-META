@@ -131,6 +131,88 @@
             </table>
              <br>
 
+
+            <table id="t2" class="table table-striped table-hover table-fw-widget">         
+                <tbody>  
+                    <tr>
+                        <th colspan=2 style="text-align: left">Ingreso Transferencia Local</th>                            
+                    </tr>
+
+                    <tr>
+                        <th></th>
+                        @for ($i = 1; $i <= 12; $i++)
+                        <th colspan=2 style="text-align:center; background-color: #44546A; color:#FFFFFF;">
+                            {{ ucfirst((new IntlDateFormatter('es_ES', IntlDateFormatter::NONE, IntlDateFormatter::NONE, null, null, 'MMMM'))->format(DateTime::createFromFormat('!m', $i)))}}
+                        </th>
+                        @endfor 
+                    </tr>                    
+                    <tr>
+                        <th></th>
+                        @for ($i = 1; $i <= 12; $i++)
+                            <th style="text-align:center; background-color: #44546A; color:#FFFFFF;">Kg</th>
+                            <th style="text-align:center; background-color: #44546A; color:#FFFFFF;">Soles</th>
+                        @endfor 
+                    </tr>
+                    @php 
+                        $OtrosIngresosMes = [];
+                        $OtrosIngresosMesProducto = [];
+                    @endphp                    
+
+                    @foreach ($ls_Productos as $producto)                     
+                        @php  $nombre = $producto['NOM_PRODUCTO']; @endphp
+
+                        @foreach($ls_OtrosIngresos as $nom => $item)    
+                            @php     
+                            if ($nom == $producto['COD_PRODUCTO']) {
+                                foreach ($item as $centros) {            
+                                    foreach ($centros as $det) {
+
+                                        $nom         = $det['NOM_PRODUCTO'];
+                                        $producto_id    = $det['COD_PRODUCTO'];
+                                        $can_kg         = $det['CAN_KG'];
+                                        $costoingreso   = $det['CAN_PRECIO_TOTAL'];
+
+                                        $nro_mes      = $det["NRO_MES"];
+
+                                        if (!isset($OtrosIngresosMes[$nro_mes])) { $OtrosIngresosMes[$nro_mes] = 0; }                            
+                                        //$OtrosIngresosMes[$nro_mes] += $can_kg;
+                                        $OtrosIngresosMes[$nro_mes] += $costoingreso;
+                                        
+                                        if (!isset($OtrosIngresosMesProducto[$nom][$nro_mes])) {
+                                            $OtrosIngresosMesProducto[$nom][$nro_mes]['can_kg'] = 0;
+                                            $OtrosIngresosMesProducto[$nom][$nro_mes]['costo_ingreso'] = 0;
+                                        }
+                                        $OtrosIngresosMesProducto[$nom][$nro_mes]['can_kg'] += $can_kg;
+                                        $OtrosIngresosMesProducto[$nom][$nro_mes]['costo_ingreso'] += $costoingreso;
+                                    }
+                                }    
+                            }      
+                            @endphp  
+                        @endforeach  
+                            <tr>
+                                <td style="background-color: #44546A; color:#FFFFFF;">{{$nombre}}</td>  
+                                @for ($i = 1; $i <= 12; $i++)                
+                                    <td style="text-align: right">{{ isset($OtrosIngresosMesProducto[$nombre][$i]['can_kg']) ? $OtrosIngresosMesProducto[$nombre][$i]['can_kg'] : 0 }}</td>
+                                    <td>{{ isset($OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso']) ? $OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso'] : 0 }}</td>
+                                @endfor          
+                            </tr>
+                    @endforeach  
+      
+                        <tr>
+                            <td></td>  
+                            @for ($i = 1; $i <= 12; $i++)  
+                                <td></td>              
+                                <td style="text-align: right; font-weight:bold"">{{ isset($OtrosIngresosMes[$i]) ? $OtrosIngresosMes[$i] : 0 }}</td>
+                            @endfor          
+                        </tr>   
+                    
+                </tbody>
+            </table>
+             <br>
+
+
+
+
             <table id="t3" class="table table-striped table-hover table-fw-widget">         
                 <tbody>  
                     <tr>
@@ -523,9 +605,11 @@
                                             $sal_fin = isset($saldoFinalPorMesProducto[$nombre][$i]['costo']) ? $saldoFinalPorMesProducto[$nombre][$i]['costo']  : 0;
                                             $cos_ven = isset($VendidoPorMesProducto[$nombre][$i]['costoventa']) ? $VendidoPorMesProducto[$nombre][$i]['costoventa']  : 0;
                                             $cos_sal = isset($SalidaOtrosPorMesProducto[$nombre][$i]['costosalida']) ? $SalidaOtrosPorMesProducto[$nombre][$i]['costosalida']  : 0;
+                                            $cos_ing = isset($OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso']) ? $OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso']  : 0;
+
                                             $sal_maq = isset($SalidaPorMesProducto[$nombre][$i]['costoventa']) ? $SalidaPorMesProducto[$nombre][$i]['costoventa']  : 0;
                                         
-                                            $costo = ($sal_fin + $cos_ven + $sal_maq + $cos_sal);
+                                            $costo = ($sal_fin + $cos_ven + $sal_maq + $cos_sal - $cos_ing);
 
                                             //$saldoInicial = isset($ls_SaldoInicial[$nombre]) ? $ls_SaldoInicial[$nombre]['CAN_SALDO']  : 0;
                                             
