@@ -62,9 +62,11 @@
 																<td>{{strlen($item->nombre)>60 ? substr($item->nombre,0,60).'...' : $item->nombre}} </td>
 																<td>{{strlen($item->CAD_RECIBE)>60 ? substr($item->CAD_RECIBE,0,60).'...' : $item->CAD_RECIBE}} </td>
 																<td>{{$item->cantidad}}</td>
-																<td>{{ date("d/m/Y",strtotime($item->documento->FEC_EMISION))}}</td>
-																<td>{{$item->documento->NRO_SERIE}} - {{$item->documento->NRO_DOC}}</td>
-																<td>{{strlen($item->NOM_EMPR)>60 ? substr($item->empresa->NOM_EMPR, 0, 60).'...' : $item->empresa->NOM_EMPR}}</td>
+																{{-- <td></td> --}}
+																<td>{{ date("d/m/Y",strtotime($item->fecha_emision))}}</td>
+																<td>{{$item->factura}}</td>
+																{{-- <td></td> --}}
+																<td>{{strlen($item->proveedor)>60 ? substr($item->proveedor, 0, 60).'...' : $item->proveedor}}</td>
 																<td>{{ $item->estado_depreciacion }}</td>
 																<td class="@if($item->estado == 'BAJA')  columna-warning-table @else columna-default @endif">{{$item->estado}}</td>                                
 																<td class='columna-precio @if(is_null($item->base_de_calculo)) columna-default @else columna-success @endif'>

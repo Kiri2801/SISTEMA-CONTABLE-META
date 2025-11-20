@@ -21,6 +21,13 @@
                                 <ul class="sub-mensu">
                                     @foreach($grupo->opcion as $opcion)
                                         @if(in_array($opcion->id, Session::get('listaopciones_meta')))
+                                            @if($opcion->id === '1CIX00000080')
+                                                <li class="divider">Activos Fijos</li>
+                                            @elseif($opcion->id === '1CIX00000085')
+                                                <li class="divider">IGV</li>
+                                            @elseif($opcion->id === '1CIX00000119')
+                                                <li class="divider">Laboral</li>
+                                            @endif
                                             <li class="{{ (url('/'.$opcion->pagina.'/'.Hashids::encode(substr($opcion->id, -8))) === url()->current()) ? 'active' : '' }}">
                                                 <a href="{{ url('/'.$opcion->pagina.'/'.Hashids::encode(substr($opcion->id, -8))) }}">{{$opcion->nombre}}</a>
                                             </li>

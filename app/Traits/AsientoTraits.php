@@ -24,7 +24,6 @@ use Hashids;
 Use Nexmo;
 use Keygen;
 
-
 trait AsientoTraits
 {
 
@@ -97,9 +96,5 @@ trait AsientoTraits
 	    return $lista_asiento;
 
 	}
-
-	
-
-
 
 }

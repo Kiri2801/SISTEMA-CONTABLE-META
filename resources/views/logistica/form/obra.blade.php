@@ -119,7 +119,7 @@
 							</label>
 							<input type="text" id="itemple" name='itemple' 
 							{{-- value="{{ isset($activofijo) ? old('itemple', $activofijo->item_ple) : old('itemple') }}"  --}}
-							value="{{ isset($activofijo) ? old('itemple', $activofijo->item_ple) : $item_ple[0] }}"
+							value="{{ isset($activofijo) ? old('itemple', $activofijo->item_ple) : $item_ple }}"
 							placeholder="Item PLE" 
 							@if(isset($producto) && $cantidad_productos > 1) disabled @else required="" @endif 
 							maxlength="10" autocomplete="off" 
