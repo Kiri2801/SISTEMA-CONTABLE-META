@@ -73,9 +73,9 @@ trait HojaCostoTraits
 
         //$man_obra               =   $this->ListarManoObraProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
         $man_obra               =   $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
-        $prdc_mes               =   $this->ListarProduccionPTSUBHora($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $depreciacion           =   $this->ListarDepreciacionProcesoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
-
+        $prdc_mes               =   $this->ListarProduccionPTSUBHora('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);        
+        $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+       
         // Agrupar productos por categoría
         $g_producto = [];
         $g_productoCV = [];
