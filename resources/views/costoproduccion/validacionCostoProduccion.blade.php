@@ -470,7 +470,8 @@
                                 @php   
                                     $nombre    = $item['NOM_PRODUCTO'];
                                     $can_kg    = $item['CAN_KG'];
-                                    $costo     = $item['CAN_SALDO'];
+                                    $costo     = $item['CAN_SALDO']
+                                    $nro_mes   = $item["NRO_MES"];
                                     
                                     if (!isset($saldoFinalPorMesKg[$nro_mes])) { $saldoFinalPorMesKg[$nro_mes] = 0; }                            
                                     $saldoFinalPorMesKg[$nro_mes] += $can_kg;
@@ -560,7 +561,7 @@
                             <td style="background-color: #00B050; color:#FFFFFF;">{{$nombre}}</td>  
                             @for ($i = 1; $i <= 12; $i++)                
                                 <td style="text-align: right">{{ isset($CostoProducidoPorMesProducto[$nombre][$i]['costo']) ? $CostoProducidoPorMesProducto[$nombre][$i]['costo'] : 0 }}</td>
-                                <td></td>
+                              
                             @endfor          
                         </tr>
                     @endforeach      

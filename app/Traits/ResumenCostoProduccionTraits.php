@@ -100,7 +100,7 @@ trait ResumenCostoProduccionTraits
             $mat_prima =    $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
             $man_obra  =    $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
             $cos_vincu =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
-            $energia   =   $this->ListarEnergiaPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+            $energia   =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
             
             $prdc_resultado =   $this->ListarResultadoMesKg($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
             $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
@@ -188,9 +188,9 @@ trait ResumenCostoProduccionTraits
              // Procesamos la energia
             $propocion = 0;
             foreach ($energia as $item) {    
-                $propocion += $item['PROPORCION'];
+                $propocion += $item['PORC_ENERGIA'];
             }       
-            $total_energia_prod = $propocion * $total_kg_producido;
+            $total_energia_prod = $propocion ; //* $total_kg_producido;
             
             if (!isset($energia_prd[$codProceso])) {
                 $energia_prd[$codProceso] = 0;
