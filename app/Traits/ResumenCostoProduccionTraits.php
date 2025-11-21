@@ -99,7 +99,7 @@ trait ResumenCostoProduccionTraits
             $codProceso = $procesos[$i];
             
             $mat_prima=[];
-            if($codProceso = 'PILADO'){
+            if($codProceso == 'PILADO'){
                 $mat_prima =    $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
             }
             
