@@ -64,8 +64,7 @@ class AlmacenActivoFijoController extends Controller
 											  ->where('COD_ACTIVO','=','1')
 											  ->where('NOM_ALMACEN','LIKE','%FIJO%')
 											  ->first();
-		$productos = DB::select('EXEC WEB.LISTAR_ACTIVOS_FIJOS " ","'.$id_almacen->COD_ALMACEN.'"');
-		// dd($productos);
+		$productos = DB::select('EXEC WEB.LISTAR_ACTIVOS_FIJOS_NEWPRC " "," "');
 		return view('logistica/almacenactivosfijos')
 					->with([
 							'productos' => $productos,
