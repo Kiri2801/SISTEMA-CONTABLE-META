@@ -97,7 +97,12 @@ trait ResumenCostoProduccionTraits
         for ($i = 0; $i < count($procesos); $i++) {
 
             $codProceso = $procesos[$i];
-            $mat_prima =    $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
+            
+            $mat_prima=[];
+            if($codProceso = 'PILADO'){
+                $mat_prima =    $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
+            }
+            
             $man_obra  =    $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
             $cos_vincu =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
             $energia   =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
