@@ -84,14 +84,13 @@ trait CostoProduccionValidacionTraits
             $cod_cen = $item['COD_CENTRO'];
             $g_vendido[$cod_pro][$cod_cen][] = $item;
         }
-
         $g_SalidaDeMaquila = [];
         foreach ($d_SalidaDeMaquila as $item) {
             $proceso = $item['PROCESO_SALIDA'];
             $cod_pro = $item['COD_PRODUCTO'];
             $g_SalidaDeMaquila[$proceso][$cod_pro][] = $item;
+  
         }
-     
         $g_SalidaDeMaquilaOtros = [];
         // foreach ($d_SalidaDeMaquilaOtros as $item) {
         //     $cod_pro = $item['COD_PRODUCTO'];
