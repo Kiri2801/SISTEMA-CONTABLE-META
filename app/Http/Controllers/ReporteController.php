@@ -6083,7 +6083,7 @@ class ReporteController extends Controller
         // Mapeo de las vistas según el reporte_id
         $vistas = [
             '0' => 'reporte/excel/alistareportescontabilidadoperativo',
-            '1' => 'reporte/excel/alistareportescontabilidadoperativo',
+            '1' => 'reporte/excel/alistareportescontabilidadoperativorh',
             '2' => 'reporte/excel/alistareportescontabilidadoperativorev',
             '3' => 'reporte/excel/alistareportescontabilidadoperativoventa',
             '4' => 'reporte/excel/alistareportescontabilidadoperativobalance',
@@ -6333,7 +6333,7 @@ class ReporteController extends Controller
         // Mapeo de las vistas según el reporte_id
         $vistas = [
             '0' => 'reporte/ajax/alistareportescontabilidadoperativo',
-            '1' => 'reporte/ajax/alistareportescontabilidadoperativo',
+            '1' => 'reporte/ajax/alistareportescontabilidadoperativorh',
             '2' => 'reporte/ajax/alistareportescontabilidadoperativorev',
             '3' => 'reporte/ajax/alistareportescontabilidadoperativoventa',
             '4' => 'reporte/ajax/alistareportescontabilidadoperativobalance',
@@ -6532,7 +6532,7 @@ class ReporteController extends Controller
         // Mapeo de las vistas según el reporte_id
         $vistas = [
             '0' => 'reporte/excel/alistareportescontabilidadoperativo',
-            '1' => 'reporte/excel/alistareportescontabilidadoperativo',
+            '1' => 'reporte/excel/alistareportescontabilidadoperativorh',
             '2' => 'reporte/excel/alistareportescontabilidadoperativorev',
             '3' => 'reporte/excel/alistareportescontabilidadoperativoventa',
             '4' => 'reporte/excel/alistareportescontabilidadoperativobalance',

@@ -14,6 +14,7 @@
         <th colspan="5">DESTINO 02</th>
         <th colspan="4">CONTRA CUENTA</th>
         <th colspan="2">VALIDACIÓN</th>
+        <th colspan="2">INDICADOR</th>
     </tr>
     <tr>
         <th>PERIODO</th>
@@ -45,6 +46,8 @@
         <th>HABER</th>
         <th>VALIDACIÓN DESTINO</th>
         <th>VALIDACIÓN CONTRA CUENTA</th>
+        <th>REPARABLE</th>
+        <th>REVERSION REPARABLE</th>
     </tr>
     </thead>
 
@@ -80,6 +83,8 @@
             <td class="align-right-tb">{{ number_format($item["HABER_DEST_HABER"], 2, '.', ',') }}</td>
             <td class="align-right-tb">{{ number_format($item["VALIDACION_DEBE"], 2, '.', ',') }}</td>
             <td class="align-right-tb">{{ number_format($item["VALIDACION_HABER"], 2, '.', ',') }}</td>
+            <td>{{ $item["IND_REPARABLE"] }}</td>
+            <td>{{ $item["IND_REV_REPARABLE"] }}</td>
         </tr>
         @php
             $total_debe += $item['DEBE'];

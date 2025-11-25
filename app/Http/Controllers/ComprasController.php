@@ -2493,8 +2493,6 @@ class ComprasController extends Controller
 
         $datos = Excel::load($path)->toArray();
 
-//        dd($datos);
-
 //        $datos = Excel::load($path, function($reader) {
 //            $reader->ignoreEmpty(); // opcional
 //        })->all()->toArray();
