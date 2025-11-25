@@ -40,7 +40,7 @@
 <table>
     <thead>
     <tr>
-        <th class="tablaho center" colspan="29">{{$titulo}}</th>
+        <th class="tablaho center" colspan="31">{{$titulo}}</th>
     </tr>
     <tr>
         <th class="tablaho center" colspan="9">OPERACIONES DE COMPRA</th>
@@ -49,6 +49,7 @@
         <th class="tablaho center" colspan="5">DESTINO 02</th>
         <th class="tablaho center" colspan="4">CONTRA CUENTA</th>
         <th class="tablaho center" colspan="2">VALIDACIÓN</th>
+        <th class="tablaho center" colspan="2">INDICADOR</th>
     </tr>
     <tr>
         <th class="tablaho center">PERIODO</th>
@@ -80,6 +81,8 @@
         <th class="tablaho center">HABER</th>
         <th class="tablaho center">VALIDACIÓN DESTINO</th>
         <th class="tablaho center">VALIDACIÓN CONTRA CUENTA</th>
+        <th class="tablaho center">REPARABLE</th>
+        <th class="tablaho center">REVERSION REPARABLE</th>
     </tr>
     </thead>
     <tbody>
@@ -89,10 +92,10 @@
             <td class="border">
                 {{ \PhpOffice\PhpSpreadsheet\Shared\Date::PHPToExcel(new \DateTime($item['FECHA_EMISION'])) }}
             </td>
-            <td class="border">{{ $item['TABLA_10'] }}</td>
-            <td class="border">{{ $item['SERIE'] }}</td>
-            <td class="border">{{ $item['CORRELATIVO'] }}</td>
-            <td class="border">{{ $item['RUC_PROVEEDOR'] }}</td>
+            <td class="border">{{ '="'.$item['TABLA_10'].'"' }}</td>
+            <td class="border">{{ '="'.$item['SERIE'].'"' }}</td>
+            <td class="border">{{ '="'.$item['CORRELATIVO'].'"' }}</td>
+            <td class="border">{{ '="'.$item['RUC_PROVEEDOR'].'"' }}</td>
             <td class="border">{{ $item['PROVEEDOR'] }}</td>
             <td class="border">{{ $item['DESCRIPCION'] }}</td>
             <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE'], 2, '.', '') }}</td>
@@ -119,6 +122,9 @@
             <td class="border align-right">{{ number_format($item['HABER_DEST_HABER'], 2, '.', '') }}</td>
             <td class="border align-right">{{ number_format($item['VALIDACION_DEBE'], 2, '.', '') }}</td>
             <td class="border align-right">{{ number_format($item['VALIDACION_HABER'], 2, '.', '') }}</td>
+
+            <td class="border">{{ $item['IND_REPARABLE'] }}</td>
+            <td class="border">{{ $item['IND_REV_REPARABLE'] }}</td>
         </tr>
         @php
             $totalDebe += $item['DEBE'];
@@ -151,7 +157,7 @@
         <th class="footerho" colspan="2"></th>
         <th class="footerho align-right">{{ number_format($totalDebeDestHaber, 2, '.', '') }}</th>
         <th class="footerho align-right">{{ number_format($totalHaberDestHaber, 2, '.', '') }}</th>
-        <th class="footerho" colspan="2"></th>
+        <th class="footerho" colspan="6"></th>
     </tr>
     </tfoot>
 </table>
