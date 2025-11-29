@@ -2695,8 +2695,8 @@ class ComprasController extends Controller
                             break;
                     }
 
-                    $cod_tipo_asiento = 'TAS0000000000007';
-                    $des_tipo_asiento = 'DIARIO';
+                    $cod_tipo_asiento = 'TAS0000000000002';
+                    $des_tipo_asiento = 'BANCOS';
 
                     $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
 
@@ -2733,7 +2733,7 @@ class ComprasController extends Controller
                         '',
                         '',
                         0,
-                        '',
+                        'NAVASOFT',
                         'NAVASOFT',
                         $codigo,
                         1,

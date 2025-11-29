@@ -555,11 +555,13 @@ trait ComprasTraits
     ) {
         $pdo = DB::connection()->getPdo();
 
+        $PREFIJO = 'BAIA';
+
         // OJO: ejecutamos el proc y capturamos la salida
         $sql = "
         DECLARE @COD_ASIENTO_OUT CHAR(16);
 
-        EXEC [WEB].[ASIENTOS_IUD]
+        EXEC [WEB].[ASIENTOS_IUD_PREFIJO]
             @IND_TIPO_OPERACION = :IND_TIPO_OPERACION,
             @COD_ASIENTO = @COD_ASIENTO_OUT OUTPUT,
             @COD_EMPR = :COD_EMPR,
@@ -604,8 +606,8 @@ trait ComprasTraits
             @FEC_VENCIMIENTO = :FEC_VENCIMIENTO,
             @IND_AFECTO = :IND_AFECTO,
             @COD_CATEGORIA_MONEDA_CONVERSION = :COD_CATEGORIA_MONEDA_CONVERSION,
-            @TXT_CATEGORIA_MONEDA_CONVERSION = :TXT_CATEGORIA_MONEDA_CONVERSION;
-
+            @TXT_CATEGORIA_MONEDA_CONVERSION = :TXT_CATEGORIA_MONEDA_CONVERSION,
+            @PREFIJO = :PREFIJO;
         SELECT @COD_ASIENTO_OUT AS COD_ASIENTO;
     ";
 
@@ -656,7 +658,7 @@ trait ComprasTraits
         $stmt->bindValue(':IND_AFECTO', $IND_AFECTO);
         $stmt->bindValue(':COD_CATEGORIA_MONEDA_CONVERSION', $COD_CATEGORIA_MONEDA_CONVERSION);
         $stmt->bindValue(':TXT_CATEGORIA_MONEDA_CONVERSION', $TXT_CATEGORIA_MONEDA_CONVERSION);
-
+        $stmt->bindValue(':PREFIJO', $PREFIJO);
         // Ejecutamos
         $stmt->execute();
 
@@ -672,10 +674,12 @@ trait ComprasTraits
     {
         $pdo = DB::connection()->getPdo();
 
+        $PREFIJO = 'MVIA';
+
         $sql = "
     DECLARE @COD_ASIENTO_MOVIMIENTO_OUT CHAR(16);
 
-    EXEC [WEB].[ASIENTO_MOVIMIENTOS_IUD]
+    EXEC [WEB].[ASIENTO_MOVIMIENTOS_IUD_PREFIJO]
         @IND_TIPO_OPERACION       = :op,
         @COD_ASIENTO_MOVIMIENTO   = @COD_ASIENTO_MOVIMIENTO_OUT OUTPUT,
         @COD_EMPR                 = :empresa,
@@ -704,8 +708,8 @@ trait ComprasTraits
         @NRO_LINEA_PRODUCTO       = :nroLineaProducto,
         @COD_EMPR_CLI_REF         = :codEmprCliRef,
         @TXT_EMPR_CLI_REF         = :txtEmprCliRef,
-        @DOCUMENTO_REF            = :documentoRef;
-
+        @DOCUMENTO_REF            = :documentoRef,
+        @PREFIJO                  = :prefijo;
     SELECT @COD_ASIENTO_MOVIMIENTO_OUT AS COD_ASIENTO_MOVIMIENTO;
     ";
 
@@ -715,6 +719,8 @@ trait ComprasTraits
         foreach ($params as $key => $value) {
             $stmt->bindValue(":$key", $value);
         }
+
+        $stmt->bindValue(':prefijo', $PREFIJO);
 
         $stmt->execute();
 
