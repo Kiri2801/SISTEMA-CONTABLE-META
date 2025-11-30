@@ -2695,8 +2695,8 @@ class ComprasController extends Controller
                             break;
                     }
 
-                    $cod_tipo_asiento = 'TAS0000000000002';
-                    $des_tipo_asiento = 'BANCOS';
+                    $cod_tipo_asiento = 'TAS0000000000007';
+                    $des_tipo_asiento = 'DIARIO';
 
                     $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
 
