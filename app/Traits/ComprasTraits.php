@@ -555,7 +555,7 @@ trait ComprasTraits
     ) {
         $pdo = DB::connection()->getPdo();
 
-        $PREFIJO = 'DIS';
+        $PREFIJO = 'CTIA';
 
         // OJO: ejecutamos el proc y capturamos la salida
         $sql = "
@@ -674,7 +674,7 @@ trait ComprasTraits
     {
         $pdo = DB::connection()->getPdo();
 
-        $PREFIJO = 'MIS';
+        $PREFIJO = 'MIA';
 
         $sql = "
     DECLARE @COD_ASIENTO_MOVIMIENTO_OUT CHAR(16);
