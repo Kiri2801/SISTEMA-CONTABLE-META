@@ -2860,35 +2860,35 @@ class ComprasController extends Controller
                                     $ind_linea = 2;
                                 }
 
-//                                if (strpos($cuenta_det, "40") === 0) {
-//                                    if ($moneda_penusd === 'PEN') {
-//                                        $total_igv = ($can_debe_mn + $can_haber_mn);
-//                                    } else {
-//                                        $total_igv = ($can_debe_me + $can_haber_me);
-//                                    }
-//                                    $ind_asiento_igv = 1;
-//                                }
-//
-//                                if (!preg_match("/^40/", $cuenta_det) or !preg_match("/^42/", $cuenta_det) or !preg_match("/^43/", $cuenta_det)) {   // empieza con "40"
-//                                    switch ($codsun_det) {
-//                                        case '113':
-//                                        case '119':
-//                                            if ($moneda_penusd === 'PEN') {
-//                                                $total_base_imponible = $total_base_imponible + ($can_debe_mn + $can_haber_mn);
-//                                            } else {
-//                                                $total_base_imponible = $total_base_imponible + ($can_debe_me + $can_haber_me);
-//                                            }
-//                                            break;
-//                                        case '120':
-//                                        case '122':
-//                                            if ($moneda_penusd === 'PEN') {
-//                                                $total_base_inafecto = $total_base_inafecto + ($can_debe_mn + $can_haber_mn);
-//                                            } else {
-//                                                $total_base_inafecto = $total_base_inafecto + ($can_debe_me + $can_haber_me);
-//                                            }
-//                                            break;
-//                                    }
-//                                }
+                                if (strpos($cuenta_det, "40") === 0) {
+                                    if ($moneda_penusd === 'PEN') {
+                                        $total_igv = ($can_debe_mn + $can_haber_mn);
+                                    } else {
+                                        $total_igv = ($can_debe_me + $can_haber_me);
+                                    }
+                                    $ind_asiento_igv = 1;
+                                }
+
+                                if (!preg_match("/^40/", $cuenta_det) or !preg_match("/^42/", $cuenta_det) or !preg_match("/^43/", $cuenta_det)) {   // empieza con "40"
+                                    switch ($codsun_det) {
+                                        case '113':
+                                        case '119':
+                                            if ($moneda_penusd === 'PEN') {
+                                                $total_base_imponible = $total_base_imponible + ($can_debe_mn + $can_haber_mn);
+                                            } else {
+                                                $total_base_imponible = $total_base_imponible + ($can_debe_me + $can_haber_me);
+                                            }
+                                            break;
+                                        case '120':
+                                        case '122':
+                                            if ($moneda_penusd === 'PEN') {
+                                                $total_base_inafecto = $total_base_inafecto + ($can_debe_mn + $can_haber_mn);
+                                            } else {
+                                                $total_base_inafecto = $total_base_inafecto + ($can_debe_me + $can_haber_me);
+                                            }
+                                            break;
+                                    }
+                                }
 
                                 $params = array(
                                     'op' => 'I',
