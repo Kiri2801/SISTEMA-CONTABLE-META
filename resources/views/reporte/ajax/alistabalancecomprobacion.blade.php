@@ -138,8 +138,8 @@
             <td width="15" class="formatonumero">{{number_format($item2[7], $redondeo, '.', ',')}}</td>
             <td width="15" class="formatonumero">{{number_format($item2[8], $redondeo, '.', ',')}}</td>
             <td width="15" class="formatonumero">{{number_format($item2[9], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[10], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[11], $redondeo, '.', ',')}}</td>
+            {{--<td width="15" class="formatonumero">{{number_format($item2[10], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item2[11], $redondeo, '.', ',')}}</td>--}}
             <td width="15" class="formatonumero">{{number_format($item2[12], $redondeo, '.', ',')}}</td>
             <td width="15" class="formatonumero">{{number_format($item2[13], $redondeo, '.', ',')}}</td>
         </tr>
