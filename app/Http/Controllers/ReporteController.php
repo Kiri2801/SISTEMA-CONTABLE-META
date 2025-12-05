@@ -1136,7 +1136,7 @@ class ReporteController extends Controller
         $funcion = $this;
 
         if ($reporte == 'DETALLADO') {
-
+            
             //$listacuentacontabledetalle = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'Z');
             //$listacuentacontabledetallea = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'X');
             $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');//C

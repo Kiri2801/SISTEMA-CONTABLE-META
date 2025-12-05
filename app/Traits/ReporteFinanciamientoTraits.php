@@ -57,11 +57,12 @@ trait ReporteFinanciamientoTraits
         return $resultados;
     }
 
-    private function generarDetallesPagare($item, $DTEA, $CAPITAL)
+    private function generarDetallesPagare($item, $DTEA, $CAPITAL,$fecha_fin)
     {
         $detalles = [];
         $fecha_registro = $item["FEC_REGISTRO"]; // Ej: "2024-07-10"
         $fecha_vencimiento = $item["FEC_VENCIMIENTO"]; // Ej: "2025-01-01"
+        //$fecha_vencimiento = $fecha_fin; // Ej: "2025-01-01"
 
         // Convertir a objetos Carbon
         $fechaActual = \Carbon\Carbon::parse($fecha_registro);
