@@ -21,7 +21,6 @@
         }
         .encabezado-total {
             font-weight: bold;
-
             text-align: center;
             padding: 8px;
         }
@@ -48,15 +47,23 @@
             font-weight: bold;
             background-color: #E2EFDA;
         }
-        .left{
+        .total-mes {
+            font-weight: bold;
+            background-color: #FFD966;
+            text-align: right;
+        }
+        .left {
             text-align: left;
-
+        }
+        .total-general {
+            font-weight: bold;
+            background-color: #C6E0B4;
+            text-align: right;
         }
     </style>
 </head>
 <body>
     <table border="1" cellpadding="5" cellspacing="0" width="100%">
-
 
         @php
             // Mapeo de meses en español
@@ -85,11 +92,16 @@
             // Ordenar los meses cronológicamente
             ksort($mesesUnicos);
             $totalMeses = count($mesesUnicos);
+            
+            // Inicializar array para totales por mes
+            $totalesPorMes = array_fill_keys(array_keys($mesesUnicos), 0);
         @endphp
+        
         <tr>
             <td class="titulo-principal" colspan="{{ 11 + count($mesesUnicos) }}">{{ $titulo }}</td>
         </tr>
         <tr><td colspan="100">&nbsp;</td></tr>
+        
         <!-- Encabezados fijos -->
         <tr>
             <td class="encabezado" width="40">BANCO</td>
@@ -118,16 +130,17 @@
         <tr class="fila-datos">
             <!-- Datos fijos de cabecera -->
             <td class="left">{{ $resultado['cabecera']['BANCO'] }}</td>
-            <td class="centrado">{{ $resultado['cabecera']['NRO_DOCUMENTO'] }}</td> <!-- TIPO DE FINANCIAMIENTO (vacío) -->
+            <td class="centrado">{{ $resultado['cabecera']['NRO_DOCUMENTO'] }}</td>
             <td class="centrado">{{ \Carbon\Carbon::parse($resultado['cabecera']['FEC_DESEMBOLSO'])->format('Y-m-d') }}</td>
             <td class="centrado">{{ \Carbon\Carbon::parse($resultado['cabecera']['FEC_VENCIMIENTO'])->format('Y-m-d') }}</td>
             <td class="centrado">{{ \Carbon\Carbon::parse($resultado['cabecera']['FEC_PAGO'])->format('Y-m-d') }}</td>
-            <td class="centrado"></td> <!-- INTERESES MORATORIOS (vacío) -->
-            <td class="centrado"></td> <!-- INTERESES MORATORIOS (vacío) -->              
+            <td class="centrado"></td>
+            <td class="centrado"></td>              
             <td class="centrado">{{ $resultado['cabecera']['TEA'] }}</td>
-            <td class="centrado"></td> <!-- INTERESES MORATORIOS (vacío) -->
+            <td class="centrado"></td>
             <td class="numero">{{ number_format($resultado['cabecera']['CAPITAL'], 0) }}</td>
             <td class="numero">{{ number_format($resultado['cabecera']['INTERESES'], 2) }}</td>
+            
             @php
                 $totalParticipaciones = 0;
             @endphp
@@ -143,6 +156,8 @@
                         if ($fechaDetalle->format('Y-m') == $mesAnio) {
                             $participacion = $detalle['PARTICIPACION'];
                             $totalParticipaciones += $participacion;
+                            // Acumular para total por mes
+                            $totalesPorMes[$mesAnio] += $participacion;
                             break;
                         }
                     }
@@ -156,7 +171,28 @@
         </tr>
         @endforeach
 
-        <!-- Fila de totales generales -->
+        <!-- Fila de TOTALES POR MES -->
+        <tr class="total-mes">
+            <td colspan="11" class="total-mes" style="text-align: right;">TOTAL POR MES:</td>
+            
+            @php
+                $totalMensualGeneral = 0;
+            @endphp
+            
+            @foreach($mesesUnicos as $mesAnio => $mesNombre)
+                @php
+                    $totalMes = $totalesPorMes[$mesAnio] ?? 0;
+                    $totalMensualGeneral += $totalMes;
+                @endphp
+                <td class="numero total-mes">{{ $totalMes > 0 ? number_format($totalMes, 2) : '' }}</td>
+            @endforeach
+            
+            <!-- Columnas vacías para GASTO FINANCIERO y COSTO FINANCIERO -->
+            <td class="numero total-mes">{{ number_format($totalMensualGeneral, 2) }}</td>
+            <td class="numero total-mes">{{ number_format($totalMensualGeneral, 2) }}</td>
+        </tr>
+
+        <!-- Fila de TOTAL GENERAL -->
         @php
             $totalGeneral = 0;
             foreach ($resultados as $resultado) {
@@ -165,10 +201,11 @@
                 }
             }
         @endphp
-        <tr class="total-fila">
-            <td colspan="{{ 11 + count($mesesUnicos) }}" class="encabezado-total" style="text-align: right;">TOTAL GENERAL:</td>
-            <td class="numero total-fila">{{ number_format($totalGeneral, 2) }}</td>
-            <td class="numero total-fila">{{ number_format($totalGeneral, 2) }}</td>
+        
+        <tr class="total-general">
+            <td colspan="{{ 11 + count($mesesUnicos) }}" class="total-general" style="text-align: right;">TOTAL GENERAL:</td>
+            <td class="numero total-general">{{ number_format($totalGeneral, 2) }}</td>
+            <td class="numero total-general">{{ number_format($totalGeneral, 2) }}</td>
         </tr>
 
     </table>
