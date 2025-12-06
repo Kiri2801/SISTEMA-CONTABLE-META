@@ -99,8 +99,8 @@
         <th class='center tablaho border'>Saldo Final Acreedor</th>
         <th class='center tablaho border'>Balance Activo</th>
         <th class='center tablaho border'>Balance Pasivo+Pat.</th>
-        {{--<th class='center tablaho border'>Est. Naturaleza Perdidas</th>
-        <th class='center tablaho border'>Est. Naturaleza Ganancias</th>--}}
+        <th class='center tablaho border'>Est. Naturaleza Perdidas</th>
+        <th class='center tablaho border'>Est. Naturaleza Ganancias</th>
         <th class='center tablaho border'>Est. Función Perdidas</th>
         <th class='center tablaho border'>Est. Función Ganancias</th>
     </tr>
@@ -118,8 +118,8 @@
             <td width="15" class="formatonumero border">{{$item[7]}}</td>
             <td width="15" class="formatonumero border">{{$item[8]}}</td>
             <td width="15" class="formatonumero border">{{$item[9]}}</td>
-            {{--<td width="15" class="formatonumero border">{{$item[10]}}</td>
-            <td width="15" class="formatonumero border">{{$item[11]}}</td>--}}
+            <td width="15" class="formatonumero border">{{$item[10]}}</td>
+            <td width="15" class="formatonumero border">{{$item[11]}}</td>
             <td width="15" class="formatonumero border">{{$item[12]}}</td>
             <td width="15" class="formatonumero border">{{$item[13]}}</td>
         </tr>
@@ -140,8 +140,8 @@
             <td width="15" class="formatonumero border">{{$item2[7]}}</td>
             <td width="15" class="formatonumero border">{{$item2[8]}}</td>
             <td width="15" class="formatonumero border">{{$item2[9]}}</td>
-            {{--<td width="15" class="formatonumero border">{{$item2[10]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[11]}}</td>--}}
+            <td width="15" class="formatonumero border">{{$item2[10]}}</td>
+            <td width="15" class="formatonumero border">{{$item2[11]}}</td>
             <td width="15" class="formatonumero border">{{$item2[12]}}</td>
             <td width="15" class="formatonumero border">{{$item2[13]}}</td>
         </tr>

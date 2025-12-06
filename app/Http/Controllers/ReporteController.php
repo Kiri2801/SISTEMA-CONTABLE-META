@@ -69,9 +69,8 @@ class ReporteController extends Controller
             return $validarurl;
         }
         /******************************************************/
-        View::share('titulo', 'Estado de resultado por naturaleza');
+        View::share('titulo', 'Estado de resultado por Naturaleza');
         $sel_periodo = '';
-
 
         $anio = $this->anio;
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
@@ -81,18 +80,17 @@ class ReporteController extends Controller
         $funcion = $this;
         $lista_situacion_fin = array();
 
-
         return View::make('reporte/resultadonaturaleza',
             [
                 'combo_anio_pc' => $combo_anio_pc,
                 'combo_periodo' => $combo_periodo,
                 'anio' => $anio,
                 'sel_periodo' => $sel_periodo,
-
                 'idopcion' => $idopcion,
                 'funcion' => $funcion,
                 'lista_situacion_fin' => $lista_situacion_fin,
             ]);
+
     }
 
     public function actionListarReporteCompraArrozBlanco($idopcion)
@@ -554,7 +552,7 @@ class ReporteController extends Controller
 
     public function actionAjaxBuscarResultadoNaturaleza(Request $request)
     {
-
+/*
         $anio = $request['anio'];
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
@@ -598,6 +596,59 @@ class ReporteController extends Controller
                 'periodo_array' => $periodo_array,
                 'anio' => $anio,
                 'ajax' => true,
+            ]);*/
+
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        $listaperiodos = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+
+        $periodos = "";
+        $contador = 0;
+
+        foreach ($periodo_array as $periodo) {
+            if ($contador == 0) {
+                $periodos = $periodos . "'" . $periodo . "'";
+            } else {
+                $periodos = $periodos . ",'" . $periodo . "'";
+            }
+            $contador++;
+        }
+
+        $funcion = $this;
+
+        $listacuentacontable = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'N', '');
+
+        //dd($listacuentacontable);
+
+        return View::make('reporte/ajax/alistaresultadonaturaleza',
+            [
+                'listacuentacontable' => $listacuentacontable,
+                'listaperiodo' => $listaperiodos,
+                'periodo_inicio_id' => $periodo_inicio_id,
+                'periodo_fin_id' => $periodo_fin_id,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
             ]);
 
     }
@@ -647,7 +698,7 @@ class ReporteController extends Controller
     public function actionResutadoNaturalezaExcel(Request $request)
     {
 
-
+/*
         set_time_limit(0);
 
         $anio = $request['anio'];
@@ -693,7 +744,254 @@ class ReporteController extends Controller
                     ->with('array_cuenta', $array_cuenta)
                     ->with('periodo_array', $periodo_array);
             });
-        })->export('xls');
+        })->export('xls');*/
+
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $idopcion = $request['idopcion'];
+        $reporte = $request['reporte'];
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        $listaperiodos = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+
+        $periodos = "";
+        $contador = 0;
+
+        foreach ($periodo_array as $periodo) {
+            if ($contador == 0) {
+                $periodos = $periodos . "'" . $periodo . "'";
+            } else {
+                $periodos = $periodos . ",'" . $periodo . "'";
+            }
+            $contador++;
+        }
+
+        /*
+        $listacuentacontable = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', '');
+        $listacuentacontabledetalle = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', 'D');
+
+        $nombre = 'ESTADORESULTADO_FUNCION(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
+        $path = storage_path('estadoresultado/funcion/' . $nombre);
+
+        $this->llenarexcelestadoresultado($path, $listaperiodos, $listacuentacontable, $listacuentacontabledetalle);
+
+        if (file_exists($path)) {
+            return Response::download($path);
+        }*/
+
+        $textoalal = "";
+        $ultimo = count($listaperiodos) - 1;
+
+        \Carbon\Carbon::setLocale('es');
+        setlocale(LC_TIME, 'es_ES.UTF-8'); // importante para que los meses salgan en español
+
+        foreach ($listaperiodos as $index => $periodoaux) {
+            $fecha = $periodoaux->FEC_INICIO; // viene como 2025-01-01
+            $texto = \Carbon\Carbon::parse($fecha)->formatLocalized('%d de %B del %Y');
+            $fecha2 = $periodoaux->FEC_FIN; // viene como 2025-01-01
+            $texto2 = \Carbon\Carbon::parse($fecha2)->formatLocalized('%d de %B del %Y');
+            if (0 === $index) {
+                $textoalal = $textoalal . "Del " . $texto;
+            }
+            if ($index === $ultimo) {
+                $textoalal = $textoalal . " Al " . $texto2;
+            }
+        }
+
+        $textoacumulado = "Acumulado " . mb_convert_case(\Carbon\Carbon::parse($fecha2)->formatLocalized('%B %Y'), MB_CASE_TITLE, "UTF-8");
+
+        $textoempresa = Session::get('empresas_meta')->NOM_EMPR;
+
+        $letras = array("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD");
+
+        $listaestado= $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'N', '');
+
+        $listaestadodetalle = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'N', 'D');
+
+        $nombre = 'ESTADO_RESULTADOS_NATURALEZA(' . Session::get('empresas_meta')->NOM_EMPR . ')';
+
+        Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado, $listaestadodetalle) {
+            $excel->sheet('EGyP', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado) {
+                $sheet->loadView('reporte/excel/contenedorestadoresultadosnaturaleza')->with('titulo', $textoempresa)
+                    ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestado);
+
+                $sheet->setStyle([
+                    'font' => [
+                        'name' => 'Cambria',   // tu fuente
+                        'size' => 10,          // tamaño
+                    ]
+                ]);
+
+                $letramerge = $letras[count($listaperiodos) + 2];
+
+                $sheet->mergeCells('A1:' . $letramerge . '1');
+                $sheet->mergeCells('A2:' . $letramerge . '2');
+                $sheet->mergeCells('A3:' . $letramerge . '3');
+                $sheet->mergeCells('A4:' . $letramerge . '4');
+                $sheet->mergeCells('A6:A7');
+
+                $sheet->cell('A1:A4', function ($cell) {
+                    $cell->setFont([
+                        'bold' => true,
+                        'italic' => true
+                    ]);
+                    $cell->setAlignment('center');
+                });
+
+                $letranumerica01 = $letras[1] . ':' . $letras[count($listaperiodos) + 2];
+
+                $sheet->setColumnFormat([
+                    $letranumerica01 => '#,##0.00',
+                ]);
+
+                foreach ($listaperiodos as $index01 => $periodoaux) {
+                    $sheet->mergeCells($letras[$index01 + 1] . '6:' . $letras[$index01 + 1] . '7');
+                    $sheet->cell($letras[$index01 + 1] . '6', function ($cell) {
+                        $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        $cell->setFont([
+                            'bold' => true
+                        ]);
+                        $cell->setAlignment('center', 'center'); // horizontal y vertical
+                        $cell->setBackground('#D9D9D9'); // gris claro
+                    });
+                }
+
+                $sheet->mergeCells($letras[count($listaperiodos) + 1] . '6:' . $letras[count($listaperiodos) + 2] . '6');
+                $sheet->cell($letras[count($listaperiodos) + 1] . '6', function ($cell) {
+                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                    $cell->setFont([
+                        'bold' => true
+                    ]);
+                    $cell->setAlignment('center');
+                    $cell->setBackground('#D9D9D9'); // gris claro
+                });
+
+                $sheet->cell($letras[count($listaperiodos) + 1] . '7', function ($cell) {
+                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                    $cell->setFont([
+                        'bold' => true
+                    ]);
+                    $cell->setAlignment('center');
+                    $cell->setBackground('#D9D9D9'); // gris claro
+                });
+
+                $sheet->cell($letras[count($listaperiodos) + 2] . '7', function ($cell) {
+                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                    $cell->setFont([
+                        'bold' => true
+                    ]);
+                    $cell->setAlignment('center');
+                    $cell->setBackground('#D9D9D9'); // gris claro
+                });
+
+                $letratitulos01 = "A";
+
+                foreach ($listaestado as $index => $pasivo) {
+                    if (in_array($pasivo['IND_CAB'], ['B'], true)) {
+                        $sheet->cell($letratitulos01 . ($index + 7), function ($cell) {
+                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        });
+                        $sheet->cell($letras[count($listaperiodos) + 1] . ($index + 7), function ($cell) {
+                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        });
+
+                        $sheet->cell($letras[count($listaperiodos) + 2] . ($index + 7), function ($cell) {
+                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        });
+                    } else {
+                        $sheet->cell($letratitulos01 . ($index + 7), function ($cell) {
+                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            $cell->setFont([
+                                'bold' => true
+                            ]);
+                        });
+                        $sheet->cell($letras[count($listaperiodos) + 1] . ($index + 7), function ($cell) {
+                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            $cell->setFont([
+                                'bold' => true
+                            ]);
+                        });
+
+                        $sheet->cell($letras[count($listaperiodos) + 2] . ($index + 7), function ($cell) {
+                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            $cell->setFont([
+                                'bold' => true
+                            ]);
+                        });
+                    }
+                    if (in_array($pasivo['IND_CAB'], ['G'], true)) {
+                        foreach ($listaperiodos as $index01 => $periodoaux) {
+                            $sheet->cell($letras[$index01 + 1] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                $cell->setFont([
+                                    'bold' => true
+                                ]);
+                            });
+                        }
+                    } else {
+                        foreach ($listaperiodos as $index01 => $periodoaux) {
+                            $sheet->cell($letras[$index01 + 1] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            });
+                        }
+                    }
+
+                }
+
+            });
+
+            $excel->sheet('Anexo EGyP', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestadodetalle) {
+                $sheet->loadView('reporte/excel/contenedorestadoresultadosdetallenaturaleza')->with('titulo', $textoempresa)
+                    ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestadodetalle);
+
+                $sheet->setStyle([
+                    'font' => [
+                        'name' => 'Cambria',   // tu fuente
+                        'size' => 10,          // tamaño
+                    ]
+                ]);
+
+                $letramerge = $letras[count($listaperiodos) + 1];
+
+                $sheet->mergeCells('A1:' . $letramerge . '1');
+                $sheet->mergeCells('A2:' . $letramerge . '2');
+                $sheet->mergeCells('A3:' . $letramerge . '3');
+                $sheet->mergeCells('A4:' . $letramerge . '4');
+
+                $sheet->cell('A1:A4', function ($cell) {
+                    $cell->setFont([
+                        'bold' => true,
+                        'italic' => true
+                    ]);
+                    $cell->setAlignment('center');
+                });
+
+                $letranumerica01 = $letras[1] . ':' . $letras[count($listaperiodos) + 1];
+
+                $sheet->setColumnFormat([
+                    $letranumerica01 => '#,##0.00',
+                ]);
+
+            });
+
+        })->export('xlsx');
 
 
     }
@@ -707,7 +1005,7 @@ class ReporteController extends Controller
             return $validarurl;
         }
         /******************************************************/
-        View::share('titulo', 'Estado de resultado por funcion');
+        View::share('titulo', 'Estado de resultado por Función');
         $sel_periodo = '';
 
         $anio = $this->anio;
@@ -5330,7 +5628,7 @@ class ReporteController extends Controller
                 }
 
             });
-
+/*
             $excel->sheet('EGyP', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado) {
                 $sheet->loadView('reporte/excel/contenedorestadoresultados')->with('titulo', $textoempresa)
                     ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestado);
@@ -5492,7 +5790,7 @@ class ReporteController extends Controller
                     $letranumerica01 => '#,##0.00',
                 ]);
 
-            });
+            });*/
 
         })->export('xlsx');
 
