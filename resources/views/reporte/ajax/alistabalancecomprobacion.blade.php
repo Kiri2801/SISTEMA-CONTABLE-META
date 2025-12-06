@@ -93,8 +93,8 @@
         <th class='center background-th-azul'>Saldo Final Acreedor</th>
         <th class='center background-th-azul'>Balance Activo</th>
         <th class='center background-th-azul'>Balance Pasivo+Pat.</th>
-        {{--<th class='center background-th-azul'>Est. Naturaleza Perdidas</th>
-        <th class='center background-th-azul'>Est. Naturaleza Ganancias</th>--}}
+        <th class='center background-th-azul'>Est. Naturaleza Perdidas</th>
+        <th class='center background-th-azul'>Est. Naturaleza Ganancias</th>
         <th class='center background-th-azul'>Est. Función Perdidas</th>
         <th class='center background-th-azul'>Est. Función Ganancias</th>
     </tr>
@@ -115,8 +115,8 @@
             <td width="15" class="formatonumero">{{number_format($item[7], $redondeo, '.', ',')}}</td>
             <td width="15" class="formatonumero">{{number_format($item[8], $redondeo, '.', ',')}}</td>
             <td width="15" class="formatonumero">{{number_format($item[9], $redondeo, '.', ',')}}</td>
-            {{--<td width="15" class="formatonumero">{{number_format($item[10], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[11], $redondeo, '.', ',')}}</td>--}}
+            <td width="15" class="formatonumero">{{number_format($item[10], $redondeo, '.', ',')}}</td>
+            <td width="15" class="formatonumero">{{number_format($item[11], $redondeo, '.', ',')}}</td>
             <td width="15" class="formatonumero">{{number_format($item[12], $redondeo, '.', ',')}}</td>
             <td width="15" class="formatonumero">{{number_format($item[13], $redondeo, '.', ',')}}</td>
         </tr>
