@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Traits\ReporteTraits;
+use Box\Spout\Common\Entity\Style\Border;
+use Box\Spout\Common\Entity\Style\CellAlignment;
+use Box\Spout\Common\Entity\Style\Color;
+use Box\Spout\Writer\Common\Creator\Style\BorderBuilder;
+use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
+use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Response;
+use View;
+use Session;
+use Maatwebsite\Excel\Facades\Excel;
+
+use App\Traits\ReporteFinanciamientoTraits;
+
+
+class ReporteFinanciamientoController extends Controller
+{
+
+    use ReporteFinanciamientoTraits;
+
+    public function actionListarReporteFinanciamiento($idopcion)
+    {
+        $fecha_inicio = date('Y-m-d');
+        $fecha_fin = date('Y-m-d');
+
+        View::share('titulo', 'Reporte Financiamiento');
+
+        return View::make('reporte/reportefinanciamiento',
+            [
+                'fecha_inicio' => $fecha_inicio,
+                'fecha_fin' => $fecha_fin,
+                'listainteridadventa' => [],
+                'idopcion' => $idopcion,
+                'funcion' => $this,
+                'ajax' => true
+            ]);
+    }
+
+
+    public function actionAjaxListarReporteFinanciamiento(Request $request)
+    {
+        $fecha_inicio = $request['fecha_inicio'];
+        $fecha_fin = $request['fecha_fin'];
+        $idopcion = $request['idopcion'];
+        $listainteridadventa = $this->rf_lista_financiamiento($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);;
+        $funcion = $this;
+
+        return View::make('reporte/ajax/alistafinanciamiento',
+            [
+                'listainteridadventa' => $listainteridadventa,
+                'idopcion' => $idopcion,
+                'funcion' => $funcion,
+                'ajax' => true
+            ]);
+    }
+    
+    public function actionAjaxListarReporteFinanciamientoExcel(Request $request)
+    {
+
+        try{
+
+            $fecha_inicio = $request['startDate'];
+            $fecha_fin = $request['endDate'];
+            $listainteridadventa = $this->rf_lista_financiamiento($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
+            $resultados = [];
+            foreach ($listainteridadventa as $item) {
+
+                if($item["NRO_PAGARE"] != '001694491846' ){
+
+                    $DTEA = ((1 + $item["CAN_TEA"]/100) ** (1/360) - 1)*100;
+                    $detalles  = $this->generarDetallesPagare($item,$DTEA,$item["CAN_MONTO_MN"],$fecha_fin);
+                    $sumaTotalParticipacion = array_sum(array_column($detalles, 'PARTICIPACION'));
+
+                    $resultados[] = [
+                        'cabecera' => [
+                            'BANCO'                 => $item["TXT_EMPR_BANCO"],
+                            'NRO_DOCUMENTO'         => $item["NRO_PAGARE"],
+                            'FEC_DESEMBOLSO'        => $item["FEC_DESEMBOLSO"],
+                            'FEC_VENCIMIENTO'       => $item["FEC_VENCIMIENTO"],
+                            'FEC_PAGO'              => $item["FEC_VENCIMIENTO"],
+                            'CAPITAL'               => $item["CAN_MONTO_MN"],
+                            'INTERESES'             => $item["CAN_INTERES_MN"],
+                            'TEA'                   => $item["CAN_TEA"],
+                            'DTEA'                  => ROUND($DTEA,5),
+                            'INTERESES'             => $sumaTotalParticipacion
+                        ],
+                        'detalles' => $detalles
+                    ];
+
+                }
+
+
+            }
+
+            //dd($resultados);
+
+            $resultadostop = $this->fin_ordenarResultados($resultados);
+
+            usort($resultados, function($a, $b) {
+                return strcmp($a['cabecera']['FEC_DESEMBOLSO'], $b['cabecera']['FEC_DESEMBOLSO']);
+            });
+
+            //dd($resultados);
+
+
+            // Deshabilitar errores temporalmente
+            error_reporting(E_ALL ^ E_NOTICE);
+            $nombreArchivo = "Financiamiento " .Session::get('empresas_meta')->NOM_EMPR;
+            Excel::create($nombreArchivo, function($excel) use ($resultadostop,$resultados, $nombreArchivo,$fecha_fin) {
+                // // Nombre más corto para la pestaña
+                $excel->sheet('DISTRIBUCION', function($sheet) use ($resultadostop, $nombreArchivo,$fecha_fin) {
+                    $sheet->loadView('reporte.excel.aeintereses')
+                          ->with('resultados', $resultadostop)
+                          ->with('titulo', 'DISTRIBUCION')
+                          ->with('pestana', 'FINANCIAMIENTO');
+                });
+
+                // Nombre más corto para la pestaña
+                $excel->sheet('DETALLE', function($sheet) use ($resultados, $nombreArchivo,$fecha_fin) {
+                    $sheet->loadView('reporte.excel.aeinteresesresumen')
+                          ->with('resultados', $resultados)
+                          ->with('fecha_fin', $fecha_fin)
+                          ->with('titulo', 'DETALLE')
+                          ->with('pestana', 'FINANCIAMIENTO');
+                });
+
+
+            })->export('xls');
+
+            // Restaurar configuración de errores
+            error_reporting(E_ALL);
+
+        } catch (\Exception $e) {
+
+            // Redireccionar con mensaje de error
+            return back()->with('errorurl', 'Error al generar el reporte: ' . $e->getMessage());
+        }
+
+    }
+
+
+
+}

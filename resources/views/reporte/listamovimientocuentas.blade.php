@@ -66,9 +66,9 @@
                                       action="{{ url('/descargar-archivo-movimiento-cuenta') }}"
                                       style="border-radius: 0px;"
                                 >
+                                    {{ csrf_field() }}
                                     <div class="col-xs-12">
-                                        {{ csrf_field() }}
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                        {{--<div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio
                                                     :</label>
@@ -85,7 +85,26 @@
                                                        class="form-control control input-xs" type="date"
                                                        value="{{$fecha_fin}}">
                                             </div>
+                                        </div>--}}
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft">Año :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::select( 'anio', $combo_anio_pc, array(),
+                                                                      [
+                                                                        'class'       => 'select2 form-control control input-xs' ,
+                                                                        'id'          => 'anio',
+                                                                        'required'    => '',
+                                                                        'data-aw'     => '1',
+                                                                      ]) !!}
+                                                </div>
+                                            </div>
                                         </div>
+
+                                        <div class='ajax_anio'>
+                                            @include('general.combo.cperiodotitulo')
+                                        </div>
+
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Decimales
@@ -180,10 +199,6 @@
             $('[data-toggle="tooltip"]').tooltip();
             $('form').parsley();
 
-        });
-
-        $(".select3").select2({
-            width: '100%'
         });
 
     </script>

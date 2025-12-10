@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Modelos\WEBAsiento;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -12,7 +13,9 @@ use App\Modelos\WEBProductoEmpresa;
 use App\Modelos\ALMProducto;
 use App\Modelos\CMPTipoCambio;
 
-
+use Maatwebsite\Excel\Facades\Excel;
+use PDO;
+use Validator;
 
 use View;
 use Session;
@@ -80,7 +83,7 @@ class ConfiguracioTipoCambioController extends Controller
 			// dd($tipocambio);
 
 
-	    } 
+	    }
 
 
 		$listatipocambio 		=   CMPTipoCambio::where('NRO_ANIO','=',$anio)
@@ -133,10 +136,10 @@ class ConfiguracioTipoCambioController extends Controller
 						 	'combo_anio_pc'	 		=> $combo_anio_pc,
 						 	'combo_mes'	 			=> $combo_mes,
 						 	'arraymeses'	 		=> $arraymeses,
-						 	'anio'	 				=> $anio,	
-						 	'mes'	 				=> $mes,					 	
+						 	'anio'	 				=> $anio,
+						 	'mes'	 				=> $mes,
 						 	'idopcion' 				=> $idopcion,
-						 	'funcion' 				=> $funcion,						 	
+						 	'funcion' 				=> $funcion,
 						 ]);
 	}
 
@@ -156,13 +159,49 @@ class ConfiguracioTipoCambioController extends Controller
 		return View::make('tipocambio/ajax/alistatipocambio',
 						 [
 						 	'listatipocambio' 		=> $listatipocambio,
-						 	'arraymeses' 			=> $arraymeses,					 	
+						 	'arraymeses' 			=> $arraymeses,
 						 	'idopcion' 				=> $idopcion,
 						 	'funcion' 				=> $funcion,
-						 	'ajax' 					=> true,						 	
+						 	'ajax' 					=> true,
 						 ]);
 	}
 
+    public function actionMigrarTCImport(Request $request){
 
+        $validator = Validator::make($request->all(), [
+            'select_file' => 'required|file|mimes:xlsx,xls,csv'
+        ]);
+
+        if ($validator->fails()) {
+            return redirect()->back()->withErrors($validator)->withInput();
+        }
+
+        $path = $request->file('select_file')->getRealPath();
+
+        $datos = Excel::load($path)->toArray();
+
+        foreach ($datos as $key => $value) {
+            if($key > 0){
+
+                if(!is_null($value['fecha'])){
+                    $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO','=', $value['fecha'])
+                        ->where('COD_ESTADO', '=', 1)
+                        ->first();
+
+                    $tipo_cambio->CAN_COMPRA_SBS = $value['tipo_cambio_compra'];
+                    $tipo_cambio->CAN_VENTA_SBS = $value['tipo_cambio_venta'];
+                    $tipo_cambio->save();
+                }
+
+            }
+        }
+
+        return redirect()->back();
+    }
+
+    public function actionDescargarFormatoTCMigracion(Request $request){
+        $ruta = storage_path('exports/Formato_Migracion_TC.xlsx');
+        return response()->download($ruta);
+    }
 
 }

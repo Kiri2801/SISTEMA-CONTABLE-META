@@ -63,6 +63,8 @@
     <script src="{{ asset('public/lib/bootstrap-slider/js/bootstrap-slider.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/app-form-elements.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/parsley/parsley.js') }}" type="text/javascript"></script>
+   
+    <script src="{{ asset('public/js/logistica/activofijo.js?v='.$version) }}" type="text/javascript"></script>
 
     <script type="text/javascript">
       $(document).ready(function(){
@@ -88,8 +90,11 @@
             'placeholder': '0'
         });
 
+        {{-- debugger; --}}
+        var selectedValue = $('#categoria').val();
+        ValidarCategoriaProdAF(selectedValue);
+
     </script> 
 
-    <script src="{{ asset('public/js/logistica/activofijo.js?v='.$version) }}" type="text/javascript"></script>
 
 @stop
