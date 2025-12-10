@@ -7008,12 +7008,15 @@ class ReporteController extends Controller
 
         $titulo = '';
         $reporte_id = $request['reporte_id'];
-        $periodo_id = $request['periodo_id'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
 
         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[REPORTES_CONTABILIDAD_ASIENTOS_OPERATIVO] @COD_PERIODO = ?,
-                                                                                                                                       @IND_REPORTE = ?');
-        $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-        $stmt->bindParam(2, $reporte_id, PDO::PARAM_STR);
+                                                                                                                                  @COD_PERIODO_FIN = ?,
+                                                                                                                                  @IND_REPORTE = ?');
+        $stmt->bindParam(1, $periodo_inicio_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $periodo_fin_id, PDO::PARAM_STR);
+        $stmt->bindParam(3, $reporte_id, PDO::PARAM_STR);
         $stmt->execute();
 
         $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -7022,7 +7025,8 @@ class ReporteController extends Controller
 
         $nombre = 'ValidacionesAsientosContabilidad(' . $empresa . ')';
 
-        $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
+        $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodo_01 = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
         $format = array(
             'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
@@ -7038,13 +7042,13 @@ class ReporteController extends Controller
 
         switch ($reporte_id) {
             case '0':
-                $titulo = $empresa . ' - VALIDACIONES DE COMPRAS VERSUS ASIENTOS CONTABLES Y DESTINOS DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $titulo = $empresa . ' - VALIDACIONES DE COMPRAS VERSUS ASIENTOS CONTABLES Y DESTINOS DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
                 break;
             case '1':
-                $titulo = $empresa . ' - VALIDACIONES DE RECIBOS POR HONORARIOS VERSUS ASIENTOS CONTABLES Y DESTINOS DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $titulo = $empresa . ' - VALIDACIONES DE RECIBOS POR HONORARIOS VERSUS ASIENTOS CONTABLES Y DESTINOS DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
                 break;
             case '2':
-                $titulo = $empresa . ' - VALIDACIONES DE REVERSIONES DEL IGV VERSUS ASIENTOS CONTABLES DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $titulo = $empresa . ' - VALIDACIONES DE REVERSIONES DEL IGV VERSUS ASIENTOS CONTABLES DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
                 $format = array(
                     'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
                     'H:J' => '#,##0.00',
@@ -7053,7 +7057,7 @@ class ReporteController extends Controller
                 );
                 break;
             case '3':
-                $titulo = $empresa . ' - VALIDACIONES DE VENTAS VERSUS ASIENTOS CONTABLES DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $titulo = $empresa . ' - VALIDACIONES DE VENTAS VERSUS ASIENTOS CONTABLES DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
                 $format = array(
                     'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
                     'H:J' => '#,##0.00',
@@ -7061,14 +7065,14 @@ class ReporteController extends Controller
                 );
                 break;
             case '4':
-                $titulo = $empresa . ' - VALIDACIONES DE OPERACIONES DEL EGyP VERSUS BALANCE DE COMPROBACIÓN DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $titulo = $empresa . ' - VALIDACIONES DE OPERACIONES DEL EGyP VERSUS BALANCE DE COMPROBACIÓN DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
                 $format = array(
                     'C:D' => '#,##0.00',
                     'G:H' => '#,##0.00'
                 );
                 break;
             case '5':
-                $titulo = $empresa . ' - VALIDACIONES CONSOLIDADAS CON EL ESTADOS DE GANANCIAS Y PERDIDAS ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO;
+                $titulo = $empresa . ' - VALIDACIONES CONSOLIDADAS CON EL ESTADOS DE GANANCIAS Y PERDIDAS ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
                 $format = array(
                     'C:E' => '#,##0.00'
                 );
@@ -7087,8 +7091,8 @@ class ReporteController extends Controller
 
         // Verificar si el ID existe en el arreglo
         if (array_key_exists($reporte_id, $vistas)) {
-            Excel::create($nombre, function ($excel) use ($listaasiento, $periodo, $titulo, $vistas, $reporte_id, $format) {
-                $excel->sheet($periodo->COD_MES . $periodo->COD_ANIO, function ($sheet) use ($listaasiento, $periodo, $titulo, $vistas, $reporte_id, $format) {
+            Excel::create($nombre, function ($excel) use ($listaasiento, $periodo, $titulo, $vistas, $reporte_id, $format, $periodo_01) {
+                $excel->sheet($periodo->COD_MES . $periodo->COD_ANIO . ' AL ' . $periodo_01->COD_MES . $periodo_01->COD_ANIO, function ($sheet) use ($listaasiento, $periodo, $titulo, $vistas, $reporte_id, $format) {
                     $sheet->setStyle(array(
                         'font' => array(
                             'name' => 'Calibri',
@@ -7312,13 +7316,16 @@ class ReporteController extends Controller
         ini_set('max_execution_time', 0);
 
         $reporte_id = $request['reporte_id'];
-        $periodo_id = $request['periodo_id'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
         $idopcion = $request['idopcion'];
 
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[REPORTES_CONTABILIDAD_ASIENTOS_OPERATIVO] @COD_PERIODO = ?,
-                                                                                                                                       @IND_REPORTE = ?');
-        $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-        $stmt->bindParam(2, $reporte_id, PDO::PARAM_STR);
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[REPORTES_CONTABILIDAD_ASIENTOS_OPERATIVO] @COD_PERIODO = ?, 
+                                                                                                                                  @COD_PERIODO_FIN = ?,
+                                                                                                                                  @IND_REPORTE = ?');
+        $stmt->bindParam(1, $periodo_inicio_id, PDO::PARAM_STR);
+        $stmt->bindParam(2, $periodo_fin_id, PDO::PARAM_STR);
+        $stmt->bindParam(3, $reporte_id, PDO::PARAM_STR);
         $stmt->execute();
 
         $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);

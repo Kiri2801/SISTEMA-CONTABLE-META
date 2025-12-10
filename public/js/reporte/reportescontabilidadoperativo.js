@@ -19,7 +19,7 @@ $(document).ready(function () {
             anio: anio
         };
 
-        ajax_normal_combo(data, "/ajax-combo-periodo-xanio-xempresa", "ajax_anio")
+        ajax_normal_combo(data, "/ajax-combo-periodo-xanio-titulo", "ajax_anio")
     });
 
     $(".reportescontabilidadoperativo").on('click', '.descargararchivo', function () {
@@ -27,14 +27,19 @@ $(document).ready(function () {
         event.preventDefault();
         let anio = $('#anio').val();
         let reporte_id = $('#reporte_id').val();
-        let periodo_id = $('#periodo_id').val();
+        let periodo_inicio_id = $('#periodo_inicio_id').val();
+        let periodo_fin_id = $('#periodo_fin_id').val();
 
         if (anio === '') {
             alerterrorajax("Seleccione un año.");
             return false;
         }
-        if (periodo_id === '') {
-            alerterrorajax("Seleccione un periodo.");
+        if (periodo_inicio_id === '') {
+            alerterrorajax("Seleccione un periodo inicio.");
+            return false;
+        }
+        if (periodo_fin_id === '') {
+            alerterrorajax("Seleccione un periodo fin.");
             return false;
         }
         if (reporte_id === '') {
@@ -52,7 +57,8 @@ $(document).ready(function () {
         event.preventDefault();
         let anio = $('#anio').val();
         let reporte_id = $('#reporte_id').val();
-        let periodo_id = $('#periodo_id').val();
+        let periodo_inicio_id = $('#periodo_inicio_id').val();
+        let periodo_fin_id = $('#periodo_fin_id').val();
         let idopcion = $('#idopcion').val();
         let _token = $('#token').val();
 
@@ -60,8 +66,12 @@ $(document).ready(function () {
             alerterrorajax("Seleccione un año.");
             return false;
         }
-        if (periodo_id === '') {
-            alerterrorajax("Seleccione un periodo.");
+        if (periodo_inicio_id === '') {
+            alerterrorajax("Seleccione un periodo inicio.");
+            return false;
+        }
+        if (periodo_fin_id === '') {
+            alerterrorajax("Seleccione un periodo fin.");
             return false;
         }
         if (reporte_id === '') {
@@ -73,7 +83,8 @@ $(document).ready(function () {
             _token: _token,
             anio: anio,
             reporte_id: reporte_id,
-            periodo_id: periodo_id,
+            periodo_inicio_id: periodo_inicio_id,
+            periodo_fin_id: periodo_fin_id,
             idopcion: idopcion
         };
         ajax_normal(data, "/ajax-buscar-reportes-contabilidad-operativo");
