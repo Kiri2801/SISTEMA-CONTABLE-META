@@ -87,6 +87,7 @@ class ReporteContabilidadController extends Controller
                                 'BOBINAS' => 'BOBINAS',
                                 'CASCARA' => 'CASCARA',
                                 'CASCARA_UNION' => 'CASCARA_UNION',
+                                'CASCARILLA' => 'CASCARILLA',
                                 'COMERCIAL' => 'COMERCIAL',
                                 'COMPRAS_ENVASES' => 'COMPRAS_ENVASES',
                                 'DESCASCARADO' => 'DESCASCARADO',
@@ -209,9 +210,13 @@ class ReporteContabilidadController extends Controller
             
         }elseif($tipo == "LIN" || $tipo == "LIH" || $tipo == "VER" || $tipo == "VEH"){
             $this->GenerarReportePL($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
+
         }elseif($tipo == "VAL"){
             $this->GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
-        }      
+
+        }elseif($tipo == "LLA"){
+            $this->GenerarKardexCascarilla($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
+        }     
     }
 
 
@@ -982,7 +987,7 @@ class ReporteContabilidadController extends Controller
        // $fecha_fin = '2025-01-31';
 
         $aEmpresa = [
-            'IACHEM0000010394',
+            //'IACHEM0000010394',
             //'IACHEM0000007086'
         ];
 
@@ -993,12 +998,12 @@ class ReporteContabilidadController extends Controller
               'CEN0000000000006'
         ];      
         
-        //for ($i = 0; $i < count($aEmpresa); $i++) {
+        //for ($i = 0; $i < count($aEmpresa); $i++) {|
         ///     for ($j = 0; $j < count($aCentro); $j++) {
         //        $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1); 
         //     }
        // }
-       for ($mes = 7; $mes <= 10; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+       for ($mes = 1; $mes <= 10; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
             // Crear las fechas dinámicamente
             $fecha_ini = date('Y-m-01', strtotime("2025-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("2025-$mes-01")); // último día del mes
@@ -1064,6 +1069,13 @@ class ReporteContabilidadController extends Controller
         dd("terminó todo");
     }
 
+     public function GuardarSaldoMesII($mes){      
+         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_bk_ii @MES = ?');
+
+        $stmt->bindParam(1, $mes  ,PDO::PARAM_STR);
+         $stmt->execute();
+         return $stmt;
+     }
      public function GuardarSaldoMes($mes){      
          $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_bk @MES = ?');
 
