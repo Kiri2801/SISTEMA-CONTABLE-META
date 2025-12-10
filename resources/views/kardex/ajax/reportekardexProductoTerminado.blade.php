@@ -96,11 +96,17 @@
 
                     }else{                        
                         $can_saldo -= $item["CAN_PRODUCTO"];
+                        if (stripos((string)$can_saldo, 'e') !== false) {
+                            $can_saldo = sprintf('%.10f', $can_saldo);                            
+                        }
                         $cos_sal = $cos_ant;
                         $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
                         
                         $tot_saldo = $tot_ant - $tot_sal;
-                        //$cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
+                        if (stripos((string)$tot_saldo, 'e') !== false) {
+                            $tot_saldo = sprintf('%.10f', $tot_saldo);                            
+                        }
+
                         $cos_saldo = abs($can_saldo) < 0.00001 ? 0 : $tot_saldo / $can_saldo;
 
                     }   

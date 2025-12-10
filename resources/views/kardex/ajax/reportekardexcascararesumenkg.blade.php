@@ -30,14 +30,14 @@
                     $cos_prom       =  0;
 
                     $tot_saldo      =  0;
-
+                    
                     foreach ($item as $centros) {            
                         foreach ($centros as $det) {
                             if($tip_rep == 'KG'){
-                                $stck_ini += (float) $det['CAN_FIN_MAT']; 
+                                $stck_ini +=  $det['CAN_FIN_MAT']; 
                             }else{
-                                $stck_ini += (float) $det['CAN_FIN_MAT'] *  (float) $det['CAN_COSTO'];
-                                $tot_can += (float) $det['CAN_FIN_MAT'];
+                                $stck_ini +=  $det['CAN_FIN_MAT'] *   $det['CAN_COSTO'];
+                                $tot_can +=  $det['CAN_FIN_MAT'];
                             }
                             $nombre = $det['NOM_PRODUCTO'];
                         }
@@ -46,7 +46,11 @@
                     if($tip_rep == 'SOLES'){
                         $cos_prom = ($tot_can == 0) ? 0 : ($stck_ini / $tot_can);
                         $tot_saldo = $stck_ini;
+                        $can_saldo  = $tot_can;
                     }                      
+
+                    $cos_ant          =   $cos_prom;
+                    $tot_ant          =   $tot_saldo;
 
                     $sumaPorMes = [];
                     $can_producto = 0;
@@ -54,35 +58,49 @@
                     $ls_producto = array_filter($lsMov, function ($obj) use ($index) {
                         return $obj['COD_PRODUCTO'] === $index;
                     });
+                    usort($ls_producto, function ($a, $b) {
+                        return $a['COD_REGISTRO_INVENTARIO'] <=> $b['COD_REGISTRO_INVENTARIO'];
+                    });
 
                     foreach ($ls_producto as $item) {
                         $nro_mes = $item["NRO_MES"];
                         $tipo = $item["TIP_MOV"];
                  
                         if($tip_rep == 'KG'){
-                            $can_producto = (float) $item['CAN_PRODUCTO']; 
+                            $can_producto =  $item['CAN_PRODUCTO']; 
                         }else{              
-                            if($item["TIPO"] == "E"){
-                              
-                                $can_producto   = (float) $item['CAN_PRODUCTO'] * (float) $item['CAN_PRECIO_COSTO'];                              
-                                $tot_can        += (float) $item['CAN_PRODUCTO'];
-                                $tot_saldo      += $can_producto;
-                                $cos_prom       = ($tot_can == 0) ? 0 : ($tot_saldo / $tot_can);
-                            }else{                                                                
-                                $can_producto   = (float) $item['CAN_PRODUCTO'] * (float) $item['CAN_PRECIO_COSTO'];  
-                                $tot_saldo      -= $can_producto;
-                                $tot_can        -= (float) $item['CAN_PRODUCTO'];
-                            }  
+                       
+                               if($item["TIPO"] == "E"){
+                                    $can_saldo += $item["CAN_PRODUCTO"];
+                                    $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
+
+                                    $tot_saldo = $tot_ant + $tot_ent;
+                                    $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
+
+                                    $can_producto = $tot_ent;
+
+                                }else{                    
+                                    $can_saldo -= $item["CAN_PRODUCTO"];
+                                    $cos_sal = $cos_ant;
+                                    $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+                                    
+                                    $tot_saldo = $tot_ant - $tot_sal;
+                                    $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;            
+
+                                    $can_producto = $tot_sal;
+                                }   
+                                    $cos_ant  = $cos_saldo;
+                                    $tot_ant  = $tot_saldo;
+                                
                         }
 
                         // Sumar los valores de CAN_PRODUCTO por NRO_MES
                         if (!isset($sumaPorMes[$nro_mes][$tipo])) {
                             $sumaPorMes[$nro_mes][$tipo] = 0;
                         }
-
                         $sumaPorMes[$nro_mes][$tipo] += $can_producto;
                     }
-                     
+
                     // colocamos el saldo inicial
                     $tot_ini = $stck_ini;
 

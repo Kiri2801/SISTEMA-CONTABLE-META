@@ -382,7 +382,7 @@ trait CostoProduccionTraits
                 continue; // ya fue procesado
             }
             
-            if (!($row["TIPO"] == "E" && $row['TIP_CON'] == "ENV")) { // si entra envases o bobinas no buscar costo
+            if ($row["TIPO"] == "E" && $row['TIP_CON'] == "CPT") { // si entra envases o bobinas no buscar costo
                 $imi_temp     = 	ALMSaldoInicialKardex::Where('COD_LOTE',$row["COD_LOTE"])
                                                                 ->Where('COD_PRODUCTO',$row["COD_PRODUCTO"])->Where('IND_ACTIVO',1)
                                                                 ->first();
@@ -401,7 +401,7 @@ trait CostoProduccionTraits
                     $row["CAN_PRECIO_COSTO"] = $row["COSTO_ORI"];
                 }
 
-                if($row["COD_OPERACION"] == "MIE0000000000090"){   // si es transerencia local, colocamos el origen
+                if($row["COD_LOTE"] !== "0000000000000000" && $row["COD_OPERACION"] == "MIE0000000000090"){   // si es transerencia local, colocamos el origen
                     $row["PROCESO"] = $row["ORIGEN"];
                 }
 
@@ -410,6 +410,10 @@ trait CostoProduccionTraits
                     if($costo) {
                         $row["CAN_PRECIO_COSTO"]= $costo->costounitario;   
                     }
+                }
+
+                if( $row['TIP_CON'] == "IMP" && $row["PROCESO"] == ''){ // si es importacion y proceso viene vacion, le colocamos en IMPORTACIION
+                    $row["PROCESO"] = "IMPORTACION";
                 }
 
                 $registroKX = $this->LlenarRegistroKx($row); 

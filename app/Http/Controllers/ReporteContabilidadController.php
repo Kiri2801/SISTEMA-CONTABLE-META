@@ -87,6 +87,7 @@ class ReporteContabilidadController extends Controller
                                 'BOBINAS' => 'BOBINAS',
                                 'CASCARA' => 'CASCARA',
                                 'CASCARA_UNION' => 'CASCARA_UNION',
+                                'CASCARILLA' => 'CASCARILLA',
                                 'COMERCIAL' => 'COMERCIAL',
                                 'COMPRAS_ENVASES' => 'COMPRAS_ENVASES',
                                 'DESCASCARADO' => 'DESCASCARADO',
@@ -208,146 +209,13 @@ class ReporteContabilidadController extends Controller
 
         }elseif($tipo == "LIN" || $tipo == "LIH" || $tipo == "VER" || $tipo == "VEH"){
             $this->GenerarReportePL($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
+
         }elseif($tipo == "VAL"){
             $this->GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
-        }
-    }
 
-    public function actionDescargarKardexCascaraContabilidadPantalla($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo,$codProceso)
-    {
-        $array_lista = $this->GenerarHojaTrabajoCostoArray($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
-
-        $titulo = "DETERMINACIÓN COSTO PRODUCCIÓN - " . $codProceso . " - " . $this->ObtenerNombreEmpCen($cod_empr, $cod_centro) . " (" . $fecha_ini . " al " . $fecha_fin . ")";
-        $titulo_secundario_01 = "Materia Prima - Consumo Maquila";
-        $titulo_secundario_02 = "Costos Vinculados";
-        $titulo_secundario_03 = "Energía";
-        $titulo_secundario_04 = "Mano Obra";
-        $titulo_secundario_05 = "Costo de Producción";
-
-        // Aplanar datos en PHP
-        $flatten = [];
-        foreach ($array_lista[0] as $centros) {
-            foreach ($centros as $items) {
-                foreach ($items as $fila) {
-                    $flatten[] = $fila;
-                }
-            }
-        }
-
-        // Encabezados
-        $encabezados_01 = [];
-        if (!empty($flatten)) {
-            $encabezados_01 = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
-        }
-        $flatten_01 = $flatten;
-
-        // Aplanar datos en PHP
-        $flatten = [];
-        foreach ($array_lista[1] as $centros) {
-            foreach ($centros as $items) {
-                foreach ($items as $fila) {
-                    $flatten[] = $fila;
-                }
-            }
-        }
-
-        // Encabezados
-        $encabezados_02 = [];
-        if (!empty($flatten)) {
-            $encabezados_02 = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
-        }
-        $flatten_02 = $flatten;
-
-        // Aplanar para exportar
-        $flatten = [];
-        foreach ($array_lista[2] as $fila) {
-            $flatten[] = $fila;
-        }
-
-        // Encabezados
-        $encabezados_03 = [];
-        if (!empty($flatten)) {
-            $encabezados_03 = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
-        }
-        $flatten_03 = $flatten;
-
-        // Aplanar para exportar
-        $flatten = [];
-        foreach ($array_lista[3] as $fila) {
-            $flatten[] = $fila;
-        }
-
-        // Encabezados
-        $encabezados_04 = [];
-        if (!empty($flatten)) {
-            $encabezados_04 = array_keys(array_filter($flatten[0], 'is_string', ARRAY_FILTER_USE_KEY));
-        }
-        $flatten_04 = $flatten;
-
-        $data = $array_lista[4];
-
-        $sumaProductoMes        = $data['sumaProductoMes'];
-        $sumaTotalPorMes        = $data['sumaTotalPorMes'];
-        $sumaTotalPorProducto   = $data['sumaTotalPorProducto'];
-        $sumaProductoMesCV      = $data['sumaProductoMesCV'];
-        $sumaTotalPorMesCV      = $data['sumaTotalPorMesCV'];
-        $sumaTotalPorProductoCV = $data['sumaTotalPorProductoCV'];
-        $sumaTotalPorMesGeneral = $data['sumaTotalPorMesGeneral'];
-        $manobra_mes = $data['manobra_mes'];
-
-// Encapsular todos los datos en un solo array
-//        $datos_json = [
-//            'titulo'                 => $titulo,
-//            'titulo_secundario_01'   => $titulo_secundario_01,
-//            'titulo_secundario_02'   => $titulo_secundario_02,
-//            'titulo_secundario_03'   => $titulo_secundario_03,
-//            'titulo_secundario_04'   => $titulo_secundario_04,
-//            'titulo_secundario_05'   => $titulo_secundario_05,
-//            'encabezados_01'         => $encabezados_01,
-//            'encabezados_02'         => $encabezados_02,
-//            'encabezados_03'         => $encabezados_03,
-//            'encabezados_04'         => $encabezados_04,
-//            'flatten_01'             => $flatten_01,
-//            'flatten_02'             => $flatten_02,
-//            'flatten_03'             => $flatten_03,
-//            'flatten_04'             => $flatten_04,
-//            'sumaProductoMes'        => $sumaProductoMes,
-//            'sumaTotalPorMes'        => $sumaTotalPorMes,
-//            'sumaTotalPorProducto'   => $sumaTotalPorProducto,
-//            'sumaProductoMesCV'      => $sumaProductoMesCV,
-//            'sumaTotalPorMesCV'      => $sumaTotalPorMesCV,
-//            'sumaTotalPorProductoCV' => $sumaTotalPorProductoCV,
-//            'sumaTotalPorMesGeneral' => $sumaTotalPorMesGeneral,
-//        ];
-//
-//        // Retornar los datos en formato JSON
-//        return response()->json($datos_json);
-
-        return View::make('kardex/ajax/alistacostoproduccion', [
-            'titulo'                 => $titulo,
-            'titulo_secundario_01'   => $titulo_secundario_01,
-            'titulo_secundario_02'   => $titulo_secundario_02,
-            'titulo_secundario_03'   => $titulo_secundario_03,
-            'titulo_secundario_04'   => $titulo_secundario_04,
-            'titulo_secundario_05'   => $titulo_secundario_05,
-            'encabezados_01'         => $encabezados_01,
-            'encabezados_02'         => $encabezados_02,
-            'encabezados_03'         => $encabezados_03,
-            'encabezados_04'         => $encabezados_04,
-            'flatten_01'             => $flatten_01,
-            'flatten_02'             => $flatten_02,
-            'flatten_03'             => $flatten_03,
-            'flatten_04'             => $flatten_04,
-            'sumaProductoMes'        => $sumaProductoMes,
-            'sumaTotalPorMes'        => $sumaTotalPorMes,
-            'sumaTotalPorProducto'   => $sumaTotalPorProducto,
-            'sumaProductoMesCV'      => $sumaProductoMesCV,
-            'sumaTotalPorMesCV'      => $sumaTotalPorMesCV,
-            'sumaTotalPorProductoCV' => $sumaTotalPorProductoCV,
-            'sumaTotalPorMesGeneral' => $sumaTotalPorMesGeneral,
-            'manobra_mes' => $manobra_mes
-        ]);
-
+        }elseif($tipo == "LLA"){
+            $this->GenerarKardexCascarilla($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
+        }     
     }
 
 
@@ -1119,7 +987,7 @@ class ReporteContabilidadController extends Controller
        // $fecha_fin = '2025-01-31';
 
         $aEmpresa = [
-            'IACHEM0000010394',
+            //'IACHEM0000010394',
             //'IACHEM0000007086'
         ];
 
@@ -1130,12 +998,12 @@ class ReporteContabilidadController extends Controller
               'CEN0000000000006'
         ];      
         
-        //for ($i = 0; $i < count($aEmpresa); $i++) {
+        //for ($i = 0; $i < count($aEmpresa); $i++) {|
         ///     for ($j = 0; $j < count($aCentro); $j++) {
         //        $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1); 
         //     }
        // }
-       for ($mes = 7; $mes <= 10; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+       for ($mes = 1; $mes <= 10; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
             // Crear las fechas dinámicamente
             $fecha_ini = date('Y-m-01', strtotime("2025-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("2025-$mes-01")); // último día del mes
@@ -1201,6 +1069,13 @@ class ReporteContabilidadController extends Controller
         dd("terminó todo");
     }
 
+     public function GuardarSaldoMesII($mes){      
+         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_bk_ii @MES = ?');
+
+        $stmt->bindParam(1, $mes  ,PDO::PARAM_STR);
+         $stmt->execute();
+         return $stmt;
+     }
      public function GuardarSaldoMes($mes){      
          $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_bk @MES = ?');
 
