@@ -70,7 +70,7 @@ trait ReporteFinanciamientoTraits
 
         // Inicializar la suma acumulada
         $SUMA = 0;
-
+        $contador = 0;
         while ($fechaActual <= $fechafinMes) {
             // Determinar si es el último mes
             $esUltimoMes = $fechaActual->equalTo($fechafinMes);
@@ -80,17 +80,24 @@ trait ReporteFinanciamientoTraits
                 // En el último mes, usar la fecha de vencimiento
                 $fechaTranscurridaPago = \Carbon\Carbon::parse($fecha_vencimiento);
                 // Calcular diferencia de días
-                $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago);
+                $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago) + 1;
 
             } else {
-                // En meses intermedios, usar el fin de mes
-                $fechaTranscurridaPago = $fechaActual->copy()->endOfMonth();
-                // Calcular diferencia de días
-                $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago) + 1;
+
+                if ($contador==0) {
+                    // En meses intermedios, usar el fin de mes
+                    $fechaTranscurridaPago = $fechaActual->copy()->endOfMonth();
+                    // Calcular diferencia de días
+                    $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago);
+                }else{
+                    // En meses intermedios, usar el fin de mes
+                    $fechaTranscurridaPago = $fechaActual->copy()->endOfMonth();
+                    // Calcular diferencia de días
+                    $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago) + 1;
+                }
 
             }
             
-
 
             // CALCULAR PARTICIPACIÓN
             $PARTICIPACION = round((($CAPITAL + $SUMA) * pow(1 + ($DTEA/100) , $diasSegunPeriodo)) - ($CAPITAL + $SUMA),2);
@@ -108,6 +115,8 @@ trait ReporteFinanciamientoTraits
             $SUMA += $PARTICIPACION;
 
             $fechaActual->addMonth()->startOfMonth();
+            $contador = $contador + 1;
+
         }
         return $detalles;
     }
