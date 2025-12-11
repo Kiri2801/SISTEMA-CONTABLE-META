@@ -102,7 +102,7 @@ class ReporteFinanciamientoController extends Controller
 
             }
 
-            dd($resultados);
+            //dd($resultados);
 
             $resultadostop = $this->fin_ordenarResultados($resultados);
 
