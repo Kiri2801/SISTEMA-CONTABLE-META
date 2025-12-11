@@ -83,12 +83,18 @@
                     $anio = $fecha->year;
                     $mesNombre = $mesesEspanol[$mesNumero] . ' ' . $anio;
                     
-                    if (!in_array($mesAnio, array_keys($mesesUnicos))) {
-                        $mesesUnicos[$mesAnio] = $mesNombre;
+                    // Crear objeto Carbon para la fecha límite
+                    $fechaLimite = \Carbon\Carbon::create($ano_sel, $mes_sel, 1);
+                    
+                    // Solo agregar si la fecha es menor o igual al límite
+                    if ($fecha->lte($fechaLimite)) {
+                        if (!in_array($mesAnio, array_keys($mesesUnicos))) {
+                            $mesesUnicos[$mesAnio] = $mesNombre;
+                        }
                     }
                 }
             }
-            
+                        
             // Ordenar los meses cronológicamente
             ksort($mesesUnicos);
             $totalMeses = count($mesesUnicos);

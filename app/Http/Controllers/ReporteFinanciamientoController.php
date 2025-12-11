@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Response;
 use View;
 use Session;
+use DateTime;
 use Maatwebsite\Excel\Facades\Excel;
 
 use App\Traits\ReporteFinanciamientoTraits;
@@ -66,6 +67,10 @@ class ReporteFinanciamientoController extends Controller
 
             $fecha_inicio = $request['startDate'];
             $fecha_fin = $request['endDate'];
+            $date = new DateTime($fecha_fin);
+            $ano_sel = $date->format('Y');  // 2025
+            $mes_sel = $date->format('m');  // 10
+
             $listainteridadventa = $this->rf_lista_financiamiento($fecha_inicio, $fecha_fin, Session::get('empresas_meta')->COD_EMPR);
             $resultados = [];
             foreach ($listainteridadventa as $item) {
@@ -105,26 +110,43 @@ class ReporteFinanciamientoController extends Controller
                 return strcmp($a['cabecera']['FEC_DESEMBOLSO'], $b['cabecera']['FEC_DESEMBOLSO']);
             });
 
-            //dd($resultados);
+            foreach ($resultados as &$resultado) {
+                // Filtrar los detalles de este resultado
+                $resultado['detalles'] = array_filter($resultado['detalles'], function($detalle) use ($ano_sel, $mes_sel) {
+                    $fecha = \Carbon\Carbon::parse($detalle['FECHA_TRANSCURRIDA']);
+                    $anio = $fecha->year;
+                    $mes = $fecha->month;
+                    
+                    // Mantener solo si es menor o igual al período seleccionado
+                    return $anio < $ano_sel || ($anio == $ano_sel && $mes <= $mes_sel);
+                });
+                
+                // Reindexar el array para mantener índices secuenciales
+                $resultado['detalles'] = array_values($resultado['detalles']);
+            }
 
-
+ 
             // Deshabilitar errores temporalmente
             error_reporting(E_ALL ^ E_NOTICE);
             $nombreArchivo = "Financiamiento " .Session::get('empresas_meta')->NOM_EMPR;
-            Excel::create($nombreArchivo, function($excel) use ($resultadostop,$resultados, $nombreArchivo,$fecha_fin) {
+            Excel::create($nombreArchivo, function($excel) use ($resultadostop,$resultados, $nombreArchivo,$fecha_fin,$ano_sel,$mes_sel) {
                 // // Nombre más corto para la pestaña
-                $excel->sheet('DISTRIBUCION', function($sheet) use ($resultadostop, $nombreArchivo,$fecha_fin) {
+                $excel->sheet('DISTRIBUCION', function($sheet) use ($resultadostop, $nombreArchivo,$fecha_fin,$ano_sel,$mes_sel) {
                     $sheet->loadView('reporte.excel.aeintereses')
                           ->with('resultados', $resultadostop)
+                          ->with('ano_sel', $ano_sel)
+                          ->with('mes_sel', $mes_sel)
                           ->with('titulo', 'DISTRIBUCION')
                           ->with('pestana', 'FINANCIAMIENTO');
                 });
 
                 // Nombre más corto para la pestaña
-                $excel->sheet('DETALLE', function($sheet) use ($resultados, $nombreArchivo,$fecha_fin) {
+                $excel->sheet('DETALLE', function($sheet) use ($resultados, $nombreArchivo,$fecha_fin,$ano_sel,$mes_sel) {
                     $sheet->loadView('reporte.excel.aeinteresesresumen')
                           ->with('resultados', $resultados)
                           ->with('fecha_fin', $fecha_fin)
+                          ->with('ano_sel', $ano_sel)
+                          ->with('mes_sel', $mes_sel)
                           ->with('titulo', 'DETALLE')
                           ->with('pestana', 'FINANCIAMIENTO');
                 });
