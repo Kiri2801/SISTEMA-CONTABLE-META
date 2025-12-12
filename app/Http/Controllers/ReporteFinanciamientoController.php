@@ -1,7 +1,7 @@
 <?php
 
 namespace App\Http\Controllers;
-
+use Illuminate\Support\Facades\DB;
 use App\Traits\ReporteTraits;
 use Box\Spout\Common\Entity\Style\Border;
 use Box\Spout\Common\Entity\Style\CellAlignment;
@@ -77,8 +77,22 @@ class ReporteFinanciamientoController extends Controller
 
                 if($item["NRO_PAGARE"] != '001694491846' ){
 
+
+                    $fecha_pago = "";
+                    $nroPagare = trim((string)$item["NRO_PAGARE"]);
+                    $configiracion_fin = DB::table('FIN_CONFIGURACION')
+                                        ->where('ID_DOCUMENTO','=', $nroPagare)
+                                        ->where('COD_EMPRESA', Session::get('empresas_meta')->COD_EMPR)
+                                        ->where('COD_ESTADO', 1)
+                                        ->first();
+                    if(count($configiracion_fin)>0){
+                        $fecha_pago = $configiracion_fin->FECHA_PAGO;
+                    }
+
                     $DTEA = ((1 + $item["CAN_TEA"]/100) ** (1/360) - 1)*100;
+                    //dd($item);
                     $detalles  = $this->generarDetallesPagare($item,$DTEA,$item["CAN_MONTO_MN"],$fecha_fin);
+
                     $sumaTotalParticipacion = array_sum(array_column($detalles, 'PARTICIPACION'));
 
                     $resultados[] = [
@@ -87,7 +101,7 @@ class ReporteFinanciamientoController extends Controller
                             'NRO_DOCUMENTO'         => $item["NRO_PAGARE"],
                             'FEC_DESEMBOLSO'        => $item["FEC_DESEMBOLSO"],
                             'FEC_VENCIMIENTO'       => $item["FEC_VENCIMIENTO"],
-                            'FEC_PAGO'              => $item["FEC_VENCIMIENTO"],
+                            'FEC_PAGO'              => $fecha_pago,
                             'CAPITAL'               => $item["CAN_MONTO_MN"],
                             'INTERESES'             => $item["CAN_INTERES_MN"],
                             'TEA'                   => $item["CAN_TEA"],
@@ -110,6 +124,14 @@ class ReporteFinanciamientoController extends Controller
                 return strcmp($a['cabecera']['FEC_DESEMBOLSO'], $b['cabecera']['FEC_DESEMBOLSO']);
             });
 
+            //dd($resultados);
+            $resultadosFiltrados = array_filter($resultados, function($resultado) use ($ano_sel) {
+                $fechaVencimiento = \Carbon\Carbon::parse($resultado['cabecera']['FEC_VENCIMIENTO']);
+                return $fechaVencimiento->year >= $ano_sel;
+            });
+            // Reindexar array
+            $resultados = array_values($resultadosFiltrados);
+            //dd($resultados);
             foreach ($resultados as &$resultado) {
                 // Filtrar los detalles de este resultado
                 $resultado['detalles'] = array_filter($resultado['detalles'], function($detalle) use ($ano_sel, $mes_sel) {
@@ -125,7 +147,6 @@ class ReporteFinanciamientoController extends Controller
                 $resultado['detalles'] = array_values($resultado['detalles']);
             }
 
- 
             // Deshabilitar errores temporalmente
             error_reporting(E_ALL ^ E_NOTICE);
             $nombreArchivo = "Financiamiento " .Session::get('empresas_meta')->NOM_EMPR;

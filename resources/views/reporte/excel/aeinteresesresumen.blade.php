@@ -139,7 +139,11 @@
             <td class="centrado">{{ $resultado['cabecera']['NRO_DOCUMENTO'] }}</td>
             <td class="centrado">{{ \Carbon\Carbon::parse($resultado['cabecera']['FEC_DESEMBOLSO'])->format('Y-m-d') }}</td>
             <td class="centrado">{{ \Carbon\Carbon::parse($resultado['cabecera']['FEC_VENCIMIENTO'])->format('Y-m-d') }}</td>
-            <td class="centrado">{{ \Carbon\Carbon::parse($resultado['cabecera']['FEC_PAGO'])->format('Y-m-d') }}</td>
+            <td class="centrado">
+                @if(!empty($resultado['cabecera']['FEC_PAGO']))
+                    {{ \Carbon\Carbon::parse($resultado['cabecera']['FEC_PAGO'])->format('Y-m-d') }}
+                @endif
+            </td>
             <td class="centrado"></td>
             <td class="centrado"></td>              
             <td class="centrado">{{ $resultado['cabecera']['TEA'] }}</td>
