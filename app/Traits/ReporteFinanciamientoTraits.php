@@ -61,9 +61,22 @@ trait ReporteFinanciamientoTraits
     {
         $detalles = [];
         $fecha_registro = $item["FEC_REGISTRO"]; // Ej: "2024-07-10"
-        $fecha_vencimiento = $item["FEC_VENCIMIENTO"]; // Ej: "2025-01-01"
-        //$fecha_vencimiento = $fecha_fin; // Ej: "2025-01-01"
+        $nroPagare = trim((string)$item["NRO_PAGARE"]);
+        $fecha_pago = "";
 
+        $configiracion_fin = DB::table('FIN_CONFIGURACION')
+                            ->where('ID_DOCUMENTO','=', $nroPagare)
+                            ->where('COD_EMPRESA', Session::get('empresas_meta')->COD_EMPR)
+                            ->where('COD_ESTADO', 1)
+                            ->first();
+
+        if(count($configiracion_fin)>0){
+            $fecha_vencimiento = $configiracion_fin->FECHA_PAGO; // Ej: "2025-01-01"
+            $fecha_pago = $configiracion_fin->FECHA_PAGO;
+        }else{
+            $fecha_vencimiento = $item["FEC_VENCIMIENTO"]; // Ej: "2025-01-01" 
+        }
+        //$fecha_vencimiento = $fecha_fin; // Ej: "2025-01-01"
         // Convertir a objetos Carbon
         $fechaActual = \Carbon\Carbon::parse($fecha_registro);
         $fechafinMes = \Carbon\Carbon::parse($fecha_vencimiento)->startOfMonth();
