@@ -228,9 +228,9 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-de-financiamiento/{idopcion}', 'ReporteFinanciamientoController@actionListarReporteFinanciamiento');
     Route::any('/descargar-archivo-reporte-financiamiento', 'ReporteFinanciamientoController@actionAjaxListarReporteFinanciamientoExcel');
     Route::any('/ajax-lista-reporte-financiamiento', 'ReporteFinanciamientoController@actionAjaxListarReporteFinanciamiento');
+    Route::any('/ajax-modal-asociar-fecha-pago', 'ReporteFinanciamientoController@actionAjaxListarReporteFinanciamientoFechaPago');
 
-
-
+    Route::any('/guardar-asociacion-pago-fecha/{idopcion}', 'ReporteFinanciamientoController@actionGuardarAsociacionFechaPago');
 
     Route::any('/gestion-reporte-compra-arroz-blanco/{idopcion}', 'ReporteController@actionListarReporteCompraArrozBlanco');
     Route::any('/ajax-lista-reporte-compra-arroz-blanco', 'ReporteController@actionAjaxListarReporteCompraArrozBlanco');

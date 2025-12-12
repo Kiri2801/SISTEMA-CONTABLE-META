@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 use Illuminate\Support\Facades\DB;
 use App\Traits\ReporteTraits;
+use Illuminate\Support\Facades\Redirect;
+
 use Box\Spout\Common\Entity\Style\Border;
 use Box\Spout\Common\Entity\Style\CellAlignment;
 use Box\Spout\Common\Entity\Style\Color;
@@ -15,6 +17,8 @@ use View;
 use Session;
 use DateTime;
 use Maatwebsite\Excel\Facades\Excel;
+
+use App\Modelos\FinConfiguracion;
 
 use App\Traits\ReporteFinanciamientoTraits;
 
@@ -186,6 +190,77 @@ class ReporteFinanciamientoController extends Controller
 
     }
 
+
+    public function actionAjaxListarReporteFinanciamientoFechaPago(Request $request)
+    {
+        $data_refinanciamineto_id          =   $request['data_refinanciamineto_id'];
+        $idopcion                          =   $request['idopcion'];
+        $anio                              =   $this->anio;
+
+
+        $fecha_pago = '';
+        $nroPagare = trim((string)$data_refinanciamineto_id);
+        $configiracion_fin = DB::table('FIN_CONFIGURACION')
+                            ->where('ID_DOCUMENTO','=', $nroPagare)
+                            ->where('COD_EMPRESA', Session::get('empresas_meta')->COD_EMPR)
+                            ->where('COD_ESTADO', 1)
+                            ->first();
+        if(count($configiracion_fin)>0){
+            $fecha_pago = $configiracion_fin->FECHA_PAGO;
+        }
+
+        $funcion                =   $this;
+
+        return View::make('reporte/modal/ajax/maasociarfechapago',
+                         [
+                            'idopcion'              => $idopcion,
+                            'funcion'               => $funcion,
+                            'nroPagare'             => $nroPagare,
+                            'configiracion_fin'     => $configiracion_fin,
+                            'fecha_pago'     => $fecha_pago,
+                            'ajax'                  => true,
+                         ]);
+    }
+
+    public function actionGuardarAsociacionFechaPago($idopcion,Request $request)
+    {
+
+
+        if($_POST)
+        {
+            $fechapago      = $request['fechapago'];
+            $nroPagare      = $request['nroPagare'];
+            $configiracion_fin = DB::table('FIN_CONFIGURACION')
+                                ->where('ID_DOCUMENTO','=', $nroPagare)
+                                ->where('COD_EMPRESA', Session::get('empresas_meta')->COD_EMPR)
+                                ->where('COD_ESTADO', 1)
+                                ->first();
+
+            if(count($configiracion_fin)>0){
+
+                FinConfiguracion::where('ID_DOCUMENTO','=',$nroPagare)
+                                        ->update([  'FECHA_PAGO' => $fechapago,
+                                                    'FECHA_MOD'     => $this->fechaactual,
+                                                    'USUARIO_MOD'   => Session::get('usuario_meta')->id
+                                                 ]);
+            }else{
+
+                $referenciaasoc                     =   new FinConfiguracion;
+                $referenciaasoc->ID_DOCUMENTO       =   $nroPagare;
+                $referenciaasoc->FECHA_PAGO         =   $fechapago;
+                $referenciaasoc->COD_ESTADO         =   1;
+                $referenciaasoc->COD_EMPRESA        =   Session::get('empresas_meta')->COD_EMPR;
+                $referenciaasoc->TXT_EMPRESA        =   Session::get('empresas_meta')->NOM_EMPR;
+                $referenciaasoc->USUARIO_CREA       =   Session::get('usuario_meta')->id;
+                $referenciaasoc->FECHA_CREA         =   $this->fechaactual;
+                $referenciaasoc->save();
+
+            }
+        }
+
+        return Redirect::to('/gestion-de-financiamiento/'.$idopcion)->with('bienhecho', 'Registro de configuracion exitoso');
+
+    }
 
 
 }

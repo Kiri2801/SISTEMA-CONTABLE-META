@@ -51,5 +51,23 @@ $(document).ready(function () {
 
     });
 
+    $(".reportefinanciamiento").on('dblclick','.dobleclickcb', function(e) {
+
+        var _token                  =   $('#token').val();
+        var idopcion                =   $('#idopcion').val();
+        var data_refinanciamineto_id           =   $(this).attr('data_refinanciamineto_id');
+
+        data                        =   {
+                                            _token                  : _token,
+                                            data_refinanciamineto_id           : data_refinanciamineto_id,
+                                            idopcion                : idopcion,
+                                        };
+
+
+        ajax_modal(data,"/ajax-modal-asociar-fecha-pago",
+          "modal-asociar-banco-caja","modal-asociar-banco-caja-container");
+
+    });
+
 
 });

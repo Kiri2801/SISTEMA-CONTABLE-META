@@ -85,6 +85,8 @@
                 </div>
             </div>
         </div>
+        @include('reporte.modal.mreporte')
+
     </div>
 @stop
 
