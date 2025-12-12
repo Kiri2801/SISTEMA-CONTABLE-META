@@ -18,7 +18,8 @@
     </thead>
     <tbody>
     @foreach($listainteridadventa as $index => $item)
-        <tr>
+      <tr class="dobleclickcb seleccionar"
+        data_refinanciamineto_id = "{{$item['NRO_PAGARE']}}">
             <td>{{$index + 1}}</td>
             <td>{{$item["COD_PAGARE"]}}</td>
             <td>{{$item["NRO_PAGARE"]}}</td>
