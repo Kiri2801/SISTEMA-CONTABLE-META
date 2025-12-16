@@ -1,6 +1,6 @@
 $(document).ready(function () {
 
-    var carpeta = $("#carpeta").val();
+    let carpeta = $("#carpeta").val();
 
     $(".reportescontabilidadoperativo").on('change', '#anio', function () {
 
@@ -90,5 +90,11 @@ $(document).ready(function () {
         ajax_normal(data, "/ajax-buscar-reportes-contabilidad-operativo");
 
     });
+
+    let anio = $('#anio').val();
+
+    if (anio !== '') {
+        $('#anio').trigger('change');
+    }
 
 });
