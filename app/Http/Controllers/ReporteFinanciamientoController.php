@@ -79,41 +79,46 @@ class ReporteFinanciamientoController extends Controller
             $resultados = [];
             foreach ($listainteridadventa as $item) {
 
-                if($item["NRO_PAGARE"] != '001694491846' ){
+                $excluidos = ['001694491846', '420546'];
+
+                if(!in_array($item["NRO_PAGARE"], $excluidos)){
+
+                    //if($item["NRO_PAGARE"] == '241102399620'){
+                        $fecha_pago = "";
+                        $nroPagare = trim((string)$item["NRO_PAGARE"]);
+                        $configiracion_fin = DB::table('FIN_CONFIGURACION')
+                                            ->where('ID_DOCUMENTO','=', $nroPagare)
+                                            ->where('COD_EMPRESA', Session::get('empresas_meta')->COD_EMPR)
+                                            ->where('COD_ESTADO', 1)
+                                            ->first();
+                        if(count($configiracion_fin)>0){
+                            $fecha_pago = $configiracion_fin->FECHA_PAGO;
+                        }
+
+                        $DTEA = ((1 + $item["CAN_TEA"]/100) ** (1/360) - 1)*100;
+                        //dd($item);
+                        $detalles  = $this->generarDetallesPagare($item,$DTEA,$item["CAN_MONTO_MN"],$fecha_fin);
+
+                        $sumaTotalParticipacion = array_sum(array_column($detalles, 'PARTICIPACION'));
+
+                        $resultados[] = [
+                            'cabecera' => [
+                                'BANCO'                 => $item["TXT_EMPR_BANCO"],
+                                'NRO_DOCUMENTO'         => $item["NRO_PAGARE"],
+                                'FEC_DESEMBOLSO'        => $item["FEC_DESEMBOLSO"],
+                                'FEC_VENCIMIENTO'       => $item["FEC_VENCIMIENTO"],
+                                'FEC_PAGO'              => $fecha_pago,
+                                'CAPITAL'               => $item["CAN_MONTO_MN"],
+                                'INTERESES'             => $item["CAN_INTERES_MN"],
+                                'TEA'                   => $item["CAN_TEA"],
+                                'DTEA'                  => ROUND($DTEA,5),
+                                'INTERESES'             => $sumaTotalParticipacion
+                            ],
+                            'detalles' => $detalles
+                        ];
+                    //}
 
 
-                    $fecha_pago = "";
-                    $nroPagare = trim((string)$item["NRO_PAGARE"]);
-                    $configiracion_fin = DB::table('FIN_CONFIGURACION')
-                                        ->where('ID_DOCUMENTO','=', $nroPagare)
-                                        ->where('COD_EMPRESA', Session::get('empresas_meta')->COD_EMPR)
-                                        ->where('COD_ESTADO', 1)
-                                        ->first();
-                    if(count($configiracion_fin)>0){
-                        $fecha_pago = $configiracion_fin->FECHA_PAGO;
-                    }
-
-                    $DTEA = ((1 + $item["CAN_TEA"]/100) ** (1/360) - 1)*100;
-                    //dd($item);
-                    $detalles  = $this->generarDetallesPagare($item,$DTEA,$item["CAN_MONTO_MN"],$fecha_fin);
-
-                    $sumaTotalParticipacion = array_sum(array_column($detalles, 'PARTICIPACION'));
-
-                    $resultados[] = [
-                        'cabecera' => [
-                            'BANCO'                 => $item["TXT_EMPR_BANCO"],
-                            'NRO_DOCUMENTO'         => $item["NRO_PAGARE"],
-                            'FEC_DESEMBOLSO'        => $item["FEC_DESEMBOLSO"],
-                            'FEC_VENCIMIENTO'       => $item["FEC_VENCIMIENTO"],
-                            'FEC_PAGO'              => $fecha_pago,
-                            'CAPITAL'               => $item["CAN_MONTO_MN"],
-                            'INTERESES'             => $item["CAN_INTERES_MN"],
-                            'TEA'                   => $item["CAN_TEA"],
-                            'DTEA'                  => ROUND($DTEA,5),
-                            'INTERESES'             => $sumaTotalParticipacion
-                        ],
-                        'detalles' => $detalles
-                    ];
 
                 }
 
