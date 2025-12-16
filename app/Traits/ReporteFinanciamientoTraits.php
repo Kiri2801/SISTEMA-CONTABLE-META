@@ -76,61 +76,116 @@ trait ReporteFinanciamientoTraits
         }else{
             $fecha_vencimiento = $item["FEC_VENCIMIENTO"]; // Ej: "2025-01-01" 
         }
-        //$fecha_vencimiento = $fecha_fin; // Ej: "2025-01-01"
-        // Convertir a objetos Carbon
+
         $fechaActual = \Carbon\Carbon::parse($fecha_registro);
         $fechafinMes = \Carbon\Carbon::parse($fecha_vencimiento)->startOfMonth();
 
         // Inicializar la suma acumulada
         $SUMA = 0;
         $contador = 0;
-        while ($fechaActual <= $fechafinMes) {
+
+        // Crear una copia para iterar
+        $fechaIteracion = $fechaActual->copy();
+
+        while ($fechaIteracion <= $fechafinMes) {
             // Determinar si es el último mes
-            $esUltimoMes = $fechaActual->equalTo($fechafinMes);
+            $esUltimoMes = $fechaIteracion->equalTo($fechafinMes);
             
             // Calcular fecha de pago
             if ($esUltimoMes) {
                 // En el último mes, usar la fecha de vencimiento
                 $fechaTranscurridaPago = \Carbon\Carbon::parse($fecha_vencimiento);
                 // Calcular diferencia de días
-                $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago) + 1;
-
+                $diasSegunPeriodo = $fechaIteracion->diffInDays($fechaTranscurridaPago) + 1;
             } else {
-
-                if ($contador==0) {
-                    // En meses intermedios, usar el fin de mes
-                    $fechaTranscurridaPago = $fechaActual->copy()->endOfMonth();
-                    // Calcular diferencia de días
-                    $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago);
-                }else{
-                    // En meses intermedios, usar el fin de mes
-                    $fechaTranscurridaPago = $fechaActual->copy()->endOfMonth();
-                    // Calcular diferencia de días
-                    $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago) + 1;
+                if ($contador == 0) {
+                    // Primer mes: desde fecha_registro hasta fin de mes
+                    $fechaTranscurridaPago = $fechaIteracion->copy()->endOfMonth();
+                    $diasSegunPeriodo = $fechaIteracion->diffInDays($fechaTranscurridaPago);
+                } else {
+                    // Meses siguientes: desde inicio de mes hasta fin de mes
+                    $fechaTranscurridaPago = $fechaIteracion->copy()->endOfMonth();
+                    $diasSegunPeriodo = $fechaIteracion->copy()->startOfMonth()->diffInDays($fechaTranscurridaPago) + 1;
                 }
-
             }
             
-
             // CALCULAR PARTICIPACIÓN
-            $PARTICIPACION = round((($CAPITAL + $SUMA) * pow(1 + ($DTEA/100) , $diasSegunPeriodo)) - ($CAPITAL + $SUMA),2);
+            $PARTICIPACION = round((($CAPITAL + $SUMA) * pow(1 + ($DTEA/100), $diasSegunPeriodo)) - ($CAPITAL + $SUMA), 2);
 
             $detalles[] = [
-                'FECHA_TRANSCURRIDA' => $fechaActual->format('Y-m-d'),
+                'FECHA_TRANSCURRIDA' => $fechaIteracion->format('Y-m-d'),
                 'FECHA_TRANSCURRIDA_PAGO' => $fechaTranscurridaPago->format('Y-m-d'),
                 'DIAS_SEGUN_PERIODO' => $diasSegunPeriodo,
                 'PARTICIPACION' => $PARTICIPACION,
-                'SUMA_ACUMULADA' => $SUMA, // Para debugging
-                'ES_ULTIMO_MES' => $esUltimoMes
+                'SUMA_ACUMULADA' => $SUMA,
+                'ES_ULTIMO_MES' => $esUltimoMes,
+                'CONTADOR' => $contador
             ];
 
             // Acumular la participación para el siguiente período
             $SUMA += $PARTICIPACION;
 
-            $fechaActual->addMonth()->startOfMonth();
-            $contador = $contador + 1;
-
+            // Avanzar al siguiente mes correctamente
+            $fechaIteracion = $fechaIteracion->copy()->addMonthNoOverflow()->startOfMonth();
+            $contador++;
         }
+
+        
+        //$fecha_vencimiento = $fecha_fin; // Ej: "2025-01-01"
+        // Convertir a objetos Carbon
+        // $fechaActual = \Carbon\Carbon::parse($fecha_registro);
+        // $fechafinMes = \Carbon\Carbon::parse($fecha_vencimiento)->startOfMonth();
+
+        // // Inicializar la suma acumulada
+        // $SUMA = 0;
+        // $contador = 0;
+        // while ($fechaActual <= $fechafinMes) {
+        //     // Determinar si es el último mes
+        //     $esUltimoMes = $fechaActual->equalTo($fechafinMes);
+            
+        //     // Calcular fecha de pago
+        //     if ($esUltimoMes) {
+        //         // En el último mes, usar la fecha de vencimiento
+        //         $fechaTranscurridaPago = \Carbon\Carbon::parse($fecha_vencimiento);
+        //         // Calcular diferencia de días
+        //         $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago) + 1;
+
+        //     } else {
+
+        //         if ($contador==0) {
+        //             // En meses intermedios, usar el fin de mes
+        //             $fechaTranscurridaPago = $fechaActual->copy()->endOfMonth();
+        //             // Calcular diferencia de días
+        //             $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago);
+        //         }else{
+        //             // En meses intermedios, usar el fin de mes
+        //             $fechaTranscurridaPago = $fechaActual->copy()->endOfMonth();
+        //             // Calcular diferencia de días
+        //             $diasSegunPeriodo = $fechaActual->diffInDays($fechaTranscurridaPago) + 1;
+        //         }
+
+        //     }
+            
+
+        //     // CALCULAR PARTICIPACIÓN
+        //     $PARTICIPACION = round((($CAPITAL + $SUMA) * pow(1 + ($DTEA/100) , $diasSegunPeriodo)) - ($CAPITAL + $SUMA),2);
+
+        //     $detalles[] = [
+        //         'FECHA_TRANSCURRIDA' => $fechaActual->format('Y-m-d'),
+        //         'FECHA_TRANSCURRIDA_PAGO' => $fechaTranscurridaPago->format('Y-m-d'),
+        //         'DIAS_SEGUN_PERIODO' => $diasSegunPeriodo,
+        //         'PARTICIPACION' => $PARTICIPACION,
+        //         'SUMA_ACUMULADA' => $SUMA, // Para debugging
+        //         'ES_ULTIMO_MES' => $esUltimoMes
+        //     ];
+
+        //     // Acumular la participación para el siguiente período
+        //     $SUMA += $PARTICIPACION;
+
+        //     $fechaActual->addMonth()->startOfMonth();
+        //     $contador = $contador + 1;
+
+        // }
         return $detalles;
     }
 
