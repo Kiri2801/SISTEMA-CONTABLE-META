@@ -7060,8 +7060,8 @@ class ReporteController extends Controller
                 $titulo = $empresa . ' - VALIDACIONES DE VENTAS VERSUS ASIENTOS CONTABLES DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
                 $format = array(
                     'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
-                    'H:J' => '#,##0.00',
-                    'M:O' => '#,##0.00'
+                    'I:N' => '#,##0.00',
+                    'Q:S' => '#,##0.00'
                 );
                 break;
             case '4':
@@ -7099,6 +7099,10 @@ class ReporteController extends Controller
                             'size' => 9
                         )
                     ));
+                    /* 1️⃣ Todo como TEXTO */
+                    $sheet->getStyle('A:Z')
+                        ->getNumberFormat()
+                        ->setFormatCode(NumberFormat::FORMAT_TEXT);
                     $sheet->setColumnFormat($format);
                     $sheet->loadView($vistas[$reporte_id])->with('lista_asiento', $listaasiento)->with('titulo', $titulo);
                 });

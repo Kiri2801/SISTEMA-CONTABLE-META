@@ -42,8 +42,6 @@
 
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
-                                    <!--span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
-                                          data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span-->
                                     <a href="#" class="tooltipcss opciones buscarregistrodiario">
                                         <span class="tooltiptext">Buscar Registro Diario</span>
                                         <span class="icon mdi mdi-search"></span>
@@ -53,16 +51,8 @@
                                         <span class="tooltiptext">Descargar Archivo Excel</span>
                                         <span class="icon mdi mdi--file-excel"></span>
                                     </a>
-                                    <!--ul class="dropdown-menu" aria-labelledby="menudespacho"
-                                        style="margin: 7px -169px 0px;">
-                                        <li>
-                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>Asiento
-                                                    Contable excel</b> <span class="mdi mdi-check-circle"></span></a>
-                                        </li>
-                                    </ul-->
                                 </div>
                             </div>
-
 
                             <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
 
@@ -96,16 +86,13 @@
                                             </div>
                                         </div>
 
-
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte ajax_anio">
                                             @include('general.combo.cperiodo', ['sel_periodo' => $sel_periodo])
-
                                         </div>
-
 
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">TIPO OPERACIÓN
+                                                <label class="col-sm-12 control-label labelleft negrita">LIBRO
                                                     :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'tipo_asiento_id', $combo_tipo_asiento, $sel_tipo_asiento,
@@ -119,13 +106,10 @@
                                             </div>
                                         </div>
 
-
                                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
-
 
                                     </form>
                                 </div>
-
 
                                 <div class="col-xs-12 widget-chart-container">
                                     <div class="widget-chart-info">
@@ -136,18 +120,13 @@
                                     </div>
                                 </div>
 
-
                             </div>
 
-
                             <div class='listajax'>
-
                             </div>
 
                             <div class="listadetalleajax">
-
                             </div>
-
 
                         </div>
                     </div>

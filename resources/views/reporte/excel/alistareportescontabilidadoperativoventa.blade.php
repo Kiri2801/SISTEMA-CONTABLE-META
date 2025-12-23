@@ -34,10 +34,10 @@
 <table>
     <thead>
     <tr>
-        <th class="tablaho center" colspan="16">{{$titulo}}</th>
+        <th class="tablaho center" colspan="19">{{$titulo}}</th>
     </tr>
     <tr>
-        <th class="tablaho center" colspan="11">OPERACIONES DE VENTA</th>
+        <th class="tablaho center" colspan="14">OPERACIONES DE VENTA</th>
         <th class="tablaho center" colspan="4">DETALLE VENTA</th>
         <th class="tablaho center" colspan="1">VALIDACIÓN</th>
     </tr>
@@ -50,8 +50,11 @@
         <th class="tablaho center">RUC PROVEEDOR</th>
         <th class="tablaho center">PROVEEDOR</th>
         <th class="tablaho center">DESCRIPCIÓN</th>
-        <th class="tablaho center">BASE IMPONIBLE</th>
+        <th class="tablaho center">BASE IMPONIBLE IGV</th>
+        <th class="tablaho center">BASE IMPONIBLE IVAP</th>
+        <th class="tablaho center">BASE IMPONIBLE INAFECTA / EXONERADA</th>
         <th class="tablaho center">TOTAL IGV</th>
+        <th class="tablaho center">TOTAL IVAP</th>
         <th class="tablaho center">TOTAL</th>
         <th class="tablaho center">CUENTA CONTABLE</th>
         <th class="tablaho center">NOMBRE CUENTA</th>
@@ -74,7 +77,10 @@
             <td class="border">{{ $item['PROVEEDOR'] }}</td>
             <td class="border">{{ $item['DESCRIPCION'] }}</td>
             <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE_IVAP'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_INAFECTA_EXONERADA'], 2, '.', '') }}</td>
             <td class="border align-right">{{ number_format($item['TOTAL_IGV'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['TOTAL_IVAP'], 2, '.', '') }}</td>
             <td class="border align-right">{{ number_format($item['TOTAL'], 2, '.', '') }}</td>
             <td class="border">{{ $item['NRO_CUENTA_CONTABLE'] }}</td>
             <td class="border">{{ $item['NOMBRE_CUENTA_CONTABLE'] }}</td>

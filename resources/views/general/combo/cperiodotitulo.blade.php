@@ -1,4 +1,4 @@
-<div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 cajareporte ">
+<div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 cajareporte">
 
     <div class="form-group">
         <label class="col-sm-12 control-label labelleft negrita">Periodo Inicio :</label>
