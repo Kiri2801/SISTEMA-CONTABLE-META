@@ -40,10 +40,10 @@
 <table>
     <thead>
     <tr>
-        <th class="tablaho center" colspan="31">{{$titulo}}</th>
+        <th class="tablaho center" colspan="36">{{$titulo}}</th>
     </tr>
     <tr>
-        <th class="tablaho center" colspan="9">OPERACIONES DE COMPRA</th>
+        <th class="tablaho center" colspan="14">OPERACIONES DE COMPRA</th>
         <th class="tablaho center" colspan="4">DETALLE COMPRA</th>
         <th class="tablaho center" colspan="5">DESTINO 01</th>
         <th class="tablaho center" colspan="5">DESTINO 02</th>
@@ -60,7 +60,12 @@
         <th class="tablaho center">RUC PROVEEDOR</th>
         <th class="tablaho center">PROVEEDOR</th>
         <th class="tablaho center">DESCRIPCIÓN</th>
-        <th class="tablaho center">BASE IMPONIBLE</th>
+        <th class="tablaho center">BASE IMPONIBLE 18</th>
+        <th class="tablaho center">BASE IMPONIBLE 10</th>
+        <th class="tablaho center">BASE INAFECTA</th>
+        <th class="tablaho center">BASE EXONERADA</th>
+        <th class="tablaho center">TOTAL IGV</th>
+        <th class="tablaho center">TOTAL</th>
         <th class="tablaho center">NRO. CUENTA CONTABLE</th>
         <th class="tablaho center">NOMBRE</th>
         <th class="tablaho center">DEBE</th>
@@ -99,6 +104,11 @@
             <td class="border">{{ $item['PROVEEDOR'] }}</td>
             <td class="border">{{ $item['DESCRIPCION'] }}</td>
             <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE_10'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_INAFECTA'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_EXONERADA'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['TOTAL_IGV'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['TOTAL'], 2, '.', '') }}</td>
             <td class="border">{{ $item['NRO_CUENTA_CONTABLE'] }}</td>
             <td class="border">{{ $item['NOMBRE_CUENTA_CONTABLE'] }}</td>
             <td class="border align-right">{{ number_format($item['DEBE'], 2, '.', '') }}</td>
@@ -140,7 +150,7 @@
     </tbody>
     <tfoot>
     <tr>
-        <th class="footerho center" colspan="11">TOTALES</th>
+        <th class="footerho center" colspan="16">TOTALES</th>
         <th class="footerho align-right">{{ number_format($totalDebe, 2, '.', '') }}</th>
         <th class="footerho align-right">{{ number_format($totalHaber, 2, '.', '') }}</th>
 
