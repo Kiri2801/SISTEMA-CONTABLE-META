@@ -7030,14 +7030,11 @@ class ReporteController extends Controller
 
         $format = array(
             'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
-            'H' => '#,##0.00',
-            'K:L' => '#,##0.00',
-            'M' => '#,##0.00',
-            'P:Q' => '#,##0.00',
-            'R' => '#,##0.00',
-            'U:V' => '#,##0.00',
-            'R' => '#,##0.00',
-            'Y:Z' => '#,##0.00',
+            'I:N' => '#,##0.00',
+            'Q:S' => '#,##0.00',
+            'V:X' => '#,##0.00',
+            'AA:AB' => '#,##0.00',
+            'AE:AH' => '#,##0.00'
         );
 
         switch ($reporte_id) {
@@ -7046,6 +7043,14 @@ class ReporteController extends Controller
                 break;
             case '1':
                 $titulo = $empresa . ' - VALIDACIONES DE RECIBOS POR HONORARIOS VERSUS ASIENTOS CONTABLES Y DESTINOS DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
+                $format = array(
+                    'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
+                    'I' => '#,##0.00',
+                    'L:N' => '#,##0.00',
+                    'Q:S' => '#,##0.00',
+                    'V:W' => '#,##0.00',
+                    'Z:AC' => '#,##0.00',
+                );
                 break;
             case '2':
                 $titulo = $empresa . ' - VALIDACIONES DE REVERSIONES DEL IGV VERSUS ASIENTOS CONTABLES DEL PERIODO ' . str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo->COD_ANIO . ' - ' . str_pad($periodo_01->COD_MES, 2, '0', STR_PAD_LEFT) . $periodo_01->COD_ANIO;
