@@ -71,7 +71,18 @@
                                 </td>
                                 {{-- <td>{{number_format($item->STOCK,0)}}</td> --}}
                                 {{-- <td>{{number_format($item->CAN_PRODUCTO,0)}}</td> --}}
-                                <td><input type="number" name='can_producto' id='can_producto{{ $index }}'  class="numentero input form-control input-xs" max="{{$item->CAN_PRODUCTO}}" min=1 value="{{ number_format($item->CAN_PRODUCTO,0)}}" step="1"> </td>
+                                {{-- <td><input type="number" name='can_producto' id='can_producto{{ $index }}'  class="numentero input form-control input-xs" max="{{$item->CAN_PRODUCTO}}" min=1 value="{{ number_format($item->CAN_PRODUCTO,0)}}" step="1"> </td> --}}
+                                <td>
+                                    <input type="number"
+                                        name="can_producto"
+                                        id="can_producto{{ $index }}"
+                                        class="numentero input form-control input-xs"
+                                        max="{{ $item->CAN_PRODUCTO }}"
+                                        min="1"
+                                        value="{{ intval($item->CAN_PRODUCTO) }}"
+                                        step="1">
+                                </td>
+
                                 <td>{{ date("d/m/Y",strtotime($item->FEC_EMISION))}}</td>
                                 <td>{{$item->NRO_SERIE}} - {{$item->NRO_DOC}}</td>
                                 <td title="{{ $item->NOM_EMPR }}">{{strlen($item->NOM_EMPR)>30 ? substr($item->NOM_EMPR, 0, 30).'...' : $item->NOM_EMPR}}</td>

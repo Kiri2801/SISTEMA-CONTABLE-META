@@ -67,10 +67,10 @@ class ActivoFijoController extends Controller
 		}
 		View::share('titulo','Registrar Activos Fijos');
 		// dd($request);
+				// dd(Session::get('empresas_meta')->COD_EMPR);
 		if($_POST) {
 			DB::beginTransaction();
 			try {
-				
 
 				//VALIDAR EL AREA DEL TRABAJADOR EN BASE AL AREA PARA DETERMINAR LA CATEGORIA SU DESTINO|
 
@@ -145,7 +145,7 @@ class ActivoFijoController extends Controller
 						$cabecera->depreciacion_acumulada 				=	((float)$request['saldoiniciodepreciacionacumulada'] > 0) ? (float)($request['saldoiniciodepreciacionacumulada']) : 0.0; //trim($request['basedecalculo']);        
 						$fecha_inicio_depreciacion						=	is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
 						$cabecera->fecha_inicio_depreciacion 			=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
-						$cabecera->categoria_activo_fijo_id 			=	trim($request['categoria']);
+						$cabecera->categoria_activo_fijo_id 			=	$categoria_id;//trim($request['categoria']);
 						$cabecera->usuario_id 							=	Session::get('usuario_meta')->id;
 						$cabecera->fecha_registro 						=	date("d-m-Y H:i:s");
 						$cabecera->fecha_modificacion 					=	date("d-m-Y H:i:s");
@@ -222,7 +222,7 @@ class ActivoFijoController extends Controller
 					// dd($fecha_inicio_depreciacion);
 					// $cabecera->fecha_inicio_depreciacion 		=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
 					$cabecera->fecha_inicio_depreciacion 		=	$fecha_inicio_depreciacion;//(int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
-					$cabecera->categoria_activo_fijo_id = trim($request['categoria']);
+					$cabecera->categoria_activo_fijo_id = $categoria_id;//trim($request['categoria']);
 					$cabecera->usuario_id = Session::get('usuario_meta')->id;
 					$cabecera->fecha_registro = date("d-m-Y H:i:s");
 					$cabecera->fecha_modificacion = date("d-m-Y H:i:s");
@@ -300,9 +300,28 @@ class ActivoFijoController extends Controller
 			$combo_obra = $this->funciones->combo_obra();
 			$item_ple = $this->funciones->getItemPleAF("WEB.activosfijos", $cantidad_productos);
 			// dd($item_ple);
-			$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']+STDTrabajador::Where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)
-											->selectraw("NRO_DOCUMENTO,CONCAT(TXT_APE_PATERNO,' ',TXT_APE_MATERNO,' ',TXT_NOMBRES) AS TRABAJADOR")
-											->pluck('TRABAJADOR','NRO_DOCUMENTO')->toArray();
+
+			// $combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']
+			// 									+
+			// 								STDTrabajador::Where('COD_EMPR','=',$COD_EMPR)
+			// 									->where('COD_ESTADO','=',1)
+			// 									->selectraw("NRO_DOCUMENTO,CONCAT(TXT_APE_PATERNO,' ',TXT_APE_MATERNO,' ',TXT_NOMBRES) AS TRABAJADOR")
+			// 									->pluck('TRABAJADOR','NRO_DOCUMENTO')
+			// 									->toArray();
+			
+			$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']
+												+
+											STDTrabajador::from('STD.TRABAJADOR AS T')
+												->join('SGD.USUARIO AS U','T.COD_TRAB','=','U.COD_TRABAJADOR')
+												->Where('T.COD_EMPR','=',$COD_EMPR)
+												->where('T.COD_ESTADO','=',1)
+												->where('U.IND_ACTIVO','=',1)
+												// AND U.IND_ACTIVO=1
+												->selectraw("T.NRO_DOCUMENTO,CONCAT(T.TXT_APE_PATERNO,' ',T.TXT_APE_MATERNO,' ',T.TXT_NOMBRES) AS TRABAJADOR")
+												->pluck('TRABAJADOR','NRO_DOCUMENTO')
+												->toArray();
+
+			// dd($combo_trabajadores_asignar);
 			$select_combo_trabajadores_asignar = '';
 
 			// $this->mostrarValor($combo_trabajadores);
