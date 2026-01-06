@@ -67,7 +67,7 @@
                                       style="border-radius: 0px;"
                                 >
                                     {{ csrf_field() }}
-                                    <div class="col-xs-12">
+                                    <div class="col-xs-12" style="margin-bottom: 15px;">
                                         {{--<div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio
@@ -112,7 +112,7 @@
                                                 <label class="col-sm-12 control-label labelleft negrita">Decimales
                                                     :</label>
                                                 <input required id="digitos" name="digitos"
-                                                       class="form-control control input-xs" type="number" min="2"
+                                                       class="form-control control input-sm" type="number" min="2"
                                                        max="10" step="1"
                                                        value="{{$digitos}}">
                                             </div>
@@ -131,7 +131,7 @@
                                             </div>
                                         </div>
                                         <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 ajax_nivel">
-                                            @include('plancontable.combo.cnrocuentanombre', ['defecto_cuenta' => $defecto_cuenta])
+                                            @include('plancontable.combo.cnrocuentasecundaria', ['defecto_cuenta' => $defecto_cuenta])
                                         </div>
                                     </div>
                                     <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
@@ -201,6 +201,13 @@
 
         });
 
+        $(".select3").select2({
+            width: '100%'
+        });
+
+        $(".select4").select2({
+            width: '100%'
+        });
     </script>
     <script src="{{ asset('public/js/venta/movimientocuentas.js?v='.$version) }}" type="text/javascript"></script>
 

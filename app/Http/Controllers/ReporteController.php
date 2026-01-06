@@ -6475,7 +6475,6 @@ class ReporteController extends Controller
             ]);
     }
 
-
     public function actionGestionLibrosMayorDiario($idopcion)
     {
 

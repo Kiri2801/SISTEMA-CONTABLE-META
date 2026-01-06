@@ -77,6 +77,14 @@
     .blanco {
         background: #ffffff;
     }
+
+    #balance tbody tr {
+        cursor: pointer;
+    }
+
+    #balance tbody tr:hover {
+        background-color: #6da1fc;
+    }
 </style>
 
 <table id="balance" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">
@@ -104,21 +112,21 @@
     <tbody>
 
     @foreach($listabalancecomprobacion as $item)
-        <tr style="background: @if($item[14] <> '6') #D3D3D3 @endif">
-            <td width="15">{{$item[0]}}</td>
-            <td width="15">{{$item[1]}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[2], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[3], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[4], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[5], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[6], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[7], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[8], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[9], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[10], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[11], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[12], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item[13], $redondeo, '.', ',')}}</td>
+        <tr>
+            <td>{{$item[0]}}</td>
+            <td>{{$item[1]}}</td>
+            <td class="formatonumero">{{number_format($item[2], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[3], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[4], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[5], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[6], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[7], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[8], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[9], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[10], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[11], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[12], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item[13], $redondeo, '.', ',')}}</td>
         </tr>
     @endforeach
 
@@ -129,19 +137,19 @@
     @foreach($listabalancecomprobacionfooter as $item2)
 
         <tr class="negrita">
-            <td  width="15" colspan="2">{{$item2[0]}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[2], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[3], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[4], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[5], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[6], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[7], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[8], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[9], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[10], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[11], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[12], $redondeo, '.', ',')}}</td>
-            <td width="15" class="formatonumero">{{number_format($item2[13], $redondeo, '.', ',')}}</td>
+            <td colspan="2">{{$item2[0]}}</td>
+            <td class="formatonumero">{{number_format($item2[2], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[3], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[4], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[5], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[6], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[7], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[8], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[9], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[10], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[11], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[12], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item2[13], $redondeo, '.', ',')}}</td>
         </tr>
 
     @endforeach
@@ -154,7 +162,14 @@
 @if(isset($ajax))
     <script type="text/javascript">
         $(document).ready(function () {
-            App.dataTables();
+            let balance = $("#balance").dataTable({
+                responsive: true,
+                autoWidth: true,
+                lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+                scrollX: true,
+                scrollY: "250px",
+                ordering: false
+            });
         });
     </script>
 @endif

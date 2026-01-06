@@ -380,29 +380,6 @@ var App = (function () {
             autoWidth: true,
         });*/
 
-        $("#balance").dataTable({
-            responsive: true,
-            autoWidth: true,
-            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
-            scrollX: true,
-            scrollY: "250px",
-            ordering: false,
-            /*
-            dom: 'Bfrtip',
-            buttons: [
-                'csv', 'excel', 'pdf'
-            ],
-            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
-            scrollY: "400px",
-            columnDefs: [{
-                targets: "_all",
-                sortable: false
-            }],
-            ordering: false,
-            autoWidth: true,
-            scrollX: true,*/
-        });
-
         $("#divsaldos").dataTable({
             responsive: true,
             autoWidth: true,

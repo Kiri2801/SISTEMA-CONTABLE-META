@@ -60,17 +60,17 @@
 
                         <div class="panel-body">
                             <div class='filtrotabla row'>
-                                <div class="col-xs-12">
-
-                                    <form method="POST"
-                                          id="formdescargar"
-                                          target="_blank"
-                                          action="{{ url('/descargar-asientos-contable-excel-rd') }}"
-                                          style="border-radius: 0;"
-                                    >
-                                        {{ csrf_field() }}
 
 
+                                <form method="POST"
+                                      id="formdescargar"
+                                      target="_blank"
+                                      action="{{ url('/descargar-asientos-contable-excel-rd') }}"
+                                      style="border-radius: 0;"
+                                >
+                                    {{ csrf_field() }}
+
+                                    <div class="col-xs-12" style="margin-bottom:15px;">
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">AÑO :</label>
@@ -92,6 +92,23 @@
 
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">DÍA :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('dia', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'dia',
+                                                        'placeholder' => '1 - 31',
+                                                        'maxlength'   => 2,
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                    </div>
+                                    <div class="col-xs-12" style="margin-bottom:15px;">
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">LIBRO
                                                     :</label>
                                                 <div class="col-sm-12 abajocaja">
@@ -105,11 +122,67 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">TIPO DOCUMENTO
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('tipo_documento', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'tipo_documento',
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">
+                                                    NÚMERO DOCUMENTO :
+                                                    <span id="lbl_comprobante_error" class="text-danger"
+                                                          style="display:none;">Formato inválido (XXXX-XXXXXXXXXXX)</span>
+                                                </label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('serie_numero', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'serie_numero',
+                                                        'placeholder' => 'F001-00000001234',
+                                                        'maxlength'   => 16
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
 
-                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                    <div class="col-xs-12">
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">CÓDIGO DOCUMENTO
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('codigo_documento', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'codigo_documento',
+                                                        'maxlength'   => 16
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">CUENTA
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('nro_cuenta', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'nro_cuenta',
+                                                        'maxlength'   => 6
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
 
-                                    </form>
-                                </div>
+                                    </div>
+                                </form>
 
                                 <div class="col-xs-12 widget-chart-container">
                                     <div class="widget-chart-info">

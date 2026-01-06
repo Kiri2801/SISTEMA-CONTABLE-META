@@ -1589,7 +1589,9 @@ trait GeneralesTraits
     {
 
 
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.asientos_IUD
+        $LIBRE = 'ASCBLB';
+
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.asientos_IUD_PREFIJO
 							@IND_TIPO_OPERACION = ?,
 							@COD_ASIENTO = ?,
 							@COD_EMPR = ?,
@@ -1636,8 +1638,8 @@ trait GeneralesTraits
 
 							@NRO_DOC_REF = ?,
 							@FEC_VENCIMIENTO = ?,
-							@IND_AFECTO = ?
-
+							@IND_AFECTO = ?,
+                            @PREFIJO = ?
 							');
 
         $stmt->bindParam(1, $IND_TIPO_OPERACION, PDO::PARAM_STR);
@@ -1687,6 +1689,7 @@ trait GeneralesTraits
         $stmt->bindParam(41, $NRO_DOC_REF, PDO::PARAM_STR);
         $stmt->bindParam(42, $FEC_VENCIMIENTO, PDO::PARAM_STR);
         $stmt->bindParam(43, $IND_AFECTO, PDO::PARAM_STR);
+        $stmt->bindParam(44, $LIBRE, PDO::PARAM_STR);
         $stmt->execute();
         $cod = $stmt->fetch();
         $codorden = $cod[0];
@@ -1728,8 +1731,9 @@ trait GeneralesTraits
     )
     {
 
+        $LIBRE = 'ASDELB';
 
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ASIENTO_MOVIMIENTOS_IUD
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ASIENTO_MOVIMIENTOS_IUD_PREFIJO
 							@IND_TIPO_OPERACION = ?,
 							@COD_ASIENTO_MOVIMIENTO = ?,
 							@COD_EMPR = ?,
@@ -1758,8 +1762,8 @@ trait GeneralesTraits
 
 							@COD_EMPR_CLI_REF = ?,
 							@TXT_EMPR_CLI_REF = ?,
-							@DOCUMENTO_REF = ?
-
+							@DOCUMENTO_REF = ?,
+                            @PREFIJO = ?
 
 							');
 
@@ -1789,6 +1793,7 @@ trait GeneralesTraits
         $stmt->bindParam(22, $COD_EMPR_CLI_REF, PDO::PARAM_STR);
         $stmt->bindParam(23, $TXT_EMPR_CLI_REF, PDO::PARAM_STR);
         $stmt->bindParam(24, $DOCUMENTO_REF, PDO::PARAM_STR);
+        $stmt->bindParam(25, $LIBRE, PDO::PARAM_STR);
 
 
         $stmt->execute();

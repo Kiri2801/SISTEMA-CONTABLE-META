@@ -351,7 +351,8 @@ class MovimientoCuentaController extends Controller
         $combo_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR, $nivel, $anio);
         $defecto_cuenta = '';
 
-        return View::make('reporte/ajax/fcargarcuentasnivel',
+        //return View::make('reporte/ajax/fcargarcuentasnivel',
+        return View::make('plancontable.combo.cnrocuentasecundaria',
             [
                 'combo_nro_cuenta' => $combo_cuenta,
                 'defecto_nro_cuenta' => $defecto_cuenta,
