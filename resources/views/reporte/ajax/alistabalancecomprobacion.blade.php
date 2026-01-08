@@ -85,6 +85,14 @@
     #balance tbody tr:hover {
         background-color: #6da1fc;
     }
+
+    .text-left {
+        text-align: left !important;
+    }
+
+    .text-right {
+        text-align: right !important;
+    }
 </style>
 
 <table id="balance" class="table table-striped table-borderless table-hover td-color-borde td-padding-7">

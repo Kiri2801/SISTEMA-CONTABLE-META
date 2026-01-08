@@ -592,6 +592,20 @@ class RegistroDiarioController extends Controller
 
     }
 
+    public function actionAjaxRegistroDiarioBuscarMovimiento(Request $request)
+    {
+
+        $funcion = $this;
+
+        return View::make('registrodiario/ajax/alistaregistrodiariomovimiento',
+            [
+                //'listaasiento' => $listaasiento,
+                'funcion' => $funcion,
+                'ajax' => true,
+            ]);
+
+    }
+
     public function actionAjaxRegistroDiario(Request $request)
     {
         /*

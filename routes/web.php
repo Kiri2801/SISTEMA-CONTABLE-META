@@ -166,6 +166,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-combo-periodo-xanio-xempresa', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresa');
     Route::any('/ajax-registro-diario', 'RegistroDiarioController@actionAjaxRegistroDiario');
     Route::any('/ajax-registro-diario-buscar', 'RegistroDiarioController@actionAjaxRegistroDiarioBuscar');
+    Route::any('/ajax-registro-diario-buscar-movimiento', 'RegistroDiarioController@actionAjaxRegistroDiarioBuscarMovimiento');
     Route::any('/ajax-modal-detalle-asiento-rd', 'RegistroDiarioController@actionAjaxModalDetalleAsiento');
     Route::any('/ajax-modal-detalle-asiento-fijo', 'RegistroDiarioController@actionAjaxModalDetalleAsientoFijo');
     Route::any('/descargar-asientos-contable-excel', 'RegistroDiarioController@actionAjaxDescargarAsientoContable');

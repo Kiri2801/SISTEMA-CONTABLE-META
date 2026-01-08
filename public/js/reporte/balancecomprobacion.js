@@ -157,7 +157,7 @@ $(document).ready(function () {
         debugger;
         $('#modeldetallec').remove();
         $('#modeldetalled').remove();
-        ajax_normal_combo(data, "/ajax-registro-diario-buscar", "listajaxasientos")
+        ajax_normal_combo(data, "/ajax-registro-diario-buscar-movimiento", "listajaxasientos")
 
     });
 
