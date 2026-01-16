@@ -127,10 +127,10 @@ class ReporteDIVSaldosController extends Controller
         // === Cabeceras ===
         $cabeceras = [
             'COD_DIV', 'NRO_DIV', 'FECHA_DIV', 'TITULAR_DIV',
-            'IMPORTE_DIV', 'COBRADO', 'POR_COBRAR',
+            'IMPORTE_DIV', 'TOTAL NCI', 'COBRADO', 'POR_COBRAR',
             'COD_DOCUMENTO_CTBLE', 'TXT_CATEGORIA_TIPO_DOC',
             'NRO_SERIE', 'NRO_DOC', 'FECHA_DOC', 'FECHA_VEN_DOC', 'TITULAR_DOC',
-            'ALTERNATIVO_DOC', 'TOTAL_DOC', 'CAN_AMORTIZADO', 'FILA'
+            'ALTERNATIVO_DOC', 'TOTAL_DOC', 'TOTAL NC', 'TOTAL ND', 'CAN_AMORTIZADO', 'FILA'
         ];
 
         $cells = [];
@@ -153,6 +153,7 @@ class ReporteDIVSaldosController extends Controller
                 WriterEntityFactory::createCell($excelDate, $styleFecha),
                 WriterEntityFactory::createCell($item["TITULAR_DIV"], $styleGeneral),
                 WriterEntityFactory::createCell((float) $item["IMPORTE_DIV"], $styleNumber),
+                WriterEntityFactory::createCell((float) $item["TOTAL_NCI"], $styleNumber),
                 WriterEntityFactory::createCell((float) $item["COBRADO"], $styleNumber),
                 WriterEntityFactory::createCell((float) $item["POR_COBRAR"], $styleNumber),
                 WriterEntityFactory::createCell($item["COD_DOCUMENTO_CTBLE"], $styleGeneral),
@@ -164,6 +165,8 @@ class ReporteDIVSaldosController extends Controller
                 WriterEntityFactory::createCell($item["TITULAR_DOC"], $styleGeneral),
                 WriterEntityFactory::createCell($item["ALTERNATIVO_DOC"], $styleGeneral),
                 WriterEntityFactory::createCell((float) $item["TOTAL_DOC"], $styleNumber),
+                WriterEntityFactory::createCell((float) $item["TOTAL_NC"], $styleNumber),
+                WriterEntityFactory::createCell((float) $item["TOTAL_ND"], $styleNumber),
                 WriterEntityFactory::createCell((float) $item["CAN_AMORTIZADO"], $styleNumber),
                 WriterEntityFactory::createCell($item["FILA"], $styleGeneral),
             ];

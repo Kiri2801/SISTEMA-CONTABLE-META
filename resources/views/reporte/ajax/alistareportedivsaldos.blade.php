@@ -7,6 +7,7 @@
         <th>FECHA_DIV</th>
         <th>TITULAR_DIV</th>
         <th>IMPORTE_DIV</th>
+        <th>TOTAL_NCI</th>
         <th>COBRADO</th>
         <th>POR_COBRAR</th>
         <th>COD_DOCUMENTO_CTBLE</th>
@@ -18,6 +19,8 @@
         <th>TITULAR_DOC</th>
         <th>ALTERNATIVO_DOC</th>
         <th>TOTAL_DOC</th>
+        <th>TOTAL_NC</th>
+        <th>TOTAL_ND</th>
         <th>CAN_AMORTIZADO</th>
         <th>FILA</th>
     </tr>
@@ -30,6 +33,7 @@
             <td>{{ $item['FECHA_DIV'] }}</td>
             <td>{{ $item['TITULAR_DIV'] }}</td>
             <td>{{ number_format($item['IMPORTE_DIV'], 4, '.', ',') }}</td>
+            <td>{{ number_format($item['TOTAL_NCI'], 4, '.', ',') }}</td>
             <td>{{ number_format($item['COBRADO'], 4, '.', ',') }}</td>
             <td>{{ number_format($item['POR_COBRAR'], 4, '.', ',') }}</td>
             <td>{{ $item['COD_DOCUMENTO_CTBLE'] }}</td>
@@ -41,6 +45,8 @@
             <td>{{ $item['TITULAR_DOC'] }}</td>
             <td>{{ $item['ALTERNATIVO_DOC'] }}</td>
             <td>{{ number_format($item['TOTAL_DOC'], 4, '.', ',') }}</td>
+            <td>{{ number_format($item['TOTAL_NC'], 4, '.', ',') }}</td>
+            <td>{{ number_format($item['TOTAL_ND'], 4, '.', ',') }}</td>
             <td>{{ number_format($item['CAN_AMORTIZADO'], 4, '.', ',') }}</td>
             <td>{{ $item['FILA'] }}</td>
         </tr>

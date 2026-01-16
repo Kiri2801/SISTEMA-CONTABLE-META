@@ -326,6 +326,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-excel-kardex-producto-terminado', 'KardexProductoTerminadoController@actionDescargarExcelKardexCProductoTerminado');
     // Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
     // Route::any('/ajax-modal-detalle-producto-total-kardex-cascara', 'KardexCascaraController@actionAjaxModalDetalleTotalKardex');
+    //REPORTES
+    Route::any('/gestion-saldos-cobrar-pagar/{idopcion}', 'ReporteCuentaSaldoController@actionReporteCuentaSaldo');
+    Route::post('/obtener_tipo_cambio', 'ReporteCuentaSaldoController@actionObtenerTipoCambio');
+    Route::post('/obtener-reporte-cuentas-saldo', 'ReporteCuentaSaldoController@actionAjaxListarReporteCuentasSaldo');
+    Route::post('/obtener-reporte-cuentas-saldo-excel', 'ReporteCuentaSaldoController@actionAjaxListarReporteCuentasSaldoExcel');
 
     Route::any('/gestion-saldos-inicial/{idopcion}', 'KardexController@actionListarSaldoInicial');
     Route::any('/ajax-saldo-inicial', 'KardexController@actionAjaxListarSaldoInicial');
