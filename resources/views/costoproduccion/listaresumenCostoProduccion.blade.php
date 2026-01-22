@@ -70,6 +70,7 @@
                         <span>Descargar Costos</span>
                     </span>
                 </a>
+                
                 <!-- <a href="{{ url('/descargar-kardex-cascara') }}"
                     target="_blank"
                     data-href="{{ url('/descargar-kardex-cascara') }}"
