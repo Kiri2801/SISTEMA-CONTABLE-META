@@ -374,7 +374,7 @@ trait CostoProduccionTraits
 
         $datos                  =   $this->ListarMovimientoInventario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); 
         $funcion                =   $this;
-
+        
         foreach ($datos as $row) {   
             
             $procesado = ALMRegistroKardex::Where('COD_REGISTRO_INVENTARIO',$row["COD_REGISTRO_INVENTARIO"])->first();
@@ -484,8 +484,10 @@ trait CostoProduccionTraits
                     if(!$cost_produccion) {
                         $fec_hora = new DateTime($row['FEC_USUARIO_CREA_AUD']);
                         $fec_hor = $fec_hora->format('Ymd H:i:s');   
-                        if($esRecalculo==1){
+                        if($esRecalculo=="1"){
                             $this->RecalcularCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
+                        }elseif($esRecalculo=="2"){
+                            $this->RecalcularCostoProduccion_Servicios($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
                         }else{                            
                             $this->LlenarCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
                         }

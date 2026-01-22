@@ -17,8 +17,14 @@ use PDO;
 use App\Modelos\WEBOpcion;
 use View;
 
+use App\Traits\EcuacionCostoVentaTraits;
+use App\Traits\CostoProduccionMaquila;
+
 trait ResumenCostoProduccionTraits
 {
+    use EcuacionCostoVentaTraits;
+    use CostoProduccionMaquila;
+
     public function actionGestionResumenCostoProduccion($idopcion)
 	 {
    
@@ -65,7 +71,10 @@ trait ResumenCostoProduccionTraits
             $this->ResumenCostosProduccion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);    
 
         }elseif($tipo == 'CC'){  
-            $this->ComparacionCostosProduccion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);    
+            $this->ComparacionCostosProduccion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);   
+
+        }elseif($tipo == 'EC'){  
+            $this->EcuacionCostoVenta($fecha_ini,$fecha_fin,$cod_empr,$cod_centro);    
         }
     }
 
@@ -108,10 +117,6 @@ trait ResumenCostoProduccionTraits
             $prdc_resultado =   $this->ListarResultadoMesKg($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
             $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
             
-            // $total_kg_producido_mes = 0;        
-            // foreach ($prdc_mes as $item) {
-            //     $total_kg_producido_mes += $item['CAN_KG'];
-            // }   
             
             $total_kg_producido = 0;        
             foreach ($prdc_resultado as $item) {
