@@ -507,6 +507,231 @@ trait ComprasTraits
 
     }
 
+    private function ejecutarAsientosIUDConSalida(
+        $IND_TIPO_OPERACION = 'I',
+        $COD_EMPR = '',
+        $COD_CENTRO = '',
+        $COD_PERIODO = '',
+        $COD_CATEGORIA_TIPO_ASIENTO = '',
+        $TXT_CATEGORIA_TIPO_ASIENTO = '',
+        $NRO_ASIENTO = '',
+        $FEC_ASIENTO = '1901-01-01',
+        $TXT_GLOSA = '',
+        $COD_CATEGORIA_ESTADO_ASIENTO = '',
+        $TXT_CATEGORIA_ESTADO_ASIENTO = '',
+        $COD_CATEGORIA_MONEDA = '',
+        $TXT_CATEGORIA_MONEDA = '',
+        $CAN_TIPO_CAMBIO = 0,
+        $CAN_TOTAL_DEBE = 0,
+        $CAN_TOTAL_HABER = 0,
+        $COD_ASIENTO_EXTORNO = '',
+        $COD_ASIENTO_EXTORNADO = '',
+        $IND_EXTORNO = 0,
+        $COD_ASIENTO_MODELO = '',
+        $TXT_TIPO_REFERENCIA = '',
+        $TXT_REFERENCIA = '',
+        $COD_ESTADO = 0,
+        $COD_USUARIO_REGISTRO = '',
+        $COD_MOTIVO_EXTORNO = '',
+        $GLOSA_EXTORNO = '',
+        $COD_EMPR_CLI = '',
+        $TXT_EMPR_CLI = '',
+        $COD_CATEGORIA_TIPO_DOCUMENTO = '',
+        $TXT_CATEGORIA_TIPO_DOCUMENTO = '',
+        $NRO_SERIE = '',
+        $NRO_DOC = '',
+        $FEC_DETRACCION = '1901-01-01',
+        $NRO_DETRACCION = '',
+        $CAN_DESCUENTO_DETRACCION = 0,
+        $CAN_TOTAL_DETRACCION = 0,
+        $COD_CATEGORIA_TIPO_DOCUMENTO_REF = '',
+        $TXT_CATEGORIA_TIPO_DOCUMENTO_REF = '',
+        $NRO_SERIE_REF = '',
+        $NRO_DOC_REF = '',
+        $FEC_VENCIMIENTO = '1901-01-01',
+        $IND_AFECTO = 0,
+        $COD_CATEGORIA_MONEDA_CONVERSION = '',
+        $TXT_CATEGORIA_MONEDA_CONVERSION = ''
+    ) {
+        $pdo = DB::connection()->getPdo();
+
+        $PREFIJO = 'CTIA';
+
+        // OJO: ejecutamos el proc y capturamos la salida
+        $sql = "
+        DECLARE @COD_ASIENTO_OUT CHAR(16);
+
+        EXEC [WEB].[ASIENTOS_IUD_PREFIJO]
+            @IND_TIPO_OPERACION = :IND_TIPO_OPERACION,
+            @COD_ASIENTO = @COD_ASIENTO_OUT OUTPUT,
+            @COD_EMPR = :COD_EMPR,
+            @COD_CENTRO = :COD_CENTRO,
+            @COD_PERIODO = :COD_PERIODO,
+            @COD_CATEGORIA_TIPO_ASIENTO = :COD_CATEGORIA_TIPO_ASIENTO,
+            @TXT_CATEGORIA_TIPO_ASIENTO = :TXT_CATEGORIA_TIPO_ASIENTO,
+            @NRO_ASIENTO = :NRO_ASIENTO,
+            @FEC_ASIENTO = :FEC_ASIENTO,
+            @TXT_GLOSA = :TXT_GLOSA,
+            @COD_CATEGORIA_ESTADO_ASIENTO = :COD_CATEGORIA_ESTADO_ASIENTO,
+            @TXT_CATEGORIA_ESTADO_ASIENTO = :TXT_CATEGORIA_ESTADO_ASIENTO,
+            @COD_CATEGORIA_MONEDA = :COD_CATEGORIA_MONEDA,
+            @TXT_CATEGORIA_MONEDA = :TXT_CATEGORIA_MONEDA,
+            @CAN_TIPO_CAMBIO = :CAN_TIPO_CAMBIO,
+            @CAN_TOTAL_DEBE = :CAN_TOTAL_DEBE,
+            @CAN_TOTAL_HABER = :CAN_TOTAL_HABER,
+            @COD_ASIENTO_EXTORNO = :COD_ASIENTO_EXTORNO,
+            @COD_ASIENTO_EXTORNADO = :COD_ASIENTO_EXTORNADO,
+            @IND_EXTORNO = :IND_EXTORNO,
+            @COD_ASIENTO_MODELO = :COD_ASIENTO_MODELO,
+            @TXT_TIPO_REFERENCIA = :TXT_TIPO_REFERENCIA,
+            @TXT_REFERENCIA = :TXT_REFERENCIA,
+            @COD_ESTADO = :COD_ESTADO,
+            @COD_USUARIO_REGISTRO = :COD_USUARIO_REGISTRO,
+            @COD_MOTIVO_EXTORNO = :COD_MOTIVO_EXTORNO,
+            @GLOSA_EXTORNO = :GLOSA_EXTORNO,
+            @COD_EMPR_CLI = :COD_EMPR_CLI,
+            @TXT_EMPR_CLI = :TXT_EMPR_CLI,
+            @COD_CATEGORIA_TIPO_DOCUMENTO = :COD_CATEGORIA_TIPO_DOCUMENTO,
+            @TXT_CATEGORIA_TIPO_DOCUMENTO = :TXT_CATEGORIA_TIPO_DOCUMENTO,
+            @NRO_SERIE = :NRO_SERIE,
+            @NRO_DOC = :NRO_DOC,
+            @FEC_DETRACCION = :FEC_DETRACCION,
+            @NRO_DETRACCION = :NRO_DETRACCION,
+            @CAN_DESCUENTO_DETRACCION = :CAN_DESCUENTO_DETRACCION,
+            @CAN_TOTAL_DETRACCION = :CAN_TOTAL_DETRACCION,
+            @COD_CATEGORIA_TIPO_DOCUMENTO_REF = :COD_CATEGORIA_TIPO_DOCUMENTO_REF,
+            @TXT_CATEGORIA_TIPO_DOCUMENTO_REF = :TXT_CATEGORIA_TIPO_DOCUMENTO_REF,
+            @NRO_SERIE_REF = :NRO_SERIE_REF,
+            @NRO_DOC_REF = :NRO_DOC_REF,
+            @FEC_VENCIMIENTO = :FEC_VENCIMIENTO,
+            @IND_AFECTO = :IND_AFECTO,
+            @COD_CATEGORIA_MONEDA_CONVERSION = :COD_CATEGORIA_MONEDA_CONVERSION,
+            @TXT_CATEGORIA_MONEDA_CONVERSION = :TXT_CATEGORIA_MONEDA_CONVERSION,
+            @PREFIJO = :PREFIJO;
+        SELECT @COD_ASIENTO_OUT AS COD_ASIENTO;
+    ";
+
+        $stmt = $pdo->prepare($sql);
+
+        // Bind de parámetros (los mismos que ya tienes)
+        $stmt->bindValue(':IND_TIPO_OPERACION', $IND_TIPO_OPERACION);
+        $stmt->bindValue(':COD_EMPR', $COD_EMPR);
+        $stmt->bindValue(':COD_CENTRO', $COD_CENTRO);
+        $stmt->bindValue(':COD_PERIODO', $COD_PERIODO);
+        $stmt->bindValue(':COD_CATEGORIA_TIPO_ASIENTO', $COD_CATEGORIA_TIPO_ASIENTO);
+        $stmt->bindValue(':TXT_CATEGORIA_TIPO_ASIENTO', $TXT_CATEGORIA_TIPO_ASIENTO);
+        $stmt->bindValue(':NRO_ASIENTO', $NRO_ASIENTO);
+        $stmt->bindValue(':FEC_ASIENTO', $FEC_ASIENTO);
+        $stmt->bindValue(':TXT_GLOSA', $TXT_GLOSA);
+        $stmt->bindValue(':COD_CATEGORIA_ESTADO_ASIENTO', $COD_CATEGORIA_ESTADO_ASIENTO);
+        $stmt->bindValue(':TXT_CATEGORIA_ESTADO_ASIENTO', $TXT_CATEGORIA_ESTADO_ASIENTO);
+        $stmt->bindValue(':COD_CATEGORIA_MONEDA', $COD_CATEGORIA_MONEDA);
+        $stmt->bindValue(':TXT_CATEGORIA_MONEDA', $TXT_CATEGORIA_MONEDA);
+        $stmt->bindValue(':CAN_TIPO_CAMBIO', $CAN_TIPO_CAMBIO);
+        $stmt->bindValue(':CAN_TOTAL_DEBE', $CAN_TOTAL_DEBE);
+        $stmt->bindValue(':CAN_TOTAL_HABER', $CAN_TOTAL_HABER);
+        $stmt->bindValue(':COD_ASIENTO_EXTORNO', $COD_ASIENTO_EXTORNO);
+        $stmt->bindValue(':COD_ASIENTO_EXTORNADO', $COD_ASIENTO_EXTORNADO);
+        $stmt->bindValue(':IND_EXTORNO', $IND_EXTORNO);
+        $stmt->bindValue(':COD_ASIENTO_MODELO', $COD_ASIENTO_MODELO);
+        $stmt->bindValue(':TXT_TIPO_REFERENCIA', $TXT_TIPO_REFERENCIA);
+        $stmt->bindValue(':TXT_REFERENCIA', $TXT_REFERENCIA);
+        $stmt->bindValue(':COD_ESTADO', $COD_ESTADO);
+        $stmt->bindValue(':COD_USUARIO_REGISTRO', $COD_USUARIO_REGISTRO);
+        $stmt->bindValue(':COD_MOTIVO_EXTORNO', $COD_MOTIVO_EXTORNO);
+        $stmt->bindValue(':GLOSA_EXTORNO', $GLOSA_EXTORNO);
+        $stmt->bindValue(':COD_EMPR_CLI', $COD_EMPR_CLI);
+        $stmt->bindValue(':TXT_EMPR_CLI', $TXT_EMPR_CLI);
+        $stmt->bindValue(':COD_CATEGORIA_TIPO_DOCUMENTO', $COD_CATEGORIA_TIPO_DOCUMENTO);
+        $stmt->bindValue(':TXT_CATEGORIA_TIPO_DOCUMENTO', $TXT_CATEGORIA_TIPO_DOCUMENTO);
+        $stmt->bindValue(':NRO_SERIE', $NRO_SERIE);
+        $stmt->bindValue(':NRO_DOC', $NRO_DOC);
+        $stmt->bindValue(':FEC_DETRACCION', $FEC_DETRACCION);
+        $stmt->bindValue(':NRO_DETRACCION', $NRO_DETRACCION);
+        $stmt->bindValue(':CAN_DESCUENTO_DETRACCION', $CAN_DESCUENTO_DETRACCION);
+        $stmt->bindValue(':CAN_TOTAL_DETRACCION', $CAN_TOTAL_DETRACCION);
+        $stmt->bindValue(':COD_CATEGORIA_TIPO_DOCUMENTO_REF', $COD_CATEGORIA_TIPO_DOCUMENTO_REF);
+        $stmt->bindValue(':TXT_CATEGORIA_TIPO_DOCUMENTO_REF', $TXT_CATEGORIA_TIPO_DOCUMENTO_REF);
+        $stmt->bindValue(':NRO_SERIE_REF', $NRO_SERIE_REF);
+        $stmt->bindValue(':NRO_DOC_REF', $NRO_DOC_REF);
+        $stmt->bindValue(':FEC_VENCIMIENTO', $FEC_VENCIMIENTO);
+        $stmt->bindValue(':IND_AFECTO', $IND_AFECTO);
+        $stmt->bindValue(':COD_CATEGORIA_MONEDA_CONVERSION', $COD_CATEGORIA_MONEDA_CONVERSION);
+        $stmt->bindValue(':TXT_CATEGORIA_MONEDA_CONVERSION', $TXT_CATEGORIA_MONEDA_CONVERSION);
+        $stmt->bindValue(':PREFIJO', $PREFIJO);
+        // Ejecutamos
+        $stmt->execute();
+
+        while ($stmt->columnCount() === 0 && $stmt->nextRowset()) {}
+
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        // Devolvemos el código generado
+        return $row ? $row['COD_ASIENTO'] : null;
+    }
+
+    private function ejecutarAsientosMovimientosIUDConSalida(array $params)
+    {
+        $pdo = DB::connection()->getPdo();
+
+        $PREFIJO = 'MIA';
+
+        $sql = "
+    DECLARE @COD_ASIENTO_MOVIMIENTO_OUT CHAR(16);
+
+    EXEC [WEB].[ASIENTO_MOVIMIENTOS_IUD_PREFIJO]
+        @IND_TIPO_OPERACION       = :op,
+        @COD_ASIENTO_MOVIMIENTO   = @COD_ASIENTO_MOVIMIENTO_OUT OUTPUT,
+        @COD_EMPR                 = :empresa,
+        @COD_CENTRO               = :centro,
+        @COD_ASIENTO              = :asiento,
+        @COD_CUENTA_CONTABLE      = :cuenta,
+        @TXT_CUENTA_CONTABLE      = :txtCuenta,
+        @TXT_GLOSA                = :glosa,
+        @CAN_DEBE_MN              = :debeMN,
+        @CAN_HABER_MN             = :haberMN,
+        @CAN_DEBE_ME              = :debeME,
+        @CAN_HABER_ME             = :haberME,
+        @NRO_LINEA                = :linea,
+        @COD_CUO                  = :codCuo,
+        @IND_EXTORNO              = :indExtorno,
+        @TXT_TIPO_REFERENCIA      = :txtTipoReferencia,
+        @TXT_REFERENCIA           = :txtReferencia,
+        @COD_ESTADO               = :codEstado,
+        @COD_USUARIO_REGISTRO     = :codUsuario,
+        @COD_DOC_CTBLE_REF        = :codDocCtableRef,
+        @COD_ORDEN_REF            = :codOrdenRef,
+        @IND_PRODUCTO             = :indProducto,
+        @COD_PRODUCTO             = :codProducto,
+        @TXT_NOMBRE_PRODUCTO      = :txtNombreProducto,
+        @COD_LOTE                 = :codLote,
+        @NRO_LINEA_PRODUCTO       = :nroLineaProducto,
+        @COD_EMPR_CLI_REF         = :codEmprCliRef,
+        @TXT_EMPR_CLI_REF         = :txtEmprCliRef,
+        @DOCUMENTO_REF            = :documentoRef,
+        @PREFIJO                  = :prefijo;
+    SELECT @COD_ASIENTO_MOVIMIENTO_OUT AS COD_ASIENTO_MOVIMIENTO;
+    ";
+
+        $stmt = $pdo->prepare($sql);
+
+        // Bind automático usando foreach
+        foreach ($params as $key => $value) {
+            $stmt->bindValue(":$key", $value);
+        }
+
+        $stmt->bindValue(':prefijo', $PREFIJO);
+
+        $stmt->execute();
+
+        // Avanzar hasta obtener el SELECT final
+        while ($stmt->columnCount() === 0 && $stmt->nextRowset()) {}
+
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row ? $row['COD_ASIENTO_MOVIMIENTO'] : null;
+
+    }
 
     private function co_existe_asiento_diario_compra($cod_contable, $tipo_asiento, $objeto)
     {
@@ -519,6 +744,36 @@ trait ComprasTraits
 
 
         return $asiento;
+    }
+
+    private function generar_destinos_compras($anio, $empresa, $cod_asiento, $cod_asiento_movimiento, $cod_usuario)
+    {
+
+        $stmt2 = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.APLICAR_ASIENTO_DESTINO_RECALCULAR_COMPRAS 
+											@ANIO = ?,
+											@EMPRESA = ?,
+											@COD_ASIENTO_R = ?,
+											@COD_ASIENTO_MOVIMIENTO_R = ?,
+											@COD_USUARIO = ?');
+
+        $stmt2->bindParam(1, $anio, PDO::PARAM_STR);
+        $stmt2->bindParam(2, $empresa, PDO::PARAM_STR);
+        $stmt2->bindParam(3, $cod_asiento, PDO::PARAM_STR);
+        $stmt2->bindParam(4, $cod_asiento_movimiento, PDO::PARAM_STR);
+        $stmt2->bindParam(5, $cod_usuario, PDO::PARAM_STR);
+        $stmt2->execute();
+
+    }
+
+    private function calcular_totales_compras($cod_asiento)
+    {
+
+        $stmt2 = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ACTUALIZAR_ASIENTO_COMPRAS_TOTALES 
+											@COD_ASIENTO = ?');
+
+        $stmt2->bindParam(1, $cod_asiento, PDO::PARAM_STR);
+        $stmt2->execute();
+
     }
 
     private function co_asignar_asiento_diario_compra($anio, $empresa, $cod_contable, $tipo_asiento, $documento_anulado, $asiento_modelo_id)
@@ -1119,6 +1374,72 @@ trait ComprasTraits
         }
 
         return $array_lista_formato;
+    }
+
+    public function anular_extornar_asiento($tipo_operacion, $cod_empr, $cod_contable, $usuario_anulacion, $fecha_anulacion)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ANULAR_EXTORNAR_ASIENTO @TIPO_OPERACION = ?,
+                                                @COD_EMPR = ?,
+                                                @COD_CONTABLE = ?,
+                                                @USUARIO_ANULACION = ?,
+                                                @FEC_ANULACION_AUX = ?');
+
+        $stmt->bindParam(1, $tipo_operacion, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_contable, PDO::PARAM_STR);
+        $stmt->bindParam(4, $usuario_anulacion, PDO::PARAM_STR);
+        $stmt->bindParam(5, $fecha_anulacion, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return true;
+    }
+
+    public function recalcular_asiento_ivap_igv($tipo_ivap, $tipo_igv, $cod_empr, $cod_contable, $tipo_doc, $fec_asiento)
+    {
+        //dd($tipo_ivap, $tipo_igv, $cod_empr, $cod_contable, $tipo_doc, $fec_asiento);
+        if ($tipo_doc <> 'TDO0000000000007') {
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[APLICAR_ASIENTO_VENTA_EMITIDO_MASIVO] @COD_EMPRESA = ?,
+                                                              @FECHA_INICIO = ?,
+                                                              @FECHA_FIN = ?,
+                                                              @COD_DOCUMENTO_RECALCULAR = ?,
+                                                              @IND_RECALCULAR_IGV = ?,
+                                                              @IND_RECALCULAR_IVAP = ?');
+        } else {
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[APLICAR_ASIENTO_VENTA_NC_MASIVO] @COD_EMPRESA = ?,
+                                                              @FECHA_INICIO = ?,
+                                                              @FECHA_FIN = ?,
+                                                              @COD_DOCUMENTO_RECALCULAR = ?,
+                                                              @IND_RECALCULAR_IGV = ?,
+                                                              @IND_RECALCULAR_IVAP = ?');
+
+        }
+        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(2, $fec_asiento, PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_asiento, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_contable, PDO::PARAM_STR);
+        $stmt->bindParam(5, $tipo_igv, PDO::PARAM_STR);
+        $stmt->bindParam(6, $tipo_ivap, PDO::PARAM_STR);
+        $stmt->execute();
+        return true;
+    }
+
+    public function recalcular_asiento_compra($cod_empr, $cod_anio, $cod_mes, $cod_categoria, $cod_cantable)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[GENERAR_ASIENTOS_COMPRAS_EMITIDAS_ANULADAS] @COD_EMPR = ?,
+                                                                    @COD_ANIO = ?,
+                                                                    @COD_MES = ?,
+                                                                    @COD_CATEGORIA_TIPO_ASIENTO = ?,
+                                                                    @COD_CONTABLE_RECALCULAR = ?');
+
+        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_anio, PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_mes, PDO::PARAM_STR);
+        $stmt->bindParam(4, $cod_categoria, PDO::PARAM_STR);
+        $stmt->bindParam(5, $cod_categoria, PDO::PARAM_STR);
+        $stmt->bindParam(6, $cod_cantable, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return true;
     }
 
     public function obetener_compras_igv($cod_empresa, $tipo_asiento, $cod_periodo)

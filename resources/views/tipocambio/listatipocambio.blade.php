@@ -25,47 +25,74 @@
                             </div>
                             <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
                         </div>
-                        <div class="panel-body">
-                            <div class='filtrotabla row'>
-                                <div class="col-xs-12">
-                                    <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
-                                        <div class="form-group">
-                                            <label class="col-sm-12 control-label labelleft negrita">Año :</label>
-                                            <div class="col-sm-12 abajocaja">
-                                                {!! Form::select( 'anio', $combo_anio_pc, $anio,
-                                                                  [
-                                                                    'class'       => 'select2 form-control control input-xs' ,
-                                                                    'id'          => 'anio',
-                                                                    'required'    => '',
-                                                                    'data-aw'     => '1',
-                                                                  ]) !!}
+                        <form method="post" enctype="multipart/form-data"
+                              action="{{ url('/gestion-configuracion-tipo-cambio/'.$idopcion.'/import') }}">
+                            {{ csrf_field() }}
+                            <div class="panel-body">
+                                <div class='filtrotabla row'>
+                                    <div class="col-xs-12">
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">Año :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::select( 'anio', $combo_anio_pc, $anio,
+                                                                      [
+                                                                        'class'       => 'select2 form-control control input-xs' ,
+                                                                        'id'          => 'anio',
+                                                                        'required'    => '',
+                                                                        'data-aw'     => '1',
+                                                                      ]) !!}
+                                                </div>
                                             </div>
                                         </div>
-                                    </div>
 
-                                    <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
-                                        <div class="form-group">
-                                            <label class="col-sm-12 control-label labelleft negrita">Mes :</label>
-                                            <div class="col-sm-12 abajocaja">
-                                                {!! Form::select( 'mes', $combo_mes, $mes,
-                                                                  [
-                                                                    'class'       => 'select2 form-control control input-xs' ,
-                                                                    'id'          => 'mes',
-                                                                    'required'    => '',
-                                                                    'data-aw'     => '1',
-                                                                  ]) !!}
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">Mes :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::select( 'mes', $combo_mes, $mes,
+                                                                      [
+                                                                        'class'       => 'select2 form-control control input-xs' ,
+                                                                        'id'          => 'mes',
+                                                                        'required'    => '',
+                                                                        'data-aw'     => '1',
+                                                                      ]) !!}
+                                                </div>
                                             </div>
                                         </div>
+
+                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">ARCHIVO
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    <input required type="file" class="form-control control input-sm"
+                                                           name="select_file" id="formFile">
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-2 ">
+                                            <button type="submit" id="upload" name="upload"
+                                                    class="btn btn-primary btn-lg btn-block"><i
+                                                        class="icon mdi mdi-upload btn-upload"></i> SUBIR
+                                            </button>
+                                            <a id="download" name="download"
+                                               href="{{ url('/descargar-formato-tc-migracion') }}"
+                                               class="btn btn-success btn-lg btn-block"><i
+                                                        class="icon mdi mdi-download"></i> FORMATO
+                                            </a>
+                                        </div>
+
                                     </div>
-
-                                    <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
-
+                                </div>
+                                <div class='listajax'>
+                                    @include('tipocambio.ajax.alistatipocambio')
                                 </div>
                             </div>
-                            <div class='listajax'>
-                                @include('tipocambio.ajax.alistatipocambio')
-                            </div>
-                        </div>
+                        </form>
                     </div>
                 </div>
             </div>

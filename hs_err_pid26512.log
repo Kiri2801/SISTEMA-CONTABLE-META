@@ -1,0 +1,261 @@
+#
+# There is insufficient memory for the Java Runtime Environment to continue.
+# Native memory allocation (mmap) failed to map 264241152 bytes. Error detail: G1 virtual space
+# Possible reasons:
+#   The system is out of physical RAM or swap space
+#   This process is running with CompressedOops enabled, and the Java Heap may be blocking the growth of the native heap
+# Possible solutions:
+#   Reduce memory load on the system
+#   Increase physical memory or swap space
+#   Check if swap backing store is full
+#   Decrease Java heap size (-Xmx/-Xms)
+#   Decrease number of Java threads
+#   Decrease Java thread stack sizes (-Xss)
+#   Set larger code cache with -XX:ReservedCodeCacheSize=
+#   JVM is running with Zero Based Compressed Oops mode in which the Java heap is
+#     placed in the first 32GB address space. The Java Heap base address is the
+#     maximum limit for the native heap growth. Please use -XX:HeapBaseMinAddress
+#     to set the Java Heap base and to place the Java Heap above 32GB virtual address.
+# This output file may be truncated or incomplete.
+#
+#  Out of Memory Error (os_windows.cpp:3898), pid=26512, tid=24336
+#
+# JRE version:  (21.0.7+9) (build )
+# Java VM: OpenJDK 64-Bit Server VM (21.0.7+9-b895.130, mixed mode, sharing, tiered, compressed oops, compressed class ptrs, g1 gc, windows-amd64)
+# No core dump will be written. Minidumps are not enabled by default on client versions of Windows
+#
+
+---------------  S U M M A R Y ------------
+
+Command Line: git4idea.http.GitAskPassApp Username for 'https://github.com': 
+
+Host: Intel(R) Core(TM) i7-10700 CPU @ 2.90GHz, 16 cores, 15G,  Windows 11 , 64 bit Build 26100 (10.0.26100.4484)
+Time: Tue Aug  5 17:01:23 2025 Hora est. Pacífico, Sudamérica elapsed time: 0.156812 seconds (0d 0h 0m 0s)
+
+---------------  T H R E A D  ---------------
+
+Current thread (0x0000012c133b1570):  JavaThread "Unknown thread" [_thread_in_vm, id=24336, stack(0x00000027e5b00000,0x00000027e5c00000) (1024K)]
+
+Stack: [0x00000027e5b00000,0x00000027e5c00000]
+Native frames: (J=compiled Java code, j=interpreted, Vv=VM code, C=native code)
+V  [jvm.dll+0x6e6049]
+V  [jvm.dll+0x8c4343]
+V  [jvm.dll+0x8c689e]
+V  [jvm.dll+0x8c6f83]
+V  [jvm.dll+0x289266]
+V  [jvm.dll+0x6e28c5]
+V  [jvm.dll+0x6d634a]
+V  [jvm.dll+0x36388b]
+V  [jvm.dll+0x36b456]
+V  [jvm.dll+0x3bd7e6]
+V  [jvm.dll+0x3bdab8]
+V  [jvm.dll+0x335fdc]
+V  [jvm.dll+0x336ccb]
+V  [jvm.dll+0x88b7a9]
+V  [jvm.dll+0x3ca9b8]
+V  [jvm.dll+0x8747f8]
+V  [jvm.dll+0x45f3ce]
+V  [jvm.dll+0x4610b1]
+C  [jli.dll+0x52ab]
+C  [ucrtbase.dll+0x37b0]
+C  [KERNEL32.DLL+0x2e8d7]
+C  [ntdll.dll+0x3c34c]
+
+
+---------------  P R O C E S S  ---------------
+
+Threads class SMR info:
+_java_thread_list=0x00007ffd0dadb148, length=0, elements={
+}
+
+Java Threads: ( => current thread )
+Total: 0
+
+Other Threads:
+  0x0000012c13415520 WorkerThread "GC Thread#0"                     [id=28160, stack(0x00000027e5c00000,0x00000027e5d00000) (1024K)]
+  0x0000012c13426e00 ConcurrentGCThread "G1 Main Marker"            [id=19860, stack(0x00000027e5d00000,0x00000027e5e00000) (1024K)]
+  0x0000012c134280a0 WorkerThread "G1 Conc#0"                       [id=5316, stack(0x00000027e5e00000,0x00000027e5f00000) (1024K)]
+
+[error occurred during error reporting (printing all threads), id 0xc0000005, EXCEPTION_ACCESS_VIOLATION (0xc0000005) at pc=0x00007ffd0d1c90b7]
+VM state: not at safepoint (not fully initialized)
+
+VM Mutex/Monitor currently owned by a thread:  ([mutex/lock_event])
+[0x00007ffd0db4fab8] Heap_lock - owner thread: 0x0000012c133b1570
+
+Heap address: 0x0000000705800000, size: 4008 MB, Compressed Oops mode: Zero based, Oop shift amount: 3
+
+CDS archive(s) mapped at: [0x0000000000000000-0x0000000000000000-0x0000000000000000), size 0, SharedBaseAddress: 0x0000000800000000, ArchiveRelocationMode: 1.
+Narrow klass base: 0x0000000000000000, Narrow klass shift: 0, Narrow klass range: 0x0
+
+GC Precious Log:
+ CardTable entry size: 512
+ Card Set container configuration: InlinePtr #cards 4 size 8 Array Of Cards #cards 16 size 48 Howl #buckets 8 coarsen threshold 3686 Howl Bitmap #cards 512 size 80 coarsen threshold 460 Card regions per heap region 1 cards per card region 4096
+
+Heap:
+ garbage-first heap   total 0K, used 0K [0x0000000705800000, 0x0000000800000000)
+  region size 2048K, 0 young (0K), 0 survivors (0K)
+ Metaspace       used 0K, committed 0K, reserved 0K
+  class space    used 0K, committed 0K, reserved 0K
+
+Heap Regions: E=young(eden), S=young(survivor), O=old, HS=humongous(starts), HC=humongous(continues), CS=collection set, F=free, TAMS=top-at-mark-start, PB=parsable bottom
+
+Card table byte_map: [0x0000012c27440000,0x0000012c27c20000] _byte_map_base: 0x0000012c23c14000
+
+Marking Bits: (CMBitMap*) 0x0000012c13415c20
+ Bits: [0x0000012c27c20000, 0x0000012c2bac0000)
+
+GC Heap History (0 events):
+No events
+
+Dll operation events (1 events):
+Event: 0.006 Loaded shared library C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\java.dll
+
+Deoptimization events (0 events):
+No events
+
+Classes loaded (0 events):
+No events
+
+Classes unloaded (0 events):
+No events
+
+Classes redefined (0 events):
+No events
+
+Internal exceptions (0 events):
+No events
+
+ZGC Phase Switch (0 events):
+No events
+
+VM Operations (0 events):
+No events
+
+Memory protections (0 events):
+No events
+
+Nmethod flushes (0 events):
+No events
+
+Events (0 events):
+No events
+
+
+Dynamic libraries:
+0x00007ff6e7410000 - 0x00007ff6e741a000 	C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\java.exe
+0x00007ffdcb740000 - 0x00007ffdcb9a8000 	C:\WINDOWS\SYSTEM32\ntdll.dll
+0x00007ffdca960000 - 0x00007ffdcaa29000 	C:\WINDOWS\System32\KERNEL32.DLL
+0x00007ffdc8b20000 - 0x00007ffdc8f0d000 	C:\WINDOWS\System32\KERNELBASE.dll
+0x00007ffdbbc80000 - 0x00007ffdbbd1e000 	C:\WINDOWS\SYSTEM32\apphelp.dll
+0x00007ffdc89d0000 - 0x00007ffdc8b1b000 	C:\WINDOWS\System32\ucrtbase.dll
+0x00007ffdb6620000 - 0x00007ffdb6638000 	C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\jli.dll
+0x00007ffd9ac10000 - 0x00007ffd9ac2b000 	C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\VCRUNTIME140.dll
+0x00007ffdcb1c0000 - 0x00007ffdcb38c000 	C:\WINDOWS\System32\USER32.dll
+0x00007ffdc8f10000 - 0x00007ffdc8f37000 	C:\WINDOWS\System32\win32u.dll
+0x00007ffdbcd10000 - 0x00007ffdbcfaa000 	C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.4484_none_3e0e6d4ce32ef3b3\COMCTL32.dll
+0x00007ffdcb530000 - 0x00007ffdcb55b000 	C:\WINDOWS\System32\GDI32.dll
+0x00007ffdc94e0000 - 0x00007ffdc9589000 	C:\WINDOWS\System32\msvcrt.dll
+0x00007ffdc9180000 - 0x00007ffdc92b7000 	C:\WINDOWS\System32\gdi32full.dll
+0x00007ffdc8890000 - 0x00007ffdc8933000 	C:\WINDOWS\System32\msvcp_win.dll
+0x00007ffdca830000 - 0x00007ffdca85f000 	C:\WINDOWS\System32\IMM32.DLL
+0x00007ffd9b0c0000 - 0x00007ffd9b0cc000 	C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\vcruntime140_1.dll
+0x00007ffd86640000 - 0x00007ffd866cd000 	C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\msvcp140.dll
+0x00007ffd0ce80000 - 0x00007ffd0dc41000 	C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\server\jvm.dll
+0x00007ffdca010000 - 0x00007ffdca0c4000 	C:\WINDOWS\System32\ADVAPI32.dll
+0x00007ffdcb3f0000 - 0x00007ffdcb496000 	C:\WINDOWS\System32\sechost.dll
+0x00007ffdcaaa0000 - 0x00007ffdcabb8000 	C:\WINDOWS\System32\RPCRT4.dll
+0x00007ffdcabc0000 - 0x00007ffdcac34000 	C:\WINDOWS\System32\WS2_32.dll
+0x00007ffdc86e0000 - 0x00007ffdc873e000 	C:\WINDOWS\SYSTEM32\POWRPROF.dll
+0x00007ffdbd360000 - 0x00007ffdbd395000 	C:\WINDOWS\SYSTEM32\WINMM.dll
+0x00007ffdc1630000 - 0x00007ffdc163b000 	C:\WINDOWS\SYSTEM32\VERSION.dll
+0x00007ffdc86c0000 - 0x00007ffdc86d4000 	C:\WINDOWS\SYSTEM32\UMPDC.dll
+0x00007ffdc75f0000 - 0x00007ffdc760b000 	C:\WINDOWS\SYSTEM32\kernel.appcore.dll
+0x00007ffd94470000 - 0x00007ffd9447a000 	C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\jimage.dll
+0x00007ffdc5240000 - 0x00007ffdc5481000 	C:\WINDOWS\SYSTEM32\DBGHELP.DLL
+0x00007ffdc9960000 - 0x00007ffdc9ce6000 	C:\WINDOWS\System32\combase.dll
+0x00007ffdca870000 - 0x00007ffdca950000 	C:\WINDOWS\System32\OLEAUT32.dll
+0x00007ffd8c090000 - 0x00007ffd8c0d3000 	C:\WINDOWS\SYSTEM32\dbgcore.DLL
+0x00007ffdc92c0000 - 0x00007ffdc9359000 	C:\WINDOWS\System32\bcryptPrimitives.dll
+0x00007ffd79c20000 - 0x00007ffd79c40000 	C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\java.dll
+
+dbghelp: loaded successfully - version: 4.0.5 - missing functions: none
+symbol engine: initialized successfully - sym options: 0x614 - pdb path: .;C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin;C:\WINDOWS\SYSTEM32;C:\WINDOWS\WinSxS\amd64_microsoft.windows.common-controls_6595b64144ccf1df_6.0.26100.4484_none_3e0e6d4ce32ef3b3;C:\Program Files\JetBrains\PhpStorm 2024.1.3\jbr\bin\server
+
+VM Arguments:
+java_command: git4idea.http.GitAskPassApp Username for 'https://github.com': 
+java_class_path (initial): C:/Program Files/JetBrains/PhpStorm 2024.1.3/plugins/vcs-git/lib/git4idea-rt.jar;C:/Program Files/JetBrains/PhpStorm 2024.1.3/lib/externalProcess-rt.jar
+Launcher Type: SUN_STANDARD
+
+[Global flags]
+     intx CICompilerCount                          = 12                                        {product} {ergonomic}
+     uint ConcGCThreads                            = 3                                         {product} {ergonomic}
+     uint G1ConcRefinementThreads                  = 13                                        {product} {ergonomic}
+   size_t G1HeapRegionSize                         = 2097152                                   {product} {ergonomic}
+    uintx GCDrainStackTargetSize                   = 64                                        {product} {ergonomic}
+   size_t InitialHeapSize                          = 264241152                                 {product} {ergonomic}
+   size_t MarkStackSize                            = 4194304                                   {product} {ergonomic}
+   size_t MaxHeapSize                              = 4202692608                                {product} {ergonomic}
+   size_t MinHeapDeltaBytes                        = 2097152                                   {product} {ergonomic}
+   size_t MinHeapSize                              = 8388608                                   {product} {ergonomic}
+    uintx NonNMethodCodeHeapSize                   = 7602480                                {pd product} {ergonomic}
+    uintx NonProfiledCodeHeapSize                  = 122027880                              {pd product} {ergonomic}
+    uintx ProfiledCodeHeapSize                     = 122027880                              {pd product} {ergonomic}
+    uintx ReservedCodeCacheSize                    = 251658240                              {pd product} {ergonomic}
+     bool SegmentedCodeCache                       = true                                      {product} {ergonomic}
+   size_t SoftMaxHeapSize                          = 4202692608                             {manageable} {ergonomic}
+     bool UseCompressedOops                        = true                           {product lp64_product} {ergonomic}
+     bool UseG1GC                                  = true                                      {product} {ergonomic}
+     bool UseLargePagesIndividualAllocation        = false                                  {pd product} {ergonomic}
+
+Logging:
+Log output configuration:
+ #0: stdout all=warning uptime,level,tags foldmultilines=false
+ #1: stderr all=off uptime,level,tags foldmultilines=false
+
+Environment Variables:
+PATH=C:\Program Files\Git\mingw64\libexec\git-core;C:\Program Files\Git\mingw64\libexec\git-core;C:\Program Files\Git\mingw64\bin;C:\Program Files\Git\usr\bin;C:\Users\aidrogoc\bin;C:\Python312\Scripts;C:\Python312;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0;C:\WINDOWS\System32\OpenSSH;C:\Program Files\Microsoft SQL Server\Client SDK\ODBC\110\Tools\Binn;C:\Program Files (x86)\Microsoft SQL Server\120\Tools\Binn;C:\Program Files\Microsoft SQL Server\120\Tools\Binn;C:\Program Files\Microsoft SQL Server\120\DTS\Binn;C:\Program Files (x86)\Microsoft SQL Server\120\Tools\Binn\ManagementStudio;C:\Program Files (x86)\Microsoft SQL Server\120\DTS\Binn;C:\Program Files (x86)\Windows Kits\8.1\Windows Performance Toolkit;C:\Program Files\Microsoft SQL Server\110\Tools\Binn;C:\WINDOWS\system32\config\systemprofile\.dnx\bin;C:\Program Files\Microsoft DNX\Dnvm;C:\ProgramData\chocolatey\bin;C:\Program Files\Git\cmd;C:\Program Files\nodejs;C:\Users\aidrogoc\AppData\Local\Microsoft\WindowsApps;C:\Users\aidrogoc\AppData\Local\Programs\Microsoft VS Code\bin;C:\Users\aidrogoc\AppData\Roaming\npm
+USERNAME=aidrogoc
+DISPLAY=:0.0
+LC_ALL=en_US.UTF-8
+TERM=xterm-256color
+TMPDIR=C:\Users\aidrogoc\AppData\Local\Temp
+OS=Windows_NT
+PROCESSOR_IDENTIFIER=Intel64 Family 6 Model 165 Stepping 5, GenuineIntel
+TMP=C:\Users\aidrogoc\AppData\Local\Temp
+TEMP=C:\Users\aidrogoc\AppData\Local\Temp
+
+
+
+
+Periodic native trim disabled
+
+JNI global refs:
+JNI global refs: 0, weak refs: 0
+
+JNI global refs memory usage: 0, weak refs: 0
+
+Process memory usage:
+Resident Set Size: 14064K (0% of 16412356K total physical memory with 711020K free physical memory)
+
+OOME stack traces (most recent first):
+Classloader memory used:
+
+---------------  S Y S T E M  ---------------
+
+OS:
+ Windows 11 , 64 bit Build 26100 (10.0.26100.4484)
+OS uptime: 9 days 23:20 hours
+Hyper-V role detected
+
+CPU: total 16 (initial active 16) (8 cores per cpu, 2 threads per core) family 6 model 165 stepping 5 microcode 0xe0, cx8, cmov, fxsr, ht, mmx, 3dnowpref, sse, sse2, sse3, ssse3, sse4.1, sse4.2, popcnt, lzcnt, tsc, tscinvbit, avx, avx2, aes, erms, clmul, bmi1, bmi2, adx, fma, vzeroupper, clflush, clflushopt, hv, rdtscp, f16c
+Processor Information for the first 16 processors :
+  Max Mhz: 2904, Current Mhz: 2904, Mhz Limit: 2904
+
+Memory: 4k page, system-wide physical 16027M (694M free)
+TotalPageFile size 46429M (AvailPageFile size 162M)
+current process WorkingSet (physical memory assigned to process): 13M, peak: 13M
+current process commit charge ("private bytes"): 71M, peak: 323M
+
+vm_info: OpenJDK 64-Bit Server VM (21.0.7+9-b895.130) for windows-amd64 JRE (21.0.7+9-b895.130), built on 2025-05-13 by "builduser" with MS VC++ 16.10 / 16.11 (VS2019)
+
+END.

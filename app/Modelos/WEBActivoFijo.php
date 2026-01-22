@@ -39,7 +39,8 @@ class WEBActivoFijo extends Model
 
     public function empresa()
     {
-        return $this->documento->belongsTo(STDEmpresa::class, 'COD_EMPR', 'COD_EMPR');
+        return $this->belongsTo(STDEmpresa::class, 'cod_empresa','COD_EMPR');
+        // return $this->documento->belongsTo(STDEmpresa::class, 'cod_empresa','COD_EMPR');
     }
 
     public function referencia()
@@ -66,9 +67,19 @@ class WEBActivoFijo extends Model
         return $almacen_id->COD_ALMACEN;
     }
 
-    public function obtenerActivoFijoAlmacen($producto_id, $id_almacen, $documento_id)
+    public function obtenerActivoFijoAlmacen($producto_id, $documento_id)
     {
-        $producto = DB::select('EXEC WEB.LISTAR_ACTIVOS_FIJOS "'.$producto_id.'","'.$id_almacen.'","'.$documento_id.'"');        
+        $producto = DB::select('EXEC WEB.LISTAR_ACTIVOS_FIJOS_NEWPRC "'.$documento_id.'","'.$producto_id.'"');
         return $producto;
+    }
+
+    public function obtenerCategoriaActivoFijo($producto)
+    {
+        $consulta = DB::Table('CMP.DETALLE_PRODUCTO_AF')
+                        ->where('COD_TABLA',$producto->COD_TABLA_AF)
+                        ->where('COD_PRODUCTO',$producto->COD_PRODUCTO)
+                        ->first();
+        return   ($consulta)?$consulta->COD_CAT_ACTFIJO:'';
+        // return $categoria;
     }
 }
