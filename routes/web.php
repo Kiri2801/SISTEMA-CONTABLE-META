@@ -164,6 +164,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/gestion-registro-diario/{idopcion}', 'RegistroDiarioController@actionListarRegistroDiario');
     Route::any('/ajax-combo-periodo-xanio-xempresa', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresa');
+    Route::any('/ajax-combo-periodo-xanio-xempresa-asiento', 'ComprasController@actionAjaxComboPeriodoAnioEmpresa');
     Route::any('/ajax-registro-diario', 'RegistroDiarioController@actionAjaxRegistroDiario');
     Route::any('/ajax-registro-diario-buscar', 'RegistroDiarioController@actionAjaxRegistroDiarioBuscar');
     Route::any('/ajax-registro-diario-buscar-movimiento', 'RegistroDiarioController@actionAjaxRegistroDiarioBuscarMovimiento');
@@ -253,6 +254,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/asiento-contables-transicion-configuracion-rh-xdocumentos/{idopcion}/{idasiento}', 'ReciboHonorarioController@actionTransicionConfiguracionAsientoContablesRHXDocumentos');
     Route::any('/ajax-editar-asiento-contable-movimiento-rh', 'ReciboHonorarioController@actionAjaxEditarAsientoContableMovimientoRH');
 
+    Route::post('/buscar-empresa', 'ComprasController@buscarEmpresa');
     Route::any('/gestion-listado-compras/{idopcion}', 'ComprasController@actionListarCompras');
     Route::any('/gestion-listado-ventas/{idopcion}', 'ReporteVentasController@actionListarVentas');
     Route::any('/ajax-combo-periodo-xanio-xempresa', 'RegistroDiarioController@actionAjaxComboPeriodoAnioEmpresa');
@@ -280,6 +282,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/registro-modificacion-asiento', 'ComprasController@actionModificarAsientoBasico');
     Route::any('/modificar-tributo-asiento', 'ComprasController@actionModificarAsientoTributo');
 
+    Route::any('/modal-detalle-asiento', 'ComprasController@actionAjaxModalDetalleAsiento');
+    Route::post('/obtener-periodo-tipo-cambio', 'ComprasController@actionObtenerPeriodoTipoCambio');
     Route::any('/ajax-modal-detalle-asiento-transicion', 'ComprasController@actionAjaxModalDetalleAsientoTransicion');
     Route::any('/asiento-contables-transicion-configuracion-xdocumentos/{idopcion}/{idasiento}', 'ComprasController@actionTransicionConfiguracionAsientoContablesXDocumentos');
 

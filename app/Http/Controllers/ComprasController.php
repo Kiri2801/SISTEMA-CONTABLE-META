@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Modelos\CMPCategoria;
+use App\Modelos\CMPTipoCambio;
 use App\Modelos\STDTipoDocumento;
 use Box\Spout\Common\Entity\Style\Border;
 use Box\Spout\Common\Entity\Style\CellAlignment;
@@ -3171,6 +3172,37 @@ class ComprasController extends Controller
             ]);
     }
 
+    public function actionAjaxComboPeriodoAnioEmpresa(Request $request)
+    {
+        $anio = $request['anio'];
+//        dd($request);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $periodo_defecto = '';
+        $funcion = $this;
+
+        return View::make('general/combo/cperiodoasiento',
+            [
+                'array_periodo' => $combo_periodo,
+                'defecto_periodo' => $periodo_defecto,
+                'ajax' => true,
+            ]);
+    }
+
+    public function actionAjaxModalDetalleAsiento(Request $request)
+    {
+        $asiento_id = $request['asiento_id'];
+
+        $asiento = WEBAsiento::where('COD_ASIENTO', '=', $asiento_id)->first();
+        $asiento_movimiento = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asiento_id)->get();
+        $formulario = 'C';
+
+        return response()->json([
+            'ok' => true,
+            'asiento' => $asiento,
+            'asientomovimiento' => $asiento_movimiento,
+            'formulario' => $formulario
+        ]);
+    }
 
     public function actionAjaxModalDetalleAsientoConfirmar(Request $request)
     {
@@ -3548,7 +3580,35 @@ class ComprasController extends Controller
 
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
         $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
-        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+
+        $combo_moneda = $this->gn_generacion_combo_categoria('MONEDA', 'Seleccione moneda', '');
+        $combo_tipo_documento = $this->gn_generacion_combo_tipo_documento_sunat('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+
+        $anio_defecto = date('Y');
+        $mes_defecto = date('m');
+
+        $array_periodo_pc = $this->gn_periodo_actual_xanio_xempresa($anio_defecto, $mes_defecto, Session::get('empresas_meta')->COD_EMPR);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio_defecto, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $periodo_defecto = $array_periodo_pc->COD_PERIODO;
+
+        $sel_tipo_descuento = '';
+        $combo_descuento = $this->co_generacion_combo_detraccion('DESCUENTO', 'Seleccione tipo descuento', '');
+
+        $array_nivel_pc = $this->pc_array_nivel_cuentas_contable(Session::get('empresas_meta')->COD_EMPR, $anio);
+        $combo_nivel_pc = $this->gn_generacion_combo_array('Seleccione nivel', '', $array_nivel_pc);
+
+        $array_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR, '6', $anio);
+        $combo_cuenta = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $array_cuenta);
+
+        $combo_partida = $this->gn_generacion_combo_categoria('CONTABILIDAD_PARTIDA', 'Seleccione partida', '');
+
+        $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
+
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+
+        $combo_activo = array('1' => 'ACTIVO', '0' => 'ELIMINAR');
+
+        $combo_tipo_asiento = $this->gn_generacion_combo_categoria('TIPO_ASIENTO', 'Seleccione tipo asiento', '');
 
         $funcion = $this;
 
@@ -3560,6 +3620,22 @@ class ComprasController extends Controller
                 'combo_anio_pc' => $combo_anio_pc,
                 'combo_periodo' => $combo_periodo,
                 'anio' => $anio,
+                //NUEVO
+                'array_anio' => $combo_anio_pc,
+                'array_periodo' => $combo_periodo,
+                'defecto_anio' => $anio_defecto,
+                'defecto_periodo' => $periodo_defecto,
+                'combo_tipo_documento' => $combo_tipo_documento,
+                'combo_moneda_asiento' => $combo_moneda,
+                'combo_descuento' => $combo_descuento,
+                'combo_tipo_asiento' => $combo_tipo_asiento,
+                'combo_nivel_pc' => $combo_nivel_pc,
+                'combo_cuenta' => $combo_cuenta,
+                'combo_partida' => $combo_partida,
+                'combo_tipo_igv' => $combo_tipo_igv,
+                'combo_porc_tipo_igv' => $combo_porc_tipo_igv,
+                'combo_activo' => $combo_activo,
+                // NUEVO
                 'sel_periodo' => $sel_periodo,
                 'sel_serie' => $sel_serie,
                 'sel_nrodoc' => $sel_nrodoc,
@@ -3651,6 +3727,57 @@ class ComprasController extends Controller
                 'data_asiento_id' => '{{$COD_ASIENTO}}'
             ])
             ->make(true);
+    }
+
+    public function buscarEmpresa(Request $request)
+    {
+        $q = $request->get('busqueda', '');
+
+        return STDEmpresa::where('COD_ESTADO', '=', 1)
+            //->where('IND_PROVEEDOR', '=', 1)
+            ->where('NOM_EMPR', 'like', "%{$q}%")
+            ->select('COD_EMPR as id', 'NOM_EMPR as text')
+            ->limit(50)
+            ->get();
+
+    }
+
+    public function actionObtenerPeriodoTipoCambio(Request $request)
+    {
+        $fecha = $request->input('fecha');
+
+        $dt = new DateTime($fecha);
+
+        $tipoCambio = CMPTipoCambio::where('FEC_CAMBIO', '=', $dt)
+            ->where('COD_ESTADO', '=', 1)
+            ->first();
+
+        $periodo = CONPeriodo::where('COD_ANIO', '=', $dt->format("Y"))
+            ->where('COD_MES', '=', $dt->format("m"))
+            ->where('COD_EMPR', '=', Session::get('empresas')->COD_EMPR)
+            ->where('COD_ESTADO', '=', 1)
+            ->first();
+
+        $codPeriodo = '';
+        $codAnio = '';
+        $tipoCambioVenta = 0.0000;
+
+        if (isset($periodo)) {
+            $codPeriodo = $periodo->COD_PERIODO;
+            $codAnio = $periodo->COD_ANIO;
+        }
+
+        if (isset($periodo)) {
+            $tipoCambioVenta = $tipoCambio->CAN_VENTA;
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'tipoCambio' => $tipoCambioVenta,
+            'periodo' => $codPeriodo,
+            'anio' => $codAnio,
+        ]);
+
     }
 
     public function actionAjaxListarComprasTerminado(Request $request)
