@@ -438,7 +438,7 @@ trait PlanContableTraits
             ->where('nivel', '=', $nivel)
             ->where('activo', '=', 1)
             ->orderBy('id', 'asc')
-            ->select(DB::raw("nro_cuenta + ' ' + nombre as nro_cuenta_nombre, id"))
+            ->select(DB::raw("nro_cuenta + ' - ' + nombre as nro_cuenta_nombre, id"))
             ->pluck('nro_cuenta_nombre', 'id')
             ->toArray();
 

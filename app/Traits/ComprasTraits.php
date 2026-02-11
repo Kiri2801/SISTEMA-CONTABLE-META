@@ -509,6 +509,7 @@ trait ComprasTraits
 
     private function ejecutarAsientosIUDConSalida(
         $IND_TIPO_OPERACION = 'I',
+        $COD_ASIENTO = '',
         $COD_EMPR = '',
         $COD_CENTRO = '',
         $COD_PERIODO = '',
@@ -555,11 +556,11 @@ trait ComprasTraits
     ) {
         $pdo = DB::connection()->getPdo();
 
-        $PREFIJO = 'CTIA';
+        $PREFIJO = 'ASTSIC';
 
         // OJO: ejecutamos el proc y capturamos la salida
         $sql = "
-        DECLARE @COD_ASIENTO_OUT CHAR(16);
+        DECLARE @COD_ASIENTO_OUT CHAR(16) = :COD_ASIENTO;
 
         EXEC [WEB].[ASIENTOS_IUD_PREFIJO]
             @IND_TIPO_OPERACION = :IND_TIPO_OPERACION,
@@ -613,6 +614,8 @@ trait ComprasTraits
 
         $stmt = $pdo->prepare($sql);
 
+        // BIND DEL NUEVO PARÁMETRO
+        $stmt->bindValue(':COD_ASIENTO', $COD_ASIENTO);
         // Bind de parámetros (los mismos que ya tienes)
         $stmt->bindValue(':IND_TIPO_OPERACION', $IND_TIPO_OPERACION);
         $stmt->bindValue(':COD_EMPR', $COD_EMPR);
@@ -674,10 +677,10 @@ trait ComprasTraits
     {
         $pdo = DB::connection()->getPdo();
 
-        $PREFIJO = 'MIA';
+        $PREFIJO = 'MOVSIC';
 
         $sql = "
-    DECLARE @COD_ASIENTO_MOVIMIENTO_OUT CHAR(16);
+    DECLARE @COD_ASIENTO_MOVIMIENTO_OUT CHAR(16) = :asientoMovimiento;
 
     EXEC [WEB].[ASIENTO_MOVIMIENTOS_IUD_PREFIJO]
         @IND_TIPO_OPERACION       = :op,
@@ -715,12 +718,19 @@ trait ComprasTraits
 
         $stmt = $pdo->prepare($sql);
 
+        // 1. Forzamos el bind del prefijo primero o lo añadimos al array
+        $params['prefijo'] = $PREFIJO;
+
         // Bind automático usando foreach
         foreach ($params as $key => $value) {
-            $stmt->bindValue(":$key", $value);
+            // 2. Bind manual o mediante foreach con validación
+            foreach ($params as $key => $value) {
+                // Importante: PDO necesita saber si el parámetro existe en el string SQL
+                if (strpos($sql, ":$key") !== false) {
+                    $stmt->bindValue(":$key", $value);
+                }
+            }
         }
-
-        $stmt->bindValue(':prefijo', $PREFIJO);
 
         $stmt->execute();
 
@@ -1059,26 +1069,39 @@ trait ComprasTraits
 
     }
 
-
-    private function co_generacion_combo_detraccion($txt_grupo, $titulo, $todo)
+    /**
+     * Ejecuta un procedimiento almacenado que devuelve múltiples tablas
+     */
+    public static function ejecutarSP($sql, $params = [])
     {
+        $pdo = DB::connection()->getPdo();
 
-        $array = DB::table('CMP.CATEGORIA')
-            ->where('COD_ESTADO', '=', 1)
-            ->where('TXT_GRUPO', '=', $txt_grupo)
-            ->where('COD_CATEGORIA', '=', 'DCT0000000000002')
-            ->pluck('NOM_CATEGORIA', 'COD_CATEGORIA')
-            ->toArray();
+        $stmt = $pdo->prepare($sql);
 
-        if ($todo == 'TODO') {
-            $combo = array('' => $titulo, $todo => $todo) + $array;
-        } else {
-            $combo = array('' => $titulo) + $array;
+        // Vincular parámetros dinámicamente
+        foreach ($params as $key => $value) {
+            $stmt->bindValue($key, $value);
         }
 
-        return $combo;
-    }
+        $stmt->execute();
 
+        $resultados = [];
+        do {
+//            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+//            if ($rows) {
+//                $resultados[] = $rows;
+//            }
+            // consumir aunque no tenga columnas
+            if ($stmt->columnCount() > 0) {
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                if ($rows) {
+                    $resultados[] = $rows;
+                }
+            }
+        } while ($stmt->nextRowset());
+
+        return $resultados; // Array de tablas
+    }
 
     private function co_orden_compra_tipo_descuento($orden)
     {

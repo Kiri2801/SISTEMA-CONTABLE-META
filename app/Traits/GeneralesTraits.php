@@ -157,6 +157,24 @@ trait GeneralesTraits
         return $is_conn;
     }
 
+    private function co_generacion_combo_detraccion($txt_grupo, $titulo, $todo)
+    {
+
+        $array = DB::table('CMP.CATEGORIA')
+            ->where('COD_ESTADO', '=', 1)
+            ->where('TXT_GRUPO', '=', $txt_grupo)
+            ->where('COD_CATEGORIA', '=', 'DCT0000000000002')
+            ->pluck('NOM_CATEGORIA', 'COD_CATEGORIA')
+            ->toArray();
+
+        if ($todo == 'TODO') {
+            $combo = array('' => $titulo, $todo => $todo) + $array;
+        } else {
+            $combo = array('' => $titulo) + $array;
+        }
+
+        return $combo;
+    }
 
     public function gn_generar_total_asientos($COD_ASIENTO)
     {
@@ -804,6 +822,43 @@ trait GeneralesTraits
             $combo = array('' => $titulo, $todo => $todo) + $array;
         } else {
             $combo = array('' => $titulo) + $array;
+        }
+
+        return $combo;
+    }
+
+    public function gn_periodo_actual_xanio_xempresa($anio, $mes, $cod_empresa)
+    {
+
+
+        $periodo = CONPeriodo::where('COD_ESTADO', '=', 1)
+            ->where('COD_ANIO', '=', $anio)
+            ->where('COD_MES', '=', $mes)
+            ->where('COD_EMPR', '=', $cod_empresa)
+            ->first();
+
+
+        return $periodo;
+
+
+    }
+
+    private function gn_generacion_combo_tipo_documento_sunat($tabla, $atributo1, $atributo2, $titulo, $todo)
+    {
+
+        $array = DB::table($tabla)
+            ->where('COD_ESTADO', '=', 1)
+            ->where('TXT_INDICADOR', '=', 1)
+            ->pluck($atributo2, $atributo1)
+            ->toArray();
+        if ($titulo == '') {
+            $combo = $array;
+        } else {
+            if ($todo == 'TODO') {
+                $combo = array('' => $titulo, $todo => $todo) + $array;
+            } else {
+                $combo = array('' => $titulo) + $array;
+            }
         }
 
         return $combo;

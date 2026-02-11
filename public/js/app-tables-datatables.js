@@ -238,15 +238,6 @@ var App = (function () {
             ordering: false,
         });
 
-        $("#reportecaja").dataTable({
-            responsive: true,
-            autoWidth: true,
-            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
-            scrollX: true,
-            scrollY: "450px",
-            ordering: false,
-        });
-
         $("#asientoslista").dataTable({
             responsive: true,
             autoWidth: true,
@@ -389,6 +380,41 @@ var App = (function () {
             scrollX: true,
             scrollY: "300px",
             ordering: false,
+        });
+
+        $("#asientodetalle").dataTable({
+            responsive: true,
+            autoWidth: false,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "200px",
+            ordering: false,
+            searching: false,
+            footerCallback: function (row, data, start, end, display) {
+                let api = this.api();
+
+                // helper para convertir texto a número
+                let intVal = function (i) {
+                    return typeof i === 'string'
+                        ? parseFloat(i.replace(/[\$,]/g, '')) || 0
+                        : typeof i === 'number'
+                            ? i
+                            : 0;
+                };
+
+                // columnas numéricas a sumar (basado en tu orden)
+                let cols = [3, 4, 5, 6];
+
+                cols.forEach(function (colIdx) {
+                    let total = api
+                        .column(colIdx, { page: 'current' })
+                        .data()
+                        .reduce((a, b) => intVal(a) + intVal(b), 0);
+
+                    // mostrar con 2 decimales
+                    $(api.column(colIdx).footer()).html(number_format(total, 4));
+                });
+            }
         });
 
         $("#cxpr").dataTable({

@@ -37,7 +37,7 @@
     </thead>
     <tbody>
     @foreach($listareportecajacontabilidad as $item)
-        <tr>
+        <tr class="dobleclickpcfijo seleccionar" data_asiento_id = "{{$item["COD_ASIENTO_DOC"]}}" data_operacion_id = "{{$item["COD_OPERACION"]}}">
             <td>{{ $item["EMPRESA_SISTEMA"] }}</td>
             <td>{{ $item["NOM_CENTRO"] }}</td>
             <td>{{ $item["NOM_CAT_OP_ORIGEN"] }}</td>
@@ -85,7 +85,25 @@
 @if(isset($ajax))
     <script type="text/javascript">
         $(document).ready(function () {
-            App.dataTables();
+            let table = $("#reportecaja").DataTable({
+                responsive: true,
+                autoWidth: true,
+                lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+                scrollX: true,
+                scrollY: "450px",
+                ordering: false,
+            });
+            $("#reportecaja").on('click', 'tbody tr', (e) => {
+                let classList = e.currentTarget.classList;
+
+                if (classList.contains('selected')) {
+                    classList.remove('selected');
+                }
+                else {
+                    table.rows('.selected').nodes().each((row) => row.classList.remove('selected'));
+                    classList.add('selected');
+                }
+            });
         });
     </script>
 @endif
