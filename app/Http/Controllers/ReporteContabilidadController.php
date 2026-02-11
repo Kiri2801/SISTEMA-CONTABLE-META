@@ -51,6 +51,7 @@ use App\Traits\ProduccionLineal;
 use App\Traits\CostoProduccionTraits;
 use App\Traits\CostoProduccionValidacionTraits;
 use App\Traits\CostoProduccionRecalculoTraits;
+use App\Traits\CostoProduccionRecalculoCostoServTraits;
 use App\Traits\ResumenCostoProduccionTraits;
 use App\Traits\ComparacionCostoProduccionTraits;
 // @DPZ1
@@ -60,9 +61,10 @@ class ReporteContabilidadController extends Controller
 	use HojaCostoTraits;
 	use CostoProduccionTraits;
 	use CostoProduccionValidacionTraits;
-  use CostoProduccionRecalculoTraits;
-  use ResumenCostoProduccionTraits;
-  use ComparacionCostoProduccionTraits;
+    use CostoProduccionRecalculoTraits;
+    use CostoProduccionRecalculoCostoServTraits;
+    use ResumenCostoProduccionTraits;
+    use ComparacionCostoProduccionTraits;
     
 
     public function comboProceso($tipo)
@@ -87,8 +89,9 @@ class ReporteContabilidadController extends Controller
                                 'BOBINAS' => 'BOBINAS',
                                 'CASCARA' => 'CASCARA',
                                 'CASCARA_UNION' => 'CASCARA_UNION',
+                                'CASCARA_CONSOLIDADO' => 'CASCARA CONSOLIDADO',
                                 'CASCARILLA' => 'CASCARILLA',
-                                'COMERCIAL' => 'COMERCIAL',
+                                'COMERCIALIZACION' => 'COMERCIALIZACION',
                                 'COMPRAS_ENVASES' => 'COMPRAS_ENVASES',
                                 'DESCASCARADO' => 'DESCASCARADO',
                                 'ENVASES' => 'ENVASES',
@@ -157,8 +160,10 @@ class ReporteContabilidadController extends Controller
 		 $validarurl = $this->funciones->getUrl($idopcion,'Ver');
 		 if($validarurl <> 'true'){return $validarurl;}
 		 /******************************************************/
-		 View::share('titulo','kardex Cascara');
-
+        $codopcion = $this->funciones->decodificarmaestra($idopcion);   
+		$opcion    = 	WEBOpcion::where('id','=',$codopcion)->first();      
+		View::share('titulo',$opcion->descripcion);
+   
 		 $funcion 				 = 	$this;
 		 $idopcion 				 =   0;
 		 $combo_empresa          =   array(Session::get('empresas_meta')->COD_EMPR => Session::get('empresas_meta')->NOM_EMPR);
@@ -180,10 +185,9 @@ class ReporteContabilidadController extends Controller
 							  'combo_cen_sel'			=> $combo_cen_sel,
                               'combo_proceso'			=> $combo_proceso,
                               'combo_pro_sel'           => $combo_pro_sel,
-                              'esCostoProduccion'       => 'TD',
-                              'titulo'                  => 'Kárdex',
-                              'nombre_proceso'          => 'Tipo Kardex'
-						  ]);
+                              'esCostoProduccion'       => 'TD',	
+                              'nombre_proceso'          => 'Tipo Kardex'	 			 	
+						  ]);	
 	 }
 
 
@@ -582,44 +586,78 @@ class ReporteContabilidadController extends Controller
         return $nombre;
     }
 
+
+    public function ObtenerDataCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso){
+
+         $datos = ALMRegistroKardex::selectRaw("*, MONTH(FEC_EMISION) as NRO_MES,
+                                                CASE OPERACION
+                                                    WHEN 'CONSUMO PILADO' THEN 'SPR'
+                                                    WHEN 'CONSUMO POR UNIÓN DE LOTES' THEN 'SUN'
+                                                    WHEN 'INGRESO POR UNION DE LOTES' THEN 'IUN'
+                                                    WHEN 'FACTURA' THEN 'CLQ'
+                                                    WHEN 'INGRESO POR EXTORNO' THEN 'IOT'
+                                                    WHEN 'INGRESO POR TRANSFERENCIA' THEN 'IOT'
+                                                    WHEN 'LIQUIDACION COMPRA' THEN 'CLQ'
+                                                    WHEN 'SALIDA POR EXTORNO' THEN 'SOT'
+                                                    WHEN 'SALIDA POR TRANSFERENCIA' THEN 'SOT'
+                                                    ELSE ''
+                                                END AS TIP_MOV")
+                            ->where('COD_ACTIVO', 1)
+                            ->where('COD_EMPR', $cod_empr)
+                            ->Centro($cod_centro)
+                            ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? AND CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini, $fecha_fin])
+                            //->where('TIPO_KX', $codProceso)
+                              ->when($codProceso === 'CASCARA_CONSOLIDADO', function ($q) {
+                                    $q->whereIn('TIPO_KX', ['CASCARA', 'CASCARA_UNION']);
+                                }, function ($q) use ($codProceso) {
+                                    $q->where('TIPO_KX', $codProceso);
+                                })
+                            ->get()
+                            ->toArray();
+        return $datos;
+    }
+
+    public function EsCascara($codProceso){
+        if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION' || $codProceso == 'CASCARA_CONSOLIDADO'){
+            return true;
+        }
+        return false;
+    }
+
+    public function NomCascara($codProceso){
+        return str_replace('_', ' ', $codProceso);    
+    }
+
     public function GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipoProceso){
 
         $titulo                 =   '';
         $datos                  =    [];
+        $inicial                =    [];
 
-        if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION'){            
-            $titulo                 =   'REPORTE ARROZ CASCARA '. ($codProceso=='CASCARA_UNION' ? 'UNION' : '').'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
-
+        if($this->EsCascara($codProceso)){            
+            $titulo                 =   'REPORTE ARROZ '. $this->NomCascara($codProceso) .'- '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
         }else{
             $titulo                 =   'REPORTE PT - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro)  .' - ' . $codProceso .' ('.$fecha_ini.' hasta '.$fecha_fin.')' ;
         }
-        //dd($cod_empr,$cod_centro,$codProceso,'FAM0000000000008',$fecha_ini);
-        $inicial                =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fecha_ini);
         
-        if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION'){  
+        if($this->EsCascara($codProceso)){  
 
-                $datos = ALMRegistroKardex::selectRaw("*, MONTH(FEC_EMISION) as NRO_MES,
-                                                        CASE OPERACION
-                                                            WHEN 'CONSUMO PILADO' THEN 'SPR'
-                                                            WHEN 'CONSUMO POR UNIÓN DE LOTES' THEN 'SUN'
-                                                            WHEN 'INGRESO POR UNION DE LOTES' THEN 'IUN'
-                                                            WHEN 'FACTURA' THEN 'CLQ'
-                                                            WHEN 'INGRESO POR EXTORNO' THEN 'IOT'
-                                                            WHEN 'INGRESO POR TRANSFERENCIA' THEN 'IOT'
-                                                            WHEN 'LIQUIDACION COMPRA' THEN 'CLQ'
-                                                            WHEN 'SALIDA POR EXTORNO' THEN 'SOT'
-                                                            WHEN 'SALIDA POR TRANSFERENCIA' THEN 'SOT'
-                                                            ELSE ''
-                                                        END AS TIP_MOV")
-                                    ->where('COD_ACTIVO', 1)
-                                    ->where('COD_EMPR', $cod_empr)
-                                    ->Centro($cod_centro)
-                                    ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? AND CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini, $fecha_fin])
-                                    ->where('TIPO_KX', $codProceso)
-                                    ->get()
-                                    ->toArray();
+            if($codProceso == 'CASCARA_CONSOLIDADO'){
+                $inicial = collect()
+                            ->merge($this->ListarPTInicial($cod_empr, $cod_centro, 'CASCARA', $fecha_ini))
+                            ->merge($this->ListarPTInicial($cod_empr, $cod_centro, 'CASCARA_UNION', $fecha_ini));
+                $inicial = $inicial->toArray();
+
+            }else{
+                $inicial    =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fecha_ini);
+            }
+
+            $datos = $this->ObtenerDataCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
+                
         }else{
-                $datos  = ALMRegistroKardex::Where('COD_ACTIVO',1)
+                $inicial    =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fecha_ini);
+
+                $datos      = ALMRegistroKardex::Where('COD_ACTIVO',1)
                                     ->Where('COD_EMPR', $cod_empr)
                                     ->Centro($cod_centro)
                                     ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini,$fecha_fin])
@@ -745,7 +783,7 @@ class ReporteContabilidadController extends Controller
                 });
             }
 
-            if($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION'){
+            if($this->EsCascara($codProceso)){  
                 //dd($g_producto, $datos,$mes);
                 $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos,$mes);
                 $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos,$mes);
@@ -982,52 +1020,178 @@ class ReporteContabilidadController extends Controller
 
     /*************************************  GENERAR DATA KARDEX Y COSTO  ***********************************************/
     public function ReprocesarCostosProduccion(){
-        // GENERAMOS CASCARA
-       // $fecha_ini = '2025-01-01';
-       // $fecha_fin = '2025-01-31';
+        $this->ProcesarKardex_CostoProduccion();  // Calcula KArdex y Costo de Produccion        
+        //$this->GuardarCostoProduccion();        // Guardamos el costo de produccion calculado en otra tabla para el recalculo de servicios
+        //$this->ProcesarCostoServicios();        // Debe eliminarse todo para volver a procesar los servicios facturados
+    }
 
+    public function GuardarCostoProduccion($codempr, $codcentro, $mes, $anio){ 
+         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_costo_produccion 
+                                                 @COD_EMPR = ?, @COD_CENTRO = ?, @ANIO = ?, @MES = ?');
+
+
+        $stmt->bindParam(1, $codempr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $codcentro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $anio  ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $mes  ,PDO::PARAM_STR);
+         $stmt->execute();
+         return $stmt;
+    }
+    public function EliminarKardexCalculado($codempr, $codcentro, $mes, $anio){ 
+         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.eliminar_kardex_calculado
+                                                 @COD_EMPR = ?, @COD_CENTRO = ?, @ANIO = ?, @MES = ?');
+
+        $stmt->bindParam(1, $codempr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $codcentro  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $anio  ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $mes  ,PDO::PARAM_STR);
+         $stmt->execute();
+         return $stmt;
+    }
+
+     public function ServiciosFacturacionEmpresaSede($fec_ini){   
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.SERVICIOS_FACTURADO_EMPR_SEDE @FEC_INI = ?');
+                
+        $stmt->bindParam(1, $fec_ini  ,PDO::PARAM_STR);              
+        $stmt->execute();
+        return $stmt;
+    }
+
+    public function ProcesarKardex_CostoProduccion(){
         $aEmpresa = [
-            //'IACHEM0000010394',
-            //'IACHEM0000007086'
+            'IACHEM0000007086',
+            'IACHEM0000010394'
         ];
 
-        $aCentro = [                
-              'CEN0000000000002',    
-              //'CEN0000000000001', 
+        $aCentro = [          
               'CEN0000000000004',
-              'CEN0000000000006'
+              'CEN0000000000006',      
+              'CEN0000000000001',   
+              'CEN0000000000002'
         ];      
         
-        //for ($i = 0; $i < count($aEmpresa); $i++) {|
-        ///     for ($j = 0; $j < count($aCentro); $j++) {
-        //        $this->LlenarMateriaPrimaKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin, 1); 
-        //     }
-       // }
-       for ($mes = 1; $mes <= 10; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+        $anio = 0;
+        
+       for ($mes = 12; $mes <= 12; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
             // Crear las fechas dinámicamente
-            $fecha_ini = date('Y-m-01', strtotime("2025-$mes-01"));
-            $fecha_fin = date('Y-m-t', strtotime("2025-$mes-01")); // último día del mes
+            $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
+            $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
 
             $this->GuardarSaldoMes($mes);
-            // Recorrer empresas y centros
+
+            //Procesamos solo las empresas y sedes que tuvieron servicios facturados
+            $empr_sede = $this->ServiciosFacturacionEmpresaSede($fecha_ini);
+            
+            foreach ($empr_sede as $row) {                
+                $this->LlenarMateriaPrimaKardex(
+                         $row["COD_EMPR"],
+                         $row["COD_CENTRO"],
+                         $fecha_ini,
+                         $fecha_fin,
+                         "1"
+                        );
+                $this->GuardarCostoProduccion($row["COD_EMPR"], $row["COD_CENTRO"], $mes, $anio);
+            }
+
+            $this->RestaurarSaldoMes($mes);
             for ($i = 0; $i < count($aEmpresa); $i++) {
-                for ($j = 0; $j < count($aCentro); $j++) {
-                    
+                for ($j = 0; $j < count($aCentro); $j++) {                    
                     $this->LlenarMateriaPrimaKardex(
                         $aEmpresa[$i],
                         $aCentro[$j],
                         $fecha_ini,
                         $fecha_fin,
-                        1
+                        "2"
                     );
+
+                }
+            }
+
+        }
+
+        dd("terminó todo");
+    }
+
+    // public function ProcesarCostoServicios(){
+
+    //     $aEmpresa = [
+    //         'IACHEM0000010394'
+    //         //'IACHEM0000007086'
+    //     ];
+
+    //     $aCentro = [                
+    //           //'CEN0000000000001'   
+    //           //'CEN0000000000002', 
+    //           'CEN0000000000004',
+    //           //'CEN0000000000006'
+    //     ];      
+        
+    //     for ($mes = 12; $mes <= 12; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+    //         // Crear las fechas dinámicamente
+    //         $fecha_ini = date('Y-m-01', strtotime("2025-$mes-01"));
+    //         $fecha_fin = date('Y-m-t', strtotime("2025-$mes-01")); // último día del mes
+
+    //         $this->GuardarSaldoMes($mes);
+    //         // Recorrer empresas y centros
+    //         for ($i = 0; $i < count($aEmpresa); $i++) {
+    //             for ($j = 0; $j < count($aCentro); $j++) {
+                    
+    //                 $this->LlenarMateriaPrimaKardex(
+    //                     $aEmpresa[$i],
+    //                     $aCentro[$j],
+    //                     $fecha_ini,
+    //                     $fecha_fin,
+    //                     2
+    //                 );
+    //             }
+    //         }
+    //     }
+    // }
+    
+
+
+    public function ProcesarCostosProduccionDiario(){
+        $aEmpresa = [
+            'IACHEM0000007086',
+            'IACHEM0000010394'
+        ];
+
+        $aCentro = [          
+              'CEN0000000000004',
+              'CEN0000000000006',      
+              'CEN0000000000001',   
+              'CEN0000000000002'
+        ];      
+        
+        $anio = 2026;
+        
+       for ($mes = 1; $mes <= 1; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+            // Crear las fechas dinámicamente
+            $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
+            $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
+
+            $this->GuardarSaldoMes($mes);
+
+            //Procesamos solo las empresas y sedes que tuvieron servicios facturados
+            $empr_sede = $this->ServiciosFacturacionEmpresaSede($fecha_ini);
+            
+            for ($i = 0; $i < count($aEmpresa); $i++) {
+                for ($j = 0; $j < count($aCentro); $j++) {                    
+                    $this->LlenarMateriaPrimaKardex(
+                        $aEmpresa[$i],
+                        $aCentro[$j],
+                        $fecha_ini,
+                        $fecha_fin,
+                        ""
+                    );
+
                 }
             }
         }
 
-        dd("terminó reproceso todo");
-    }
+        dd("terminó todo");
 
-    public function ProcesarCostosProduccion(){
         // GENERAMOS CASCARA
         // $fecha_ini = '2025-04-01';
         // $fecha_fin = '2025-04-30';
@@ -1078,6 +1242,13 @@ class ReporteContabilidadController extends Controller
      }
      public function GuardarSaldoMes($mes){      
          $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_bk @MES = ?');
+
+        $stmt->bindParam(1, $mes  ,PDO::PARAM_STR);
+         $stmt->execute();
+         return $stmt;
+     }
+     public function RestaurarSaldoMes($mes){      
+         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.restaurar_saldo_mes_bk @MES = ?');
 
         $stmt->bindParam(1, $mes  ,PDO::PARAM_STR);
          $stmt->execute();

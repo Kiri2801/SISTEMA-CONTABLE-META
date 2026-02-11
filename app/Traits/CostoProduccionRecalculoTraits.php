@@ -139,7 +139,7 @@ trait CostoProduccionRecalculoTraits
         $prdc_mes               =   $this->ListarProduccionPTSUBHora('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $prdc_mes_todo          =   $this->ListarProduccionTotalProcesos('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
         $env_prdc               =   $this->ListarCostoEnvaseProduccion($codProduccion);
-        $serv_fact             =   $this->ListarServiciosFacturacion('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        //serv_fact              =   $this->ListarServiciosFacturacion('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         
         //if($codProceso == 'EMBOLSADO' || $codProceso == 'MEZCLAINDUSTRIAL' || $codProceso == 'MEZCLAARTESANAL' || $codProceso == 'REPROCESO' ){
         $flete               =   $this->ListarFleteKx('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin); // S: solo suma            
@@ -183,10 +183,10 @@ trait CostoProduccionRecalculoTraits
            $total_kg_producido_todo_mes += $item['CAN_PRODUCTO'];
         } 
         
-        foreach ($serv_fact as $item) {
-            $total_serv_facturado += $item['MONTO'];            
-        }
-//        dd($total_kg_producido_todo_mes, $total_kg_producido_mes, $cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
+        // foreach ($serv_fact as $item) {
+        //     $total_serv_facturado += $item['MONTO'];            
+        // }
+        //        dd($total_kg_producido_todo_mes, $total_kg_producido_mes, $cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
 
         foreach ($env_prdc as $item) {
             $producto = $item['NOM_PRODUCTO'];
@@ -315,7 +315,7 @@ trait CostoProduccionRecalculoTraits
         }
         // SERVICIOS FACTURADOS
         $total_serv_fact =0 ;
-        if ($total_serv_facturado <> 0) {  
+        if ($total_serv_facturado <> 0) {   // no deberia entrar porque ya no se considera
             $factor =  $total_serv_facturado / $total_kg_producido_todo_mes;
             $serv_fact_proporcion = $factor * $total_kg_producido;
             $total_serv_fact += $serv_fact_proporcion;

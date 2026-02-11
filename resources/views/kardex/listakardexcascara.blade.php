@@ -359,9 +359,9 @@
                             </div>
                         @endif
 
-                        <!-- <div class='listajax'>
+                 <div class="col-md-8">
                   <ul >
-
+                    <!--                              
                      <li>
                       <a  href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}" class="btn-listar-reporte-cascara" m_tipo = "CAS">
                         Reporte Kardex Cascara
@@ -395,10 +395,10 @@
                     <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "HOC">
                         Reporte Hoja de Costos
-                      </a>
-                    </li>
-
-                  <hr>
+                      </a>   
+                    </li>  
+                                              
+                  <hr --> 
                    <li>
                       <a href="{{ url('/descargar-kardex-cascara') }}" target="_blank" data-href="{{ url('/descargar-kardex-cascara') }}"  class="btn-listar-reporte-cascara" m_tipo = "LIN">
                         Reporte Produccion Lineal
@@ -424,9 +424,7 @@
                     </li>
 
                   </ul>
-
-                    <br>
-                </div> -->
+                </div>
 
                     </div>
                 </div>

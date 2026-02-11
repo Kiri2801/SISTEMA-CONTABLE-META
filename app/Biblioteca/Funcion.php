@@ -624,12 +624,26 @@ class Funcion{
 
 
 	public function GuardarCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item,$can,$csto) {
-	
+		$val 		= 0;
 		$costo 		=   $this->ObtenerCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item);
 	
+		if($tipo == 'CP'){
+			if($tipo_det == 'ENE' || $tipo_det == 'DEP' || $tipo_det == 'CSV' || $tipo_det == 'AUX' || $tipo_det == 'MNO' ){
+				$val = $can;
+			} 
+			if($tipo_det == 'EST' || $tipo_det == 'FLE' || $tipo_det == 'FAC' ){
+				$val = $csto;
+			}
+			if($tipo_det == 'MPR'){
+				$val = $can * $csto;
+			}
+		}else{
+		}
+		
 		if($costo){			
 			$costo->can_kg = $can;
 			$costo->costo = $csto;
+			$costo->valor = $val;
 		}else{
 			$costo = new WEBCostoProduccionDetalle();
 			$costo->produccion_id = $produccion_id;
@@ -639,6 +653,7 @@ class Funcion{
 			$costo->nro_item = $nro_item;
 			$costo->can_kg = $can;
 			$costo->costo = $csto;
+			$costo->valor = $val;
 			$costo->activo = 1;
 		}
 		$costo->fecha_mod = date("d-m-Y H:i:s");

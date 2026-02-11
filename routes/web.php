@@ -528,13 +528,15 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/GenerarKardexPT', 'ReporteContabilidadController@GenerarKardexPT');
     Route::any('/GenerarHojaCostos', 'HojaCostosController@GenerarHojaCostos');
 
-    Route::any('/ProcesarCostosProduccion', 'ReporteContabilidadController@ProcesarCostosProduccion');
+    Route::any('/ProcesarCostosProduccion', 'ReporteContabilidadController@ProcesarCostosProduccionDiario');
     Route::any('/ReprocesarCostosProduccion', 'ReporteContabilidadController@ReprocesarCostosProduccion');
     Route::any('/ValidarCostosProduccion', 'ReporteContabilidadController@ValidarCostosProduccion');
     Route::any('/ResumenCostosProduccion', 'ReporteContabilidadController@ResumenCostosProduccion');
 
 	Route::any('/gestion-resumen-costo/{idopcion}', 'ReporteContabilidadController@actionGestionResumenCostoProduccion');
 	Route::any('/descargar-resumen-costo/{fec_ini}/{fec_fin}/{codCentro}/{tipo}', 'ReporteContabilidadController@actionDescargarResumenCostoProduccion');
+
+	Route::any('/costo-produccion-maquila/{idProduccion}', 'ReporteContabilidadController@actionCostoProduccionMaquila');
 
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');
