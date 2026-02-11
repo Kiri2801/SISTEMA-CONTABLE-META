@@ -157,6 +157,24 @@ trait GeneralesTraits
         return $is_conn;
     }
 
+    private function co_generacion_combo_detraccion($txt_grupo, $titulo, $todo)
+    {
+
+        $array = DB::table('CMP.CATEGORIA')
+            ->where('COD_ESTADO', '=', 1)
+            ->where('TXT_GRUPO', '=', $txt_grupo)
+            ->where('COD_CATEGORIA', '=', 'DCT0000000000002')
+            ->pluck('NOM_CATEGORIA', 'COD_CATEGORIA')
+            ->toArray();
+
+        if ($todo == 'TODO') {
+            $combo = array('' => $titulo, $todo => $todo) + $array;
+        } else {
+            $combo = array('' => $titulo) + $array;
+        }
+
+        return $combo;
+    }
 
     public function gn_generar_total_asientos($COD_ASIENTO)
     {

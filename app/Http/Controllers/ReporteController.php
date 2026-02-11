@@ -158,11 +158,71 @@ class ReporteController extends Controller
 
         View::share('titulo', 'Reporte de Movimiento de Caja / Bancos');
 
+        $anio = $this->anio;
+
+        $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
+        $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
+
+        $combo_moneda = $this->gn_generacion_combo_categoria('MONEDA', 'Seleccione moneda', '');
+        $combo_tipo_documento = $this->gn_generacion_combo_tipo_documento_sunat('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+
+        $anio_defecto = date('Y');
+        $mes_defecto = date('m');
+
+        $array_periodo_pc = $this->gn_periodo_actual_xanio_xempresa($anio_defecto, $mes_defecto, Session::get('empresas_meta')->COD_EMPR);
+        $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio_defecto, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $periodo_defecto = $array_periodo_pc->COD_PERIODO;
+
+        $sel_tipo_descuento = '';
+        $combo_descuento = $this->co_generacion_combo_detraccion('DESCUENTO', 'Seleccione tipo descuento', '');
+
+        $array_nivel_pc = $this->pc_array_nivel_cuentas_contable(Session::get('empresas_meta')->COD_EMPR, $anio);
+        $combo_nivel_pc = $this->gn_generacion_combo_array('Seleccione nivel', '', $array_nivel_pc);
+
+        $array_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR, '6', $anio);
+        $combo_cuenta = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $array_cuenta);
+
+        $combo_partida = $this->gn_generacion_combo_categoria('CONTABILIDAD_PARTIDA', 'Seleccione partida', '');
+
+        $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
+
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+
+        $combo_activo = array('1' => 'ACTIVO', '0' => 'ELIMINAR');
+
+        $combo_tipo_asiento = $this->gn_generacion_combo_categoria('TIPO_ASIENTO', 'Seleccione tipo asiento', '');
+
+        $combo_tipo_ivap = $this->gn_generacion_combo_categoria('CONTABILIDAD_IVAP', 'Seleccione tipo ivap', '');
+        $defecto_tipo_ivap = '';
+
+        $combo_porc_tipo_ivap = array('' => 'Seleccione porcentaje', '0' => '0%', '4' => '4%');
+        $defecto_porc_tipo_ivap = '';
+
+        $funcion = $this;
+
         return View::make('reporte/reportecajabancos',
             [
                 'fecha_inicio' => $fecha_inicio,
                 'fecha_fin' => $fecha_fin,
                 'listareportecajacontabilidad' => [],
+                //NUEVO
+                'array_anio' => $combo_anio_pc,
+                'array_periodo' => $combo_periodo,
+                'defecto_anio' => $anio_defecto,
+                'defecto_periodo' => $periodo_defecto,
+                'combo_tipo_documento' => $combo_tipo_documento,
+                'combo_moneda_asiento' => $combo_moneda,
+                'combo_descuento' => $combo_descuento,
+                'combo_tipo_asiento' => $combo_tipo_asiento,
+                'combo_nivel_pc' => $combo_nivel_pc,
+                'combo_cuenta' => $combo_cuenta,
+                'combo_partida' => $combo_partida,
+                'combo_tipo_igv' => $combo_tipo_igv,
+                'combo_porc_tipo_igv' => $combo_porc_tipo_igv,
+                'combo_activo' => $combo_activo,
+                'combo_tipo_ivap' => $combo_tipo_ivap,
+                'combo_porc_tipo_ivap' => $combo_porc_tipo_ivap,
+                // NUEVO
                 'idopcion' => $idopcion,
                 'funcion' => $this,
                 'ajax' => true

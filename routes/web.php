@@ -282,6 +282,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/registro-modificacion-asiento', 'ComprasController@actionModificarAsientoBasico');
     Route::any('/modificar-tributo-asiento', 'ComprasController@actionModificarAsientoTributo');
 
+    Route::post('/gestion-asiento', 'ComprasController@actionAjaxGestionAsiento');
     Route::any('/modal-detalle-asiento', 'ComprasController@actionAjaxModalDetalleAsiento');
     Route::post('/obtener-periodo-tipo-cambio', 'ComprasController@actionObtenerPeriodoTipoCambio');
     Route::any('/ajax-modal-detalle-asiento-transicion', 'ComprasController@actionAjaxModalDetalleAsientoTransicion');

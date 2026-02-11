@@ -1,11 +1,24 @@
 <div tabindex="1" class="panel panel-default panel-contrast pnlasientos"
      style="border-radius: 10px; border: 1px solid #808080;">
-    <div class="panel-heading"
-         style="background:#1d3a6d; color:#fff; display:flex; justify-content:space-between; align-items:center;">
-        <span>GENERACIÓN DE ASIENTOS</span>
-        <button type="button" class="btn btn-lg btn-primary btn-guardar_asiento">
-            Guardar Asiento
-        </button>
+    <div class="panel-heading encabezado-asiento">
+        <div class="titulo-panel">
+            ASIENTO
+        </div>
+
+        <div class="acciones-panel">
+            <button type="button" class="btn btn-success btn-guardar-asiento">
+                Guardar Asiento
+            </button>
+            <button type="button" class="btn btn-warning btn-anular-asiento">
+                Anular Asiento
+            </button>
+            <button type="button" class="btn btn-danger btn-eliminar-asiento">
+                Eliminar Asiento
+            </button>
+            <button type="button" class="btn btn-primary btn-cancelar-asiento">
+                Cancelar
+            </button>
+        </div>
     </div>
 
     <div class="tab-container">
@@ -529,7 +542,35 @@
                                                       [
                                                         'class'       => 'slim',
                                                         'id'          => 'porc_tipo_igv_id',
-                                                        'data-aw'     => '4'
+                                                        'data-aw'     => '5'
+                                                      ]) !!}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-3">
+                            <div class="form-group">
+                                <label class="col-sm-12 control-label labelleft negrita">Tipo IVAP :</label>
+                                <div class="col-sm-12 abajocaja">
+                                    {!! Form::select( 'tipo_ivap_id', $combo_tipo_ivap, '',
+                                                      [
+                                                        'class'       => 'slim',
+                                                        'id'          => 'tipo_ivap_id',
+                                                        'data-aw'     => '6'
+                                                      ]) !!}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-3">
+                            <div class="form-group">
+                                <label class="col-sm-12 control-label labelleft negrita">% IVAP :</label>
+                                <div class="col-sm-12 abajocaja">
+                                    {!! Form::select( 'porc_tipo_ivap_id', $combo_porc_tipo_ivap, '',
+                                                      [
+                                                        'class'       => 'slim',
+                                                        'id'          => 'porc_tipo_ivap_id',
+                                                        'data-aw'     => '7'
                                                       ]) !!}
                                 </div>
                             </div>
@@ -543,7 +584,7 @@
                                                       [
                                                         'class'       => 'slim',
                                                         'id'          => 'activo',
-                                                        'data-aw'     => '5',
+                                                        'data-aw'     => '8',
                                                         'disabled'    => true
                                                       ]) !!}
                                 </div>
@@ -551,7 +592,7 @@
                         </div>
 
                         <input type="hidden" name="asiento_id_editar" id="asiento_id_editar" value="">
-                        <input type="hidden" name="form_id_editar" id="form_id_editar" value="">
+                        <!--input type="hidden" name="form_id_editar" id="form_id_editar" value=""-->
                         <input type="hidden" name="moneda_id_editar" id="moneda_id_editar" value="">
                         <input type="hidden" name="tc_editar" id="tc_editar" value="">
 

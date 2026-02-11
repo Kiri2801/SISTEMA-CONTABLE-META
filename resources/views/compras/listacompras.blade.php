@@ -56,6 +56,27 @@
             padding: 1.5em;
         }
 
+        .encabezado-asiento {
+            background: #1d3a6d !important;
+            color: #fff !important;
+
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+
+            width: 100%;
+        }
+
+        .acciones-panel {
+            display: flex;
+            gap: 10px;
+        }
+
+        .titulo-panel {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
     </style>
 @stop
 @section('section')
@@ -114,6 +135,7 @@
                                     </div>
 
                                     <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                    <input type="hidden" name="operacion" id='operacion' value='modificar'>
                                     <input type="hidden" name="mostrar_opcion" id='mostrar_opcion' value='compras.ajax.alistacompras'>
                                     <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                         <div class="form-group">

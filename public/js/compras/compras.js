@@ -9,7 +9,7 @@ $(document).ready(function () {
         let periodo_id = $('#periodo_id').val();
         let opcion = $('#opcion').val();
 
-        if(opcion === 1) {
+        if (opcion === 1) {
             if (anio === '') {
                 alerterrorajax("Seleccione un año.");
                 return false;
@@ -1079,16 +1079,138 @@ $(document).ready(function () {
 
     //no reparable
 
+    $(".btn-cancelar-asiento").on('click', function (e) {
+
+        event.preventDefault();
+        $('#listone').addClass('active');
+        $('#listtwo').removeClass('active');
+        $('#listtree').removeClass('active');
+        $('#astcabgeneral').addClass('active');
+        $('#astcabcomplementario').removeClass('active');
+        $('#astdetgeneral').removeClass('active');
+
+        $('.pnlasientos').hide();
+
+    });
+
+    $(".btn-eliminar-asiento").on('click', function (e) {
+
+        event.preventDefault();
+        let _token = $('#token').val();
+        let operacion = 'eliminar';
+        let arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+        let arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
+
+        event.preventDefault();
+        $.confirm({
+            title: '¿Confirma la Eliminación del Asiento?',
+            content: 'Eliminación del Asiento',
+            buttons: {
+                confirmar: function () {
+                    $.ajax({
+                        type: "POST",
+                        url: carpeta + "/gestion-asiento",
+                        data: {
+                            _token: _token,
+                            arrayDetalle: arrayDetalle,
+                            arrayCabecera: arrayCabecera,
+                            operacion: operacion
+                        },
+                        success: function (res) {
+
+                            debugger;
+                            crearNotificacion(res.mensaje, 'SUCCESS', 'green', 'btn-green');
+
+                        },
+                        error: function (res) {
+                            debugger;
+                            crearNotificacion(res.mensaje);
+                        }
+                    });
+                },
+                cancelar: function () {
+                    crearNotificacion('Se cancelo la Eliminación');
+                }
+            }
+        });
+
+        $('#listone').addClass('active');
+        $('#listtwo').removeClass('active');
+        $('#listtree').removeClass('active');
+        $('#astcabgeneral').addClass('active');
+        $('#astcabcomplementario').removeClass('active');
+        $('#astdetgeneral').removeClass('active');
+
+        $('.pnlasientos').hide();
+
+        document.querySelector('.buscarcompras').click();
+
+    });
+
+    $(".btn-anular-asiento").on('click', function (e) {
+
+        event.preventDefault();
+        let _token = $('#token').val();
+        let operacion = 'anular';
+        let arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+        let arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
+
+        event.preventDefault();
+        $.confirm({
+            title: '¿Confirma la Anulación del Asiento?',
+            content: 'Anulación del Asiento',
+            buttons: {
+                confirmar: function () {
+                    $.ajax({
+                        type: "POST",
+                        url: carpeta + "/gestion-asiento",
+                        data: {
+                            _token: _token,
+                            arrayDetalle: arrayDetalle,
+                            arrayCabecera: arrayCabecera,
+                            operacion: operacion
+                        },
+                        success: function (res) {
+
+                            debugger;
+                            crearNotificacion(res.mensaje, 'SUCCESS', 'green', 'btn-green');
+
+                        },
+                        error: function (res) {
+                            debugger;
+                            crearNotificacion(res.mensaje);
+                        }
+                    });
+                },
+                cancelar: function () {
+                    crearNotificacion('Se cancelo la Anulación');
+                }
+            }
+        });
+
+        $('#listone').addClass('active');
+        $('#listtwo').removeClass('active');
+        $('#listtree').removeClass('active');
+        $('#astcabgeneral').addClass('active');
+        $('#astcabcomplementario').removeClass('active');
+        $('#astdetgeneral').removeClass('active');
+
+        $('.pnlasientos').hide();
+
+        document.querySelector('.buscarcompras').click();
+
+    });
+
     $(".diferencia-montos").on('click', function (e) {
         let totalDebeMN = 0;
         let totalHaberMN = 0;
         let totalDebeME = 0;
         let totalHaberME = 0;
         let diferencia = 0;
-        let diferenciaME = 0;
+        //let diferenciaME = 0;
         let table = $('#asientodetalle').DataTable();
         let arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
-        let data_asiento = $(this).attr("data");
+        //let data_asiento = $(this).attr("data");
         let array_text = "asiento_detalle_compra";
         let table_text = "#asientodetalle tbody tr";
         let totalAsiento = parseFloat(document.getElementById("total_xml").value.replaceAll(/[\$,]/g, "")) || 0;
@@ -1097,45 +1219,25 @@ $(document).ready(function () {
         let tc = $('#tipo_cambio_asiento').val().replaceAll(/[\$,]/g, "");
 
         if (moneda === null || moneda.trim() === "") {
-            $.alert({
-                title: 'Error',
-                content: 'No hay moneda seleccionada',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('No hay moneda seleccionada');
             return false;
         }
 
         if (!tc || parseFloat(tc) === 0) {
-            $.alert({
-                title: 'Error',
-                content: 'El tipo de cambio no puede ser 0',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('El tipo de cambio no puede ser 0');
             return false;
         }
 
-        switch (data_asiento) {
-            case 'C':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
-                table = $('#asientodetalle').DataTable();
-                array_text = "asiento_detalle_compra";
-                table_text = "#asientodetalle tbody tr";
-                totalAsiento = parseFloat(document.getElementById("total_xml").value.replaceAll(/[\$,]/g, "")) || 0;
-                totalAsientoOriginal = parseFloat(document.getElementById("total_xml").value.replaceAll(/[\$,]/g, "")) || 0;
-                break;
-        }
+        //switch (data_asiento) {
+        //    case 'C':
+        arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+        table = $('#asientodetalle').DataTable();
+        array_text = "asiento_detalle_compra";
+        table_text = "#asientodetalle tbody tr";
+        totalAsiento = parseFloat(document.getElementById("total_xml").value.replaceAll(/[\$,]/g, "")) || 0;
+        totalAsientoOriginal = parseFloat(document.getElementById("total_xml").value.replaceAll(/[\$,]/g, "")) || 0;
+        //        break;
+        //}
 
         // recorrer filas y acumular
         $(table_text).each(function () {
@@ -1240,31 +1342,9 @@ $(document).ready(function () {
             // redibujar la tabla → esto dispara footerCallback y recalcula totales
             table.columns.adjust().draw();
 
-            //alert("🔄 Totales ajustados automáticamente (diferencia menor o igual a 0.1).");
-            $.alert({
-                title: 'Success',
-                content: "🔄 Totales de Moneda Nacional ajustados automáticamente (diferencia menor o igual a 0.1).",
-                type: 'green',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-green',
-                    }
-                }
-            });
+            crearNotificacion("🔄 Totales de Moneda Nacional ajustados automáticamente (diferencia menor o igual a 0.1).", "Success", "green", "btn-green");
         } else if (diferencia !== 0) {
-            //alert("⚠️ Los totales no cuadran. Diferencia: " + diferencia.toFixed(2));
-            $.alert({
-                title: 'Error',
-                content: "⚠️ Los totales de Moneda Nacional no cuadran. Diferencia: " + diferencia.toFixed(2),
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion("⚠️ Los totales de Moneda Nacional no cuadran. Diferencia: " + diferencia.toFixed(2));
         }
 
         // calcular diferencia
@@ -1355,31 +1435,9 @@ $(document).ready(function () {
             // redibujar la tabla → esto dispara footerCallback y recalcula totales
             table.columns.adjust().draw();
 
-            //alert("🔄 Totales ajustados automáticamente (diferencia menor o igual a 0.1).");
-            $.alert({
-                title: 'Success',
-                content: "🔄 Totales de Moneda Extrajera ajustados automáticamente (diferencia menor o igual a 0.1).",
-                type: 'green',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-green',
-                    }
-                }
-            });
+            crearNotificacion("🔄 Totales de Moneda Extranjera ajustados automáticamente (diferencia menor o igual a 0.1).", "Success", "green", "btn-green");
         } else if (diferencia !== 0) {
-            //alert("⚠️ Los totales no cuadran. Diferencia: " + diferencia.toFixed(2));
-            $.alert({
-                title: 'Error',
-                content: "⚠️ Los totales de Moneda Extrajera no cuadran. Diferencia: " + diferencia.toFixed(2),
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion("⚠️ Los totales de Moneda Extrajera no cuadran. Diferencia: " + diferencia.toFixed(2));
         }
     });
 
@@ -1392,32 +1450,12 @@ $(document).ready(function () {
         let table = $('#asientodetalle').DataTable();
 
         if (moneda === null || moneda.trim() === "") {
-            $.alert({
-                title: 'Error',
-                content: 'No hay moneda seleccionada',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('No hay moneda seleccionada');
             return false;
         }
 
         if (!tc || parseFloat(tc) === 0) {
-            $.alert({
-                title: 'Error',
-                content: 'El tipo de cambio no puede ser 0',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('El tipo de cambio no puede ser 0');
             return false;
         }
 
@@ -1470,17 +1508,7 @@ $(document).ready(function () {
         let _token = $('#token').val();
 
         if (fecha === null || fecha.trim() === "") {
-            $.alert({
-                title: 'Error',
-                content: 'No hay fecha seleccionada',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            })
+            crearNotificacion('No hay fecha seleccionada')
             return false;
         }
 
@@ -1489,6 +1517,7 @@ $(document).ready(function () {
             url: carpeta + "/obtener-periodo-tipo-cambio",
             data: {_token: _token, fecha: fecha},
             success: function (res) {
+                debugger;
                 $('#tipo_cambio_asiento').val(res.tipoCambio);
 
                 window.selects['anio_asiento'].setSelected(res.anio.trim());
@@ -1501,17 +1530,20 @@ $(document).ready(function () {
 
             },
             error: function (res) {
+                debugger;
                 error500(res);
             }
         });
 
     });
 
-    $(".btn-guardar_asiento").on('click', function () {
+    $(".btn-guardar-asiento").on('click', function () {
 
+        event.preventDefault();
+        let _token = $('#token').val();
+        let operacion = $('#operacion').val();
         let arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
         let arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
-        let cadenaNumeroCuenta = '';
         let anio_asiento = $("#anio_asiento").val();
         let periodo_asiento = $("#periodo_asiento").val();
         let comprobante_asiento = $("#comprobante_asiento").val();
@@ -1542,32 +1574,12 @@ $(document).ready(function () {
 
         //if (moneda_id_editar === 'MON0000000000001') {
         if (totalDebeMN !== totalHaberMN) {
-            $.alert({
-                title: 'Error',
-                content: 'El asiento no cuadra verificar los totales de la moneda nacional en el debe y haber',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('El asiento no cuadra verificar los totales de la moneda nacional en el debe y haber');
             return false; // Detiene la ejecución
         }
         //} else {
         if (totalDebeME !== totalHaberME) {
-            $.alert({
-                title: 'Error',
-                content: 'El asiento no cuadra verificar los totales de la moneda extranjera en el debe y haber',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('El asiento no cuadra verificar los totales de la moneda extranjera en el debe y haber');
             return false; // Detiene la ejecución
         }
         //}
@@ -1590,17 +1602,7 @@ $(document).ready(function () {
         // Recorremos y validamos
         for (let campo of campos) {
             if (!campo.valor || campo.valor === "") {
-                $.alert({
-                    title: 'Error',
-                    content: 'El campo ' + campo.nombre + ' no puede estar vacío.',
-                    type: 'red',
-                    buttons: {
-                        ok: {
-                            text: 'OK',
-                            btnClass: 'btn-red',
-                        }
-                    }
-                });
+                crearNotificacion('El campo ' + campo.nombre + ' no puede estar vacío.');
                 return false; // Detiene la ejecución
             }
         }
@@ -1640,6 +1642,7 @@ $(document).ready(function () {
                         }
                         break;
                     case 'IIGV':
+                    case 'IIVAP':
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_inafecto = base_inafecto + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
@@ -1647,10 +1650,20 @@ $(document).ready(function () {
                         }
                         break;
                     case 'EIGV':
+                    case 'EIVAP':
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_exonerado = base_exonerado + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
                             base_exonerado = base_inafecto + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                        }
+                        break;
+                    case 'AIVAP':
+                        if (item.COD_ORDEN_REF === '4') {
+                            if (moneda_id_editar !== 'MON0000000000001') {
+                                base_ivap = base_ivap + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
+                            } else {
+                                base_ivap = base_ivap + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                            }
                         }
                         break;
                 }
@@ -1661,30 +1674,18 @@ $(document).ready(function () {
                         total_igv = total_igv + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                     }
                 }
-                if (!/^40/.test(item.TXT_CUENTA_CONTABLE) && !/^42/.test(item.TXT_CUENTA_CONTABLE) && !/^43/.test(item.TXT_CUENTA_CONTABLE)) {
-                    if (cadenaNumeroCuenta === '') {
-                        cadenaNumeroCuenta = item.TXT_CUENTA_CONTABLE;
+                if (/^4018/.test(item.TXT_CUENTA_CONTABLE)) {
+                    if (moneda_id_editar !== 'MON0000000000001') {
+                        total_ivap = total_ivap + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                     } else {
-                        if (!cadenaNumeroCuenta.includes(item.TXT_CUENTA_CONTABLE)) {
-                            cadenaNumeroCuenta = cadenaNumeroCuenta + ',' + item.TXT_CUENTA_CONTABLE;
-                        }
+                        total_ivap = total_ivap + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                     }
                 }
             }
         });
 
         if (no_existe_cuenta_contable) {
-            $.alert({
-                title: 'Error',
-                content: 'Revisa el detalle del asiento existe lineas sin cuenta contable',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('Revisa el detalle del asiento existe lineas sin cuenta contable');
             return false; // Detiene la ejecución
         }
 
@@ -1717,7 +1718,26 @@ $(document).ready(function () {
             item.TOTAL_IVAP = total_ivap;
         });
 
-        //falta registrar
+        $.ajax({
+            type: "POST",
+            url: carpeta + "/gestion-asiento",
+            data: {
+                _token: _token,
+                cabecera: JSON.stringify(arrayCabecera),
+                detalle: JSON.stringify(arrayDetalle),
+                operacion: operacion
+            },
+            success: function (res) {
+
+                debugger;
+                crearNotificacion(res.mensaje, res.titulo, res.tipo, res.boton);
+
+            },
+            error: function (res) {
+                debugger;
+                crearNotificacion(res.mensaje);
+            }
+        });
 
         $('#listone').addClass('active');
         $('#listtwo').removeClass('active');
@@ -1727,45 +1747,47 @@ $(document).ready(function () {
         $('#astdetgeneral').removeClass('active');
 
         $('.pnlasientos').hide();
-        $('#asientolista').focus();
+        $('#compraster').focus();
     })
 
     $('#tipo_igv_id').on('change', function () {
+        let ssPorc = window.selects['porc_tipo_igv_id']; // tu instancia Slim
         switch ($(this).val()) {
             case "CTI0000000000002":
             case "CTI0000000000003":
-                $('#porc_tipo_igv_id')
-                    .val('0')
-                    .trigger('change')
-                    .prop('disabled', true);
+                ssPorc.setSelected('0');
+                ssPorc.disable();
                 break;
 
             case "CTI0000000000001":
-                $('#porc_tipo_igv_id')
-                    .val('18')
-                    .trigger('change')
-                    .prop('disabled', false);
+                ssPorc.setSelected('18');
+                ssPorc.enable();
                 break;
 
             default:
-                $('#porc_tipo_igv_id')
-                    .val('')
-                    .trigger('change')
-                    .prop('disabled', true);
+                ssPorc.setSelected('');
+                ssPorc.disable();
                 break;
         }
     });
 
-    $('#tipo_documento_asiento').on('change', function () {
+    $('#tipo_ivap_id').on('change', function () {
+        let ssPorc = window.selects['porc_tipo_ivap_id']; // tu instancia Slim
         switch ($(this).val()) {
-            case "TDO0000000000002":
-            case "TDO0000000000066":
-                window.selects['tipo_asiento'].setSelected('TAS0000000000007');
-                $('#tipo_asiento').trigger('change').prop('disabled', true);
+            case "CTV0000000000002":
+            case "CTV0000000000003":
+                ssPorc.setSelected('0');
+                ssPorc.disable();
                 break;
+
+            case "CTV0000000000001":
+                ssPorc.setSelected('4');
+                ssPorc.enable();
+                break;
+
             default:
-                window.selects['tipo_asiento'].setSelected('TAS0000000000004');
-                $('#tipo_asiento').trigger('change').prop('disabled', false);
+                ssPorc.setSelected('');
+                ssPorc.disable();
                 break;
         }
     });
@@ -1783,16 +1805,19 @@ $(document).ready(function () {
         let cuenta_contable_id = $('#cuenta_contable_id').val();
         let afecto_igv = $('#tipo_igv_id').val();
         let porc_afecto_igv = $('#porc_tipo_igv_id').val();
+        let afecto_ivap = $('#tipo_ivap_id').val();
+        let porc_afecto_ivap = $('#porc_tipo_ivap_id').val();
         let monto = $('#monto').val();
         monto = monto.replaceAll(/[\$,]/g, "");
         let partida_id = $('#partida_id').val();
         let activo = $('#activo').val();
         let texto = $("#cuenta_contable_id option:selected").text();
+        debugger;
         let numero_cuenta = texto.split(" - ")[0];
         let glosa_cuenta = texto.split(" - ")[1];
 
         let asiento_id_editar = $('#asiento_id_editar').val();
-        let form_id_editar = $('#form_id_editar').val();
+        //let form_id_editar = $('#form_id_editar').val();
         let moneda_id_editar = $('#moneda_id_editar').val();
         let tc_editar = $('#tc_editar').val();
 
@@ -1804,17 +1829,40 @@ $(document).ready(function () {
         let can_haber_me = 0.0000;
         let ind_producto = 0;
 
+        /*
         if (monto === '' || monto === '0.0000') {
             alerterrorajax("Ingrese un monto");
             return false;
+        }*/
+
+        if (afecto_igv !== "" && afecto_ivap !== "") {
+            crearNotificacion('La linea modificada no puede estar afecta a IGV y IVAP al mismo tiempo.');
+            return false; // Detiene la ejecución
         }
+
         if (cuenta_contable_id === '') {
-            alerterrorajax("Seleccione una cuenta contable.");
-            return false;
+            crearNotificacion('Seleccione una cuenta contable.');
+            return false; // Detiene la ejecución
         }
+
         if (partida_id === '') {
-            alerterrorajax("Seleccione una partida.");
-            return false;
+            crearNotificacion('Seleccione una partida.');
+            return false; // Detiene la ejecución
+        }
+
+        switch (afecto_ivap) {
+            case 'CTV0000000000001':
+                afecto_ivap = 'AIVAP';
+                break;
+            case 'CTV0000000000002':
+                afecto_ivap = 'IIVAP';
+                break;
+            case 'CTV0000000000003':
+                afecto_ivap = 'EIVAP';
+                break;
+            default:
+                afecto_ivap = '';
+                break;
         }
 
         switch (afecto_igv) {
@@ -1832,38 +1880,66 @@ $(document).ready(function () {
                 break;
         }
 
-        switch (afecto_igv) {
-            case 'AIGV':
-                if (porc_afecto_igv === '' || porc_afecto_igv === '0') {
-                    alerterrorajax("Selecciono Afecto debe tener porcentaje de IGV.");
+        switch (afecto_ivap) {
+            case 'AIVAP':
+                if (porc_afecto_ivap === '' || porc_afecto_ivap === '0') {
+                    crearNotificacion("Selecciono Afecto IVAP debe tener porcentaje de IVAP.");
                     return false;
                 }
                 break;
-            case 'IIGV':
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
-                    alerterrorajax("Selecciono Inafecto no puede tener porcentaje de IGV.");
+            case 'IIVAP':
+                if (porc_afecto_ivap === '4') {
+                    crearNotificacion("Selecciono Inafecto IVAP no puede tener porcentaje de IVAP.");
                     return false;
                 }
                 break;
-            case 'EIGV':
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
-                    alerterrorajax("Selecciono Exonerado no puede tener porcentaje de IGV.");
+            case 'EIVAP':
+                if (porc_afecto_ivap === '4') {
+                    crearNotificacion("Selecciono Exonerado IVAP no puede tener porcentaje de IVAP.");
                     return false;
                 }
                 break;
             default:
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
-                    alerterrorajax("No se selecciono afecto IGV no puede ingresar porcentaje de IGV.");
+                if (porc_afecto_ivap === '4' || porc_afecto_ivap === '0') {
+                    crearNotificacion("No se selecciono afecto IVAP no puede ingresar porcentaje de IVAP.");
                     return false;
                 }
                 break;
         }
 
-        switch (form_id_editar) {
-            case 'C':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+
+        switch (afecto_igv) {
+            case 'AIGV':
+                if (porc_afecto_igv === '' || porc_afecto_igv === '0') {
+                    crearNotificacion("Selecciono Afecto debe tener porcentaje de IGV.");
+                    return false;
+                }
+                break;
+            case 'IIGV':
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
+                    crearNotificacion("Selecciono Inafecto no puede tener porcentaje de IGV.");
+                    return false;
+                }
+                break;
+            case 'EIGV':
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
+                    crearNotificacion("Selecciono Exonerado no puede tener porcentaje de IGV.");
+                    return false;
+                }
+                break;
+            default:
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
+                    crearNotificacion("No se selecciono afecto IGV no puede ingresar porcentaje de IGV.");
+                    return false;
+                }
                 break;
         }
+
+        //switch (form_id_editar) {
+        //    case 'C':
+        arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+        //        break;
+        //}
 
         if (moneda_id_editar === 'MON0000000000001') {
             if (partida_id === 'COP0000000000001') {
@@ -1962,6 +2038,7 @@ $(document).ready(function () {
                         }
                         break;
                     case 'IIGV':
+                    case 'IIVAP':
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_inafecto = base_inafecto + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
@@ -1969,10 +2046,20 @@ $(document).ready(function () {
                         }
                         break;
                     case 'EIGV':
+                    case 'EIVAP':
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_exonerado = base_exonerado + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
                             base_exonerado = base_inafecto + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                        }
+                        break;
+                    case 'AIVAP':
+                        if (item.COD_ORDEN_REF === '4') {
+                            if (moneda_id_editar !== 'MON0000000000001') {
+                                base_ivap = base_ivap + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
+                            } else {
+                                base_ivap = base_ivap + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                            }
                         }
                         break;
                 }
@@ -1983,6 +2070,13 @@ $(document).ready(function () {
                         total_igv = total_igv + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                     }
                 }
+                if (/^4018/.test(item.TXT_CUENTA_CONTABLE)) {
+                    if (moneda_id_editar !== 'MON0000000000001') {
+                        total_ivap = total_ivap + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
+                    } else {
+                        total_ivap = total_ivap + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                    }
+                }
             }
         });
 
@@ -1990,7 +2084,7 @@ $(document).ready(function () {
 
         // Crear la fila con atributos y estilos
         let nuevaFila = `
-            <tr class="fila" data_codigo="${asiento_id_editar}" data_asiento="${form_id_editar}"
+            <tr class="fila" data_codigo="${asiento_id_editar}"
                 data_moneda="${moneda_id_editar}" data_tc="${tc_editar}">
                 <td class="col-codigo">${asiento_id_editar}</td>
                 <td class="col-cuenta">${numero_cuenta}</td>
@@ -2008,42 +2102,42 @@ $(document).ready(function () {
 
         let table = $('#asientodetalle').DataTable();
 
-        switch (form_id_editar) {
-            case 'C':
-                arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
-                // Recorrerlo
-                arrayCabecera.forEach(item => {
-                    item.TOTAL_BASE_IMPONIBLE = base_imponible;
-                    item.TOTAL_BASE_IMPONIBLE_10 = base_imponible_10;
-                    item.TOTAL_BASE_INAFECTA = base_inafecto;
-                    item.TOTAL_BASE_EXONERADA = base_exonerado;
-                    item.TOTAL_IGV = total_igv;
-                    item.TOTAL_AFECTO_IVAP = base_ivap;
-                    item.TOTAL_IVAP = total_ivap;
-                });
-                document.getElementById("asiento_cabecera_compra").value = JSON.stringify(arrayCabecera);
-                document.getElementById("asiento_detalle_compra").value = JSON.stringify(arrayDetalle);
-                // Después de actualizar arrayDetalle
-                table = $('#asientodetalle').DataTable();
-                table.row.add($(nuevaFila)).draw(false);
-                table.columns.adjust().draw();
-                //$("#asientodetalle tbody").append(nuevaFila);
-                $("#asientototales tbody tr").each(function () {
-                    let fila = $(this);
+        //switch (form_id_editar) {
+        //    case 'C':
+        arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
+        // Recorrerlo
+        arrayCabecera.forEach(item => {
+            item.TOTAL_BASE_IMPONIBLE = base_imponible;
+            item.TOTAL_BASE_IMPONIBLE_10 = base_imponible_10;
+            item.TOTAL_BASE_INAFECTA = base_inafecto;
+            item.TOTAL_BASE_EXONERADA = base_exonerado;
+            item.TOTAL_IGV = total_igv;
+            item.TOTAL_AFECTO_IVAP = base_ivap;
+            item.TOTAL_IVAP = total_ivap;
+        });
+        document.getElementById("asiento_cabecera_compra").value = JSON.stringify(arrayCabecera);
+        document.getElementById("asiento_detalle_compra").value = JSON.stringify(arrayDetalle);
+        // Después de actualizar arrayDetalle
+        table = $('#asientodetalle').DataTable();
+        table.row.add($(nuevaFila)).draw(false);
+        table.columns.adjust().draw();
+        //$("#asientodetalle tbody").append(nuevaFila);
+        $("#asientototales tbody tr").each(function () {
+            let fila = $(this);
 
-                    // Actualizar las celdas visibles de la tabla
-                    fila.find(".col-base-imponible").text(number_format(base_imponible, 4));
-                    fila.find(".col-base-imponible-10").text(number_format(base_imponible_10, 4));
-                    fila.find(".col-base-ivap").text(number_format(base_ivap, 4));
-                    fila.find(".col-base-inafecto").text(number_format(base_inafecto, 4));
-                    fila.find(".col-base-exonerado").text(number_format(base_exonerado, 4));
-                    fila.find(".col-igv").text(number_format(total_igv, 4));
-                    fila.find(".col-ivap").text(number_format(total_ivap, 4));
-                    fila.find(".col-total").text(number_format(total, 4));
+            // Actualizar las celdas visibles de la tabla
+            fila.find(".col-base-imponible").text(number_format(base_imponible, 4));
+            fila.find(".col-base-imponible-10").text(number_format(base_imponible_10, 4));
+            fila.find(".col-base-ivap").text(number_format(base_ivap, 4));
+            fila.find(".col-base-inafecto").text(number_format(base_inafecto, 4));
+            fila.find(".col-base-exonerado").text(number_format(base_exonerado, 4));
+            fila.find(".col-igv").text(number_format(total_igv, 4));
+            fila.find(".col-ivap").text(number_format(total_ivap, 4));
+            fila.find(".col-total").text(number_format(total, 4));
 
-                });
-                break;
-        }
+        });
+        //        break;
+        //}
         $('.tablageneral').toggle("slow");
         $('.editarcuentas').toggle("slow");
         setTimeout(function () {
@@ -2056,6 +2150,8 @@ $(document).ready(function () {
         let cuenta_contable_id = $('#cuenta_contable_id').val();
         let afecto_igv = $('#tipo_igv_id').val();
         let porc_afecto_igv = $('#porc_tipo_igv_id').val();
+        let afecto_ivap = $('#tipo_ivap_id').val();
+        let porc_afecto_ivap = $('#porc_tipo_ivap_id').val();
         let monto = $('#monto').val();
         monto = monto.replaceAll(/[\$,]/g, "");
         let partida_id = $('#partida_id').val();
@@ -2065,7 +2161,7 @@ $(document).ready(function () {
         let glosa_cuenta = texto.split(" - ")[1];
 
         let asiento_id_editar = $('#asiento_id_editar').val();
-        let form_id_editar = $('#form_id_editar').val();
+        //let form_id_editar = $('#form_id_editar').val();
         let moneda_id_editar = $('#moneda_id_editar').val();
         let tc_editar = $('#tc_editar').val();
 
@@ -2082,13 +2178,34 @@ $(document).ready(function () {
             return false;
         }*/
 
-        if (cuenta_contable_id === '') {
-            alerterrorajax("Seleccione una cuenta contable.");
-            return false;
+        if (afecto_igv !== "" && afecto_ivap !== "") {
+            crearNotificacion('La linea modificada no puede estar afecta a IGV y IVAP al mismo tiempo.');
+            return false; // Detiene la ejecución
         }
+
+        if (cuenta_contable_id === '') {
+            crearNotificacion('Seleccione una cuenta contable.');
+            return false; // Detiene la ejecución
+        }
+
         if (partida_id === '') {
-            alerterrorajax("Seleccione una partida.");
-            return false;
+            crearNotificacion('Seleccione una partida.');
+            return false; // Detiene la ejecución
+        }
+
+        switch (afecto_ivap) {
+            case 'CTV0000000000001':
+                afecto_ivap = 'AIVAP';
+                break;
+            case 'CTV0000000000002':
+                afecto_ivap = 'IIVAP';
+                break;
+            case 'CTV0000000000003':
+                afecto_ivap = 'EIVAP';
+                break;
+            default:
+                afecto_ivap = '';
+                break;
         }
 
         switch (afecto_igv) {
@@ -2106,38 +2223,66 @@ $(document).ready(function () {
                 break;
         }
 
-        switch (afecto_igv) {
-            case 'AIGV':
-                if (porc_afecto_igv === '' || porc_afecto_igv === '0') {
-                    alerterrorajax("Selecciono Afecto debe tener porcentaje de IGV.");
+        switch (afecto_ivap) {
+            case 'AIVAP':
+                if (porc_afecto_ivap === '' || porc_afecto_ivap === '0') {
+                    crearNotificacion("Selecciono Afecto IVAP debe tener porcentaje de IVAP.");
                     return false;
                 }
                 break;
-            case 'IIGV':
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
-                    alerterrorajax("Selecciono Inafecto no puede tener porcentaje de IGV.");
+            case 'IIVAP':
+                if (porc_afecto_ivap === '4') {
+                    crearNotificacion("Selecciono Inafecto IVAP no puede tener porcentaje de IVAP.");
                     return false;
                 }
                 break;
-            case 'EIGV':
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
-                    alerterrorajax("Selecciono Exonerado no puede tener porcentaje de IGV.");
+            case 'EIVAP':
+                if (porc_afecto_ivap === '4') {
+                    crearNotificacion("Selecciono Exonerado IVAP no puede tener porcentaje de IVAP.");
                     return false;
                 }
                 break;
             default:
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
-                    alerterrorajax("No se selecciono afecto IGV no puede ingresar porcentaje de IGV.");
+                if (porc_afecto_ivap === '4' || porc_afecto_ivap === '0') {
+                    crearNotificacion("No se selecciono afecto IVAP no puede ingresar porcentaje de IVAP.");
                     return false;
                 }
                 break;
         }
 
-        switch (form_id_editar) {
-            case 'C':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+
+        switch (afecto_igv) {
+            case 'AIGV':
+                if (porc_afecto_igv === '' || porc_afecto_igv === '0') {
+                    crearNotificacion("Selecciono Afecto debe tener porcentaje de IGV.");
+                    return false;
+                }
+                break;
+            case 'IIGV':
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
+                    crearNotificacion("Selecciono Inafecto no puede tener porcentaje de IGV.");
+                    return false;
+                }
+                break;
+            case 'EIGV':
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
+                    crearNotificacion("Selecciono Exonerado no puede tener porcentaje de IGV.");
+                    return false;
+                }
+                break;
+            default:
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
+                    crearNotificacion("No se selecciono afecto IGV no puede ingresar porcentaje de IGV.");
+                    return false;
+                }
                 break;
         }
+
+        //switch (form_id_editar) {
+        //    case 'C':
+        arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+        //        break;
+        //}
 
         if (moneda_id_editar === 'MON0000000000001') {
             if (partida_id === 'COP0000000000001') {
@@ -2189,8 +2334,8 @@ $(document).ready(function () {
                     item.CAN_HABER_MN = can_haber_mn;
                     item.CAN_DEBE_ME = can_debe_me;
                     item.CAN_HABER_ME = can_haber_me;
-                    item.COD_DOC_CTBLE_REF = afecto_igv;
-                    item.COD_ORDEN_REF = porc_afecto_igv;
+                    item.COD_DOC_CTBLE_REF = afecto_igv !== '' ? afecto_igv : afecto_ivap;
+                    item.COD_ORDEN_REF = afecto_igv !== '' ? porc_afecto_igv : porc_afecto_ivap;
                     item.COD_ESTADO = activo;
                 }
                 switch (item.COD_DOC_CTBLE_REF) {
@@ -2210,6 +2355,7 @@ $(document).ready(function () {
                         }
                         break;
                     case 'IIGV':
+                    case 'IIVAP':
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_inafecto = base_inafecto + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
@@ -2217,10 +2363,20 @@ $(document).ready(function () {
                         }
                         break;
                     case 'EIGV':
+                    case 'EIVAP':
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_exonerado = base_exonerado + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
                             base_exonerado = base_inafecto + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                        }
+                        break;
+                    case 'AIVAP':
+                        if (item.COD_ORDEN_REF === '4') {
+                            if (moneda_id_editar !== 'MON0000000000001') {
+                                base_ivap = base_ivap + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
+                            } else {
+                                base_ivap = base_ivap + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                            }
                         }
                         break;
                 }
@@ -2231,6 +2387,13 @@ $(document).ready(function () {
                         total_igv = total_igv + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                     }
                 }
+                if (/^4018/.test(item.TXT_CUENTA_CONTABLE)) {
+                    if (moneda_id_editar !== 'MON0000000000001') {
+                        total_ivap = total_ivap + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
+                    } else {
+                        total_ivap = total_ivap + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                    }
+                }
             }
         });
 
@@ -2238,77 +2401,77 @@ $(document).ready(function () {
 
         let table = $('#asientodetalle').DataTable();
 
-        switch (form_id_editar) {
-            case 'C':
-                arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
-                // Recorrerlo
-                arrayCabecera.forEach(item => {
-                    item.TOTAL_BASE_IMPONIBLE = base_imponible;
-                    item.TOTAL_BASE_IMPONIBLE_10 = base_imponible_10;
-                    item.TOTAL_BASE_INAFECTA = base_inafecto;
-                    item.TOTAL_BASE_EXONERADA = base_exonerado;
-                    item.TOTAL_IGV = total_igv;
-                    item.TOTAL_AFECTO_IVAP = base_ivap;
-                    item.TOTAL_IVAP = total_ivap;
-                });
-                document.getElementById("asiento_cabecera_compra").value = JSON.stringify(arrayCabecera);
-                document.getElementById("asiento_detalle_compra").value = JSON.stringify(arrayDetalle);
-                // Después de actualizar arrayDetalle
-                table = $('#asientodetalle').DataTable();
+        //switch (form_id_editar) {
+        //    case 'C':
+        arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
+        // Recorrerlo
+        arrayCabecera.forEach(item => {
+            item.TOTAL_BASE_IMPONIBLE = base_imponible;
+            item.TOTAL_BASE_IMPONIBLE_10 = base_imponible_10;
+            item.TOTAL_BASE_INAFECTA = base_inafecto;
+            item.TOTAL_BASE_EXONERADA = base_exonerado;
+            item.TOTAL_IGV = total_igv;
+            item.TOTAL_AFECTO_IVAP = base_ivap;
+            item.TOTAL_IVAP = total_ivap;
+        });
+        document.getElementById("asiento_cabecera_compra").value = JSON.stringify(arrayCabecera);
+        document.getElementById("asiento_detalle_compra").value = JSON.stringify(arrayDetalle);
+        // Después de actualizar arrayDetalle
+        table = $('#asientodetalle').DataTable();
 
-                $("#asientodetalle tbody tr").each(function () {
-                    let fila = $(this);
-                    let codAsiento = fila.attr('data_codigo');
+        $("#asientodetalle tbody tr").each(function () {
+            let fila = $(this);
+            let codAsiento = fila.attr('data_codigo');
 
-                    if (codAsiento === asiento_id_editar) {
-                        // obtenemos el índice de la fila
-                        let rowIdx = table.row(fila).index();
+            if (codAsiento === asiento_id_editar) {
+                // obtenemos el índice de la fila
+                let rowIdx = table.row(fila).index();
 
-                        // actualizamos celdas por columna
-                        table.cell(rowIdx, 1).data(numero_cuenta);                       // Cuenta
-                        table.cell(rowIdx, 2).data(glosa_cuenta);                        // Descripción
-                        table.cell(rowIdx, 3).data(number_format(can_debe_mn, 4));       // Debe MN
-                        table.cell(rowIdx, 4).data(number_format(can_haber_mn, 4));      // Haber MN
-                        table.cell(rowIdx, 5).data(number_format(can_debe_me, 4));       // Debe ME
-                        table.cell(rowIdx, 6).data(number_format(can_haber_me, 4));      // Haber ME
-                    }
-                });
+                // actualizamos celdas por columna
+                table.cell(rowIdx, 1).data(numero_cuenta);                       // Cuenta
+                table.cell(rowIdx, 2).data(glosa_cuenta);                        // Descripción
+                table.cell(rowIdx, 3).data(number_format(can_debe_mn, 4));       // Debe MN
+                table.cell(rowIdx, 4).data(number_format(can_haber_mn, 4));      // Haber MN
+                table.cell(rowIdx, 5).data(number_format(can_debe_me, 4));       // Debe ME
+                table.cell(rowIdx, 6).data(number_format(can_haber_me, 4));      // Haber ME
+            }
+        });
 
-                // redibujar la tabla → esto dispara footerCallback y recalcula totales
-                table.columns.adjust().draw();
-                /*
-                $("#asientodetalle tbody tr").each(function () {
-                    let fila = $(this);
+        // redibujar la tabla → esto dispara footerCallback y recalcula totales
+        table.columns.adjust().draw();
+        /*
+        $("#asientodetalle tbody tr").each(function () {
+            let fila = $(this);
 
-                    // buscamos en la fila el hidden con el id del asiento
-                    let codAsiento = fila.attr('data_codigo');
+            // buscamos en la fila el hidden con el id del asiento
+            let codAsiento = fila.attr('data_codigo');
 
-                    if (codAsiento === asiento_id_editar) {
-                        // Actualizar las celdas visibles de la tabla
-                        fila.find(".col-cuenta").text(numero_cuenta);
-                        fila.find(".col-glosa").text(glosa_cuenta);
-                        fila.find(".col-debe-mn").text(number_format(can_debe_mn, 4));
-                        fila.find(".col-haber-mn").text(number_format(can_haber_mn, 4));
-                        fila.find(".col-debe-me").text(number_format(can_debe_me, 4));
-                        fila.find(".col-haber-me").text(number_format(can_haber_me, 4));
-                    }
-                });*/
-                $("#asientototales tbody tr").each(function () {
-                    let fila = $(this);
+            if (codAsiento === asiento_id_editar) {
+                // Actualizar las celdas visibles de la tabla
+                fila.find(".col-cuenta").text(numero_cuenta);
+                fila.find(".col-glosa").text(glosa_cuenta);
+                fila.find(".col-debe-mn").text(number_format(can_debe_mn, 4));
+                fila.find(".col-haber-mn").text(number_format(can_haber_mn, 4));
+                fila.find(".col-debe-me").text(number_format(can_debe_me, 4));
+                fila.find(".col-haber-me").text(number_format(can_haber_me, 4));
+            }
+        });*/
+        $("#asientototales tbody tr").each(function () {
+            let fila = $(this);
 
-                    // Actualizar las celdas visibles de la tabla
-                    fila.find(".col-base-imponible").text(number_format(base_imponible, 4));
-                    fila.find(".col-base-imponible-10").text(number_format(base_imponible_10, 4));
-                    fila.find(".col-base-ivap").text(number_format(base_ivap, 4));
-                    fila.find(".col-base-inafecto").text(number_format(base_inafecto, 4));
-                    fila.find(".col-base-exonerado").text(number_format(base_exonerado, 4));
-                    fila.find(".col-igv").text(number_format(total_igv, 4));
-                    fila.find(".col-ivap").text(number_format(total_ivap, 4));
-                    fila.find(".col-total").text(number_format(total, 4));
+            // Actualizar las celdas visibles de la tabla
+            fila.find(".col-base-imponible").text(number_format(base_imponible, 4));
+            fila.find(".col-base-imponible-10").text(number_format(base_imponible_10, 4));
+            fila.find(".col-base-ivap").text(number_format(base_ivap, 4));
+            fila.find(".col-base-inafecto").text(number_format(base_inafecto, 4));
+            fila.find(".col-base-exonerado").text(number_format(base_exonerado, 4));
+            fila.find(".col-igv").text(number_format(total_igv, 4));
+            fila.find(".col-ivap").text(number_format(total_ivap, 4));
+            fila.find(".col-total").text(number_format(total, 4));
 
-                });
-                break;
-        }
+        });
+        //        break;
+        //}
         $('.tablageneral').toggle("slow");
         $('.editarcuentas').toggle("slow");
         setTimeout(function () {
@@ -2319,10 +2482,10 @@ $(document).ready(function () {
     $(".agregar-linea").on('click', function (e) {
 
         let data_codigo = 'ASTMOV';
-        let data_asiento = $(this).attr("data");
+        //let data_asiento = $(this).attr("data");
         let data_moneda = document.getElementById("moneda_asiento").value;
         let data_tc = document.getElementById("tipo_cambio_asiento").value;
-        let arrayDetalle = null;
+        //let arrayDetalle = null;
         let data_cuenta_id = '';
         let data_porc_afecto = '';
         let afecto = '';
@@ -2330,42 +2493,18 @@ $(document).ready(function () {
         let monto = 0.0000;
 
         if (data_moneda === null || data_moneda.trim() === "") {
-            $.alert({
-                title: 'Error',
-                content: 'No hay moneda seleccionada',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('No hay moneda seleccionada');
             return false;
         }
 
         if (!data_tc || parseFloat(data_tc) === 0) {
-            $.alert({
-                title: 'Error',
-                content: 'El tipo de cambio no puede ser 0',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
+            crearNotificacion('El tipo de cambio no puede ser 0');
             return false;
         }
 
-        switch (data_asiento) {
-            case 'C':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
-                break;
-        }
+        let totalFilas = $('#asientodetalle').DataTable().rows().count();
 
-        data_codigo = data_codigo + (arrayDetalle.length + 1).toString();
+        data_codigo = data_codigo + totalFilas.toString();
 
         /*
         $('#cuenta_contable_id').val(data_cuenta_id.trim()).trigger('change');
@@ -2377,14 +2516,18 @@ $(document).ready(function () {
         window.selects['partida_id'].setSelected(partida.trim());
         window.selects['tipo_igv_id'].setSelected(afecto.trim());
         window.selects['porc_tipo_igv_id'].setSelected(data_porc_afecto.trim());
+        window.selects['tipo_ivap_id'].setSelected(afecto.trim());
+        window.selects['porc_tipo_ivap_id'].setSelected(data_porc_afecto.trim());
         $('#cuenta_contable_id').trigger('change');
         $('#partida_id').trigger('change');
         $('#tipo_igv_id').trigger('change');
         $('#porc_tipo_igv_id').trigger('change');
+        $('#tipo_ivap_id').trigger('change');
+        $('#porc_tipo_ivap_id').trigger('change');
         $('#monto').val(monto);
 
         $('#asiento_id_editar').val(data_codigo);
-        $('#form_id_editar').val(data_asiento);
+        //$('#form_id_editar').val(data_asiento);
         $('#moneda_id_editar').val(data_moneda);
         $('#tc_editar').val(data_tc);
         $('#titulodetalle').text('Registrar Detalle');
@@ -2398,16 +2541,16 @@ $(document).ready(function () {
     $(document).on('click', ".eliminar-cuenta", function (e) {
 
         let data_codigo = $(this).parents('.fila').attr('data_codigo');
-        let data_asiento = $(this).parents('.fila').attr('data_asiento');
+        //let data_asiento = $(this).parents('.fila').attr('data_asiento');
         let moneda_id_editar = $(this).parents('.fila').attr('data_moneda');
         let arrayDetalle = null;
         let arrayCabecera = null;
 
-        switch (data_asiento) {
-            case 'C':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
-                break;
-        }
+        //switch (data_asiento) {
+        //    case 'C':
+        arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+        //        break;
+        //}
 
         let base_imponible = 0.0000;
         let base_imponible_10 = 0.0000;
@@ -2441,6 +2584,7 @@ $(document).ready(function () {
                         }
                         break;
                     case 'IIGV':
+                    case 'IIVAP':
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_inafecto = base_inafecto + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
@@ -2448,10 +2592,18 @@ $(document).ready(function () {
                         }
                         break;
                     case 'EIGV':
+                    case 'EIVAP':
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_exonerado = base_exonerado + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
-                            base_exonerado = base_inafecto + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                            base_exonerado = base_exonerado + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                        }
+                        break;
+                    case 'AIVAP':
+                        if (moneda_id_editar !== 'MON0000000000001') {
+                            base_ivap = base_ivap + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
+                        } else {
+                            base_ivap = base_ivap + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                         }
                         break;
                 }
@@ -2462,43 +2614,50 @@ $(document).ready(function () {
                         total_igv = total_igv + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                     }
                 }
+                if (/^4018/.test(item.TXT_CUENTA_CONTABLE)) {
+                    if (moneda_id_editar !== 'MON0000000000001') {
+                        total_ivap = total_ivap + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
+                    } else {
+                        total_ivap = total_ivap + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                    }
+                }
             }
         });
 
         total = base_imponible + base_imponible_10 + base_ivap + base_inafecto + base_exonerado + total_igv + total_ivap;
 
-        switch (data_asiento) {
-            case 'C':
-                arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
-                // Recorrerlo
-                arrayCabecera.forEach(item => {
-                    item.TOTAL_BASE_IMPONIBLE = base_imponible;
-                    item.TOTAL_BASE_IMPONIBLE_10 = base_imponible_10;
-                    item.TOTAL_BASE_INAFECTA = base_inafecto;
-                    item.TOTAL_BASE_EXONERADA = base_exonerado;
-                    item.TOTAL_IGV = total_igv;
-                    item.TOTAL_AFECTO_IVAP = base_ivap;
-                    item.TOTAL_IVAP = total_ivap;
-                });
-                console.log(arrayCabecera);
-                document.getElementById("asiento_cabecera_compra").value = JSON.stringify(arrayCabecera);
-                document.getElementById("asiento_detalle_compra").value = JSON.stringify(arrayDetalle);
-                $("#asientototales tbody tr").each(function () {
-                    let fila = $(this);
+        //switch (data_asiento) {
+        //    case 'C':
+        arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
+        // Recorrerlo
+        arrayCabecera.forEach(item => {
+            item.TOTAL_BASE_IMPONIBLE = base_imponible;
+            item.TOTAL_BASE_IMPONIBLE_10 = base_imponible_10;
+            item.TOTAL_BASE_INAFECTA = base_inafecto;
+            item.TOTAL_BASE_EXONERADA = base_exonerado;
+            item.TOTAL_IGV = total_igv;
+            item.TOTAL_AFECTO_IVAP = base_ivap;
+            item.TOTAL_IVAP = total_ivap;
+        });
+        console.log(arrayCabecera);
+        document.getElementById("asiento_cabecera_compra").value = JSON.stringify(arrayCabecera);
+        document.getElementById("asiento_detalle_compra").value = JSON.stringify(arrayDetalle);
+        $("#asientototales tbody tr").each(function () {
+            let fila = $(this);
 
-                    // Actualizar las celdas visibles de la tabla
-                    fila.find(".col-base-imponible").text(number_format(base_imponible, 4));
-                    fila.find(".col-base-imponible-10").text(number_format(base_imponible_10, 4));
-                    fila.find(".col-base-ivap").text(number_format(base_ivap, 4));
-                    fila.find(".col-base-inafecto").text(number_format(base_inafecto, 4));
-                    fila.find(".col-base-exonerado").text(number_format(base_exonerado, 4));
-                    fila.find(".col-igv").text(number_format(total_igv, 4));
-                    fila.find(".col-ivap").text(number_format(total_ivap, 4));
-                    fila.find(".col-total").text(number_format(total, 4));
+            // Actualizar las celdas visibles de la tabla
+            fila.find(".col-base-imponible").text(number_format(base_imponible, 4));
+            fila.find(".col-base-imponible-10").text(number_format(base_imponible_10, 4));
+            fila.find(".col-base-ivap").text(number_format(base_ivap, 4));
+            fila.find(".col-base-inafecto").text(number_format(base_inafecto, 4));
+            fila.find(".col-base-exonerado").text(number_format(base_exonerado, 4));
+            fila.find(".col-igv").text(number_format(total_igv, 4));
+            fila.find(".col-ivap").text(number_format(total_ivap, 4));
+            fila.find(".col-total").text(number_format(total, 4));
 
-                });
-                break;
-        }
+        });
+        //        break;
+        //}
 
         let table = $('#asientodetalle').DataTable();
         let row = $(this).closest('tr');
@@ -2511,7 +2670,7 @@ $(document).ready(function () {
     $(document).on('click', ".editar-cuenta", function (e) {
 
         let data_codigo = $(this).parents('.fila').attr('data_codigo');
-        let data_asiento = $(this).parents('.fila').attr('data_asiento');
+        //let data_asiento = $(this).parents('.fila').attr('data_asiento');
         let data_moneda = $(this).parents('.fila').attr('data_moneda');
         let data_tc = $(this).parents('.fila').attr('data_tc');
         let arrayDetalle = null;
@@ -2556,20 +2715,11 @@ $(document).ready(function () {
             return false;
         }
 
-        switch (data_asiento) {
-            case 'C':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
-                break;
-            case 'RV':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_reparable_reversion").value);
-                break;
-            case 'D':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_deduccion").value);
-                break;
-            case 'P':
-                arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_percepcion").value);
-                break;
-        }
+        //switch (data_asiento) {
+        //    case 'C':
+        arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+        //        break;
+        //}
 
         // Recorrerlo
         arrayDetalle.forEach(item => {
@@ -2595,6 +2745,15 @@ $(document).ready(function () {
             case 'EIGV':
                 afecto = 'CTI0000000000003';
                 break;
+            case 'AIVAP':
+                afecto = 'CTV0000000000001';
+                break;
+            case 'IIVAP':
+                afecto = 'CTV0000000000002';
+                break;
+            case 'EIVAP':
+                afecto = 'CTV0000000000003';
+                break;
             default:
                 afecto = '';
                 break;
@@ -2619,15 +2778,19 @@ $(document).ready(function () {
         window.selects['partida_id'].setSelected(partida.trim());
         window.selects['tipo_igv_id'].setSelected(afecto.trim());
         window.selects['porc_tipo_igv_id'].setSelected(data_porc_afecto.trim());
+        window.selects['tipo_ivap_id'].setSelected(afecto.trim());
+        window.selects['porc_tipo_ivap_id'].setSelected(data_porc_afecto.trim());
         $('#cuenta_contable_id').trigger('change');
         $('#partida_id').trigger('change');
         $('#tipo_igv_id').trigger('change');
         $('#porc_tipo_igv_id').trigger('change');
+        $('#tipo_ivap_id').trigger('change');
+        $('#porc_tipo_ivap_id').trigger('change');
 
         $('#monto').val(monto);
 
         $('#asiento_id_editar').val(data_codigo);
-        $('#form_id_editar').val(data_asiento);
+        //$('#form_id_editar').val(data_asiento);
         $('#moneda_id_editar').val(data_moneda);
         $('#tc_editar').val(data_tc);
         $('#titulodetalle').text('Modificar Detalle');
@@ -2645,7 +2808,7 @@ $(document).ready(function () {
         let _token = $('#token').val();
         //validacioones
         if (anio == '') {
-            alerterrorajax("Seleccione un anio.");
+            crearNotificacion("Seleccione un anio.");
             return false;
         }
         data = {
@@ -2695,26 +2858,32 @@ $(document).ready(function () {
     });
 //nuevo
 
-    /*
-    function activaTab(tab){
-        $('.nav-tabs a[href="#' + tab + '"]').tab('show');
-    }
-    $(".compras").on('dblclick','.dobleclickac', function(e) {
-        var _token                  =   $('#token').val();
-        var documento_ctble_id      =   $(this).attr('data_documento_ctble_id');
-        var idopcion                =   $('#idopcion').val();
-        activaTab('asiento');
-        data                        =   {
-                                            _token                  : _token,
-                                            documento_ctble_id      : documento_ctble_id,
-                                            idopcion                : idopcion,
-                                        };
-        ajax_normal_seccion(data,"/ajax-buscar-compra-seleccionada","crearasientoajax");
-    });*/
 
 });
 
-function verAsiento(data_asiento_cabecera, data_asiento_detalle, form_id_editar) {
+function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
+    const limpiar = (valor, tipo = 'texto') => {
+        // Si es null o undefined
+        if (valor === null || valor === undefined) {
+            if (tipo === 'fecha') return new Date(); // Fecha actual
+            if (tipo === 'numero') return 0;
+            return '';
+        }
+
+        if (tipo === 'numero') {
+            let n = parseFloat(valor);
+            return isNaN(n) ? 0 : n;
+        }
+
+        if (tipo === 'fecha') {
+            let d = new Date(valor);
+            // Si la fecha es inválida (Invalid Date), devuelve fecha actual
+            return isNaN(d.getTime()) ? new Date() : d;
+        }
+
+        return valor.toString().trim();
+    };
+
     if ($('.editarcuentas').is(':visible')) {
         $('.tablageneral').toggle("slow");
         $('.editarcuentas').toggle("slow");
@@ -2774,34 +2943,46 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle, form_id_editar)
     let total_des = '';
 
     arrayCabecera.forEach(item => {
-        moneda_id_editar = item.COD_CATEGORIA_MONEDA;
-        tc_editar = parseFloat(item.CAN_TIPO_CAMBIO);
-        fecha_asiento = new Date(item.FEC_ASIENTO);
-        periodo_asiento = item.COD_PERIODO;
-        proveedor_asiento = item.COD_EMPR_CLI;
-        proveedor_asiento_txt = item.TXT_EMPR_CLI;
-        tipo_asiento = item.COD_CATEGORIA_TIPO_ASIENTO;
-        tipo_comprobante = item.COD_CATEGORIA_TIPO_DOCUMENTO;
-        serie_comprobante = item.NRO_SERIE;
-        numero_comprobante = item.NRO_DOC;
-        tipo_comprobante_ref = item.COD_CATEGORIA_TIPO_DOCUMENTO_REF;
-        serie_comprobante_ref = item.NRO_SERIE_REF;
-        numero_comprobante_ref = item.NRO_DOC_REF;
-        glosa_asiento = item.TXT_GLOSA;
-        tipo_descuento = item.COD_CATEGORIA_TIPO_DETRACCION;
-        constancia_des = item.NRO_DETRACCION;
-        fecha_des = item.FEC_DETRACCION;
-        porcentaje_des = item.CAN_DESCUENTO_DETRACCION;
-        total_des = item.CAN_TOTAL_DETRACCION;
-        comprobante_asiento = item.TXT_REFERENCIA;
-        base_imponible = parseFloat(item.TOTAL_BASE_IMPONIBLE);
-        base_imponible_10 = parseFloat(item.TOTAL_BASE_IMPONIBLE_10);
-        base_ivap = parseFloat(item.TOTAL_AFECTO_IVAP);
-        base_inafecto = parseFloat(item.TOTAL_BASE_INAFECTA);
-        base_exonerado = parseFloat(item.TOTAL_BASE_EXONERADA);
-        total_igv = parseFloat(item.TOTAL_IGV);
-        total_ivap = parseFloat(item.TOTAL_IVAP);
-        total = parseFloat(item.TOTAL_BASE_IMPONIBLE) + parseFloat(item.TOTAL_BASE_IMPONIBLE_10) + parseFloat(item.TOTAL_AFECTO_IVAP) + parseFloat(item.TOTAL_BASE_INAFECTA) + parseFloat(item.TOTAL_BASE_EXONERADA) + parseFloat(item.TOTAL_IGV) + parseFloat(item.TOTAL_IVAP);
+        // --- TEXTOS / SELECTS ---
+        moneda_id_editar      = limpiar(item.COD_CATEGORIA_MONEDA);
+        periodo_asiento       = limpiar(item.COD_PERIODO);
+        proveedor_asiento     = limpiar(item.COD_EMPR_CLI);
+        proveedor_asiento_txt = limpiar(item.TXT_EMPR_CLI);
+        tipo_asiento          = limpiar(item.COD_CATEGORIA_TIPO_ASIENTO);
+        tipo_comprobante      = limpiar(item.COD_CATEGORIA_TIPO_DOCUMENTO);
+        serie_comprobante     = limpiar(item.NRO_SERIE);
+        numero_comprobante    = limpiar(item.NRO_DOC);
+        tipo_comprobante_ref  = limpiar(item.COD_CATEGORIA_TIPO_DOCUMENTO_REF);
+        serie_comprobante_ref = limpiar(item.NRO_SERIE_REF);
+        numero_comprobante_ref = limpiar(item.NRO_DOC_REF);
+        glosa_asiento         = limpiar(item.TXT_GLOSA);
+        tipo_descuento        = limpiar(item.COD_CATEGORIA_TIPO_DETRACCION);
+        constancia_des       = limpiar(item.NRO_DETRACCION);
+        comprobante_asiento   = limpiar(item.TXT_REFERENCIA);
+
+        // --- FECHAS ---
+        fecha_asiento         = limpiar(item.FEC_ASIENTO, 'fecha');
+        fecha_des             = limpiar(item.FEC_DETRACCION, 'fecha'); // Detracción
+
+        // --- NÚMEROS / CÁLCULOS ---
+        tc_editar             = limpiar(item.CAN_TIPO_CAMBIO, 'numero');
+        porcentaje_des        = limpiar(item.CAN_DESCUENTO_DETRACCION, 'numero');
+        total_des             = limpiar(item.CAN_TOTAL_DETRACCION, 'numero');
+
+        base_imponible        = limpiar(item.TOTAL_BASE_IMPONIBLE, 'numero');
+        base_imponible_10     = limpiar(item.TOTAL_BASE_IMPONIBLE_10, 'numero');
+        base_ivap             = limpiar(item.TOTAL_AFECTO_IVAP, 'numero');
+        base_inafecto         = limpiar(item.TOTAL_BASE_INAFECTA, 'numero');
+        base_exonerado        = limpiar(item.TOTAL_BASE_EXONERADA, 'numero');
+        total_igv             = limpiar(item.TOTAL_IGV, 'numero');
+        total_ivap            = limpiar(item.TOTAL_IVAP, 'numero');
+
+        // Cálculo final (ahora es 100% seguro contra NaN)
+        if(tipo_asiento === 'TAS0000000000004' || tipo_asiento === 'TAS0000000000003'){
+            total = base_imponible + base_imponible_10 + base_ivap + base_inafecto + base_exonerado + total_igv + total_ivap;
+        }else{
+            total = limpiar(item.CAN_TOTAL_DEBE, 'numero');
+        }
     });
 
     $("#asientototales tbody tr").each(function () {
@@ -2824,16 +3005,22 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle, form_id_editar)
     table.clear().draw();
 
     arrayDetalle.forEach(item => {
-        if (parseInt(item.COD_ESTADO) === 1) {
-            asiento_id_editar = item.COD_ASIENTO_MOVIMIENTO;
-            numero_cuenta = item.TXT_CUENTA_CONTABLE;
-            glosa_cuenta = item.TXT_GLOSA;
-            can_debe_mn = parseFloat(item.CAN_DEBE_MN);
-            can_haber_mn = parseFloat(item.CAN_HABER_MN);
-            can_debe_me = parseFloat(item.CAN_DEBE_ME);
-            can_haber_me = parseFloat(item.CAN_HABER_ME);
+        // Validamos el estado, si es null o undefined se asume 0 para no entrar al IF
+        if (parseInt(limpiar(item.COD_ESTADO, 'numero')) === 1) {
+
+            // --- TEXTOS ---
+            asiento_id_editar = limpiar(item.COD_ASIENTO_MOVIMIENTO);
+            numero_cuenta     = limpiar(item.TXT_CUENTA_CONTABLE);
+            glosa_cuenta      = limpiar(item.TXT_GLOSA);
+
+            // --- NÚMEROS (Importante para number_format) ---
+            can_debe_mn  = limpiar(item.CAN_DEBE_MN, 'numero');
+            can_haber_mn = limpiar(item.CAN_HABER_MN, 'numero');
+            can_debe_me  = limpiar(item.CAN_DEBE_ME, 'numero');
+            can_haber_me = limpiar(item.CAN_HABER_ME, 'numero');
+
             nuevaFila = `
-            <tr class="fila" data_codigo="${asiento_id_editar}" data_asiento="${form_id_editar}"
+            <tr class="fila" data_codigo="${asiento_id_editar}"
                 data_moneda="${moneda_id_editar}" data_tc="${tc_editar}">
                 <td class="col-codigo">${asiento_id_editar}</td>
                 <td class="col-cuenta">${numero_cuenta}</td>
@@ -2848,16 +3035,20 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle, form_id_editar)
                 </td>
             </tr>
         `;
-            table.row.add($(nuevaFila)).draw(false);
 
+            table.row.add($(nuevaFila)).draw(false);
         }
     });
 
     $('#total_xml').val(total);
 
+    debugger;
+
     let anio = $('#anio').val();
 
-    window.selects['anio_asiento'].setSelected(anio.toString());
+    let anioActual = new Date().getFullYear();
+
+    window.selects['anio_asiento'].setSelected(anio !== undefined && anio !== null ? anio.toString() : anioActual.toString());
     window.selects['moneda_asiento'].setSelected(moneda_id_editar.trim());
 
     document.querySelector('#empresa_asiento').tomselect.addOption({
@@ -2903,7 +3094,7 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle, form_id_editar)
     $('#porcentaje_detraccion').val(porcentaje_des);
     $('#total_detraccion_asiento').val(total_des);
 
-    if (tipo_asiento === 'TAS0000000000007') {
+    if (tipo_asiento !== 'TAS0000000000003' && tipo_asiento !== 'TAS0000000000004') {
         $('#asientototales').hide();
     } else {
         $('#asientototales').show();
@@ -2925,25 +3116,6 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle, form_id_editar)
 
     cerrarcargando();
 
-}
-
-function dataenviar() {
-    var data = [];
-    $(".listatabla tr").each(function () {
-        nombre = $(this).find('.input_asignar').attr('id');
-        if (nombre != 'todo_asignar') {
-
-            check = $(this).find('.input_asignar');
-            asiento_id = $(this).attr('data_asiento_id');
-
-            if ($(check).is(':checked')) {
-                data.push({
-                    asiento_id: asiento_id
-                });
-            }
-        }
-    });
-    return data;
 }
 
 function redondear4(num) {
@@ -2969,28 +3141,16 @@ function number_format(num, decimals = 0, decimal_separator = ".", thousands_sep
     return parts.join(decimals > 0 ? decimal_separator : "");
 }
 
-function actualizarmodal(ruta, asiento_id) {
-    var _token = $('#token').val();
-    var asiento_id = asiento_id;
-    var idopcion = $('#idopcion').val();
-    var anio = $('#anio').val();
-    var periodo_id = $('#periodo_id').val();
-    var serie = $('#serie').val();
-    var documento = $('#documento').val();
-
-    data = {
-        _token: _token,
-        asiento_id: asiento_id,
-        idopcion: idopcion,
-        anio: anio,
-        periodo_id: periodo_id,
-        serie: serie,
-        documento: documento,
-    };
-    ajax_modal_actualizar(data, ruta,
-        "modal-detalle-asiento-confirmar", "modal-detalle-asiento-confirmar-container");
+function crearNotificacion(mensaje, titulo = "Error", tipo = "red", boton = "btn-red") {
+    $.alert({
+        title: titulo,
+        content: mensaje,
+        type: tipo,
+        buttons: {
+            ok: {
+                text: 'OK',
+                btnClass: boton,
+            }
+        }
+    });
 }
-
-
-
-
