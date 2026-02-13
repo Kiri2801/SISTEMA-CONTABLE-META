@@ -143,6 +143,45 @@
                                         {{ csrf_field() }}
                                         <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
                                             <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">Centro
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::select( 'centro', $combo_centro, '',
+                                                                      [
+                                                                        'class'       => 'select2 form-control control input-xs' ,
+                                                                        'id'          => 'centro',
+                                                                        'data-aw'     => '1',
+                                                                      ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">Tipo
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    <div class="btn-group" data-toggle="buttons">
+
+                                                        <label class="btn btn-default active">
+                                                            <input type="radio" name="options" id="opt_caja"
+                                                                   autocomplete="off" checked>
+                                                            <span class="glyphicon glyphicon-piggy-bank"></span> Caja
+                                                        </label>
+                                                        <label class="btn btn-default">
+                                                            <input type="radio" name="options" id="opt_bancos"
+                                                                   autocomplete="off">
+                                                            <span class="glyphicon glyphicon-tower"></span> Bancos
+                                                        </label>
+
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class='ajax_caja'>
+                                            @include('general.combo.ccajabancoreporte')
+                                        </div>
+                                        <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
+                                            <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio
                                                     :</label>
                                                 <input required id="startDate" name="startDate"
@@ -165,7 +204,9 @@
                                 </div>
                             </div>
                             <div class='listajax'>
-                                @include('reporte.ajax.alistareportecajabancos')
+                            </div>
+                            <div class="listadetalleajaxasientos">
+                                @include('compras.ajax.aasientosgenerados')
                             </div>
                             <div class="listadetalleajax">
                                 @include('compras.ajax.contenedorasiento')
@@ -295,6 +336,7 @@
             })
 
             $('.pnlasientos').hide();
+            $('.tablaasientos').hide();
 
         });
 

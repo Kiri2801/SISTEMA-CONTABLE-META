@@ -90,7 +90,7 @@
                 autoWidth: true,
                 lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
                 scrollX: true,
-                scrollY: "450px",
+                scrollY: "300px",
                 ordering: false,
             });
             $("#reportecaja").on('click', 'tbody tr', (e) => {

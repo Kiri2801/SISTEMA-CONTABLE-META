@@ -160,6 +160,9 @@ class ReporteController extends Controller
 
         $anio = $this->anio;
 
+        $combo_caja = $this->gn_array_caja(Session::get('empresas_meta')->COD_EMPR);
+        $combo_centro = $this->gn_array_centro();
+
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
         $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
 
@@ -205,6 +208,8 @@ class ReporteController extends Controller
                 'fecha_inicio' => $fecha_inicio,
                 'fecha_fin' => $fecha_fin,
                 'listareportecajacontabilidad' => [],
+                'combo_caja' => $combo_caja,
+                'combo_centro' => $combo_centro,
                 //NUEVO
                 'array_anio' => $combo_anio_pc,
                 'array_periodo' => $combo_periodo,
@@ -231,7 +236,7 @@ class ReporteController extends Controller
 
     public function actionListarCajaCentro(Request $request)
     {
-        $cod_centro = is_null($request['centro']) ? '' : $request['centro'];;
+        $cod_centro = is_null($request['centro']) ? '' : $request['centro'];
 
         if ($cod_centro <> '') {
             $combo_caja = $this->gn_array_caja_centro(Session::get('empresas_meta')->COD_EMPR, $cod_centro);
@@ -240,6 +245,33 @@ class ReporteController extends Controller
         }
 
         return View::make('general/combo/ccajareporte',
+            [
+                'combo_caja' => $combo_caja,
+                'funcion' => $this,
+                'ajax' => true
+            ]);
+    }
+
+    public function actionListarCajaBancosCentro(Request $request)
+    {
+        $cod_centro = is_null($request['centro']) ? '' : $request['centro'];
+        $tipo_operacion = is_null($request['tipo']) ? '' : $request['tipo'];
+
+        if ($cod_centro <> '') {
+            if($tipo_operacion === 'opt_caja') {
+                $combo_caja = $this->gn_array_caja_centro(Session::get('empresas_meta')->COD_EMPR, $cod_centro);
+            } else {
+                $combo_caja = $this->gn_array_bancos_centro(Session::get('empresas_meta')->COD_EMPR, $cod_centro);
+            }
+        } else {
+            if($tipo_operacion === 'opt_caja') {
+                $combo_caja = $this->gn_array_caja(Session::get('empresas_meta')->COD_EMPR);
+            } else {
+                $combo_caja = $this->gn_array_bancos(Session::get('empresas_meta')->COD_EMPR);
+            }
+        }
+
+        return View::make('general/combo/ccajabancoreporte',
             [
                 'combo_caja' => $combo_caja,
                 'funcion' => $this,
@@ -281,9 +313,20 @@ class ReporteController extends Controller
         $fechaini = $request['startDate'];
         $fechafin = $request['endDate'];
         $idopcion = $request['idopcion'];
+        $cod_centro = is_null($request['centro']) ? '' : $request['centro'];
+        $tipo = $request['tipo'];
+        $cod_caja = is_null($request['caja']) ? '' : $request['caja'];
+        $banco = 0;
+        $caja = 0;
 
-        $listareportecajacontabilidad = $this->obtener_tabla_reporte_caja($tipo_operacion, $codempresa, '',
-            $fechaini, $fechafin, '', 0, 0, '');
+        if($tipo === 'opt_caja') {
+            $caja = 1;
+        } else {
+            $banco = 1;
+        }
+
+        $listareportecajacontabilidad = $this->obtener_tabla_reporte_caja($tipo_operacion, $codempresa, $cod_centro,
+            $fechaini, $fechafin, '', $caja, $banco, $cod_caja);
 
         $funcion = $this;
 
