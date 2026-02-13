@@ -91,7 +91,29 @@ trait GeneralesTraits
             ->pluck('TXT_BANCO', 'COD_BANCO')
             ->toArray();
 
-        return $array_banco_pc;
+        $array_general = ['' => 'TODOS'];
+
+        $resultado = array_merge($array_general, $array_banco_pc);
+
+        return $resultado;
+
+    }
+
+    private function gn_array_bancos_centro($empresa_id, $cod_centro)
+    {
+        $array_banco_pc = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
+            ->where('COD_CENTRO', '=', $cod_centro)
+            ->where('COD_ESTADO', '=', 1)
+            ->where('COD_BANCO', '!=', '')
+            ->groupBy('COD_BANCO', 'TXT_BANCO')
+            ->pluck('TXT_BANCO', 'COD_BANCO')
+            ->toArray();
+
+        $array_general = ['' => 'TODOS'];
+
+        $resultado = array_merge($array_general, $array_banco_pc);
+
+        return $resultado;
 
     }
 

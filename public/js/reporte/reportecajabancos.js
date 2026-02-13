@@ -2,6 +2,37 @@ $(document).ready(function () {
 
     let carpeta = $("#carpeta").val();
 
+    $(".reportecajacontabilidad").on('change', '#centro', function () {
+
+        event.preventDefault();
+        let centro = $('#centro').val();
+        let _token = $('#token').val();
+        let tipo = $('input[name="options"]:checked').attr('id');
+
+        data = {
+            _token: _token,
+            centro: centro,
+            tipo: tipo
+        };
+
+        ajax_normal_combo(data, "/cargar-caja-banco-centro", "ajax_caja")
+
+    });
+
+    $('input[name="options"]').on('change', function () {
+        let seleccion = $(this).attr('id');
+        let centro = $('#centro').val();
+        let _token = $('#token').val();
+
+        data = {
+            _token: _token,
+            centro: centro,
+            tipo: seleccion
+        };
+
+        ajax_normal_combo(data, "/cargar-caja-banco-centro", "ajax_caja")
+    });
+
     $(".reportecajacontabilidad").on('click', '.buscarreportecajacontabilidad', function () {
 
         event.preventDefault();
@@ -11,6 +42,10 @@ $(document).ready(function () {
         let fecha_fin = $('#endDate').val();
         let centro = $('#centro').val();
         let caja = $('#caja').val();
+        let tipo = $('input[name="options"]:checked').attr('id');
+
+        $('.pnlasientos').hide();
+        $('.tablaasientos').hide();
 
         if (fecha_inicio === '') {
             alerterrorajax("Seleccione una fecha de inicio.");
@@ -26,7 +61,10 @@ $(document).ready(function () {
             _token: _token,
             idopcion: id_opcion,
             startDate: fecha_inicio,
-            endDate: fecha_fin
+            endDate: fecha_fin,
+            centro: centro,
+            caja: caja,
+            tipo: tipo
         };
 
         ajax_normal(data, "/ajax-reporte-caja-bancos");
@@ -38,6 +76,9 @@ $(document).ready(function () {
         event.preventDefault();
         let fecha_inicio = $('#startDate').val();
         let fecha_fin = $('#endDate').val();
+        let centro = $('#centro').val();
+        let caja = $('#caja').val();
+        let tipo = $('input[name="options"]:checked').attr('id');
 
         if (fecha_inicio === '') {
             alerterrorajax("Seleccione una fecha de inicio.");
@@ -53,24 +94,17 @@ $(document).ready(function () {
 
     });
 
-    $(".reportecajacontabilidad").on('click', '.dobleclickpcfijo', function (e) {
-
-        debugger;
-
-        let _token = $('#token').val();
+    $(document).on('click', '.ver-asiento', function () {
         let asiento_id = $(this).attr('data_asiento_id');
         let operacion_id = $(this).attr('data_operacion_id');
         let ruta = "/modal-detalle-asiento";
+        let _token = $('#token').val();
 
-        if(asiento_id === undefined || asiento_id === null || asiento_id === ''){
-            $('#operacion').val('insertar');
-            $('.btn-anular-asiento').hide();
-            $('.btn-eliminar-asiento').hide();
-        } else {
-            $('#operacion').val('modificar');
-            $('.btn-anular-asiento').show();
-            $('.btn-eliminar-asiento').show();
-        }
+        debugger;
+
+        $('#operacion').val('modificar');
+        $('.btn-anular-asiento').show();
+        $('.btn-eliminar-asiento').show();
 
         $.ajax({
             type: "POST",
@@ -87,6 +121,75 @@ $(document).ready(function () {
             }
         });
 
+    });
+
+    $(".reportecajacontabilidad").on('click', '.dobleclickpcfijo', function (e) {
+
+        debugger;
+
+        let _token = $('#token').val();
+        let asientos = $(this).attr('data_asiento_id');
+        let operacion_id = $(this).attr('data_operacion_id');
+        let ruta = "/modal-detalle-asiento";
+        let arrayAsientos = asientos.split(',');
+        let asiento_id = '';
+
+        if (arrayAsientos.length > 1) {
+            let table = $('#asientosgenerados').DataTable();
+
+            table.clear().draw();
+
+            $('.pnlasientos').hide();
+            $('.tablaasientos').show();
+
+            $('.tablaasientos').focus();
+
+            arrayAsientos.forEach(function (asiento, index) {
+                // Creamos la fila
+                let nuevaFila = `
+        <tr class="fila">
+            <td>${asiento}</td>
+            <td class="text-center">
+                <button type="button" 
+                        class="btn btn-sm btn-primary ver-asiento" 
+                        data_asiento_id = "${asiento}" data_operacion_id = "${operacion_id}"
+                        title="Ver detalle del asiento">
+                    <span class="glyphicon glyphicon-eye-open"></span> Ver Asiento
+                </button>
+            </td>
+        </tr>`;
+
+                table.row.add($(nuevaFila)).draw(false);
+            });
+            table.columns.adjust().draw();
+        } else {
+            asiento_id = arrayAsientos[0];
+
+            if (asiento_id === undefined || asiento_id === null || asiento_id === '') {
+                $('#operacion').val('insertar');
+                $('.btn-anular-asiento').hide();
+                $('.btn-eliminar-asiento').hide();
+            } else {
+                $('#operacion').val('modificar');
+                $('.btn-anular-asiento').show();
+                $('.btn-eliminar-asiento').show();
+            }
+
+            $.ajax({
+                type: "POST",
+                url: carpeta + ruta,
+                data: {_token: _token, asiento_id: asiento_id, operacion_id: operacion_id},
+                success: function (res) {
+                    debugger;
+                    let asiento = res.asiento !== null ? res.asiento : [];
+                    let asientomovimiento = res.asientomovimiento !== null ? res.asientomovimiento : [];
+                    verAsiento(asiento, asientomovimiento);
+                },
+                error: function (res) {
+                    error500(res);
+                }
+            });
+        }
     });
 
     //no reparable
@@ -1956,43 +2059,43 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
 
     arrayCabecera.forEach(item => {
         // --- TEXTOS / SELECTS ---
-        moneda_id_editar      = limpiar(item.COD_CATEGORIA_MONEDA);
-        periodo_asiento       = limpiar(item.COD_PERIODO);
-        proveedor_asiento     = limpiar(item.COD_EMPR_CLI);
+        moneda_id_editar = limpiar(item.COD_CATEGORIA_MONEDA);
+        periodo_asiento = limpiar(item.COD_PERIODO);
+        proveedor_asiento = limpiar(item.COD_EMPR_CLI);
         proveedor_asiento_txt = limpiar(item.TXT_EMPR_CLI);
-        tipo_asiento          = limpiar(item.COD_CATEGORIA_TIPO_ASIENTO);
-        tipo_comprobante      = limpiar(item.COD_CATEGORIA_TIPO_DOCUMENTO);
-        serie_comprobante     = limpiar(item.NRO_SERIE);
-        numero_comprobante    = limpiar(item.NRO_DOC);
-        tipo_comprobante_ref  = limpiar(item.COD_CATEGORIA_TIPO_DOCUMENTO_REF);
+        tipo_asiento = limpiar(item.COD_CATEGORIA_TIPO_ASIENTO);
+        tipo_comprobante = limpiar(item.COD_CATEGORIA_TIPO_DOCUMENTO);
+        serie_comprobante = limpiar(item.NRO_SERIE);
+        numero_comprobante = limpiar(item.NRO_DOC);
+        tipo_comprobante_ref = limpiar(item.COD_CATEGORIA_TIPO_DOCUMENTO_REF);
         serie_comprobante_ref = limpiar(item.NRO_SERIE_REF);
         numero_comprobante_ref = limpiar(item.NRO_DOC_REF);
-        glosa_asiento         = limpiar(item.TXT_GLOSA);
-        tipo_descuento        = limpiar(item.COD_CATEGORIA_TIPO_DETRACCION);
-        constancia_des       = limpiar(item.NRO_DETRACCION);
-        comprobante_asiento   = limpiar(item.TXT_REFERENCIA);
+        glosa_asiento = limpiar(item.TXT_GLOSA);
+        tipo_descuento = limpiar(item.COD_CATEGORIA_TIPO_DETRACCION);
+        constancia_des = limpiar(item.NRO_DETRACCION);
+        comprobante_asiento = limpiar(item.TXT_REFERENCIA);
 
         // --- FECHAS ---
-        fecha_asiento         = limpiar(item.FEC_ASIENTO, 'fecha');
-        fecha_des             = limpiar(item.FEC_DETRACCION, 'fecha'); // Detracción
+        fecha_asiento = limpiar(item.FEC_ASIENTO, 'fecha');
+        fecha_des = limpiar(item.FEC_DETRACCION, 'fecha'); // Detracción
 
         // --- NÚMEROS / CÁLCULOS ---
-        tc_editar             = limpiar(item.CAN_TIPO_CAMBIO, 'numero');
-        porcentaje_des        = limpiar(item.CAN_DESCUENTO_DETRACCION, 'numero');
-        total_des             = limpiar(item.CAN_TOTAL_DETRACCION, 'numero');
+        tc_editar = limpiar(item.CAN_TIPO_CAMBIO, 'numero');
+        porcentaje_des = limpiar(item.CAN_DESCUENTO_DETRACCION, 'numero');
+        total_des = limpiar(item.CAN_TOTAL_DETRACCION, 'numero');
 
-        base_imponible        = limpiar(item.TOTAL_BASE_IMPONIBLE, 'numero');
-        base_imponible_10     = limpiar(item.TOTAL_BASE_IMPONIBLE_10, 'numero');
-        base_ivap             = limpiar(item.TOTAL_AFECTO_IVAP, 'numero');
-        base_inafecto         = limpiar(item.TOTAL_BASE_INAFECTA, 'numero');
-        base_exonerado        = limpiar(item.TOTAL_BASE_EXONERADA, 'numero');
-        total_igv             = limpiar(item.TOTAL_IGV, 'numero');
-        total_ivap            = limpiar(item.TOTAL_IVAP, 'numero');
+        base_imponible = limpiar(item.TOTAL_BASE_IMPONIBLE, 'numero');
+        base_imponible_10 = limpiar(item.TOTAL_BASE_IMPONIBLE_10, 'numero');
+        base_ivap = limpiar(item.TOTAL_AFECTO_IVAP, 'numero');
+        base_inafecto = limpiar(item.TOTAL_BASE_INAFECTA, 'numero');
+        base_exonerado = limpiar(item.TOTAL_BASE_EXONERADA, 'numero');
+        total_igv = limpiar(item.TOTAL_IGV, 'numero');
+        total_ivap = limpiar(item.TOTAL_IVAP, 'numero');
 
         // Cálculo final (ahora es 100% seguro contra NaN)
-        if(tipo_asiento === 'TAS0000000000004' || tipo_asiento === 'TAS0000000000003'){
+        if (tipo_asiento === 'TAS0000000000004' || tipo_asiento === 'TAS0000000000003') {
             total = base_imponible + base_imponible_10 + base_ivap + base_inafecto + base_exonerado + total_igv + total_ivap;
-        }else{
+        } else {
             total = limpiar(item.CAN_TOTAL_DEBE, 'numero');
         }
     });
@@ -2022,13 +2125,13 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
 
             // --- TEXTOS ---
             asiento_id_editar = limpiar(item.COD_ASIENTO_MOVIMIENTO);
-            numero_cuenta     = limpiar(item.TXT_CUENTA_CONTABLE);
-            glosa_cuenta      = limpiar(item.TXT_GLOSA);
+            numero_cuenta = limpiar(item.TXT_CUENTA_CONTABLE);
+            glosa_cuenta = limpiar(item.TXT_GLOSA);
 
             // --- NÚMEROS (Importante para number_format) ---
-            can_debe_mn  = limpiar(item.CAN_DEBE_MN, 'numero');
+            can_debe_mn = limpiar(item.CAN_DEBE_MN, 'numero');
             can_haber_mn = limpiar(item.CAN_HABER_MN, 'numero');
-            can_debe_me  = limpiar(item.CAN_DEBE_ME, 'numero');
+            can_debe_me = limpiar(item.CAN_DEBE_ME, 'numero');
             can_haber_me = limpiar(item.CAN_HABER_ME, 'numero');
 
             nuevaFila = `
