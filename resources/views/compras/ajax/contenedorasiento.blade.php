@@ -418,6 +418,9 @@
                             </button>
                         </div>
                     </div>
+                    <span id="mensaje_asiento" style="color: steelblue; font-weight: bold;">
+                        ** LOS DESTINOS SE GENERAN AUTOMÁTICAMENTE SEGÚN CONFIGURACIÓN DE PLAN CONTABLE **
+                    </span>
                     <table id="asientodetalle"
                            class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap"
                            cellspacing="0" width="100%">

@@ -4052,10 +4052,10 @@ class ComprasController extends Controller
                             'debeME' => $CAN_DEBE_ME,
                             'haberME' => $CAN_HABER_ME,
                             'linea' => $contador,
-                            'codCuo' => '',
-                            'indExtorno' => 0,
-                            'txtTipoReferencia' => '',
-                            'txtReferencia' => '',
+                            'codCuo' => $COD_CUO,
+                            'indExtorno' => $IND_EXTORNO,
+                            'txtTipoReferencia' => $TXT_TIPO_REFERENCIA,
+                            'txtReferencia' => $TXT_REFERENCIA,
                             'codEstado' => $COD_ESTADO,
                             'codUsuario' => Session::get('usuario_meta')->id,
                             'codDocCtableRef' => $COD_DOC_CTBLE_REF,
@@ -4086,10 +4086,10 @@ class ComprasController extends Controller
                             'debeME' => $CAN_DEBE_ME,
                             'haberME' => $CAN_HABER_ME,
                             'linea' => $contador,
-                            'codCuo' => '',
-                            'indExtorno' => 0,
-                            'txtTipoReferencia' => '',
-                            'txtReferencia' => '',
+                            'codCuo' => $COD_CUO,
+                            'indExtorno' => $IND_EXTORNO,
+                            'txtTipoReferencia' => $TXT_TIPO_REFERENCIA,
+                            'txtReferencia' => $TXT_REFERENCIA,
                             'codEstado' => $COD_ESTADO,
                             'codUsuario' => Session::get('usuario_meta')->id,
                             'codDocCtableRef' => $COD_DOC_CTBLE_REF,
@@ -4108,7 +4108,7 @@ class ComprasController extends Controller
                     }
                     $COD_AS_MOV = $this->ejecutarAsientosMovimientosIUDConSalida($params);
                 }
-                $this->generar_destinos_compras($this->anio, Session::get('empresas')->COD_EMPR, $codAsiento, '', Session::get('usuario_meta')->id);
+                $this->generar_destinos_compras($this->anio, Session::get('empresas_meta')->COD_EMPR, $codAsiento, '', Session::get('usuario_meta')->id);
                 $this->gn_generar_total_asientos($codAsiento);
                 $this->calcular_totales_compras($codAsiento);
             }
@@ -4225,8 +4225,9 @@ class ComprasController extends Controller
         $idopcion = $request['idopcion'];
         $asiento = WEBAsiento::where('COD_ASIENTO', '=', $asiento_id)->first();
         $listaasientomovimiento = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asiento_id)
-            //->where('COD_ESTADO','=',1)
-            ->orderBy('NRO_LINEA', 'asc')->get();
+            ->where('COD_ESTADO','=',1)
+            ->orderByRaw('CAST(NRO_LINEA AS INT) ASC')
+            ->get();
         $funcion = $this;
 
         return View::make('compras/modal/ajax/detalleasiento',

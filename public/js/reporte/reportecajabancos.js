@@ -687,17 +687,15 @@ $(document).ready(function () {
         let totalDebeME = $(table.column(5).footer()).text().trim();
         let totalHaberME = $(table.column(6).footer()).text().trim();
 
-        //if (moneda_id_editar === 'MON0000000000001') {
         if (totalDebeMN !== totalHaberMN) {
             crearNotificacion('El asiento no cuadra verificar los totales de la moneda nacional en el debe y haber');
             return false; // Detiene la ejecución
         }
-        //} else {
+
         if (totalDebeME !== totalHaberME) {
             crearNotificacion('El asiento no cuadra verificar los totales de la moneda extranjera en el debe y haber');
             return false; // Detiene la ejecución
         }
-        //}
 
         // Array de todos los valores
         let campos = [
