@@ -2126,9 +2126,33 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
 
     table.clear().draw();
 
+    // Ordenamos el array antes de recorrerlo
+    arrayDetalle.sort((a, b) => parseInt(a.NRO_LINEA) - parseInt(b.NRO_LINEA));
+
     arrayDetalle.forEach(item => {
         // Validamos el estado, si es null o undefined se asume 0 para no entrar al IF
         if (parseInt(limpiar(item.COD_ESTADO, 'numero')) === 1) {
+
+            // --- LÓGICA DE BOTONES ---
+            let ind_producto = parseInt(limpiar(item.IND_PRODUCTO, 'numero'));
+            let acciones = '';
+            let claseFila = (ind_producto === 2) ? 'bg-destino' : ''; // Clase condicional
+
+            // Solo si IND_PRODUCTO no es 2, mostramos los botones
+            if (ind_producto !== 2) {
+                acciones = `
+                <div class="btn-group btn-group-sm" style="display: flex;">
+                    <button type="button" class="mdi mdi-edit btn btn-primary editar-cuenta" style="flex: 1;">
+                        Editar
+                    </button>
+                    <button type="button" class="mdi mdi-delete btn btn-danger eliminar-cuenta" style="flex: 1;">
+                        Eliminar
+                    </button>
+                </div>
+            `;
+            } else {
+                acciones = `<span class="texto-blanco">Destino</span>`;
+            }
 
             // --- TEXTOS ---
             asiento_id_editar = limpiar(item.COD_ASIENTO_MOVIMIENTO);
@@ -2142,7 +2166,7 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
             can_haber_me = limpiar(item.CAN_HABER_ME, 'numero');
 
             nuevaFila = `
-            <tr class="fila" data_codigo="${asiento_id_editar}"
+            <tr class="fila ${claseFila}" data_codigo="${asiento_id_editar}"
                 data_moneda="${moneda_id_editar}" data_tc="${tc_editar}">
                 <td class="col-codigo">${asiento_id_editar}</td>
                 <td class="col-cuenta">${numero_cuenta}</td>
@@ -2151,10 +2175,7 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
                 <td class="col-haber-mn" style="text-align: right">${number_format(can_haber_mn, 4)}</td>
                 <td class="col-debe-me" style="text-align: right">${number_format(can_debe_me, 4)}</td>
                 <td class="col-haber-me" style="text-align: right">${number_format(can_haber_me, 4)}</td>
-                <td>
-                    <span class="mdi mdi-edit cursor editar-cuenta text-primary">Editar</span>
-                    <span class="mdi mdi-delete cursor eliminar-cuenta text-danger ms-3">Eliminar</span>
-                </td>
+                <td>${acciones}</td>
             </tr>
         `;
 

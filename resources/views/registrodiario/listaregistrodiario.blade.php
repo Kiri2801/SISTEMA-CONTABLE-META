@@ -91,6 +91,22 @@
             mask-size: 100% 100%;
         }
 
+        /* Color steelblue con un poco de transparencia para que el texto sea legible */
+        .bg-destino {
+            background-color: steelblue !important;
+            color: white; /* Cambiamos el texto a blanco para que resalte */
+        }
+
+        /* Opcional: Si quieres que los textos de las celdas también se vean bien */
+        .bg-destino td {
+            color: white !important;
+        }
+
+        .texto-blanco {
+            color: #ffffff !important;
+            font-weight: bold; /* Opcional, para que se lea mejor sobre el fondo azul */
+        }
+
     </style>
 @stop
 @section('section')
