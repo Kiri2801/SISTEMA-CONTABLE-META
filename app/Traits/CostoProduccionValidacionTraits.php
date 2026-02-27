@@ -40,7 +40,7 @@ trait CostoProduccionValidacionTraits
         $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
 
         $productos_unicos = [];
-
+        
         // Unir los dos arrays
         $datos_totales1 = array_merge($d_saldoinicial, $d_producido);
         $datos_totales = array_merge($datos_totales1, $d_OtrosIngresos);
@@ -97,7 +97,7 @@ trait CostoProduccionValidacionTraits
         //     $cod_cen = $item['COD_CENTRO'];
         //     $g_SalidaDeMaquilaOtros[$cod_pro][$cod_cen][] = $item;
         // }
-
+    
         Excel::create($titulo, function($excel) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos,$g_SalidaDeMaquilaOtros,$g_OtrosIngresos) {
 
             $excel->sheet("Datos", function($sheet) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos,$g_SalidaDeMaquilaOtros,$g_OtrosIngresos) {

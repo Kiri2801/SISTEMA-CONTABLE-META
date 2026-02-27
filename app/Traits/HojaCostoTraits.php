@@ -68,11 +68,11 @@ trait HojaCostoTraits
 
         $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
-        $energia                =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
+        //$energia                =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $energia                =   $this->ListarEnergiaPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
         //$man_obra               =   $this->ListarManoObraHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
-
-        //$man_obra               =   $this->ListarManoObraProcesoPromedio($cod_empr,$cod_centro,$periodo,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
-        $man_obra               =   $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        $man_obra               =   $this->ListarManoObraProcesoPromedio('I',$cod_empr,$cod_centro,$periodo,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        //$man_obra               =   $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
         $prdc_mes               =   $this->ListarProduccionPTSUBHora('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);        
         $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
        
@@ -104,31 +104,57 @@ trait HojaCostoTraits
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
             $g_producto[$cod_pro][$cod_cen][] = $item;
-        }
 
-        foreach ($energia as $item) {
+        }    
+ 
+        // foreach ($energia as $item) {          
+        //     $nro_mes = $item["NRO_MES"];
+        //     if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }  
+        //     //$g_energia_mes[$nro_mes] += $item['PROPORCION'];  
+        //     $g_energia_mes[$nro_mes] += $item['PORC_ENERGIA'];  
+            
+        //     $d_energia[] = $item;
+        // }    
+        
+        foreach ($energia as $item) {          
             $nro_mes = $item["NRO_MES"];
             if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }  
-            //$g_energia_mes[$nro_mes] += $item['PROPORCION'];  
-            $g_energia_mes[$nro_mes] += $item['PORC_ENERGIA'];  
-            
+            $g_energia_mes[$nro_mes] += $item['PROPORCION'];             
             $d_energia[] = $item;
-        }    
-   
-        foreach ($man_obra as $item) {  
-            $nro_mes = $item["NRO_MES"];
+        }   
+        foreach ($g_energia_mes as $mes => $valor) {
+            $g_energia_mes[$mes] = $valor * ($kg_producido_mes[$mes] ?? 0); // Ajustamos el valor de energía por la cantidad producida en ese mes
+        }
 
+       foreach ($d_energia as $index => $item) {
+            $nro_mes = $item["NRO_MES"];
+            $d_energia[$index]['CAN_TOTAL'] = $item['PROPORCION'] * ($kg_producido_mes[$nro_mes] ?? 0);
+            $d_energia[$index]['CAN_TOTAL_SOLES'] = $item['PROPORCION'];
+            $d_energia[$index]['CAN_TOTAL_SOLES_6'] = ($kg_producido_mes[$nro_mes] ?? 0);
+        }
+   
+        // foreach ($man_obra as $item) {  
+        //     $nro_mes = $item["NRO_MES"];
+        //     $cargo = $item["CARGO"];
+        //     if (!isset($g_manobra_mes[$nro_mes])) { $g_manobra_mes[$nro_mes] = 0; }  
+        //     //$g_manobra_mes[$nro_mes] += $item['PROPORCION'];          
+        //     $g_manobra_mes[$nro_mes] += $item['IMPORTE'];              
+            
+        //     //if (!isset($gc_manobra_mes[$nro_mes][$cargo])) { $gc_manobra_mes[$nro_mes][$cargo] = 0; }    
+        //     $gc_manobra_mes[$cargo][] = $item;  
+        // }     
+        foreach ($man_obra as $item) {  
+            $nro_mes = $item["PERIODO"];
             $cargo = $item["CARGO"];
             if (!isset($g_manobra_mes[$nro_mes])) { $g_manobra_mes[$nro_mes] = 0; }  
             //$g_manobra_mes[$nro_mes] += $item['PROPORCION'];          
-            $g_manobra_mes[$nro_mes] += $item['IMPORTE'];    
-            
+            $g_manobra_mes[$nro_mes] += $item['IMPORTE'];              
             
             //if (!isset($gc_manobra_mes[$nro_mes][$cargo])) { $gc_manobra_mes[$nro_mes][$cargo] = 0; }    
             $gc_manobra_mes[$cargo][] = $item;  
-        }      
+        }   
 
-
+        //dd($g_manobra_mes);
         // Procesamos depreciacion
         foreach ($depreciacion as $item) {
             $nro_mes = $item["NRO_MES"];

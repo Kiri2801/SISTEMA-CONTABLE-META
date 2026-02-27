@@ -17,11 +17,12 @@
                     <th style="text-align: center; background-color: #ccecff">LOCALIDAD</th> 
                     <th style="text-align: center; background-color: #ccecff">NRO DE RECIBO</th> 
                     <th style="text-align: center; background-color: #ccecff">EMPRESA</th> 
+                    <th style="text-align: center; background-color: #ccecff">REFERENCIA</th> 
                     <th style="text-align: center; background-color: #ccecff">MONEDA</th> 
                     <th style="text-align: center; background-color: #ccecff">TIPO CAMBIO</th> 
                     <th style="text-align: center; background-color: #ccecff">TOTAL</th> 
-                    <th style="text-align: center; background-color: #ccecff">TOTAL SOLES</th> 
-                    <th style="text-align: center; background-color: #ccecff">TOTAL SOLES 6 MESES</th> 
+                    <th style="text-align: center; background-color: #ccecff">PROPORCION</th> 
+                    <th style="text-align: center; background-color: #ccecff">KG PRODUCIDOS</th> 
                 </tr>
 
                   @foreach($datos_cv as $centros)   
@@ -34,9 +35,9 @@
                             <td>{{$item["COD_CENTRO"]}}</td>
                             <td>{{$item["NRO_SERIE"]}}-{{$item["NRO_DOC"]}}</td>
                             <td>{{$item["TXT_EMPR_RECEPTOR"]}}</td>
+                            <td>{{$item["REFERENCIA"]}}</td>
                             <td>{{$item["MONEDA"]}}</td>
                             <td>{{$item["CAN_TIPO_CAMBIO"]}}</td>
-                            <td>{{$item["CAN_TOTAL_SERV"]}}</td>
                             <td>{{$item["CAN_TOTAL_SERV"]}}</td>
                             <td></td>
                         </tr>
@@ -51,12 +52,14 @@
                             <td>{{$item["TXT_NOMBRE_SERVICIO"]}}</td>
                             <td>{{$item["COD_CENTRO"]}}</td>
                             <td>{{$item["DOC"]}}</td>
+                            <td></td>
                             <td>{{$item["REFERENCIA"]}}</td>
                             <td>{{$item["MONEDA"]}}</td>
                             <td>{{$item["CAN_TIPO_CAMBIO"]}}</td>
                             <td>{{$item["CAN_TOTAL"]}}</td>
                             <td>{{$item["CAN_TOTAL_SOLES"]}}</td>
                             <td>{{$item["CAN_TOTAL_SOLES_6"]}}</td>
+                            <td></td>
                         </tr>   
                 @endforeach    
 
@@ -66,6 +69,7 @@
                             <td>{{$item["FEC_SERVICIO"]}}</td>
                             <td>{{$item["REFERENCIA"]}}</td>
                             <td>{{$item["COD_CENTRO"]}}</td>
+                            <td></td>
                             <td></td>
                             <td></td>
                             <td>{{$item["MONEDA"]}}</td>
