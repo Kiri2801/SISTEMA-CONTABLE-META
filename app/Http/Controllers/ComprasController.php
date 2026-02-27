@@ -2549,24 +2549,26 @@ class ComprasController extends Controller
                     $ano_as = $value['ano_as'];
                     $mes_as = $value['mes_as'];
                     $dia_as = $value['dia_as'];
-                    $coddoc = $value['coddoc'];
-                    $nrodoc = $value['nrodoc'];
-                    $docref = $value['docref'];
-                    $nroref = $value['nroref'];
-                    $fvenci = $value['fvenci'];
-                    $idrefe = $value['idrefe'];
-                    $nomref = $value['nomref'];
-                    $rucref = $value['rucref'];
+                    $coddoc = $value['cdocu'];
+                    $nrodoc = $value['ndocu'];
+                    $docref = $value['cdocu'];
+                    $nroref = $value['ndocu'];
+                    $fvenci = $value['fecven'];
+                    $idrefe = $value['codpro'];
+                    $nomref = $value['nompro'];
+                    $rucref = $value['nrodni'];
                     $moneda = $value['moneda'];
                     $tipcam = $value['tipcam'];
-                    $detfec = $value['detfec'];
-                    $detnro = $value['detnro'];
-                    $detimp = $value['detimp'];
-                    $dettas = $value['dettas'];
+                    $detfec = $value['frefe'];
+                    $detnro = '';
+                    $detimp = 0.00;
+                    $dettas = 0.00;
                     $frefe = $value['frefe'];
                     $nrodoccom = $value['nrodoccom'];
                     $nrodua = $value['nrodua'];
                     $fechao = $value['fechao'];
+                    $total_igv_excel = $value['totigv'] < 0.00 ? $value['totigv'] * -1 : $value['totigv'];
+                    $total_asiento = $value['totnet'] < 0.00 ? $value['totnet'] * -1 : $value['totnet'];
 
                     $serie_nro = explode("-", $nrodoc);
                     $serie_nro_ref = explode("-", $nroref);
@@ -2697,10 +2699,16 @@ class ComprasController extends Controller
                             break;
                     }
 
-                    $cod_tipo_asiento = 'TAS0000000000007';
-                    $des_tipo_asiento = 'DIARIO';
+                    $cod_tipo_asiento = 'TAS0000000000004';
+                    $des_tipo_asiento = 'COMPRAS';
 
+                    //$fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
+
+                    // Cambia esto:
                     $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
+
+// A esto:
+                    $fecha_formateada = $fecha_emision->format('Y-m-d');
 
                     $txt_glosa = $des_tipo_asiento . ': ' . $txt_tipo_doc . ' / ' . $tipo_moneda_conversion->NOM_CATEGORIA . ' / ' . $nrodoc . ' / ' . $nomref;
 
@@ -2717,13 +2725,14 @@ class ComprasController extends Controller
 
                     $codAsiento = $this->ejecutarAsientosIUDConSalida(
                         'I',
+                        '',
                         Session::get('empresas_meta')->COD_EMPR,
                         'CEN0000000000001',
                         $periodo->COD_PERIODO,
                         $cod_tipo_asiento,
                         $des_tipo_asiento,
                         '',
-                        $fecha_emision,
+                        $fecha_formateada,
                         $txt_glosa,
                         $cod_estado_asiento,
                         $des_estado_asiento,
@@ -2748,7 +2757,7 @@ class ComprasController extends Controller
                         $txt_tipo_doc,
                         $serie_final,
                         $nro_final,
-                        $detfec,
+                        $fecha_formateada,
                         $detnro,
                         $dettas,
                         $detimp,
@@ -2756,7 +2765,7 @@ class ComprasController extends Controller
                         $txt_tipo_doc_ref,
                         $serie_final_ref,
                         $nro_final_ref,
-                        $fvenci,
+                        $fecha_formateada,
                         0,
                         $tipo_moneda_conversion->COD_CATEGORIA,
                         $tipo_moneda_conversion->NOM_CATEGORIA
@@ -2783,10 +2792,10 @@ class ComprasController extends Controller
                                 $ano_as_det = $value01['ano_as'];
                                 $cuenta_det = $value01['cuenta'];
                                 $glosa_det = $value01['glosa'];
-                                $debe_det = $value01['debe'];
-                                $haber_det = $value01['haber'];
-                                $debed_det = $value01['debed'];
-                                $haberd_det = $value01['haberd'];
+                                $debe_det = $value01['debe'] < 0.00 ? $value['debe'] * -1 : $value['debe'];
+                                $haber_det = $value01['haber'] < 0.00 ? $value['haber'] * -1 : $value['haber'];
+                                $debed_det = $value01['debed'] < 0.00 ? $value['debed'] * -1 : $value['debed'];
+                                $haberd_det = $value01['haberd'] < 0.00 ? $value['haberd'] * -1 : $value['haberd'];
                                 $ctaref_det = $value01['ctaref'];
                                 $ctapte_det = $value01['ctapte'];
                                 $destin_det = $value01['destin'];
@@ -2894,6 +2903,7 @@ class ComprasController extends Controller
 
                                 $params = array(
                                     'op' => 'I',
+                                    'asientoMovimiento' => '',
                                     'empresa' => Session::get('empresas_meta')->COD_EMPR,
                                     'centro' => 'CEN0000000000001',
                                     'asiento' => $codAsiento,
@@ -2904,7 +2914,7 @@ class ComprasController extends Controller
                                     'haberMN' => $can_haber_mn,
                                     'debeME' => $can_debe_me,
                                     'haberME' => $can_haber_me,
-                                    'linea' => $idcompro_det,
+                                    'linea' => $validador,
                                     'codCuo' => '',
                                     'indExtorno' => 0,
                                     'txtTipoReferencia' => $ctaref_det,
@@ -2932,6 +2942,304 @@ class ComprasController extends Controller
                             }
 
                         }
+
+                        if($total_igv_excel > 0){
+                            $validador++;
+
+                            $ano_as_det = $value01['ano_as'];
+                            $cuenta_det = '401161';
+                            $glosa_det = 'IGV';
+                            $debe_det = 0.00;
+                            $haber_det = $total_igv_excel;
+                            $debed_det = 0.00;
+                            $haberd_det = $total_igv_excel / $tipcam;
+                            $ctaref_det = '';
+                            $ctapte_det = '';
+                            $destin_det = '';
+                            $idcompro_det = $validador;
+                            $codsun_det = '';
+                            $gcosto_det = 'N';
+
+                            $ind_igv = '';
+                            $porc_igv = 0;
+                            $nacional_importado = '';
+                            $ind_linea = 0;
+                            $ind_gasto_costo = '';
+
+                            if ($gcosto_det === 'S') {
+                                $ind_gasto_costo = 'GC';
+                            }
+
+                            if (!preg_match("/^40/", $cuenta_det) or !preg_match("/^42/", $cuenta_det) or !preg_match("/^43/", $cuenta_det)) {   // empieza con "40"
+                                switch ($codsun_det) {
+                                    case '113':
+                                        $ind_igv = 'AIGV';
+                                        $porc_igv = 18;
+                                        $nacional_importado = 'N';
+                                        $ind_linea = 1;
+                                        break;
+                                    case '120':
+                                        $ind_igv = 'IIGV';
+                                        $nacional_importado = 'N';
+                                        $ind_linea = 1;
+                                        break;
+                                    case '119':
+                                        $ind_igv = 'AIGV';
+                                        $porc_igv = 18;
+                                        $nacional_importado = 'I';
+                                        $ind_linea = 1;
+                                        break;
+                                    case '122':
+                                        $ind_igv = 'IIGV';
+                                        $nacional_importado = 'I';
+                                        $ind_linea = 1;
+                                        break;
+                                }
+                            }
+
+                            if ($nacional_importado !== '') {
+                                $ind_nacional_importado = $nacional_importado;
+                            }
+
+                            $txt_cuenta_cod = '';
+                            $txt_cuenta = $cuenta_det;
+                            $txt_cuenta_des = $glosa_det;
+
+                            $cuenta_contable = WEBCuentaContable::where('nro_cuenta', '=', $cuenta_det)
+                                ->where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
+                                ->where('anio', '=', $ano_as_det)
+                                ->where('activo', '=', 1)
+                                ->first();
+
+                            if (isset($cuenta_contable)) {
+                                $txt_cuenta_cod = $cuenta_contable->id;
+                                $txt_cuenta_des = $cuenta_contable->nombre;
+                            }
+
+                            $can_debe_mn = $debe_det;
+                            $can_debe_me = $debed_det;
+                            $can_haber_mn = $haber_det;
+                            $can_haber_me = $haberd_det;
+
+                            if ($destin_det <> '*') {
+                                $total_debe = $total_debe + $can_debe_mn;
+                                $total_haber = $total_haber + $can_haber_mn;
+                            } else {
+                                $ind_linea = 2;
+                            }
+
+                            if (strpos($cuenta_det, "40") === 0) {
+                                if ($moneda_penusd === 'PEN') {
+                                    $total_igv = ($can_debe_mn + $can_haber_mn);
+                                } else {
+                                    $total_igv = ($can_debe_me + $can_haber_me);
+                                }
+                                $ind_asiento_igv = 1;
+                            }
+
+                            if (!preg_match("/^40/", $cuenta_det) or !preg_match("/^42/", $cuenta_det) or !preg_match("/^43/", $cuenta_det)) {   // empieza con "40"
+                                switch ($codsun_det) {
+                                    case '113':
+                                    case '119':
+                                        if ($moneda_penusd === 'PEN') {
+                                            $total_base_imponible = $total_base_imponible + ($can_debe_mn + $can_haber_mn);
+                                        } else {
+                                            $total_base_imponible = $total_base_imponible + ($can_debe_me + $can_haber_me);
+                                        }
+                                        break;
+                                    case '120':
+                                    case '122':
+                                        if ($moneda_penusd === 'PEN') {
+                                            $total_base_inafecto = $total_base_inafecto + ($can_debe_mn + $can_haber_mn);
+                                        } else {
+                                            $total_base_inafecto = $total_base_inafecto + ($can_debe_me + $can_haber_me);
+                                        }
+                                        break;
+                                }
+                            }
+
+                            $params = array(
+                                'op' => 'I',
+                                'asientoMovimiento' => '',
+                                'empresa' => Session::get('empresas_meta')->COD_EMPR,
+                                'centro' => 'CEN0000000000001',
+                                'asiento' => $codAsiento,
+                                'cuenta' => $txt_cuenta_cod,
+                                'txtCuenta' => $txt_cuenta,
+                                'glosa' => $txt_cuenta_des,
+                                'debeMN' => $can_debe_mn,
+                                'haberMN' => $can_haber_mn,
+                                'debeME' => $can_debe_me,
+                                'haberME' => $can_haber_me,
+                                'linea' => $idcompro_det,
+                                'codCuo' => '',
+                                'indExtorno' => 0,
+                                'txtTipoReferencia' => $ctaref_det,
+                                'txtReferencia' => $ctapte_det,
+                                'codEstado' => 1,
+                                'codUsuario' => Session::get('usuario_meta')->id,
+                                'codDocCtableRef' => $ind_igv,
+                                'codOrdenRef' => $porc_igv,
+                                'indProducto' => $ind_linea,
+                                'codProducto' => $cuenta_det,
+                                'txtNombreProducto' => $glosa_det,
+                                'codLote' => $ind_gasto_costo,
+                                'nroLineaProducto' => '',
+                                'codEmprCliRef' => $idrefe,
+                                'txtEmprCliRef' => $nomref,
+                                'documentoRef' => $rucref
+                            );
+
+                            $this->ejecutarAsientosMovimientosIUDConSalida($params);
+                        }
+
+                        $validador++;
+
+                        $ano_as_det = $value01['ano_as'];
+                        $cuenta_det = '421201';
+                        $glosa_det = 'Cuentas por cobrar comerciales terceros';
+                        $debe_det = 0.00;
+                        $haber_det = $total_asiento;
+                        $debed_det = 0.00;
+                        $haberd_det = $total_asiento / $tipcam;
+                        $ctaref_det = '';
+                        $ctapte_det = '';
+                        $destin_det = '';
+                        $idcompro_det = $validador;
+                        $codsun_det = '';
+                        $gcosto_det = 'N';
+
+                        $ind_igv = '';
+                        $porc_igv = 0;
+                        $nacional_importado = '';
+                        $ind_linea = 0;
+                        $ind_gasto_costo = '';
+
+                        if ($gcosto_det === 'S') {
+                            $ind_gasto_costo = 'GC';
+                        }
+
+                        if (!preg_match("/^40/", $cuenta_det) or !preg_match("/^42/", $cuenta_det) or !preg_match("/^43/", $cuenta_det)) {   // empieza con "40"
+                            switch ($codsun_det) {
+                                case '113':
+                                    $ind_igv = 'AIGV';
+                                    $porc_igv = 18;
+                                    $nacional_importado = 'N';
+                                    $ind_linea = 1;
+                                    break;
+                                case '120':
+                                    $ind_igv = 'IIGV';
+                                    $nacional_importado = 'N';
+                                    $ind_linea = 1;
+                                    break;
+                                case '119':
+                                    $ind_igv = 'AIGV';
+                                    $porc_igv = 18;
+                                    $nacional_importado = 'I';
+                                    $ind_linea = 1;
+                                    break;
+                                case '122':
+                                    $ind_igv = 'IIGV';
+                                    $nacional_importado = 'I';
+                                    $ind_linea = 1;
+                                    break;
+                            }
+                        }
+
+                        if ($nacional_importado !== '') {
+                            $ind_nacional_importado = $nacional_importado;
+                        }
+
+                        $txt_cuenta_cod = '';
+                        $txt_cuenta = $cuenta_det;
+                        $txt_cuenta_des = $glosa_det;
+
+                        $cuenta_contable = WEBCuentaContable::where('nro_cuenta', '=', $cuenta_det)
+                            ->where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
+                            ->where('anio', '=', $ano_as_det)
+                            ->where('activo', '=', 1)
+                            ->first();
+
+                        if (isset($cuenta_contable)) {
+                            $txt_cuenta_cod = $cuenta_contable->id;
+                            $txt_cuenta_des = $cuenta_contable->nombre;
+                        }
+
+                        $can_debe_mn = $debe_det;
+                        $can_debe_me = $debed_det;
+                        $can_haber_mn = $haber_det;
+                        $can_haber_me = $haberd_det;
+
+                        if ($destin_det <> '*') {
+                            $total_debe = $total_debe + $can_debe_mn;
+                            $total_haber = $total_haber + $can_haber_mn;
+                        } else {
+                            $ind_linea = 2;
+                        }
+
+                        if (strpos($cuenta_det, "40") === 0) {
+                            if ($moneda_penusd === 'PEN') {
+                                $total_igv = ($can_debe_mn + $can_haber_mn);
+                            } else {
+                                $total_igv = ($can_debe_me + $can_haber_me);
+                            }
+                            $ind_asiento_igv = 1;
+                        }
+
+                        if (!preg_match("/^40/", $cuenta_det) or !preg_match("/^42/", $cuenta_det) or !preg_match("/^43/", $cuenta_det)) {   // empieza con "40"
+                            switch ($codsun_det) {
+                                case '113':
+                                case '119':
+                                    if ($moneda_penusd === 'PEN') {
+                                        $total_base_imponible = $total_base_imponible + ($can_debe_mn + $can_haber_mn);
+                                    } else {
+                                        $total_base_imponible = $total_base_imponible + ($can_debe_me + $can_haber_me);
+                                    }
+                                    break;
+                                case '120':
+                                case '122':
+                                    if ($moneda_penusd === 'PEN') {
+                                        $total_base_inafecto = $total_base_inafecto + ($can_debe_mn + $can_haber_mn);
+                                    } else {
+                                        $total_base_inafecto = $total_base_inafecto + ($can_debe_me + $can_haber_me);
+                                    }
+                                    break;
+                            }
+                        }
+
+                        $params = array(
+                            'op' => 'I',
+                            'asientoMovimiento' => '',
+                            'empresa' => Session::get('empresas_meta')->COD_EMPR,
+                            'centro' => 'CEN0000000000001',
+                            'asiento' => $codAsiento,
+                            'cuenta' => $txt_cuenta_cod,
+                            'txtCuenta' => $txt_cuenta,
+                            'glosa' => $txt_cuenta_des,
+                            'debeMN' => $can_debe_mn,
+                            'haberMN' => $can_haber_mn,
+                            'debeME' => $can_debe_me,
+                            'haberME' => $can_haber_me,
+                            'linea' => $idcompro_det,
+                            'codCuo' => '',
+                            'indExtorno' => 0,
+                            'txtTipoReferencia' => $ctaref_det,
+                            'txtReferencia' => $ctapte_det,
+                            'codEstado' => 1,
+                            'codUsuario' => Session::get('usuario_meta')->id,
+                            'codDocCtableRef' => $ind_igv,
+                            'codOrdenRef' => $porc_igv,
+                            'indProducto' => $ind_linea,
+                            'codProducto' => $cuenta_det,
+                            'txtNombreProducto' => $glosa_det,
+                            'codLote' => $ind_gasto_costo,
+                            'nroLineaProducto' => '',
+                            'codEmprCliRef' => $idrefe,
+                            'txtEmprCliRef' => $nomref,
+                            'documentoRef' => $rucref
+                        );
+
+                        $this->ejecutarAsientosMovimientosIUDConSalida($params);
 
 //                        DB::table('WEB.asientos')
 //                            ->where('COD_ASIENTO', $codAsiento)
@@ -2980,6 +3288,9 @@ class ComprasController extends Controller
                         $asiento_cabecera->save();
                     }
 //                    }
+                    $this->generar_destinos_compras($this->anio, Session::get('empresas_meta')->COD_EMPR, $codAsiento, '', Session::get('usuario_meta')->id);
+                    $this->gn_generar_total_asientos($codAsiento);
+                    $this->calcular_totales_compras($codAsiento);
                 }
 
 
