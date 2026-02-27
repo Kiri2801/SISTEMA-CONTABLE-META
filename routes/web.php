@@ -258,6 +258,8 @@ Route::group(['middleware' => ['authaw']], function () {
 
 	Route::any('/gestion-kardex-cascara/{idopcion}', 'ReporteContabilidadController@actionGestionKardexCascaraContabilidad');
 	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
+    Route::any('/cargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidadPantalla');
+    
     //Route::any('/gestion-kardex-cascara/{idopcion}', 'KardexCascaraController@actionListarKardexCascara');
     Route::any('/descargar-excel-kardex-cascara', 'KardexCascaraController@actionDescargarExcelKardexCascara');
     Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
@@ -460,6 +462,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/enviocorreos', 'CorreoController@enviocorreo');
     Route::any('/pruebaquery', 'PruebaController@pruebas');
     Route::any('/power-bi', 'PruebaController@indicadoresISL');
+
+    Route::any('/ProcesarKardexCascara', 'ReporteContabilidadController@ProcesarKardexCascara');
 
     Route::get('buscarproducto', function (Illuminate\Http\Request $request) {
         $term = $request->term ?: '';

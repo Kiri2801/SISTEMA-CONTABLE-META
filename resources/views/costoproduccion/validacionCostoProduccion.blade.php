@@ -122,7 +122,7 @@
                         <tr>
                             <td></td>  
                             @for ($i = 1; $i <= 12; $i++)                
-                                <td style="text-align: right; font-weight:bold"">{{ isset($ProducidoPorMes[$i]) ? $ProducidoPorMes[$i] : 0 }}</td>
+                                <td style="text-align: right; font-weight:bold">{{ isset($ProducidoPorMes[$i]) ? $ProducidoPorMes[$i] : 0 }}</td>
                                 <td></td>
                             @endfor          
                         </tr>   
@@ -596,6 +596,7 @@
 
                     @foreach ($ls_Productos as $producto)                     
                         @php  $nom = $producto['NOM_PRODUCTO']; @endphp
+                        
 
                         @foreach($CostoProducidoPorMesProducto as $nombre => $item)  
                         

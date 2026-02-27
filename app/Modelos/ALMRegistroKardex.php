@@ -41,6 +41,34 @@ class ALMRegistroKardex extends Model
         }
     }
 
+       protected $fillable = [
+        'TIPO',
+        'TIPO_KX',
+        'MES',
+        'FEC_EMISION',
+        'TIP_DOC',
+        'NRO_SERIE',
+        'NRO_PROCESO',
+        'OPERACION',
+        'RUC',
+        'CLIENTE',
+        'COD_EMPR',
+        'COD_CENTRO',
+        'CAN_PRODUCTO',
+        'CAN_PRECIO_COSTO',
+        'COD_PRODUCTO',
+        'NOM_PRODUCTO',
+        'NOM_CENTRO',
+        'COD_MOVIMIENTO',
+        'COD_LOTE',
+        'COD_ALMACEN',
+        'COD_ACTIVO',
+        'FEC_USUARIO_CREADO',
+        'COD_PRODUCCION',
+        'ORDEN_REF',
+        'COD_REGISTRO_INVENTARIO'
+    ];
+
 }
 
 

@@ -89,7 +89,12 @@
               
                     if($item["TIPO"] == "E"){
                         $can_saldo += $item["CAN_PRODUCTO"];
-                        $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
+                        
+                        if ($item["CAN_PRODUCTO"] == 0) {
+                            $tot_ent = $item["CAN_PRECIO_COSTO"];
+                        } else {
+                            $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
+                        }
 
                         $tot_saldo = $tot_ant + $tot_ent;
                         $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;

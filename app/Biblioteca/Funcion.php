@@ -14,6 +14,7 @@ use stdClass;
 use App\Modelos\WEBCostoUnitario;
 use App\Modelos\WEBCostoMateriaPrima;
 use App\Modelos\WEBKardexSaldo;
+use App\Modelos\WEBKardexSaldoCascara;
 use App\Modelos\WEBCostoProduccionDetalle;
 
 
@@ -506,6 +507,17 @@ class Funcion{
 
 	public function ObtenerKardexSaldo($empresa_id,$centro_id,$producto_id,$proceso,$fecha){
 		$costo 		=   WEBKardexSaldo::where('empresa_id','=',$empresa_id)
+							->where('centro_id','=',$centro_id)
+							->where('producto_id','=',$producto_id)
+							->where('proceso','=',$proceso)
+							->where('activo','=',1)
+							->where('fecha','<=',$fecha)
+							->orderBy('fecha', 'desc')
+							->first();
+		return $costo;
+	}
+	public function ObtenerKardexSaldoCtble($empresa_id,$centro_id,$producto_id,$proceso,$fecha){
+		$costo 		=   WEBKardexSaldoCascara::where('empresa_id','=',$empresa_id)
 							->where('centro_id','=',$centro_id)
 							->where('producto_id','=',$producto_id)
 							->where('proceso','=',$proceso)

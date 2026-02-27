@@ -133,13 +133,14 @@ trait CostoProduccionRecalculoTraits
         $mat_prima              =   $this->ListarMateriaPrimaPromedio($cod_empr,$cod_centro,$fec_hora,$codProceso,$codProduccion);
         $cos_vincu              =   $this->ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
         $mat_aux                =   $this->ListarMaterialesAuxiliares($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $energia                =   $this->ListarEnergiaMes('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        //$energia                =   $this->ListarEnergiaMes('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        $energia                =   $this->ListarEnergiaPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $man_obra               =   $this->ListarManoObraProcesoPromedio('S',$cod_empr,$cod_centro,$periodo,$codProceso);
         $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $prdc_mes               =   $this->ListarProduccionPTSUBHora('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         $prdc_mes_todo          =   $this->ListarProduccionTotalProcesos('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
         $env_prdc               =   $this->ListarCostoEnvaseProduccion($codProduccion);
-        //serv_fact              =   $this->ListarServiciosFacturacion('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        //$serv_fact              =   $this->ListarServiciosFacturacion('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         
         //if($codProceso == 'EMBOLSADO' || $codProceso == 'MEZCLAINDUSTRIAL' || $codProceso == 'MEZCLAARTESANAL' || $codProceso == 'REPROCESO' ){
         $flete               =   $this->ListarFleteKx('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin); // S: solo suma            
@@ -207,6 +208,7 @@ trait CostoProduccionRecalculoTraits
             if($item['IND_IN_OUT'] == 'I'){
                 // Obtenemos el costo del saldo del kardex al momento
                 $costo = $item["costo_uni"];
+                $costo_tot = 0;
 
                 //$costo = $item["PRECIO_MERCADO"];
                 //$kxs   = $this->funciones->ObtenerKardexSaldo($cod_empr,$cod_centro, $item["COD_PRODUCTO"], $codProceso);
@@ -216,10 +218,11 @@ trait CostoProduccionRecalculoTraits
                 if($costo == 0 ) { $costo = $item["precio_mer"]; }
 
                 if($costo ==0 ) { dd ("no encontré costo de materia prima en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item["COD_PRODUCTO"], $codProceso,$costo ); }
-                $total_mp += ($item['CAN_KG'] * $costo);
+                $costo_tot = $item['CAN_KG'] * $costo;
+                $total_mp += $costo_tot;
                 
                 $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MPR",$item['COD_PRODUCTO'],$nro_item,$item['CAN_KG'],$costo);
-                $total_inversion = $total_inversion + $item['CAN_PRECIO_COSTO'];
+                $total_inversion = $total_inversion + $costo_tot; //$item['CAN_PRECIO_COSTO'];
             } else{
                 $nombre = $item['NOM_PRODUCTO'];
                 if (!isset($dataTotalKg[$nombre])) {
@@ -239,21 +242,21 @@ trait CostoProduccionRecalculoTraits
         
 
         // Procesamos la energia
-        // $propocion = 0;
-        // foreach ($energia as $item) {    
-        //     $propocion += $item['PROPORCION'];
-        // }       
-        // $total_energia_prod = $propocion * $total_kg_producido;
-        // $total_cv = $total_cv + $total_energia_prod;
-        // $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,0);        
-        $total_energia_prod_mes = 0;
+        $propocion = 0;
         foreach ($energia as $item) {    
-            $total_energia_prod_mes += $item['CAN_TOTAL_SOLES'];
+            $propocion += $item['PROPORCION'];
         }       
-        $factorEnergia =  $total_energia_prod_mes / $total_kg_producido_mes;
-        $total_energia_prod = $factorEnergia * $total_kg_producido;
+        $total_energia_prod = $propocion * $total_kg_producido;
         $total_cv = $total_cv + $total_energia_prod;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,$factorEnergia);
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,0);        
+        // $total_energia_prod_mes = 0;
+        // foreach ($energia as $item) {    
+        //     $total_energia_prod_mes += $item['CAN_TOTAL_SOLES'];
+        // }       
+        // $factorEnergia =  $total_energia_prod_mes / $total_kg_producido_mes;
+        // $total_energia_prod = $factorEnergia * $total_kg_producido;
+        // $total_cv = $total_cv + $total_energia_prod;
+        // $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,$factorEnergia);
 
         // Procesmos mano de obra vinculados
         $totalsueldopagadomes = 0;
