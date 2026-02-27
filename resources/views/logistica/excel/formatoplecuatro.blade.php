@@ -1,8 +1,7 @@
 <html>
 	<meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 
-	{!! Html::style('public/css/excel/excel.css') !!}
-
+	{!! Html::style('public/css/excel/excelactivosfijos.css') !!}
     <!-- titulo -->
     <table>
         <tr>
@@ -34,7 +33,7 @@
                         
                             <tr>
                                 <td>{{$fila}}</td>
-                                <td></td>
+                                <td>{{$activo['periodo']}}</td>
                                 <td></td>
                                 <td></td>
                                 <td>9</td>
@@ -43,7 +42,7 @@
                                 <td>{{$activo['item_ple']}}</td>
                                 <td>{{($activo['fecha_adquisicion'] != '') ? date("d/m/Y",strtotime($activo['fecha_adquisicion'])) : ''}}</td>                        
                                 <td>1</td>
-                                <td>{{number_format($activo['saldo_inicial'], 2, '.', ',')}}</td>
+                                <td>{{number_format($activo['saldo_inicial'], 2, '.', '')}}</td>
                                 <td>1</td>
                             </tr>
                         

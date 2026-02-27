@@ -6,7 +6,11 @@
     <!-- titulo -->
     <table>
         <tr>
-            <td class = 'subtitulos' colspan="4">{{$empresa}} - {{$centro}}</td>                    
+            <td class = 'subtitulos' colspan="5">REGISTRO DE ACTIVOS {{$empresa}}</td>                    
+        </tr>
+
+        <tr>
+            <td class = 'subtitulos' colspan="5">RUC : {{$ruc_empresa}}</td>                    
         </tr>
 
         <tr>
@@ -54,31 +58,31 @@
                                 <td>{{$activo['factura']}}</td>
                                 <td>{{$activo['empresa']}}</td>
                                 <td>{{$activo['categoria']}}</td>
-                                <td>S/. {{number_format($activo['saldo_inicial'], 4, '.', ',')}}</td>
+                                <td>{{number_format($activo['saldo_inicial'], 4, '.', '')}}</td>
                                 <td>{{($activo['mes_adquisicion'] != '') ? $activo['mes'][$activo['mes_adquisicion']] : ''}}</td>
-                                <td>S/. {{number_format($activo['adquisicion'], 4, '.', ',')}}</td>
+                                <td>{{number_format($activo['adquisicion'], 4, '.', '')}}</td>
                                 <td>{{($activo['fecha_baja'] != '') ? date("m", strtotime($activo['fecha_baja'])) : ''}}</td>
                                 <td></td>
-                                <td>S/. {{number_format($activo['base_de_calculo'], 4, '.', ',')}}</td>                        
+                                <td>{{number_format($activo['base_de_calculo'], 4, '.', '')}}</td>                        
                                 <td>{{($activo['fecha_adquisicion'] != '') ? date("d/m/Y",strtotime($activo['fecha_adquisicion'])) : ''}}</td>                        
                                 <td>{{$activo['fecha_inicio_depreciacion']}}</td>
-                                <td>% {{number_format($activo['tasa_depreciacion'], 4, '.', ',')}}</td>
-                                <td>S/. {{number_format($activo['depreciacion_acumulada_anio_anterior'], 4, '.', ',')}}</td>
+                                <td>% {{number_format($activo['tasa_depreciacion'], 4, '.', '')}}</td>
+                                <td>{{number_format($activo['depreciacion_acumulada_anio_anterior'], 4, '.', '')}}</td>
                                 <td>{{$activo['dias']}}</td>
-                                <td>S/. {{number_format($activo['por_depreciar'], 4, '.', ',')}}</td>
+                                <td>{{number_format($activo['por_depreciar'], 4, '.', '')}}</td>
                                 <td>{{$activo['condicion']}}</td>
                                 @for ($i=1; $i<=$mes; $i++)                         
                                     <td>
                                         @isset($activo['meses'][$i])
-                                        S/. {{number_format($activo['meses'][$i], 4, '.', ',')}}
+                                        {{number_format($activo['meses'][$i], 4, '.', '')}}
                                         @endisset
                                     </td>
                                 @endfor
-                                <td>S/. {{number_format($activo['depreciacion_anio'], 4, '.', ',')}}</td>
-                                <td>S/. {{number_format($activo['depreciacion_acumulada_total'], 4, '.', ',')}}</td>
+                                <td>{{number_format($activo['depreciacion_anio'], 4, '.', '')}}</td>
+                                <td>{{number_format($activo['depreciacion_acumulada_total'], 4, '.', '')}}</td>
                                 <td></td>
-                                <td>S/. {{number_format($activo['saldo_final_depreciacion'], 4, '.', ',')}}</td>
-                                <td>S/. {{number_format($activo['saldo_a_depreciar'], 4, '.', ',')}}</td>
+                                <td>{{number_format($activo['saldo_final_depreciacion'], 4, '.', '')}}</td>
+                                <td>{{number_format($activo['saldo_a_depreciar'], 4, '.', '')}}</td>
                             </tr>
                         
                     @else 

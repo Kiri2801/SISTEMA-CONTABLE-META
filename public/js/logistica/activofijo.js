@@ -1,6 +1,7 @@
 $(document).ready(function(){
 
 	var carpeta = $("#carpeta").val();
+	let canproducto = $('#canproducto').val();
 
 
 	$("#acompra").click(function() {
@@ -23,35 +24,61 @@ $(document).ready(function(){
 		$('#cad_trab_asigna_bien').val(trabajador);
 	});
 
+
 	$("#categoria").change(function() {
 		debugger;
-		var validValues = $('#idtiposactivosdatoscompra').val().split(',');
-		var depaut	=$('#idtiposactivosdepaut').val().split(',');
-		// Obtener el valor seleccionado del select
-		var selectedValue = $(this).val();
-		if (validValues.includes(selectedValue)) {
-			$('#marca').attr("required", true);
-			$('#modelo').attr("required", true);
-			$('#numero_serie').attr("required", true);
-			$('#descripcion').attr("required", true);
-		}
-		else
-		{
-			$('#marca').attr("required", false);
-			$('#modelo').attr("required", false);
-			$('#numero_serie').attr("required", false);
-			$('#descripcion').attr("required", false);
-		}
+		// var validValues = $('#idtiposactivosdatoscompra').val().split(',');
+		// var depaut	=$('#idtiposactivosdepaut').val().split(',');
+		// // Obtener el valor seleccionado del select
+		// if(canproducto>0){
+		// 	alerterrorajax('cantidad mayor a cero : '+ canproducto);
+		// }
 
-		if (depaut.includes(selectedValue)) {
-			$('#fechainiciodepreciacion').attr("required", true);
-			$('.sectiondepreciacion').css('display', 'block');
-		}
-		else
-		{
-			$('#fechainiciodepreciacion').attr("required", false);
-			$('.sectiondepreciacion').css('display', 'none');
-		}
+		var selectedValue = $(this).val();
+		ValidarCategoriaProdAF(selectedValue);
+
+		// if(canproducto==1)
+		// {
+
+		// 	if (validValues.includes(selectedValue)) {
+		// 		$('#marca').attr("required", true);
+		// 		$('#modelo').attr("required", true);
+		// 		$('#numero_serie').attr("required", true);
+		// 		$('#descripcion').attr("required", true);
+
+		// 		$('#marca').show(300);
+		// 		$('#modelo').show(300);
+		// 		$('#numero_serie').show(300);
+		// 		$('#descripcion').show(300);
+
+		// 	}
+		// 	else
+		// 	{
+		// 		$('#marca').attr("required", false);
+		// 		$('#modelo').attr("required", false);
+		// 		$('#numero_serie').attr("required", false);
+		// 		$('#descripcion').attr("required", false);
+				
+		// 		$('#marca').hide(300);
+		// 		$('#modelo').hide(300);
+		// 		$('#numero_serie').hide(300);
+		// 		$('#descripcion').hide(300);
+
+		// 	}
+		// }
+		// else{
+
+		// }
+
+		// if (depaut.includes(selectedValue)) {
+		// 	$('#fechainiciodepreciacion').attr("required", true);
+		// 	$('.sectiondepreciacion').css('display', 'block');
+		// }
+		// else
+		// {
+		// 	$('#fechainiciodepreciacion').attr("required", false);
+		// 	$('.sectiondepreciacion').css('display', 'none');
+		// }
 		
 	});
 
@@ -90,38 +117,40 @@ $(document).ready(function(){
 		var _token                  =   $('#token').val();
 		var idopcion                =   $('#idopcion').val();
 		var variable                =   $(this).val();
+		if(variable!=='')
+		{
+			var datos = '';
+			var link = '/ajax-consultar-recibe-obra-activo';
+			data = {
+				_token: _token,
+				idopcion: idopcion,
+				variable: variable,
+			};
+			
+			$("#trab_asigna_bien").val('');
 
-		var datos = '';
-		var link = '/ajax-consultar-recibe-obra-activo';
-		data = {
-			_token: _token,
-			idopcion: idopcion,
-			variable: variable,
-		};
-		
-		$("#trab_asigna_bien").val('');
-
-		abrircargando();
-		debugger;
-		$.ajax({
-			type    :   "POST",
-			url     :   carpeta+link,
-			data    :   data,
-			success: function (data) {
-				debugger;
-				cerrarcargando();
-				// $(".listajax").html(data);
-				$("#trab_asigna_bien").val(data);
-				$("#trab_asigna_bien").change();
-				// alert(data);
-				console.log(data);
-			},
-			error: function (data) {
-				debugger;
-				cerrarcargando();
-				error500(data);
-			}
-		});
+			abrircargando();
+			debugger;
+			$.ajax({
+				type    :   "POST",
+				url     :   carpeta+link,
+				data    :   data,
+				success: function (data) {
+					debugger;
+					cerrarcargando();
+					// $(".listajax").html(data);
+					$("#trab_asigna_bien").val(data);
+					$("#trab_asigna_bien").change();
+					// alert(data);
+					console.log(data);
+				},
+				error: function (data) {
+					debugger;
+					cerrarcargando();
+					error500(data);
+				}
+			});
+		}
 	});
 
 	
@@ -256,6 +285,68 @@ $(document).ready(function(){
 
 });
 
+
+function  ValidarCategoriaProdAF(selectedValue)
+	{
+		debugger;
+		var validValues = $('#idtiposactivosdatoscompra').val().split(',');
+		var depaut	=$('#idtiposactivosdepaut').val().split(',');
+		// Obtener el valor seleccionado del select
+		if(canproducto>0){
+			alerterrorajax('cantidad mayor a cero : '+ canproducto);
+		}
+
+		// var selectedValue = $(this).val();
+
+		if(canproducto==1)
+		{
+
+			if (validValues.includes(selectedValue)) {
+				$('#marca').attr("required", true);
+				$('#modelo').attr("required", true);
+				$('#numero_serie').attr("required", true);
+				$('#descripcion').attr("required", true);
+
+				$('#marca').show(300);
+				$('#modelo').show(300);
+				$('#numero_serie').show(300);
+				$('#descripcion').show(300);
+
+			}
+			else
+			{
+				$('#marca').attr("required", false);
+				$('#modelo').attr("required", false);
+				$('#numero_serie').attr("required", false);
+				$('#descripcion').attr("required", false);
+				
+				$('#marca').hide(300);
+				$('#modelo').hide(300);
+				$('#numero_serie').hide(300);
+				$('#descripcion').hide(300);
+
+			}
+		}
+		else{
+			if(validValues.includes(selectedValue)) {
+				$(".datos-series").css('display', 'block');
+			}
+			else{
+				$(".datos-series").css('display', 'none');
+			}
+		}
+
+		if (depaut.includes(selectedValue)) {
+			$('#fechainiciodepreciacion').attr("required", true);
+			$('.sectiondepreciacion').css('display', 'block');
+		}
+		else
+		{
+			$('#fechainiciodepreciacion').attr("required", false);
+			$('.sectiondepreciacion').css('display', 'none');
+		}
+	}
+	
 function dataenviargeneral(data_tabla){
 	var data = [];
 	$(".listatabla"+data_tabla+" tr").each(function(){
