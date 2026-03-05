@@ -73,12 +73,12 @@
 
                             @if ($esCostoProduccion == 'CP')
                                 <div class="tools tooltiptop">
-                                    <a href="#" class="tooltipcss opciones generarcostoproduccion">
+                                    {{-- <a href="#" class="tooltipcss opciones generarcostoproduccion">
                                         <span class="badgex">
                                                         <span class="icon mdi mdi-search"></span>
                                                         <span>Buscar</span>
                                                     </span>
-                                    </a>
+                                    </a> --}}
                                     <a href="{{ url('/descargar-kardex-cascara') }}" a
                                        target="_blank"
                                        class="tooltipcss opciones btn-listar-reporte-cascara"
@@ -98,6 +98,16 @@
                                                         <span class="icon mdi mdi--file-excel"></span>
                                                         <span>Validación</span>
                                                     </span>
+                                    </a>
+                                    <a href="{{ url('/descargar-kardex-cascara') }}"
+                                       target="_blank"
+                                       data-href="{{ url('/descargar-kardex-cascara') }}"
+                                       class="btn-listar-reporte-cascara btndetallesunat"
+                                       m_tipo="DET">
+                                              <span class="badgex">
+                                                  <span class="icon mdi mdi--file-excel"></span>
+                                                  <span>Costo Detalle</span>
+                                              </span>
                                     </a>
                                 </div>
                             @endif
@@ -126,7 +136,7 @@
                                                        placeholder="Fecha Inicio"
                                                        id='fechainicio'
                                                        name='fechainicio'
-                                                       value='01-01-2025'
+                                                       value='01-01-2026'
                                                        class="form-control input-sm"/>
                                                 <span class="input-group-addon btn btn-primary"><i
                                                             class="icon-th mdi mdi-calendar"></i></span>

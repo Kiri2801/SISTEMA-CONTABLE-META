@@ -545,6 +545,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/power-bi', 'PruebaController@indicadoresISL');
 
     Route::any('/ProcesarKardexCascara', 'ReporteContabilidadController@ProcesarKardexCascara');
+    Route::any('/descargar-kardex-cascara-ctble/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraCtble');
+   
 
     Route::get('buscarproducto', function (Illuminate\Http\Request $request) {
         $term = $request->term ?: '';
