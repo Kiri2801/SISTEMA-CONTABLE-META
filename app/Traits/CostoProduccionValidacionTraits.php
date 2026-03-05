@@ -26,7 +26,7 @@ trait CostoProduccionValidacionTraits
 
         $d_saldoinicial       =   $this->ObtenerSaldoIni($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_producido          =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
-        $d_OtrosIngresos          =   $this->ListarProduccionPTIngreso($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_OtrosIngresos      =   $this->ListarProduccionPTIngreso($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_vendido            =   $this->ProcesoVentaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_SalidaDeMaquila    =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,1)->fetchAll(PDO::FETCH_ASSOC); 
         //$d_SalidaDeMaquilaOtros   =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,0)->fetchAll(PDO::FETCH_ASSOC); 
@@ -40,7 +40,7 @@ trait CostoProduccionValidacionTraits
         $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
 
         $productos_unicos = [];
-        
+
         // Unir los dos arrays
         $datos_totales1 = array_merge($d_saldoinicial, $d_producido);
         $datos_totales = array_merge($datos_totales1, $d_OtrosIngresos);

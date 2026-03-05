@@ -56,6 +56,7 @@ use App\Traits\CostoProduccionRecalculoCostoServTraits;
 use App\Traits\ResumenCostoProduccionTraits;
 use App\Traits\ComparacionCostoProduccionTraits;
 use App\Traits\CostoProduccionTraitsContable;
+use App\Traits\CostoProducciondetalleMesTraits;
 
 // @DPZ1
 class ReporteContabilidadController extends Controller
@@ -69,6 +70,7 @@ class ReporteContabilidadController extends Controller
     use ResumenCostoProduccionTraits;
     use ComparacionCostoProduccionTraits;
     use CostoProduccionTraitsContable;
+    use CostoProducciondetalleMesTraits;
     
 
     public function comboProceso($tipo)
@@ -228,7 +230,10 @@ class ReporteContabilidadController extends Controller
         }elseif($tipo == "CTB_CAS" || $tipo == "CTB_UNI"){
             $this->GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
             
-        }  
+        }elseif($tipo == "DET"){    // costo de produccion detallado
+            $this->GenerarHojaCostoDetallado($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
+        }   
+          
     }
 
 
