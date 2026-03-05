@@ -1,4 +1,4 @@
-<div class="panel panel-default">
+{{--<div class="panel panel-default">
     <div class="tab-container">
         <ul class="nav nav-tabs">
             <li class="active negrita"><a href="#ctransicion" data-toggle="tab">TRANSICIÓN</a></li>
@@ -15,14 +15,15 @@
             </div>
         </div>
     </div>
-</div>
+</div>--}}
+@include('compras.ajax.acompraterminado')
 
 @if(isset($ajax))
     <script type="text/javascript">
         $(document).ready(function () {
-            //App.dataTables();
+//App.dataTables();
             let anio = $('#anio').val();
-            //let tipo_asiento_id = $('#tipo_asiento_id').val();
+//let tipo_asiento_id = $('#tipo_asiento_id').val();
             let periodo_id = $('#periodo_id').val();
             let serie = $('#serie').val();
             let documento = $('#documento').val();
@@ -227,8 +228,7 @@
 
                 if (classList.contains('selected')) {
                     classList.remove('selected');
-                }
-                else {
+                } else {
                     tableter.rows('.selected').nodes().each((row) => row.classList.remove('selected'));
                     classList.add('selected');
                 }
