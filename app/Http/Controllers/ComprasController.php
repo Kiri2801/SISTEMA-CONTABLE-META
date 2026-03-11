@@ -2697,8 +2697,8 @@ class ComprasController extends Controller
                             break;
                     }
 
-                    $cod_tipo_asiento = 'TAS0000000000007';
-                    $des_tipo_asiento = 'DIARIO';
+                    $cod_tipo_asiento = 'TAS0000000000000';
+                    $des_tipo_asiento = 'APERTURA';
 
                     $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
 
@@ -2712,11 +2712,12 @@ class ComprasController extends Controller
                         $txt_empresa_cli = $empr_proveedor->NOM_EMPR;
                     }
 
-//                    $txt_empresa_cli_cod = '';
-//                    $txt_empresa_cli = 'ASIENTO DE APERTURA';
+                    $txt_empresa_cli_cod = '';
+                    $txt_empresa_cli = 'ASIENTO DE APERTURA';
 
                     $codAsiento = $this->ejecutarAsientosIUDConSalida(
                         'I',
+                        '',
                         Session::get('empresas_meta')->COD_EMPR,
                         'CEN0000000000001',
                         $periodo->COD_PERIODO,
@@ -2792,7 +2793,23 @@ class ComprasController extends Controller
                                 $destin_det = $value01['destin'];
                                 $idcompro_det = $value01['idcompro'];
                                 $codsun_det = $value01['codsun'];
-                                $gcosto_det = $value['gcosto'];
+                                $gcosto_det = $value01['gcosto'];
+
+                                $idrefe = $value01['idrefe'];
+                                $nomref = $value01['nomref'];
+                                $rucref = $value01['rucref'];
+
+                                $empr_proveedor = STDEmpresa::where('NRO_DOCUMENTO', '=', $rucref)
+                                    ->where('COD_ESTADO', '=', 1)
+                                    ->first();
+
+                                $txt_empresa_cli_cod = $idrefe;
+                                $txt_empresa_cli = $nomref;
+
+                                if (isset($empr_proveedor)) {
+                                    $txt_empresa_cli_cod = $empr_proveedor->COD_EMPR;
+                                    $txt_empresa_cli = $empr_proveedor->NOM_EMPR;
+                                }
 
                                 $ind_igv = '';
                                 $porc_igv = 0;
@@ -2894,6 +2911,7 @@ class ComprasController extends Controller
 
                                 $params = array(
                                     'op' => 'I',
+                                    'asientoMovimiento' => '',
                                     'empresa' => Session::get('empresas_meta')->COD_EMPR,
                                     'centro' => 'CEN0000000000001',
                                     'asiento' => $codAsiento,
@@ -2918,8 +2936,8 @@ class ComprasController extends Controller
                                     'txtNombreProducto' => $glosa_det,
                                     'codLote' => $ind_gasto_costo,
                                     'nroLineaProducto' => '',
-                                    'codEmprCliRef' => $idrefe,
-                                    'txtEmprCliRef' => $nomref,
+                                    'codEmprCliRef' => $txt_empresa_cli_cod,
+                                    'txtEmprCliRef' => $txt_empresa_cli,
                                     'documentoRef' => $rucref
                                 );
 

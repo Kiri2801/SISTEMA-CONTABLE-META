@@ -1112,8 +1112,8 @@ $(document).ready(function () {
                         url: carpeta + "/gestion-asiento",
                         data: {
                             _token: _token,
-                            arrayDetalle: arrayDetalle,
-                            arrayCabecera: arrayCabecera,
+                            detalle: arrayDetalle,
+                            cabecera: arrayCabecera,
                             operacion: operacion
                         },
                         success: function (res) {
@@ -1140,9 +1140,8 @@ $(document).ready(function () {
         $('#astcabgeneral').addClass('active');
         $('#astcabcomplementario').removeClass('active');
         $('#astdetgeneral').removeClass('active');
-
         $('.pnlasientos').hide();
-
+        $('#compraster').focus();
         document.querySelector('.buscarcompras').click();
 
     });
@@ -1166,8 +1165,8 @@ $(document).ready(function () {
                         url: carpeta + "/gestion-asiento",
                         data: {
                             _token: _token,
-                            arrayDetalle: arrayDetalle,
-                            arrayCabecera: arrayCabecera,
+                            detalle: arrayDetalle,
+                            cabecera: arrayCabecera,
                             operacion: operacion
                         },
                         success: function (res) {
@@ -1194,9 +1193,8 @@ $(document).ready(function () {
         $('#astcabgeneral').addClass('active');
         $('#astcabcomplementario').removeClass('active');
         $('#astdetgeneral').removeClass('active');
-
         $('.pnlasientos').hide();
-
+        $('#compraster').focus();
         document.querySelector('.buscarcompras').click();
 
     });
@@ -1745,9 +1743,9 @@ $(document).ready(function () {
         $('#astcabgeneral').addClass('active');
         $('#astcabcomplementario').removeClass('active');
         $('#astdetgeneral').removeClass('active');
-
         $('.pnlasientos').hide();
         $('#compraster').focus();
+        document.querySelector('.buscarcompras').click();
     })
 
     $('#tipo_igv_id').on('change', function () {
