@@ -222,7 +222,7 @@ $(document).ready(function () {
         let operacion = 'eliminar';
         let arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
         let arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
-
+        debugger;
         event.preventDefault();
         $.confirm({
             title: '¿Confirma la Eliminación del Asiento?',
@@ -234,8 +234,8 @@ $(document).ready(function () {
                         url: carpeta + "/gestion-asiento",
                         data: {
                             _token: _token,
-                            arrayDetalle: arrayDetalle,
-                            arrayCabecera: arrayCabecera,
+                            detalle: arrayDetalle,
+                            cabecera: arrayCabecera,
                             operacion: operacion
                         },
                         success: function (res) {
@@ -262,10 +262,9 @@ $(document).ready(function () {
         $('#astcabgeneral').addClass('active');
         $('#astcabcomplementario').removeClass('active');
         $('#astdetgeneral').removeClass('active');
-
         $('.pnlasientos').hide();
-
-        document.querySelector('.buscarcompras').click();
+        $('#asientoslistanuevo').focus();
+        document.querySelector('.buscarregistrodiario').click();
 
     });
 
@@ -288,8 +287,8 @@ $(document).ready(function () {
                         url: carpeta + "/gestion-asiento",
                         data: {
                             _token: _token,
-                            arrayDetalle: arrayDetalle,
-                            arrayCabecera: arrayCabecera,
+                            detalle: arrayDetalle,
+                            cabecera: arrayCabecera,
                             operacion: operacion
                         },
                         success: function (res) {
@@ -316,10 +315,9 @@ $(document).ready(function () {
         $('#astcabgeneral').addClass('active');
         $('#astcabcomplementario').removeClass('active');
         $('#astdetgeneral').removeClass('active');
-
         $('.pnlasientos').hide();
-
-        document.querySelector('.buscarcompras').click();
+        $('#asientoslistanuevo').focus();
+        document.querySelector('.buscarregistrodiario').click();
 
     });
 
@@ -867,9 +865,9 @@ $(document).ready(function () {
         $('#astcabgeneral').addClass('active');
         $('#astcabcomplementario').removeClass('active');
         $('#astdetgeneral').removeClass('active');
-
         $('.pnlasientos').hide();
-        $('#compraster').focus();
+        $('#asientoslistanuevo').focus();
+        document.querySelector('.buscarregistrodiario').click();
     })
 
     $('#tipo_igv_id').on('change', function () {

@@ -123,6 +123,7 @@ trait GeneralesTraits
             ->where('COD_ESTADO', '=', 1)
             ->where('IND_BANCO', '=', 0)
             ->where('IND_CAJA', '=', 1)
+            ->where('TXT_CAJA_BANCO', '<>', 'CAJA VARIOS')
             ->pluck('TXT_CAJA_BANCO', 'COD_CAJA_BANCO')
             ->toArray();
 
@@ -141,6 +142,7 @@ trait GeneralesTraits
             ->where('COD_ESTADO', '=', 1)
             ->where('IND_BANCO', '=', 0)
             ->where('IND_CAJA', '=', 1)
+            ->where('TXT_CAJA_BANCO', '<>', 'CAJA VARIOS')
             ->pluck('TXT_CAJA_BANCO', 'COD_CAJA_BANCO')
             ->toArray();
 
