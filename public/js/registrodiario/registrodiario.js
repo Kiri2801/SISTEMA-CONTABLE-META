@@ -234,8 +234,8 @@ $(document).ready(function () {
                         url: carpeta + "/gestion-asiento",
                         data: {
                             _token: _token,
-                            detalle: arrayDetalle,
-                            cabecera: arrayCabecera,
+                            cabecera: JSON.stringify(arrayCabecera),
+                            detalle: JSON.stringify(arrayDetalle),
                             operacion: operacion
                         },
                         success: function (res) {
@@ -287,8 +287,8 @@ $(document).ready(function () {
                         url: carpeta + "/gestion-asiento",
                         data: {
                             _token: _token,
-                            detalle: arrayDetalle,
-                            cabecera: arrayCabecera,
+                            cabecera: JSON.stringify(arrayCabecera),
+                            detalle: JSON.stringify(arrayDetalle),
                             operacion: operacion
                         },
                         success: function (res) {
