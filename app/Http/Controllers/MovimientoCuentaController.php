@@ -360,6 +360,21 @@ class MovimientoCuentaController extends Controller
             ]);
     }
 
+    public function actionAjaxComboCuentaContableNivelAnalisisCuenta(Request $request)
+    {
+        $nivel = $request['nivel'];
+        $anio = $this->anio;
+        $combo_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel(Session::get('empresas_meta')->COD_EMPR, $nivel, $anio);
+        $defecto_cuenta = '';
+
+        return View::make('reporte/ajax/fcargarcuentasnivel',
+            [
+                'combo_nro_cuenta' => $combo_cuenta,
+                'defecto_nro_cuenta' => $defecto_cuenta,
+                'ajax' => true,
+            ]);
+    }
+
     // Convierte un DateTime a número de serie compatible con Excel
     private function dateToExcelSerialNumber(DateTime $date)
     {

@@ -5,13 +5,14 @@ $(document).ready(function () {
     $(".analisiscuentaempresa").on('change', '#empresa_id', function () {
 
         event.preventDefault();
-        var proveedor = $('#empresa_id').val();
-        var _token = $('#token').val();
-        //validacioones
+        let proveedor = $('#empresa_id').val();
+        let _token = $('#token').val();
+
         if (proveedor === '' || proveedor === null) {
             alerterrorajax("Seleccione Cliente o Proveedor para cargar datos.");
             return false;
         }
+
         data = {
             _token: _token,
             tipo_busqueda: proveedor
@@ -23,19 +24,20 @@ $(document).ready(function () {
     $(".analisiscuentaempresa").on('change', '#nivel', function () {
 
         event.preventDefault();
-        var nivel = $('#nivel').val();
-        var _token = $('#token').val();
-        //validacioones
-        if (nivel == '') {
+        let nivel = $('#nivel').val();
+        let _token = $('#token').val();
+
+        if (nivel === null || nivel === '') {
             alerterrorajax("Seleccione un nivel.");
             return false;
         }
+
         data = {
             _token: _token,
             nivel: nivel
         };
 
-        ajax_normal_combo(data, "/ajax-combo-cuentacontable-xnivel-analisis", "ajax_cuentas_nivel")
+        ajax_normal_combo(data, "/ajax-combo-cuentacontable-xnivel-analisis-cuenta", "ajax_cuentas_nivel")
 
     });
 

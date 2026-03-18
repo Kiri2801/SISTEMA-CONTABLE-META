@@ -129,6 +129,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-analisis-cuentas/{idopcion}', 'MovimientoCuentaController@actionListarAnalisisCuenta');
     Route::any('/ajax-combo-cliente-proveedor', 'MovimientoCuentaController@actionAjaxComboClienteProveedor');
     Route::any('/ajax-combo-cuentacontable-xnivel-analisis', 'MovimientoCuentaController@actionAjaxComboCuentaContableNivelAnalisis');
+    Route::any('/ajax-combo-cuentacontable-xnivel-analisis-cuenta', 'MovimientoCuentaController@actionAjaxComboCuentaContableNivelAnalisisCuenta');
     Route::any('/descargar-archivo-analisis-cuenta', 'MovimientoCuentaController@actionAjaxListarAnalisisCuenta');
     Route::any('/ajax-analisis-cuenta', 'MovimientoCuentaController@actionAjaxListarAnalisisCuentaTabla');
     Route::any('/ajax-listado-analisis-cuenta', 'MovimientoCuentaController@actionAjaxListarAnalisisDataServer');
@@ -323,7 +324,7 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/gestion-kardex-cascara/{idopcion}', 'ReporteContabilidadController@actionGestionKardexCascaraContabilidad');
 	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
     Route::any('/cargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidadPantalla');
-    
+
     //Route::any('/gestion-kardex-cascara/{idopcion}', 'KardexCascaraController@actionListarKardexCascara');
     Route::any('/descargar-excel-kardex-cascara', 'KardexCascaraController@actionDescargarExcelKardexCascara');
     Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
@@ -546,7 +547,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/ProcesarKardexCascara', 'ReporteContabilidadController@ProcesarKardexCascara');
     Route::any('/descargar-kardex-cascara-ctble/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraCtble');
-   
+
 
     Route::get('buscarproducto', function (Illuminate\Http\Request $request) {
         $term = $request->term ?: '';
