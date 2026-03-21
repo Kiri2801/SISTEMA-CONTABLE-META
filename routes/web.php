@@ -504,6 +504,9 @@ Route::group(['middleware' => ['authaw']], function () {
 
 
     //PLANILLA ASIENTOS CONTABLES
+    Route::any('/gestion-de-conciliar-cuentas/Gvy', 'GestionConciliarCuentasController@actionGestionGvy');
+    Route::post('/gestion-de-conciliar-cuentas/Gvy/import', 'GestionConciliarCuentasController@actionImportExcel');
+
     Route::any('/gestion-trabajador-centro-costo/{idopcion}', 'PlanillaController@actionListarTrabajador');
     Route::any('/gestion-asiento-planilla/{idopcion}', 'PlanillaController@actionListarAsientoPlanilla');
 
