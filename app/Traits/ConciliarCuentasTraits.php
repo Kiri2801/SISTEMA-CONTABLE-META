@@ -119,4 +119,57 @@ trait ConciliarCuentasTraits
 
         return DB::connection('sqlsrv')->select($query, [$cod_empresa]);
     }
+
+    public function j8d_obtener_conciliacion_bancas()
+    {
+        // Obtener columnas de V_ASIENTO_SIC
+        $cols_sic_raw = DB::connection('sqlsrv')->select("
+            SELECT c.name FROM sys.columns c
+            JOIN sys.views v ON c.object_id = v.object_id
+            WHERE v.name = 'V_ASIENTO_SIC'
+        ");
+        $select_sic = [];
+        $cols_sic = [];
+        foreach($cols_sic_raw as $c) {
+            $select_sic[] = "A.[" . $c->name . "] AS SIC_" . $c->name;
+            $cols_sic[] = $c->name;
+        }
+
+        // Obtener columnas de V_OSIRIS_BANCO
+        $cols_osiris_raw = DB::connection('sqlsrv')->select("
+            SELECT c.name FROM sys.columns c
+            JOIN sys.views v ON c.object_id = v.object_id
+            WHERE v.name = 'V_OSIRIS_BANCO'
+        ");
+        $select_osiris = [];
+        $cols_osiris = [];
+        foreach($cols_osiris_raw as $c) {
+            $select_osiris[] = "E.[" . $c->name . "] AS OSIRIS_" . $c->name;
+            $cols_osiris[] = $c->name;
+        }
+
+        $select_clause = implode(", ", $select_sic) . ", " . implode(", ", $select_osiris);
+
+        $query = "
+            SELECT 
+                $select_clause,
+                CASE 
+                    WHEN A.TXT_REFERENCIA IS NOT NULL AND E.COD_OPERACION_CAJA IS NOT NULL THEN 'COINCIDE'
+                    WHEN A.TXT_REFERENCIA IS NOT NULL AND E.COD_OPERACION_CAJA IS NULL THEN 'SOLO_SIC'
+                    WHEN A.TXT_REFERENCIA IS NULL AND E.COD_OPERACION_CAJA IS NOT NULL THEN 'SOLO_OSIRIS'
+                    ELSE 'DESCONOCIDO'
+                END AS ESTADO_CONCILIACION
+            FROM V_ASIENTO_SIC A
+            FULL OUTER JOIN V_OSIRIS_BANCO E ON A.TXT_REFERENCIA = E.COD_OPERACION_CAJA
+            ORDER BY ESTADO_CONCILIACION ASC, COALESCE(A.TXT_REFERENCIA, E.COD_OPERACION_CAJA) ASC
+        ";
+
+        $data = DB::connection('sqlsrv')->select($query);
+        
+        return [
+           'data' => $data,
+           'cols_sic' => $cols_sic,
+           'cols_osiris' => $cols_osiris
+        ];
+    }
 }
