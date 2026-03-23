@@ -22,6 +22,12 @@
             -webkit-mask-size: 100% 100%;
             mask-size: 100% 100%;
         }
+        .selected {
+            background-color: #6da1fc !important;
+            color: #000000;
+            vertical-align: middle;
+            padding: 1.5em;
+        }
     </style>
 @stop
 @section('section')
@@ -88,10 +94,10 @@
                                             </div>
                                         </div>
 
-
-                                        <div class='ajax_anio'>
+                                        <div class='col-xs-12 col-sm-6 col-md-6 col-lg-6 ajax_anio'>
                                             @include('general.combo.cperiodotitulo')
                                         </div>
+
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <!--label class="col-sm-12 control-label labelleft negrita">Nivel de Cuenta:</label-->
@@ -107,7 +113,8 @@
                                                        value="{{$digitos}}">
                                             </div>
                                         </div>
-                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                        <input type="hidden" name="idopcion" id="idopcion" value="{{$idopcion}}">
+                                        <input type="hidden" name="nro_cuenta" id="nro_cuenta" value="">
                                     </form>
                                 </div>
                             </div>
@@ -115,6 +122,11 @@
 
                             </div>
 
+                            <div class='listajaxasientos'>
+                            </div>
+
+                            <div class="listajaxasientodetalle">
+                            </div>
 
                         </div>
                     </div>

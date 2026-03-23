@@ -66,9 +66,9 @@
                                       action="{{ url('/descargar-archivo-movimiento-cuenta') }}"
                                       style="border-radius: 0px;"
                                 >
-                                    <div class="col-xs-12">
-                                        {{ csrf_field() }}
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                    {{ csrf_field() }}
+                                    <div class="col-xs-12" style="margin-bottom: 15px;">
+                                        {{--<div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio
                                                     :</label>
@@ -85,19 +85,38 @@
                                                        class="form-control control input-xs" type="date"
                                                        value="{{$fecha_fin}}">
                                             </div>
+                                        </div>--}}
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">Año :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::select( 'anio', $combo_anio_pc, array(),
+                                                                      [
+                                                                        'class'       => 'select2 form-control control input-xs' ,
+                                                                        'id'          => 'anio',
+                                                                        'required'    => '',
+                                                                        'data-aw'     => '1',
+                                                                      ]) !!}
+                                                </div>
+                                            </div>
                                         </div>
+
+                                        <div class='col-xs-12 col-sm-9 col-md-9 col-lg-9 ajax_anio'>
+                                            @include('general.combo.cperiodotitulo')
+                                        </div>
+
+                                    </div>
+                                    <div class="col-xs-12">
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Decimales
                                                     :</label>
                                                 <input required id="digitos" name="digitos"
-                                                       class="form-control control input-xs" type="number" min="2"
+                                                       class="form-control control input-sm" type="number" min="2"
                                                        max="10" step="1"
                                                        value="{{$digitos}}">
                                             </div>
                                         </div>
-                                    </div>
-                                    <div class="col-xs-12">
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Nivel :</label>
@@ -111,8 +130,8 @@
                                                 </div>
                                             </div>
                                         </div>
-                                        <div class="col-xs-12 col-sm-9 col-md-9 col-lg-9 ajax_nivel">
-                                            @include('plancontable.combo.cnrocuentanombre', ['defecto_cuenta' => $defecto_cuenta])
+                                        <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 ajax_nivel">
+                                            @include('plancontable.combo.cnrocuentasecundaria', ['defecto_cuenta' => $defecto_cuenta])
                                         </div>
                                     </div>
                                     <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
@@ -186,6 +205,9 @@
             width: '100%'
         });
 
+        $(".select4").select2({
+            width: '100%'
+        });
     </script>
     <script src="{{ asset('public/js/venta/movimientocuentas.js?v='.$version) }}" type="text/javascript"></script>
 

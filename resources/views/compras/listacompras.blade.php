@@ -1,5 +1,6 @@
 @extends('template_lateral')
 @section('style')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.5.0/font/bootstrap-icons.min.css">
     <link rel="stylesheet" type="text/css"
           href="{{ asset('public/lib/datatables/css/dataTables.bootstrap.min.css') }} "/>
     <link rel="stylesheet" type="text/css"
@@ -8,13 +9,74 @@
           href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/slim-select/2.7.0/slimselect.min.css" rel="stylesheet">
+
     <style>
+
+        .editarcuentas {
+            display: none;
+        }
+
+        .editarcuentasreparable {
+            display: none;
+        }
+
+        #asientodetalle {
+            width: 100% !important;
+        }
+
+        #asientodetallereversion {
+            width: 100% !important;
+        }
+
+        #asientodetallededuccion {
+            width: 100% !important;
+        }
+
+        #asientodetallepercepcion {
+            width: 100% !important;
+        }
+
+        #asientodetallereparable {
+            width: 100% !important;
+        }
+
+        /* Versión pequeña tipo input-sm */
+        .ss-main {
+            height: 38px; /* ajusta la altura */
+            font-size: 12px; /* tamaño de fuente */
+            padding: 2px 8px; /* espacio interno */
+        }
+
         .selected {
             background-color: #00ffff !important;
             color: #000000;
             vertical-align: middle;
             padding: 1.5em;
         }
+
+        .encabezado-asiento {
+            background: #1d3a6d !important;
+            color: #fff !important;
+
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+
+            width: 100%;
+        }
+
+        .acciones-panel {
+            display: flex;
+            gap: 10px;
+        }
+
+        .titulo-panel {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
     </style>
 @stop
 @section('section')
@@ -73,6 +135,8 @@
                                     </div>
 
                                     <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                    <input type="hidden" name="operacion" id='operacion' value='modificar'>
+                                    <input type="hidden" name="mostrar_opcion" id='mostrar_opcion' value='compras.ajax.alistacompras'>
                                     <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                         <div class="form-group">
                                             <label class="col-sm-12 control-label labelleft negrita">NUMERO DOCUMENTO :</label>
@@ -109,13 +173,13 @@
                                 @include('compras.ajax.alistacompras')
                             </div>
                             <div class='listadetalleajax'>
+                                @include('compras.ajax.contenedorasiento')
                             </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        @include('compras.modal.mcompras')
     </div>
 
 @stop
@@ -129,7 +193,6 @@
     <script src="{{ asset('public/js/general/inputmask/inputmask.date.extensions.js') }}"
             type="text/javascript"></script>
     <script src="{{ asset('public/js/general/inputmask/jquery.inputmask.js') }}" type="text/javascript"></script>
-
 
     <script src="{{ asset('public/lib/datatables/js/jquery.dataTables.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/datatables/js/dataTables.bootstrap.min.js') }}" type="text/javascript"></script>
@@ -161,18 +224,11 @@
     <script src="{{ asset('public/lib/bootstrap-slider/js/bootstrap-slider.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/app-form-elements.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/parsley/parsley.js') }}" type="text/javascript"></script>
-    <script src="{{ asset('public/lib/jquery.niftymodals/dist/jquery.niftymodals.js') }}"
             type="text/javascript"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/slim-select/2.7.0/slimselect.min.js"></script>
 
     <script type="text/javascript">
-
-
-        $.fn.niftyModal('setDefaults', {
-            overlaySelector: '.modal-overlay',
-            closeSelector: '.modal-close',
-            classAddAfterOpen: 'modal-show',
-        });
-
         $(document).ready(function () {
             //initialize the javascript
             App.init();
@@ -180,7 +236,6 @@
             App.dataTables();
             $('[data-toggle="tooltip"]').tooltip();
             $('form').parsley();
-
             $('.dinero').inputmask({
                 'alias': 'numeric',
                 'groupSeparator': ',', 'autoGroup': true, 'digits': 4,
@@ -188,10 +243,67 @@
                 'prefix': '',
                 'placeholder': '0'
             });
+        });
+    </script>
+
+    <script type="text/javascript">
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            let carpeta = $("#carpeta").val();
+            let _token = $("#token").val();
+            let link = '/buscar-empresa';
+
+            let select = new TomSelect("#empresa_asiento", {
+                valueField: 'id',
+                labelField: 'text',
+                searchField: 'text',
+                placeholder: "Escriba para buscar...",
+                preload: true, // carga inicial
+                load: function (query, callback) {
+                    let data = {
+                        _token: _token,
+                        busqueda: query
+                    };
+                    fetch(carpeta + link, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(data)
+                    })
+                        //fetch('/buscar-tipo-documento?q=' + encodeURIComponent(query))
+                        .then(response => response.json())
+                        .then(json => {
+                            callback(json);
+                        })
+                        .catch(() => {
+                            callback();
+                        });
+                }
+            });
+
+            // ✅ Si hay valor por defecto, lo insertamos
+            if (defaultId) {
+                select.addOption({id: defaultId, text: defaultText}); // añade la opción
+                select.setValue(defaultId); // la selecciona
+            }
+
+            window.selects = {};
+            document.querySelectorAll("select.slim").forEach(function (el) {
+                window.selects[el.id] = new SlimSelect({
+                    select: el,
+                    placeholder: 'Seleccione...',
+                    allowDeselect: true
+                })
+            })
+
+            $('.pnlasientos').hide();
 
         });
 
     </script>
+
     <script src="{{ asset('public/js/compras/compras.js?v='.$version) }}" type="text/javascript"></script>
 
 @stop

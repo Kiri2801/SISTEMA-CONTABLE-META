@@ -8,6 +8,21 @@
           href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+    <style>
+        .mdi--file-excel {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm1.8 18H14l-2-3.4l-2 3.4H8.2l2.9-4.5L8.2 11H10l2 3.4l2-3.4h1.8l-2.9 4.5zM13 9V3.5L18.5 9z'/%3E%3C/svg%3E");
+            background-color: currentColor;
+            -webkit-mask-image: var(--svg);
+            mask-image: var(--svg);
+            -webkit-mask-repeat: no-repeat;
+            mask-repeat: no-repeat;
+            -webkit-mask-size: 100% 100%;
+            mask-size: 100% 100%;
+        }
+    </style>
 @stop
 @section('section')
 
@@ -15,25 +30,32 @@
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-sm-12">
-                    <div class="panel panel-default panel-border-color panel-border-color-success">
-                        <div class="panel-heading">Estado de Situación Financiera
+                    <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
+                        <div class="panel-heading">ESTADO DE SITUACIÓN FINANCIERA
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
+                                    {{--
                                     <span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span>
+                                          --}}
                                     <a href="#" class="tooltipcss opciones buscarsf">
-                                        <span class="tooltiptext">Generar Estado de Situación Financiera</span>
+                                        <span class="tooltiptext">ESTADO DE SITUACIÓN FINANCIERA GENERAR</span>
                                         <span class="icon mdi mdi-search"></span>
                                     </a>
-
+                                    <a href="#" class="tooltipcss opciones descargararchivo"
+                                       data_archivo="registrocompra">
+                                        <span class="tooltiptext">DESCARGAR ARCHIVO EXCEL</span>
+                                        <span class="icon mdi mdi--file-excel"></span>
+                                    </a>
+                                    {{--
                                     <ul class="dropdown-menu" aria-labelledby="menudespacho"
                                         style="margin: 7px -169px 0px;">
                                         <li>
-                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>Generar
-                                                    Excel Situación Financiera</b> <span
+                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>ARCHIVO ESTADO DE SITUACIÓN FINANCIERA EXCEL</b> <span
                                                         class="mdi mdi-check-circle"></span></a>
                                         </li>
                                     </ul>
+                                    --}}
                                 </div>
 
                             </div>

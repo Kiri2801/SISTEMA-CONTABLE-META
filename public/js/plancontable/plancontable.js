@@ -24,6 +24,28 @@ $(document).ready(function () {
 
     });
 
+    $(".plancontable").on('click', '.descargarplancontable', function () {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let idopcion = $('#idopcion').val();
+        let _token = $('#token').val();
+
+        //validacioones
+        if (anio == '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        data = {
+            _token: _token,
+            anio: anio,
+            idopcion: idopcion,
+        };
+        $("#formdescargar").submit();
+
+    });
+
     $(document).on('change', '#cuenta_contable_superior', function(event) {
         //console.log($("#cuenta_contable_superior option:selected").text());
         //console.log($('#cuenta_contable_superior').val());
@@ -35,14 +57,18 @@ $(document).ready(function () {
         switch (nro_cuenta_superior.length) {
             case 2:
                 min = 2;
-                max = 3;
+                max = 6;
                 break;
             case 3:
                 min = 3;
-                max = 4;
+                max = 6;
                 break;
             case 4:
                 min = 4;
+                max = 6;
+                break;
+            case 5:
+                min = 5;
                 max = 6;
                 break;
         }
@@ -70,6 +96,11 @@ $(document).ready(function () {
         };
         ajax_modal(data, "/ajax-modal-configuracion-plan-contable",
             "modal-configuracion-plan-contable", "modal-configuracion-plan-contable-container");
+
+        $(".select4").select2(); //reasignacion de estilos de clase
+        $(".select2").select2({
+            width: '100%'
+        });
 
     });
 

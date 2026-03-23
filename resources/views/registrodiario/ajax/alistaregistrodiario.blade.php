@@ -47,12 +47,33 @@
             let idopcion = $('#idopcion').val();
             let _token = $('#token').val();
             let carpeta = $("#carpeta").val();
+            let dia = $('#dia').val();
+            let tipo_documento = $('#tipo_documento').val();
+            let numero_comprobante = $('#serie_numero').val();
+            let codigo_documento = $('#codigo_documento').val();
+            let cuenta = $('#nro_cuenta').val();
+            let periodo_fin_id = $('#periodo_fin_id').val();
+
+            if(periodo_id === undefined || periodo_id === null){
+                periodo_id = $('#periodo_inicio_id').val();
+            }
+
+            if(cuenta === undefined || cuenta === null){
+                periodo_id = $('#periodo_inicio_id').val();
+            }
+
             data = {
                 _token: _token,
                 tipo_asiento_id: tipo_asiento_id,
                 anio: anio,
                 periodo_id: periodo_id,
                 idopcion: idopcion,
+                dia: dia,
+                tipo_documento: tipo_documento,
+                numero_comprobante: numero_comprobante,
+                codigo_documento: codigo_documento,
+                cuenta: cuenta,
+                periodo_fin_id: periodo_fin_id
             };
             console.log(data);
             let table = $("#asientoslistanuevo").DataTable({
