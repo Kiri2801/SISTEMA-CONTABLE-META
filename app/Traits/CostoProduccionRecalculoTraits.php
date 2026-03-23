@@ -106,21 +106,36 @@ trait CostoProduccionRecalculoTraits
         return $stmt;
     }
 
-     public function ListarMaterialesAuxiliares($cod_empr,$cod_centro,$fec_ini, $fec_fin, $proceso){      
+     public function ListarMaterialesAuxiliares($tipo,$cod_empr,$cod_centro,$fec_ini, $fec_fin, $proceso){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MATERIALES_AUXILIARES_KX @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MATERIALES_AUXILIARES_KX @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
                 
-        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);    
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);  
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro  ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(5, $fec_fin ,PDO::PARAM_STR);  
+        $stmt->bindParam(6, $proceso ,PDO::PARAM_STR);                
+        $stmt->execute();
+        return $stmt;
+    }
+
+     public function ListarServiciosCif($tipo,$cod_empr,$cod_centro,$fec_periodo, $proceso){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC web.servicio_cif_produccion @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_PERIODO = ?, @PROCESO = ?');
+                
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro  ,PDO::PARAM_STR);    
+        $stmt->bindParam(4, $fec_periodo ,PDO::PARAM_STR);  
         $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                
         $stmt->execute();
         return $stmt;
     }
 
 
-    public function RecalcularCostoProduccion_Unitario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion,$fec_emision){
+    public function RecalcularCostoProduccion_Unitario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion,$fec_emision, 
+                                                            $total_kg_producido_todo_mes, $total_kg_producido_mes,$totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames){
 
         $anio = date("Y", strtotime($fecha_ini));
         $mes = date("m", strtotime($fecha_ini));
@@ -131,26 +146,26 @@ trait CostoProduccionRecalculoTraits
 
         $periodo =  $anio . $mes;
         $mat_prima              =   $this->ListarMateriaPrimaPromedio($cod_empr,$cod_centro,$fec_hora,$codProceso,$codProduccion);
-        $cos_vincu              =   $this->ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
-        $mat_aux                =   $this->ListarMaterialesAuxiliares($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        //$energia                =   $this->ListarEnergiaMes('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $energia                =   $this->ListarEnergiaPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $man_obra               =   $this->ListarManoObraProcesoPromedio('S',$cod_empr,$cod_centro,$periodo,$codProceso);
-        $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $prdc_mes               =   $this->ListarProduccionPTSUBHora('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        $prdc_mes_todo          =   $this->ListarProduccionTotalProcesos('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
-        $env_prdc               =   $this->ListarCostoEnvaseProduccion($codProduccion);
-        //$serv_fact              =   $this->ListarServiciosFacturacion('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        $sevicios_cif           =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,$codProceso);
+        $mat_aux                =   $this->ListarMaterialesAuxiliares('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);                                                        
         
-        //if($codProceso == 'EMBOLSADO' || $codProceso == 'MEZCLAINDUSTRIAL' || $codProceso == 'MEZCLAARTESANAL' || $codProceso == 'REPROCESO' ){
-        $flete               =   $this->ListarFleteKx('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin); // S: solo suma            
-        foreach ($flete as $item) {
-            $total_flete += $item['TOTAL'];
-        } 
-        $estiba              =   $this->ListarEstibaKx('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin); // S: solo suma
-        foreach ($estiba as $item) {
-            $total_estiba += $item['TOTAL'];
-        }
+        // $cos_vincu              =   $this->ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
+        // $mat_aux                =   $this->ListarMaterialesAuxiliares($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        //  $energia                =   $this->ListarEnergiaPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        // $man_obra               =   $this->ListarManoObraProcesoPromedio('S',$cod_empr,$cod_centro,$periodo,$codProceso);
+        // $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        // $prdc_mes               =   $this->ListarProduccionPTSUBHora('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        // $prdc_mes_todo          =   $this->ListarProduccionTotalProcesos('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
+        // $env_prdc               =   $this->ListarCostoEnvaseProduccion($codProduccion);
+        
+        // $flete               =   $this->ListarFleteKx('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin); // S: solo suma            
+        // foreach ($flete as $item) {
+        //     $total_flete += $item['TOTAL'];
+        // } 
+        // $estiba              =   $this->ListarEstibaKx('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin); // S: solo suma
+        // foreach ($estiba as $item) {
+        //     $total_estiba += $item['TOTAL'];
+        // }
 
     
 		$funcion 				 = 	$this;
@@ -169,34 +184,25 @@ trait CostoProduccionRecalculoTraits
         $total_inversion = 0;
         
         $total_costo_produccion = 0;
-        $total_kg_producido_mes = 0;
-        $total_kg_producido_todo_mes = 0;
+        //$total_kg_producido_mes = 0;
+       // $total_kg_producido_todo_mes = 0;
         $total_serv_facturado = 0;
 
         $dataTotalKg[] = 0;
         $dataTotalPrecio[] = 0;
         
-        foreach ($prdc_mes as $item) {
-           $total_kg_producido_mes += $item['CAN_KG'];
-        } 
+        // foreach ($prdc_mes as $item) {
+        //    $total_kg_producido_mes += $item['CAN_KG'];
+        // } 
 
-        foreach ($prdc_mes_todo as $item) {
-           $total_kg_producido_todo_mes += $item['CAN_PRODUCTO'];
-        } 
-        
-        // foreach ($serv_fact as $item) {
-        //     $total_serv_facturado += $item['MONTO'];            
-        // }
-        //        dd($total_kg_producido_todo_mes, $total_kg_producido_mes, $cod_empr,$cod_centro,$fecha_ini, $fecha_fin);
-
-        foreach ($env_prdc as $item) {
-            $producto = $item['NOM_PRODUCTO'];
+        // foreach ($env_prdc as $item) {
+        //     $producto = $item['NOM_PRODUCTO'];
             
-            if (!isset($g_envprdc[$producto])) {
-                $g_envprdc[$producto] = 0;
-            }
-            $g_envprdc[$producto] += $item['COSTO_ENVASE'];
-        } 
+        //     if (!isset($g_envprdc[$producto])) {
+        //         $g_envprdc[$producto] = 0;
+        //     }
+        //     $g_envprdc[$producto] += $item['COSTO_ENVASE'];
+        // } 
 
         $nro_item = 0;
         foreach ($mat_prima as $item) {
@@ -242,28 +248,28 @@ trait CostoProduccionRecalculoTraits
         
 
         // Procesamos la energia
-        $propocion = 0;
-        foreach ($energia as $item) {    
-            $propocion += $item['PROPORCION'];
-        }       
-        $total_energia_prod = $propocion * $total_kg_producido;
-        $total_cv = $total_cv + $total_energia_prod;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,0);        
+        // $propocion = 0;
+        // foreach ($energia as $item) {    
+        //     $propocion += $item['PROPORCION'];
+        // }       
+        // $total_energia_prod = $propocion * $total_kg_producido;
+        // $total_cv = $total_cv + $total_energia_prod;
+        // $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,0);        
         // $total_energia_prod_mes = 0;
         // foreach ($energia as $item) {    
         //     $total_energia_prod_mes += $item['CAN_TOTAL_SOLES'];
         // }       
-        // $factorEnergia =  $total_energia_prod_mes / $total_kg_producido_mes;
-        // $total_energia_prod = $factorEnergia * $total_kg_producido;
-        // $total_cv = $total_cv + $total_energia_prod;
-        // $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,$factorEnergia);
+        $factorEnergia =  $totalenergiames / $total_kg_producido_mes;
+        $total_energia_prod = $factorEnergia * $total_kg_producido;
+        $total_cv = $total_cv + $total_energia_prod;
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,$factorEnergia);
 
         // Procesmos mano de obra vinculados
-        $totalsueldopagadomes = 0;
-        foreach ($man_obra as $item) {
-            //$propocion += $item['PROPORCION'];
-            $totalsueldopagadomes += $item['IMPORTE'];
-        }                       
+        // $totalsueldopagadomes = 0;
+        // foreach ($man_obra as $item) {
+        //     //$propocion += $item['PROPORCION'];
+        //     $totalsueldopagadomes += $item['IMPORTE'];
+        // }                       
         $factorManoObra =  $totalsueldopagadomes / $total_kg_producido_mes;
         $total_manoobra_prod = $factorManoObra * $total_kg_producido;
         //$total_manoobra_prod = $propocion * $total_kg_producido;
@@ -272,10 +278,10 @@ trait CostoProduccionRecalculoTraits
 
 
         // Procesamos depreciacion
-        $totaldepreciacionmes = 0;
-        foreach ($depreciacion as $item) {    
-            $totaldepreciacionmes += $item['CAN_TOTAL'];
-        }                        
+        // $totaldepreciacionmes = 0;
+        // foreach ($depreciacion as $item) {    
+        //     $totaldepreciacionmes += $item['CAN_TOTAL'];
+        // }                        
         $factorDepreciacion =  $totaldepreciacionmes / $total_kg_producido_mes;
         $total_depreciacion = $factorDepreciacion * $total_kg_producido;
         //$total_manoobra_prod = $propocion * $total_kg_producido;
@@ -284,49 +290,87 @@ trait CostoProduccionRecalculoTraits
 
 
         // Procesmos costos vinculados
-        foreach ($cos_vincu as $item) {    
-            $total_cv = $total_cv + $item['CAN_TOTAL_SERV'];
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['COD_SERVICIO'],$nro_item,$item['CAN_TOTAL_SERV'],0);
+        $total_cif = 0;
+        $nro_item = 0;
+        foreach ($sevicios_cif as $item) {    
+            //$total_cif = $total_cif + $item['saldo'];                        
+            $factor= $item['saldo'] / $total_kg_producido_mes;
+            if (stripos((string)$factor, 'e') !== false) {
+                $factor = sprintf('%.10f', $factor);
+            }            
+            $total_cif = $factor * $total_kg_producido;
+            $total_cv = $total_cv + $total_cif;
+            $nro_item += 1;    
+
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['nombre'],$nro_item,$total_cif,$factor);
         }   
+        
+        // foreach ($cos_vincu as $item) {    
+        //     $total_cv = $total_cv + $item['CAN_TOTAL_SERV'];
+        //     $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['COD_SERVICIO'],$nro_item,$item['CAN_TOTAL_SERV'],0);
+        // }   
 
         // Procesmos materiales auxiliares
         $tot_mat_aux=0;
+        $tot_mat_aux_cif=0;
         foreach ($mat_aux as $item) {    
             $tot_mat_aux += $item['CAN_TOTAL'];
-        }   
+        }           
         $factorMatAux =  $tot_mat_aux / $total_kg_producido_mes;
         if (stripos((string)$factorMatAux, 'e') !== false) {
             $factorMatAux = sprintf('%.10f', $factorMatAux);
         }
         $total_mat_aux = $factorMatAux * $total_kg_producido;
-        $total_cv = $total_cv + $total_mat_aux;
+
+        foreach ($mat_aux_cif as $item) {    
+            $tot_mat_aux_cif += $item['saldo'];
+        }   
+        $factorMatAux =  $tot_mat_aux_cif / $total_kg_producido_todo_mes; // es para todos los procesos
+        if (stripos((string)$factorMatAux, 'e') !== false) {
+            $factorMatAux = sprintf('%.10f', $factorMatAux);
+        }
+        $total_mat_aux_cif = $factorMatAux * $total_kg_producido;
+        $total_cv = $total_cv + $total_mat_aux + $total_mat_aux_cif;
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX","MATERIALES AUX",$nro_item,$total_mat_aux,$factorMatAux);
         
+        // flete estiba cif
+        $tot_fle_est_cif=0;
+        foreach ($fle_est_cif as $item) { 
+            $tot_fle_est_cif += $item['saldo'];
+        }   
+        $factorFleEstCif =  $tot_fle_est_cif / $total_kg_producido_todo_mes;  // es para todos los procesos
+        if (stripos((string)$factorFleEstCif, 'e') !== false) {
+            $factorFleEstCif = sprintf('%.10f', $factorFleEstCif);
+        }
+        $total_fle_est_cif = $factorFleEstCif * $total_kg_producido;
+        $total_cv = $total_cv + $total_fle_est_cif;
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FYE","FLETE Y ESTIBA",$nro_item,$total_fle_est_cif,$factorFleEstCif);
+
         // ESTIBAS
-        if ($total_estiba <> 0) {  
-            $factor =  $total_estiba / $total_kg_producido_todo_mes;
-            $estiba_proporcion = $factor * $total_kg_producido;
-            $total_cv += $estiba_proporcion;
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","EST","ESTIBA",$nro_item,$total_estiba,$estiba_proporcion);
-        }
-        // FLETE
-        if ($total_flete <> 0) {  
-            $factor =  $total_flete / $total_kg_producido_todo_mes;
-            $flete_proporcion = $factor * $total_kg_producido;
-            $total_cv += $flete_proporcion;
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FLE","FLETE",$nro_item,$total_flete,$flete_proporcion);
-        }
+        // if ($total_estiba <> 0) {  
+        //     $factor =  $total_estiba / $total_kg_producido_todo_mes;
+        //     $estiba_proporcion = $factor * $total_kg_producido;
+        //     $total_cv += $estiba_proporcion;
+        //     $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","EST","ESTIBA",$nro_item,$total_estiba,$estiba_proporcion);
+        // }
+        // // FLETE
+        // if ($total_flete <> 0) {  
+        //     $factor =  $total_flete / $total_kg_producido_todo_mes;
+        //     $flete_proporcion = $factor * $total_kg_producido;
+        //     $total_cv += $flete_proporcion;
+        //     $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FLE","FLETE",$nro_item,$total_flete,$flete_proporcion);
+        // }
         // SERVICIOS FACTURADOS
-        $total_serv_fact =0 ;
-        if ($total_serv_facturado <> 0) {   // no deberia entrar porque ya no se considera
-            $factor =  $total_serv_facturado / $total_kg_producido_todo_mes;
-            $serv_fact_proporcion = $factor * $total_kg_producido;
-            $total_serv_fact += $serv_fact_proporcion;
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FAC","SERV_FACT",$nro_item,$total_serv_facturado,$serv_fact_proporcion);
-        }
+        // $total_serv_fact =0 ;
+        // if ($total_serv_facturado <> 0) {   // no deberia entrar porque ya no se considera
+        //     $factor =  $total_serv_facturado / $total_kg_producido_todo_mes;
+        //     $serv_fact_proporcion = $factor * $total_kg_producido;
+        //     $total_serv_fact += $serv_fact_proporcion;
+        //     $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FAC","SERV_FACT",$nro_item,$total_serv_facturado,$serv_fact_proporcion);
+        // }
 
 
-        $total_costo_produccion = $total_mp + $total_cv + $total_mo - $total_serv_fact;
+        $total_costo_produccion = $total_mp + $total_cv + $total_mo; 
         //VALIDAMOS SI total_costo_produccion SALE NEGACTIVO, MOSTRAMOS ERROR
         if($total_costo_produccion < 0 ){
             dd("Error el costo de producción salió negativo. Verificar los datos ingresados o comunicarse con el área de sistemas. Costo Producción: ".$total_costo_produccion." - Empresa: ".$cod_empr." - Centro: ".$cod_centro." - Proceso: ".$codProceso." - Producción: ".$codProduccion, $total_mp , $total_cv , $total_mo , $total_serv_fact);
