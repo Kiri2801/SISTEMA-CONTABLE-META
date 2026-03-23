@@ -15,6 +15,7 @@ use App\Modelos\ALMRegistroKardex;
 use App\Modelos\WEBKardexSaldo;
 use App\Modelos\WEBCostoProduccionDetalle;
 use App\Modelos\CMPDetalleProducto;
+use App\Modelos\CONEnergiaProceso;
 use Excel;
 use DateTime;
 use PDO;
@@ -29,15 +30,15 @@ trait CostoProduccionTraits
          return $stmt;
     }
 
-    public function ListarManoObraProcesoPromedio($tipo,$cod_empr,$cod_centro,$fec_periodo, $proceso){      
+    public function ListarManoObraProcesoPromedio($tipo,$cod_empr,$cod_centro, $proceso,$fec_periodo){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_MANO_OBRA @TIPO=?, @COD_EMPR = ?,@COD_CENTRO = ?, @PERIODO = ?, @PROCESO = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROMEDIO_MANO_OBRA @TIPO=?, @COD_EMPR = ?,@COD_CENTRO = ?, @PROCESO = ?, @PERIODO = ?');
                 
         $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(4, $fec_periodo ,PDO::PARAM_STR);    
-        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                
+        $stmt->bindParam(4, $proceso ,PDO::PARAM_STR);    
+        $stmt->bindParam(5, $fec_periodo ,PDO::PARAM_STR);                
         $stmt->execute();
         return $stmt;
     }
@@ -135,7 +136,18 @@ trait CostoProduccionTraits
         $stmt->bindParam(3, $codProd ,PDO::PARAM_STR);          
         $stmt->execute();
         return $stmt;
+    }    
+
+    public function ObtenerPorcentajeEnergia($cod_empr, $cod_centro, $codproceso){      
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ObtenerPorcentajeEnergia @COD_EMPR = ?,@COD_CENTRO = ?, @PROCESO = ?');
+                
+        $stmt->bindParam(1, $cod_empr ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR); 
+        $stmt->bindParam(3, $codproceso  ,PDO::PARAM_STR);               
+        $stmt->execute();
+        return $stmt;
     }
+
 
     public function LlenarCostoProduccion_Unitario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion,$fec_emision){
 
@@ -359,8 +371,6 @@ trait CostoProduccionTraits
 
     }
 
-
-
     // Generar Data
     public function LlenarMateriaPrimaKardex($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$esRecalculo){
    
@@ -376,15 +386,45 @@ trait CostoProduccionTraits
 
         $datos                  =   $this->ListarMovimientoInventario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); 
         $funcion                =   $this;
-        
+
+        $anio = date("Y", strtotime($fecha_ini));
+        $mes = date("m", strtotime($fecha_ini));
+        $periodo =  $anio . $mes;
+
+        $total_kg_producido_todo_mes= 0;
+        // $total_mat_aux_cif_todo_mes= 0;
+        // $total_fle_est_cif_todo_mes= 0;
+        $total_energia_cif_todo_mes= 0;
+        $totalPorcentajeEnergia=0;
+
+        $prdc_mes               =   $this->ListarProduccionPTSUBHora('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,'')->fetchAll(PDO::FETCH_ASSOC);
+        $prdc_mes_todo          =   $this->ListarProduccionTotalProcesos('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin);   
+        $man_obra               =   $this->ListarManoObraProcesoPromedio('T',$cod_empr,$cod_centro,'',$periodo)->fetchAll(PDO::FETCH_ASSOC);
+        $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,'')->fetchAll(PDO::FETCH_ASSOC);
+        $energia                =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA');  
+        $porcenjateEnergia      =   $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
+        $mat_aux_cif            =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'CIF')->fetchAll(PDO::FETCH_ASSOC);  // es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
+        $fle_est_cif            =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'PERMAI')->fetchAll(PDO::FETCH_ASSOC);  // se va a prorratear como geneal a otdas las maquilas al pialdo, embolsado, reproxe, mezca arte e industr
+
+
+        foreach ($prdc_mes_todo as $item) {
+           $total_kg_producido_todo_mes += $item['CAN_PRODUCTO'];
+        } 
+        foreach ($energia as $item) {
+           $total_energia_cif_todo_mes += $item['saldo'];
+        }   
+        foreach ($porcenjateEnergia as $item) {
+           $totalPorcentajeEnergia += $item['CAN_PORCENTAJE'];
+        }      
+
         foreach ($datos as $row) {   
              
-            $procesado = ALMRegistroKardex::Where('COD_REGISTRO_INVENTARIO',$row["COD_REGISTRO_INVENTARIO"])->first();
-            if($procesado){
-                continue; // ya fue procesado
-            }
+            // $procesado = ALMRegistroKardex::Where('COD_REGISTRO_INVENTARIO',$row["COD_REGISTRO_INVENTARIO"])->first();
+            // if($procesado){
+            //     continue; // ya fue procesado
+            // }
             
-            $fecha_operar = (new DateTime($row["FEC_EMISION"]))->format('Y-m-d');
+            $fecha_operar = $row["FEC_EMISION"];//(new DateTime($row["FEC_EMISION"]))->format('Y-m-d');
 
             // if ($row["TIPO"] == "E" && $row['TIP_CON'] == "CPT") { // si entra envases o bobinas no buscar costo
             //     $imi_temp     = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
@@ -403,24 +443,20 @@ trait CostoProduccionTraits
 
 
             if($row["TIPO"] == "E"){
-
+                $buscarcosto = true;
                 if($row["COD_OPERACION"] == "CLQ" && $row["COSTO_ORI"] > 0){   // colocamos el costo de la liquidacion de compra
                     $row["CAN_PRECIO_COSTO"] = $row["COSTO_ORI"];
+                    $buscarcosto = false;
+                }
+                if($buscarcosto){
+                    $buscarcosto = !in_array($row["OPERACION"], [
+                                                                    "COMPRA",
+                                                                    "REGULARIZACION INGRESO",
+                                                                    "INGRESO POR AJUSTE DE NOTA DE CREDITO"
+                                                                ]);
                 }
 
-                // Obtener costo del saldo del kardex al momento
-                // $buscarscosto = false;
-                // if($row["COD_LOTE"] !== "0000000000000000" && $row["COD_OPERACION"] == "MIE0000000000090"){
-                //     if( $row["ORIGEN"]){
-                //         $row["PROCESO"] = $row["ORIGEN"];
-                //     }
-                //      $buscarscosto = true;
-                // }
-                // if($row["PROCESO"] == "CASCARA" && $row["COD_FAMILIA"] == "FAM0000000000046" && $row['OPERACION'] == 'INGRESO POR TRANSFERENCIA'){
-                //     $buscarscosto = true;
-                // }
-
-                //if($buscarscosto){
+                if($buscarcosto){
                     if($row["PROCESO"]) {   // si encontró el proceso, buscamos el costo del saldo de ese proceso
                         $kxs = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $row["PROCESO"], $row["FEC_EMISION"]);
                         if($kxs) {
@@ -444,7 +480,7 @@ trait CostoProduccionTraits
                             }                            
                         }
                     }
-                //}
+                }
 
                 if($row['COD_PRODUCCION'] !== "" && $row['TIP_CON'] == "CPT") {    // pARA QUE NO INGRESE ENVASES
                     $costo   = $this->funciones->ObtenerCostoMPUnitario($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], str_replace(' ', '', $row["PROCESO"]),$row['COD_PRODUCCION'], $row['FEC_EMISION']);
@@ -455,6 +491,9 @@ trait CostoProduccionTraits
 
                 if( $row['TIP_CON'] == "IMP" && $row["PROCESO"] == ''){ // si es importacion y proceso viene vacion, le colocamos en IMPORTACIION
                     $row["PROCESO"] = "IMPORTACION";
+                }
+                if( $row['COD_OPERACION'] == "CPR"){ // si COMPRA LO PONEMOS EN COMERICALIZAICON
+                    $row["PROCESO"] = "COMERCIALIZACION";
                 }
 
                 $registroKX = $this->LlenarRegistroKx($row); 
@@ -494,11 +533,7 @@ trait CostoProduccionTraits
                     if (!empty($row["PROCESO"])){ //substr($row["COD_OPERACION"], 0, 3) === "PRO" || substr($row["COD_OPERACION"], 0, 3) === "CPR") {
                         $registro->NOM_MAQ = $row["PROCESO"];  
                     }else{
-                        if($row['TIP_CON'] == "CPT"){
-                            $registro->NOM_MAQ = "TEMPORAL"; 
-                        }else{
-                            $registro->NOM_MAQ = "COMPRAS_ENVASES"; // ES ENVASES Y BOB
-                        }
+                        $registro->NOM_MAQ = "TEMPORAL"; 
                     }
 
                     $registro->CAN_FIN_MAT = $row["CAN_PRODUCTO"];
@@ -517,9 +552,9 @@ trait CostoProduccionTraits
              
                 
                 //si es transferencia local, buscarmos los servicios asociados
-                if($row["COD_LOTE"] !== "0000000000000000" && $row["COD_OPERACION"] == "MIE0000000000090"){   
-                    $this->AgregarServiciosAsociados($row,$registroKX,$inicial);
-                }
+                // if($row["COD_LOTE"] !== "0000000000000000" && $row["COD_OPERACION"] == "MIE0000000000090"){   
+                //     $this->AgregarServiciosAsociados($row,$registroKX,$inicial);
+                // }
 
             }elseif($row["TIPO"] == "S"){    
                 
@@ -530,10 +565,33 @@ trait CostoProduccionTraits
                     if(!$cost_produccion) {
                         $fec_hora = new DateTime($row['FEC_USUARIO_CREA_AUD']);
                         $fec_hor = $fec_hora->format('Ymd H:i:s');   
+
+                        //buscamos lo producido ese mes del array
+                        $total_kg_producido_mes = 0;                       
+                        $match = current(array_filter($prdc_mes, function($item) use ($row) { return $item['PROCESO'] == $row['PROCESO']; }));
+                        $total_kg_producido_mes += $match ? $match['CAN_KG'] : 0;
+                        
+                        // Procesmos mano de obra vinculados
+                        $totalsueldopagadomes = 0;
+                        $match = current(array_filter($man_obra, function($item) use ($row) { return $item['PROCESO'] == $row['PROCESO']; }));
+                        $totalsueldopagadomes += $match ? $match['IMPORTE'] : 0;                                   
+                        
+                        // Procesamos depreciacion
+                        $totaldepreciacionmes = 0;
+                        $match = current(array_filter($depreciacion, function($item) use ($row) { return $item['PROCESO'] == $row['PROCESO']; }));
+                        $totaldepreciacionmes += $match ? $match['CAN_TOTAL'] : 0;
+
+                        // Procesamos Energia 
+                        $totalenergiames = 0; 
+                        $match = current(array_filter($porcenjateEnergia, function($item) use ($row) { return $item['PROCESO'] == $row['PROCESO']; }));
+                        if($match){
+                            $totprocentajeproceso = $match['CAN_PORCENTAJE'];   
+                            $totalenergiames = $total_energia_cif_todo_mes * ($totprocentajeproceso / $totalPorcentajeEnergia);
+                        }             
                         if($esRecalculo=="1"){
-                            $this->RecalcularCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
+                            $this->RecalcularCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION'], $total_kg_producido_todo_mes,$total_kg_producido_mes,$totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames);
                         }elseif($esRecalculo=="2"){
-                            $this->RecalcularCostoProduccion_Servicios($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
+                            $this->RecalcularCostoProduccion_Servicios($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION'], $total_kg_producido_todo_mes,$total_kg_producido_mes,$totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames);
                         }else{                            
                             $this->LlenarCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION']);
                         }
@@ -596,7 +654,7 @@ trait CostoProduccionTraits
                         $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
                         if($inicial->CAN_FIN_MAT < 0){
                              if($row['TIP_CON'] == "CPT"){
-                                dd("Error: Fecha:Igual, La cantidad en saldo de kardex no puede ser menor a cero.", $inicial, $row, $canActual,$cantidadARestar);
+                                dd("Error: Fecha:Igual, La cantidad en saldo de kardex no puede ser menor a cero.", $inicial, $inicial, $row, $canActual,$cantidadARestar);
                              }
                         }
                         $inicial->FEC_MODIF = $this->fechaactual;
@@ -612,7 +670,7 @@ trait CostoProduccionTraits
                         $nuevoRegistro->CAN_FIN_MAT = $canActual-$cantidadARestar; 
                         if($nuevoRegistro->CAN_FIN_MAT < 0){
                             if($row['TIP_CON'] == "CPT"){
-                                dd("Error: Fecha: Diferente, La cantidad en saldo de kardex no puede ser menor a cero.", $nuevoRegistro, $row, $canActual,$cantidadARestar);
+                                dd("Error: Fecha: Diferente, La cantidad en saldo de kardex no puede ser menor a cero.", $nuevoRegistro,$inicial, $row, $canActual,$cantidadARestar);
                             }
                         }
                         $nuevoRegistro->FEC_ACTIVO = $fecha_operar;

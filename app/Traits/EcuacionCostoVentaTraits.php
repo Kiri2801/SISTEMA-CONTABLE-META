@@ -29,7 +29,7 @@ trait EcuacionCostoVentaTraits
         $periodo =  $anio . $mes;
 
         $procesos  =   array(   'AÑEJAMIENTO',
-                                'DESCASCARADO',
+                                'COMPACTADO',
                                 'EMBOLSADO',
                                 'MEZCLAARTESANAL',
                                 'MEZCLAINDUSTRIAL', 
@@ -49,6 +49,8 @@ trait EcuacionCostoVentaTraits
             
             $dSaldoInicial = [];
             $mat_prima = [];
+            $dSaldoInicial =    $this->ListarSaldoInicial($cod_empr, $cod_centro, $fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);;
+        
             $mat_prima =    $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
             
             $man_obra  =    $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
@@ -56,8 +58,9 @@ trait EcuacionCostoVentaTraits
             $energia   =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
             
             $prdc_resultado =   $this->ListarResultadoMesKg($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
-            $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-            
+            //$depreciacion           =   $this->ListarDepreciacionProcesoPromedio('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+            $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+       
             
             $total_kg_producido = 0;        
             foreach ($prdc_resultado as $item) {

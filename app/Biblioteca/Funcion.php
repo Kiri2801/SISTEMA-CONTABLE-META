@@ -604,7 +604,7 @@ class Funcion{
 		$costo 		=   $this->ObtenerCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item);
 	
 		if($tipo == 'CP'){
-			if($tipo_det == 'ENE' || $tipo_det == 'DEP' || $tipo_det == 'CSV' || $tipo_det == 'AUX' || $tipo_det == 'MNO' ){
+			if($tipo_det == 'ENE' || $tipo_det == 'DEP' || $tipo_det == 'CSV' || $tipo_det == 'AUX' || $tipo_det == 'FYE' || $tipo_det == 'MNO' ){
 				$val = $can;
 			} 
 			if($tipo_det == 'EST' || $tipo_det == 'FLE' || $tipo_det == 'FAC' ){

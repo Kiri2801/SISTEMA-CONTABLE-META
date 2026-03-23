@@ -33,12 +33,12 @@
                             <td>{{$item["FEC_EMISION"]}}</td>
                             <td>{{$item["TXT_NOMBRE_SERVICIO"]}}</td>
                             <td>{{$item["COD_CENTRO"]}}</td>
-                            <td>{{$item["NRO_SERIE"]}}-{{$item["NRO_DOC"]}}</td>
-                            <td>{{$item["TXT_EMPR_RECEPTOR"]}}</td>
-                            <td>{{$item["REFERENCIA"]}}</td>
-                            <td>{{$item["MONEDA"]}}</td>
-                            <td>{{$item["CAN_TIPO_CAMBIO"]}}</td>
-                            <td>{{$item["CAN_TOTAL_SERV"]}}</td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
+                            <td></td>
                             <td></td>
                         </tr>
                         @endforeach     
@@ -47,36 +47,11 @@
 
                 @foreach($datos_en as $item)   
                         <tr>
-                            <td>{{$item["NRO_MES"]}}</td>   
-                            <td>{{$item["FEC_EMISION_DOC"]}}</td>
-                            <td>{{$item["TXT_NOMBRE_SERVICIO"]}}</td>
-                            <td>{{$item["COD_CENTRO"]}}</td>
-                            <td>{{$item["DOC"]}}</td>
-                            <td></td>
-                            <td>{{$item["REFERENCIA"]}}</td>
-                            <td>{{$item["MONEDA"]}}</td>
-                            <td>{{$item["CAN_TIPO_CAMBIO"]}}</td>
-                            <td>{{$item["CAN_TOTAL"]}}</td>
-                            <td>{{$item["CAN_TOTAL_SOLES"]}}</td>
-                            <td>{{$item["CAN_TOTAL_SOLES_6"]}}</td>
-                            <td></td>
                         </tr>   
                 @endforeach    
 
                 @foreach($datos_de as $item)   
                         <tr>
-                            <td>{{$item["NRO_MES"]}}</td>   
-                            <td>{{$item["FEC_SERVICIO"]}}</td>
-                            <td>{{$item["REFERENCIA"]}}</td>
-                            <td>{{$item["COD_CENTRO"]}}</td>
-                            <td></td>
-                            <td></td>
-                            <td></td>
-                            <td>{{$item["MONEDA"]}}</td>
-                            <td>{{$item["CAN_TIPO_CAMBIO"]}}</td>
-                            <td>{{$item["CAN_TOTAL"]}}</td>
-                            <td>{{$item["CAN_TOTAL"]}}</td>
-                            <td></td>
                         </tr>   
                 @endforeach  
                 </tbody>
