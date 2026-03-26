@@ -2697,8 +2697,8 @@ class ComprasController extends Controller
                             break;
                     }
 
-                    $cod_tipo_asiento = 'TAS0000000000000';
-                    $des_tipo_asiento = 'APERTURA';
+                    $cod_tipo_asiento = 'TAS0000000000006';
+                    $des_tipo_asiento = 'PLANILLAS';
 
                     $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
 
@@ -2712,8 +2712,8 @@ class ComprasController extends Controller
                         $txt_empresa_cli = $empr_proveedor->NOM_EMPR;
                     }
 
-                    $txt_empresa_cli_cod = '';
-                    $txt_empresa_cli = 'ASIENTO DE APERTURA';
+                    //$txt_empresa_cli_cod = '';
+                    //$txt_empresa_cli = 'ASIENTO DE APERTURA';
 
                     $codAsiento = $this->ejecutarAsientosIUDConSalida(
                         'I',

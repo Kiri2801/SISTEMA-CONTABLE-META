@@ -169,7 +169,7 @@ class MovimientoCuentaController extends Controller
         ------------------------------ */
 
         $headers = [
-            'ID', 'FECHA EMISIÓN', 'FECHA VENCIMIENTO','FECHA PAGO', 'NRO. LIBRO',
+            'ID', 'PERIODO', 'FECHA EMISIÓN', 'FECHA VENCIMIENTO','FECHA PAGO', 'NRO. LIBRO',
             'NRO. REGISTRO','CUENTA','TIPO DOCUMENTO','NRO. DOCUMENTO',
             'RAZÓN SOCIAL','RUC','GLOSA','DEBE SOLES','HABER SOLES',
             'DEBE DÓLARES','HABER DÓLARES','CUENTA IMPUTABLE','CUENTA PUENTE','MONEDA'
@@ -194,6 +194,7 @@ class MovimientoCuentaController extends Controller
 
             $row = [
                 $index + 1,
+                $item["PERIODO"],
                 $excelDate,
                 $excelDate01,
                 $excelDate02,
@@ -442,7 +443,7 @@ class MovimientoCuentaController extends Controller
         $newSheet1->setName('Análisis Cuentas');
 
         $headers = [
-            'FECHA', 'NRO_LIBRO', 'NUMERO_ASIENTO', 'TIPO_DOC_PAGO', 'NRO_DOC_PAGO',
+            'PERIODO', 'FECHA EMISION', 'NRO_LIBRO', 'NUMERO_ASIENTO', 'TIPO_DOC_PAGO', 'NRO_DOC_PAGO',
             'COD_SUNAT_DOCUMENTO', 'SERIE_NUMERO', 'CUENTA_CONTABLE', 'NOMBRE_EMPRESA',
             'NUMERO_DOCUMENTO', 'TIPO_CAMBIO', 'MONEDA', 'DEBE_SOLES', 'HABER_SOLES',
             'DEBE_DOLARES', 'HABER_DOLARES', 'CENTRO_COSTO', 'GLOSA',
@@ -469,6 +470,7 @@ class MovimientoCuentaController extends Controller
             $excelDate04 = $this->dateToExcelSerialNumber($date04);
 
             $cells = [
+                WriterEntityFactory::createCell($item['PERIODO'], $style_text),
                 WriterEntityFactory::createCell($excelDate, $style_fecha),
                 WriterEntityFactory::createCell($item['NRO_LIBRO'], $style_text),
                 WriterEntityFactory::createCell($item['NUMERO_ASIENTO'], $style_text),
@@ -543,8 +545,6 @@ class MovimientoCuentaController extends Controller
         $lista_analisis = $this->obtener_tabla_analisis_cuenta($anio, $mes, $ind_del_al, $nro_cuentas, $tipo_busqueda,
             $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
             $orden_reporte, $ind_analisis);
-
-        //dd($lista_analisis);
 
         //$nombre_excel_tm = 'ANALISIS_CUENTAS';
 
