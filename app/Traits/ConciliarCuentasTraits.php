@@ -172,4 +172,29 @@ trait ConciliarCuentasTraits
            'cols_osiris' => $cols_osiris
         ];
     }
+
+    public function obtener_reporte_6090()
+    {
+        $query = "
+            SELECT CTA_6_PR, CTA_9_6_PR, TOTAL_CTA6, ISNULL(TOTAL_CTA9, 0) AS TOTAL_CTA9 
+            FROM VW_6090 
+            ORDER BY CTA_6_PR ASC, CTA_9_6_PR ASC
+        ";
+
+        return DB::connection('sqlsrv')->select($query);
+    }
+
+    public function obtener_detalle_6090($cta6, $cta9 = null)
+    {
+        $params = [$cta6];
+        $where = "WHERE CTA_6_PR = ?";
+        if ($cta9) {
+            $where .= " AND CTA_9_6_PR = ?";
+            $params[] = $cta9;
+        }
+
+        $query = "SELECT * FROM VW_6090 $where ORDER BY CTA_6_PR, CTA_9_6_PR";
+
+        return DB::connection('sqlsrv')->select($query, $params);
+    }
 }

@@ -507,6 +507,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-de-conciliar-cuentas/Gvy', 'GestionConciliarCuentasController@actionGestionGvy');
     Route::post('/gestion-de-conciliar-cuentas/Gvy/import', 'GestionConciliarCuentasController@actionImportExcel');
     Route::any('/gestion-de-conciliar-bancas/{idopcion}', 'GestionConciliarBancasController@actionGestionBancas');
+    Route::any('/gestion-de-conciliar-6090/{idopcion}', 'GestionConciliar6090Controller@actionGestion6090');
+    Route::any('/descargar-excel-detalle-6090/{cta6}/{cta9?}', 'GestionConciliar6090Controller@actionDescargarDetalle6090');
 
     Route::any('/gestion-trabajador-centro-costo/{idopcion}', 'PlanillaController@actionListarTrabajador');
     Route::any('/gestion-asiento-planilla/{idopcion}', 'PlanillaController@actionListarAsientoPlanilla');
