@@ -43,15 +43,17 @@
                                 <div class="dropdown">
                                     <!--span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span-->
-                                    <a href="#" class="tooltipcss opciones buscarbalancecomprobacion">
-                                        <span class="tooltiptext">Buscar Balance Comprobación</span>
-                                        <span class="icon mdi mdi-search"></span>
-                                    </a>
-                                    <a href="#" class="tooltipcss opciones descargararchivo"
-                                       data_archivo="registrocompra">
-                                        <span class="tooltiptext">Descargar Archivo Excel</span>
-                                        <span class="icon mdi mdi--file-excel"></span>
-                                    </a>
+                                    <button type="button" class="btn btn-space btn-default buscarbalancecomprobacion" style="margin-right: 5px;">
+                                        <i class="icon icon-left mdi mdi-search"></i> Buscar
+                                    </button>
+
+                                    <button type="button" class="btn btn-space btn-primary descargararchivo" style="margin-right: 5px;">
+                                        <i class="icon icon-left mdi mdi--file-excel" style="color: white;"></i> Balance General
+                                    </button>
+
+                                    <button type="button" class="btn btn-space btn-success descargararchivocustom">
+                                        <i class="icon icon-left mdi mdi--file-excel" style="color: white;"></i> Balance Personalizado (6 y 9)
+                                    </button>
                                     <!--ul class="dropdown-menu" aria-labelledby="menudespacho"
                                         style="margin: 7px -169px 0px;">
                                         <li>
