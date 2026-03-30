@@ -395,6 +395,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-balance-comprobacion/{idopcion}', 'ReporteController@actionGestionBalanceComprobacion');
     Route::any('/ajax-buscar-balance-comprobacion', 'ReporteController@actionAjaxBuscarBalanceComprobacion');
     Route::any('/descargar-balance-comprobacion-excel', 'ReporteController@actionDescargarBalanceComprobacionExcel');
+    Route::any('/descargar-balance-comprobacion-custom-excel', 'ReporteController@actionDescargarBalanceComprobacionCustomExcel');
     Route::any('/ajax-combo-periodo-xanio-titulo', 'ReporteController@actionAjaxComboPeriodoAnioEmpresa');
     Route::any('/ajax-combo-cuentas-xanio-titulo', 'ReporteController@actionAjaxComboCuentasAnioEmpresa');
 

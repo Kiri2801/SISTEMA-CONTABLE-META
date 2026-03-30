@@ -6026,6 +6026,217 @@ class ReporteController extends Controller
     }
 
 
+    public function actionDescargarBalanceComprobacionCustomExcel(Request $request)
+    {
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $nivel = 6;
+        $ind_nivel = $request['groupn'];
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        if ($ind_nivel == null or $ind_nivel == '') {
+            $nivel = 6;
+        }
+
+        $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D', $nivel);
+        $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
+
+        // Filtrar solo cuentas que empiezan con 6 o 9
+        $listabalancecomprobaciondetail = array_filter($listabalancecomprobaciondetail, function($detalle) {
+            $nro = (string)$detalle[0];
+            return (isset($nro[0]) && ($nro[0] == '6' || $nro[0] == '9'));
+        });
+
+        $cuentas_map = DB::connection('sqlsrv')->table('WEB.cuentacontables')
+            ->where('anio', $anio)
+            ->where('empresa_id', Session::get('empresas_meta')->COD_EMPR)
+            ->select('nro_cuenta', 'cuenta_contable_transferencia_debe', 'cuenta_contable_transferencia_haber')
+            ->get()
+            ->keyBy('nro_cuenta');
+
+        if ($nivel != '1') {
+            $sum_01 = 0.0000; $sum_02 = 0.0000; $sum_03 = 0.0000; $sum_04 = 0.0000;
+            $sum_05 = 0.0000; $sum_06 = 0.0000; $sum_07 = 0.0000; $sum_08 = 0.0000;
+            $sum_09 = 0.0000; $sum_10 = 0.0000; $sum_11 = 0.0000; $sum_12 = 0.0000;
+
+            foreach ($listabalancecomprobaciondetail as $key => $detalle) {
+                // Agregar lógica PCGE
+                $nro_cuenta = $detalle[0];
+                $pcge = '';
+
+                // Lógica PCGE recursiva (traza hasta encontrar la 9)
+                $nro_cuenta = $detalle[0];
+                $pcge = '';
+
+                if (isset($nro_cuenta[0]) && $nro_cuenta[0] == '9') {
+                    $pcge = $nro_cuenta;
+                } else {
+                    $temp_cuenta = $nro_cuenta;
+                    $visited = [$temp_cuenta];
+                    $found_9 = '';
+                    $last_6 = '';
+                    
+                    for ($i = 0; $i < 5; $i++) {
+                        if (isset($cuentas_map[$temp_cuenta])) {
+                            $c = $cuentas_map[$temp_cuenta];
+                            $debe = trim($c->cuenta_contable_transferencia_debe);
+                            $haber = trim($c->cuenta_contable_transferencia_haber);
+                            
+                            $next = '';
+                            if (isset($debe[0]) && ($debe[0] == '6' || $debe[0] == '9')) {
+                                $next = $debe;
+                            } elseif (isset($haber[0]) && ($haber[0] == '6' || $haber[0] == '9')) {
+                                $next = $haber;
+                            }
+
+                            if ($next != '' && !in_array($next, $visited)) {
+                                if ($next[0] == '9') {
+                                    $found_9 = $next;
+                                    break; 
+                                } else {
+                                    $last_6 = $next;
+                                    $temp_cuenta = $next;
+                                    $visited[] = $temp_cuenta;
+                                }
+                            } else {
+                                break;
+                            }
+                        } else {
+                            break;
+                        }
+                    }
+
+                    if ($found_9 != '') {
+                        $pcge = $found_9;
+                    } elseif ($last_6 != '') {
+                        $pcge = $last_6;
+                    } else {
+                        $pcge = $nro_cuenta;
+                    }
+                }
+                $listabalancecomprobaciondetail[$key]['PCGE'] = $pcge;
+
+                $sum_01 += $detalle[2]; $sum_02 += $detalle[3]; $sum_03 += $detalle[4]; $sum_04 += $detalle[5];
+                $sum_05 += $detalle[6]; $sum_06 += $detalle[7]; $sum_07 += $detalle[8]; $sum_08 += $detalle[9];
+                $sum_09 += $detalle[10]; $sum_10 += $detalle[11]; $sum_11 += $detalle[12]; $sum_12 += $detalle[13];
+            }
+
+            $sum_fun_07 = $sum_07 < $sum_08 ? $sum_08 - $sum_07 : 0.0000;
+            $sum_fun_08 = $sum_08 < $sum_07 ? $sum_07 - $sum_08 : 0.0000;
+            $sum_fun_09 = $sum_09 < $sum_10 ? $sum_10 - $sum_09 : 0.0000;
+            $sum_fun_10 = $sum_10 < $sum_09 ? $sum_09 - $sum_10 : 0.0000;
+            $sum_fun_11 = $sum_11 < $sum_12 ? $sum_12 - $sum_11 : 0.0000;
+            $sum_fun_12 = $sum_12 < $sum_11 ? $sum_11 - $sum_12 : 0.0000;
+
+            $sum_bal_01 = $sum_01; $sum_bal_02 = $sum_02; $sum_bal_03 = $sum_03; $sum_bal_04 = $sum_04;
+            $sum_bal_05 = $sum_05; $sum_bal_06 = $sum_06;
+            $sum_bal_07 = 0.0000 + $sum_fun_07; $sum_bal_08 = 0.0000 + $sum_fun_08;
+            $sum_bal_09 = 0.0000 + $sum_fun_09; $sum_bal_10 = 0.0000 + $sum_fun_10;
+            $sum_bal_11 = 0.0000 + $sum_fun_11; $sum_bal_12 = 0.0000 + $sum_fun_12;
+
+            $listafooteraux = array();
+            $ind = 0;
+            foreach ($listabalancecomprobacionfooter as $footer) {
+                switch ($ind) {
+                    case 0:
+                        $footer[2] = $sum_01; $footer[3] = $sum_02; $footer[4] = $sum_03; $footer[5] = $sum_04;
+                        $footer[6] = $sum_05; $footer[7] = $sum_06; $footer[8] = $sum_07; $footer[9] = $sum_08;
+                        $footer[10] = $sum_09; $footer[11] = $sum_10; $footer[12] = $sum_11; $footer[13] = $sum_12;
+                        break;
+                    case 1:
+                        $footer[8] = $sum_fun_07; $footer[9] = $sum_fun_08; $footer[10] = $sum_fun_09;
+                        $footer[11] = $sum_fun_10; $footer[12] = $sum_fun_11; $footer[13] = $sum_fun_12;
+                        break;
+                    case 2:
+                        $footer[2] = $sum_bal_01; $footer[3] = $sum_bal_02; $footer[4] = $sum_bal_03; $footer[5] = $sum_bal_04;
+                        $footer[6] = $sum_bal_05; $footer[7] = $sum_bal_06; $footer[8] = $sum_bal_07; $footer[9] = $sum_bal_08;
+                        $footer[10] = $sum_bal_09; $footer[11] = $sum_bal_10; $footer[12] = $sum_bal_11; $footer[13] = $sum_bal_12;
+                        break;
+                }
+                $listafooteraux[] = $footer;
+                $ind++;
+            }
+            $listabalancecomprobacionfooter = $listafooteraux;
+        } else {
+            foreach ($listabalancecomprobaciondetail as $key => $detalle) {
+                $nro_cuenta = $detalle[0];
+                $pcge = '';
+                if (isset($cuentas_map[$nro_cuenta])) {
+                    $c = $cuentas_map[$nro_cuenta];
+                    $debe = trim($c->cuenta_contable_transferencia_debe);
+                    $haber = trim($c->cuenta_contable_transferencia_haber);
+                    if (isset($debe[0]) && ($debe[0] == '6' || $debe[0] == '9')) {
+                        $pcge = $debe;
+                    } elseif (isset($haber[0]) && ($haber[0] == '6' || $haber[0] == '9')) {
+                        $pcge = $haber;
+                    }
+                }
+                $listabalancecomprobaciondetail[$key]['PCGE'] = $pcge;
+            }
+        }
+
+        $titulo = 'BALANCE-COMPROBACION-PERSONALIZADO-' . Session::get('empresas_meta')->NOM_EMPR;
+
+        // Calcular resumen por PCGE
+        $resumen_pcge = [];
+        foreach ($listabalancecomprobaciondetail as $detalle) {
+            $p = $detalle['PCGE'] ?: 'SIN_PCGE';
+            if (!isset($resumen_pcge[$p])) {
+                $resumen_pcge[$p] = ['perd_nat' => 0, 'gan_nat' => 0, 'perd_fun' => 0];
+            }
+            $resumen_pcge[$p]['perd_nat'] += $detalle[10]; // Est. Naturaleza Perdidas
+            $resumen_pcge[$p]['gan_nat'] += $detalle[11]; // Est. Naturaleza Ganancias
+            $resumen_pcge[$p]['perd_fun'] += $detalle[12]; // Est. Función Perdidas
+        }
+
+        // Crear mapa de diferencias para la vista principal
+        $pcge_diffs = [];
+        foreach ($resumen_pcge as $pcge => $totales) {
+            // (Perd nat - Gan nat) - Perd fun
+            $pcge_diffs[$pcge] = round(($totales['perd_nat'] - $totales['gan_nat']) - $totales['perd_fun'], 4);
+        }
+
+        return Excel::create($titulo, function ($excel) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter, $resumen_pcge, $pcge_diffs) {
+            $excel->sheet('Balance', function ($sheet) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter, $pcge_diffs) {
+                $sheet->setAutoFilter('A1:Z1');
+                $sheet->setColumnFormat(array('D:Z' => '0.0000'));
+                $sheet->loadView('reporte/excel/listabalancecomprobacioncustom')
+                    ->with('listabalancecomprobacion', $listabalancecomprobaciondetail)
+                    ->with('listabalancecomprobacionfooter', $listabalancecomprobacionfooter)
+                    ->with('pcge_diffs', $pcge_diffs);
+            });
+
+            $excel->sheet('Resumen PCGE', function ($sheet) use ($resumen_pcge) {
+                $data = [];
+                $data[] = ['PCGE', 'Nat. Perdidas', 'Nat. Ganancias', 'Fun. Perdidas', 'Diferencia', 'Estado'];
+                
+                foreach ($resumen_pcge as $pcge => $totales) {
+                    $diff = round(($totales['perd_nat'] - $totales['gan_nat']) - $totales['perd_fun'], 4);
+                    $data[] = [
+                        $pcge,
+                        $totales['perd_nat'],
+                        $totales['gan_nat'],
+                        $totales['perd_fun'],
+                        $diff,
+                        $diff == 0 ? 'OK' : 'DESCUADRADO'
+                    ];
+                }
+
+                $sheet->fromArray($data, null, 'A1', false, false);
+                $sheet->setColumnFormat(['B:E' => '0.0000']);
+                $sheet->row(1, function($row) {
+                    $row->setFontWeight('bold');
+                });
+            });
+        })->export('xlsx');
+    }
+
     public function actionDescargarBalanceComprobacionExcel(Request $request)
     {
 

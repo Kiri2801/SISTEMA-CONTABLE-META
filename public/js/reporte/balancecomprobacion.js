@@ -3,7 +3,7 @@ $(document).ready(function () {
     let idopcion = $('#idopcion').val();
     let _token = $('#token').val();
 
-    $(".balancecomprobacion").on('click', '.descargararchivo', function () {
+    $(".balancecomprobacion").on('click', '.descargararchivo', function (event) {
 
         event.preventDefault();
         let anio = $('#anio').val();
@@ -24,8 +24,29 @@ $(document).ready(function () {
             return false;
         }
 
+        $('#formdescargar').attr('action', window.location.origin + '/meta/descargar-balance-comprobacion-excel');
         $('#formdescargar').submit();
 
+    });
+
+    $(".balancecomprobacion").on('click', '.descargararchivocustom', function (event) {
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let digitos = $('#digitos').val();
+
+        //validacioones
+        if (anio === '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        if (digitos != '6') {
+            alerterrorajax("Para el Balance Personalizado debe seleccionar obligatoriamente 6 dígitos.");
+            return false;
+        }
+
+        $('#formdescargar').attr('action', window.location.origin + '/meta/descargar-balance-comprobacion-custom-excel');
+        $('#formdescargar').submit();
     });
 
     $(".balancecomprobacion").on('click', '.buscarbalancecomprobacion', function () {
