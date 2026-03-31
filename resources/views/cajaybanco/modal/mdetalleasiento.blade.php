@@ -58,28 +58,26 @@
 				</thead>
 				<tbody style="color: black !important;">
 					@foreach($lista_movimientos as $index => $item)
-						<tr @if(substr($item->NRO_CUENTA_ORIGINAL, 0, 2) == '10' || $item->NRO_CUENTA_ORIGINAL == '000000') style="background-color: #fff9c4 !important; font-weight: bold; color: black !important;" @endif>
+						<tr style="color: black !important;">
 							<td style="color: black !important;">{{ $index + 1 }}</td>
 							<td style="color: black !important;">{{ $item->TXT_CUENTA_CONTABLE }}</td>
 							<td style="color: black !important;">{{ $item->TXT_GLOSA }}</td>
 							<td style="color: black !important;" class="text-right">{{ number_format($item->CAN_DEBE_MN, 2) }}</td>
 							<td style="color: black !important;" class="text-right">{{ number_format($item->CAN_HABER_MN, 2) }}</td>
 							<td class="text-center">
-								@if(substr($item->NRO_CUENTA_ORIGINAL, 0, 2) == '10' || $item->NRO_CUENTA_ORIGINAL == '000000')
-									<div class="input-group input-group-sm">
-										{!! Form::select( 'cuenta_mod_id_'.$item->COD_ASIENTO_MOVIMIENTO, $combo_cuentas, "",
-														  [
-															'class'       => 'form-control input-sm select_cuenta_mod' ,
-															'id'          => 'cuenta_mod_id_'.$item->COD_ASIENTO_MOVIMIENTO,
-														  ]) !!}
-										<span class="input-group-btn">
-											<button type="button" class="btn btn-primary btn_guardar_cambio_cuenta" 
-													data-id="{{ $item->COD_ASIENTO_MOVIMIENTO }}">
-												<i class="mdi mdi-save"></i>
-											</button>
-										</span>
-									</div>
-								@endif
+								<div class="input-group input-group-sm">
+									{!! Form::select( 'cuenta_mod_id_'.$item->COD_ASIENTO_MOVIMIENTO, $combo_cuentas, "",
+													  [
+														'class'       => 'form-control input-sm select_cuenta_mod' ,
+														'id'          => 'cuenta_mod_id_'.$item->COD_ASIENTO_MOVIMIENTO,
+													  ]) !!}
+									<span class="input-group-btn">
+										<button type="button" class="btn btn-primary btn_guardar_cambio_cuenta" 
+												data-id="{{ $item->COD_ASIENTO_MOVIMIENTO }}">
+											<i class="mdi mdi-save"></i>
+										</button>
+									</span>
+								</div>
 							</td>
 						</tr>
 					@endforeach
