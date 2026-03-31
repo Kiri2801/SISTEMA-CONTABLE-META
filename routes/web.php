@@ -509,6 +509,12 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/gestion-de-conciliar-cuentas/Gvy/import', 'GestionConciliarCuentasController@actionImportExcel');
     Route::any('/gestion-de-conciliar-bancas/{idopcion}', 'GestionConciliarBancasController@actionGestionBancas');
     Route::any('/gestion-de-conciliar-6090/{idopcion}', 'GestionConciliar6090Controller@actionGestion6090');
+    Route::any('/gestion-de-cuadre-caje-banco/{idopcion}', 'CajaBancoCuadreController@actionListarCuadreCajaBanco');
+    Route::any('/ajax-combo-caja-banco-periodo', 'CajaBancoCuadreController@actionAjaxComboCajaBancoPeriodo');
+    Route::any('/ajax-lista-cuadre-caja-banco', 'CajaBancoCuadreController@actionAjaxListaCuadreCajaBanco');
+    Route::post('/ajax-modal-detalle-asiento-cuadre', 'CajaBancoCuadreController@actionAjaxModalDetalleAsiento');
+    Route::post('/ajax-guardar-cambio-cuenta-cuadre', 'CajaBancoCuadreController@actionAjaxGuardarCambioCuenta');
+    Route::get('/detalle-asiento-cuadre/{id}', 'CajaBancoCuadreController@actionDetalleAsientoCuadre');
     Route::any('/descargar-excel-detalle-6090/{cta6}/{cta9?}', 'GestionConciliar6090Controller@actionDescargarDetalle6090');
 
     Route::any('/gestion-trabajador-centro-costo/{idopcion}', 'PlanillaController@actionListarTrabajador');
