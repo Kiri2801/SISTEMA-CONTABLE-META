@@ -100,6 +100,7 @@ class CajaBancoCuadreController extends Controller
                             ->where('ASI.COD_PERIODO', '=', $periodo_id)
                             ->where('ASI.COD_EMPR', '=', $empresa_id)
                             ->where('TTC.COD_CAJA_BANCO', '=', $caja_banco_id)
+                            ->whereIn('ASI.COD_CATEGORIA_TIPO_ASIENTO',['TAS0000000000001','TAS0000000000002'])
                             ->select('ASI.*',
                                      DB::raw("(SELECT count(*) FROM asientomovimientos AM 
                                                WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
