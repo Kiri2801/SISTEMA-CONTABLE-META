@@ -107,6 +107,9 @@ class CajaBancoCuadreController extends Controller
                                                AND (LEFT(AM.TXT_CUENTA_CONTABLE, 2) = '10')) as CANT_CUENTA_10"),
                                      DB::raw("(SELECT count(*) FROM asientomovimientos AM 
                                                WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
+                                               AND (LEFT(AM.TXT_CUENTA_CONTABLE, 2) IN ('10', '16'))) as CANT_10_16"),
+                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM 
+                                               WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
                                                AND AM.TXT_CUENTA_CONTABLE = '$cuenta_banco') as TIENE_CUENTA_BANCO"),
                                      DB::raw("(SELECT SUM(AM.CAN_DEBE_MN) FROM asientomovimientos AM 
                                                WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
