@@ -5,11 +5,17 @@
     
     // Suma especial: Si es OPC0000000000002 se resta del debe
     $total_egreso_debe = 0;
+    $total_egreso_dolar = 0;
     foreach($listadatos as $item){
+        $tipo_cambio = ($item->CAN_TIPO_CAMBIO > 0) ? $item->CAN_TIPO_CAMBIO : 1;
+        $monto_dolar = $item->CAN_TOTAL_DEBE / $tipo_cambio;
+
         if($item->COD_CATEGORIA_TIPO_DOCUMENTO == 'OPC0000000000002'){
             $total_egreso_debe -= $item->CAN_TOTAL_DEBE;
+            $total_egreso_dolar -= $monto_dolar;
         }else{
             $total_egreso_debe += $item->CAN_TOTAL_DEBE;
+            $total_egreso_dolar += $monto_dolar;
         }
     }
 @endphp
@@ -24,26 +30,32 @@
                         <i class="mdi mdi-info"></i> Validando existencia de cuenta: <span style="color: #e67e22; font-size: 1.2em;">{{ $cuenta_banco }}</span>
                     </div>
                 </div>
-                <div class="col-md-4">
-                    <div class="alert alert-danger" style="padding: 10px; margin-bottom: 0;">
-                        <b style="font-size: 1.1em;">Total Debe (Egreso):</b> 
-                        <span style="font-size: 1.2em; font-weight: bold; float: right;">{{ number_format($total_egreso_debe, 2) }}</span>
+                <div class="col-md-3">
+                    <div class="alert alert-danger" style="padding: 10px; margin-bottom: 5px;">
+                        <b style="font-size: 1.0em;">Total Debe (S/):</b> 
+                        <span style="font-size: 1.1em; font-weight: bold; float: right;">{{ number_format($total_egreso_debe, 2) }}</span>
                     </div>
                 </div>
                 <div class="col-md-3">
-                    <div class="alert alert-warning" style="padding: 10px; margin-bottom: 0;">
-                        <b style="font-size: 1.1em;">Registros:</b> 
-                        <span style="font-size: 1.2em; font-weight: bold; float: right;">{{ $contador }}</span>
+                    <div class="alert alert-success" style="padding: 10px; margin-bottom: 5px; background-color: #dff0d8; border-color: #d6e9c6; color: #3c763d;">
+                        <b style="font-size: 1.0em;">Total Debe ($):</b> 
+                        <span style="font-size: 1.1em; font-weight: bold; float: right;">{{ number_format($total_egreso_dolar, 2) }}</span>
+                    </div>
+                </div>                
+                <div class="col-md-2 text-center">
+                    <div class="alert alert-warning" style="padding: 10px; margin-bottom: 5px;">
+                        <b style="font-size: 1.0em;">Cant:</b> 
+                        <span style="font-size: 1.10em; font-weight: bold;">{{ $contador }}</span>
                     </div>
                 </div>
-                <div class="col-md-5 text-right">
+                <div class="col-md-4 text-right">
                     <button type="button" class="btn btn-warning btn-xs btn_ver_diferentes_uno" data-ver="0" style="margin-bottom: 5px;">
-                        <i class="mdi mdi-alert-circle-outline"></i> Ver Solo Diferentes a 1
+                        <i class="mdi mdi-alert-circle-outline"></i> Diferentes a 1
                     </button>
-                    <button type="button" class="btn btn-danger btn-xs btn_ver_repetidos" data-ver="0">
-                        <i class="mdi mdi-filter-list"></i> Ver Solo Repetidos
+                    <button type="button" class="btn btn-danger btn-xs btn_ver_repetidos" data-ver="0" style="margin-bottom: 5px;">
+                        <i class="mdi mdi-filter-list"></i> Repetidos
                     </button>
-                    <small style="display: block; color: #a5a5a5;">Doble clic sobre una fila para ver detalle</small>
+                    <small style="display: block; color: #a5a5a5;">Doble clic para ver detalle</small>
                 </div>
             </div>
 
