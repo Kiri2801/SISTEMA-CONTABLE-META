@@ -1,3 +1,8 @@
+@php
+    $ventas = 0.0000;
+    $acumulado = 0.0000;
+    $acumuladop = 0.0000;
+@endphp
 <table id="estadosituacion" class="table table-bordered td-color-borde td-padding-7 display nowrap "
        cellspacing="0" width="100%">
     <thead>
@@ -13,14 +18,38 @@
     <tbody>
 
     @foreach($listacuentacontable as $cuentacontable)
+        @php
+            $acumulado = 0.0000;
+        @endphp
         @if($cuentacontable['IND_CAB'] === 'B')
             <tr>
                 <td>{{$cuentacontable['TITULO']}}</td>
                 @foreach($listaperiodo as $periodo)
                     <td style="text-align: right">{{number_format($cuentacontable[$periodo->COD_PERIODO], 4, '.', ',')}}</td>
+                    @if($cuentacontable['TITULO'] === 'VENTAS')
+                        @php
+                            $ventas = $ventas + $cuentacontable[$periodo->COD_PERIODO];
+                        @endphp
+                    @else
+                        @php
+                            $acumulado = $acumulado + $cuentacontable[$periodo->COD_PERIODO];
+                        @endphp
+                    @endif
                 @endforeach
-                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADO'], 4, '.', ',')}}</td>
-                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADOP'], 4, '.', ',')}}</td>
+                @if($cuentacontable['TITULO'] === 'VENTAS')
+                    @php
+                        $acumulado = $ventas;
+                        $acumuladop = 1.0000;
+                    @endphp
+                @else
+                    @php
+                        $acumuladop = (($acumulado * 100) / $ventas) / 100;
+                    @endphp
+                @endif
+                <td style="text-align: right">{{ number_format($acumulado, 2, '.', '') }}</td>
+                <td style="text-align: right">{{ number_format($acumuladop, 2, '.', '') }}</td>
+                {{--<td style="text-align: right">{{number_format($cuentacontable['ACUMULADO'], 4, '.', ',')}}</td>
+                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADOP'], 4, '.', ',')}}</td>--}}
             </tr>
         @endif
         @if($cuentacontable['IND_CAB'] === 'G' OR $cuentacontable['IND_CAB'] === 'H')
@@ -28,9 +57,30 @@
                 <td><b>{{$cuentacontable['TITULO']}}</b></td>
                 @foreach($listaperiodo as $periodo)
                     <td style="text-align: right"><b>{{number_format($cuentacontable[$periodo->COD_PERIODO], 4, '.', ',')}}</b></td>
+                    @if($cuentacontable['TITULO'] === 'VENTAS')
+                        @php
+                            $ventas = $ventas + $cuentacontable[$periodo->COD_PERIODO];
+                        @endphp
+                    @else
+                        @php
+                            $acumulado = $acumulado + $cuentacontable[$periodo->COD_PERIODO];
+                        @endphp
+                    @endif
                 @endforeach
-                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADO'], 4, '.', ',')}}</td>
-                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADOP'], 4, '.', ',')}}</td>
+                @if($cuentacontable['TITULO'] === 'VENTAS')
+                    @php
+                        $acumulado = $ventas;
+                        $acumuladop = 1.0000;
+                    @endphp
+                @else
+                    @php
+                        $acumuladop = (($acumulado * 100) / $ventas) / 100;
+                    @endphp
+                @endif
+                <td style="text-align: right">{{ number_format($acumulado, 2, '.', '') }}</td>
+                <td style="text-align: right">{{ number_format($acumuladop, 2, '.', '') }}</td>
+                {{--<td style="text-align: right">{{number_format($cuentacontable['ACUMULADO'], 4, '.', ',')}}</td>
+                <td style="text-align: right">{{number_format($cuentacontable['ACUMULADOP'], 4, '.', ',')}}</td>--}}
             </tr>
         @endif
     @endforeach

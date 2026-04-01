@@ -1,3 +1,8 @@
+@php
+    $ventas = 0.0000;
+    $acumulado = 0.0000;
+    $acumuladop = 0.0000;
+@endphp
 <table>
     <tr>
         <td>
@@ -39,14 +44,38 @@
         <td>%</td>
     </tr>
     @foreach($listacuentacontable as $cuentacontable)
+        @php
+            $acumulado = 0.0000;
+        @endphp
         @if($cuentacontable['IND_CAB'] === 'B')
             <tr>
                 <td>{{ mb_convert_case($cuentacontable['TITULO'], MB_CASE_TITLE, "UTF-8") }}</td>
                 @foreach($periodos as $periodo)
                     <td>{{ number_format($cuentacontable[$periodo->COD_PERIODO], 2, '.', '') }}</td>
+                    @if($cuentacontable['TITULO'] === 'VENTAS BRUTAS')
+                        @php
+                            $ventas = $ventas + $cuentacontable[$periodo->COD_PERIODO];
+                        @endphp
+                    @else
+                        @php
+                            $acumulado = $acumulado + $cuentacontable[$periodo->COD_PERIODO];
+                        @endphp
+                    @endif
                 @endforeach
-                <td>{{ number_format($cuentacontable['ACUMULADO'], 2, '.', '') }}</td>
-                <td>{{ number_format($cuentacontable['ACUMULADOP'], 2, '.', '') }}</td>
+                @if($cuentacontable['TITULO'] === 'VENTAS BRUTAS')
+                    @php
+                        $acumulado = $ventas;
+                        $acumuladop = 1.0000;
+                    @endphp
+                @else
+                    @php
+                        $acumuladop = (($acumulado * 100) / $ventas) / 100;
+                    @endphp
+                @endif
+                <td>{{ number_format($acumulado, 2, '.', '') }}</td>
+                <td>{{ number_format($acumuladop, 2, '.', '') }}</td>
+                {{--<td>{{ number_format($cuentacontable['ACUMULADO'], 2, '.', '') }}</td>
+                <td>{{ number_format($cuentacontable['ACUMULADOP'], 2, '.', '') }}</td>--}}
             </tr>
         @endif
         @if($cuentacontable['IND_CAB'] === 'G')
@@ -54,9 +83,30 @@
                 <td>{{ mb_convert_case($cuentacontable['TITULO'], MB_CASE_UPPER, "UTF-8") }}</td>
                 @foreach($periodos as $periodo)
                     <td>{{ number_format($cuentacontable[$periodo->COD_PERIODO], 2, '.', '') }}</td>
+                    @if($cuentacontable['TITULO'] === 'VENTAS BRUTAS')
+                        @php
+                            $ventas = $ventas + $cuentacontable[$periodo->COD_PERIODO];
+                        @endphp
+                    @else
+                        @php
+                            $acumulado = $acumulado + $cuentacontable[$periodo->COD_PERIODO];
+                        @endphp
+                    @endif
                 @endforeach
-                <td>{{ number_format($cuentacontable['ACUMULADO'], 2, '.', '') }}</td>
-                <td>{{ number_format($cuentacontable['ACUMULADOP'], 2, '.', '') }}</td>
+                @if($cuentacontable['TITULO'] === 'VENTAS BRUTAS')
+                    @php
+                        $acumulado = $ventas;
+                        $acumuladop = 1.0000;
+                    @endphp
+                @else
+                    @php
+                        $acumuladop = (($acumulado * 100) / $ventas) / 100;
+                    @endphp
+                @endif
+                <td>{{ number_format($acumulado, 2, '.', '') }}</td>
+                <td>{{ number_format($acumuladop, 2, '.', '') }}</td>
+                {{--<td>{{ number_format($cuentacontable['ACUMULADO'], 2, '.', '') }}</td>
+                <td>{{ number_format($cuentacontable['ACUMULADOP'], 2, '.', '') }}</td>--}}}
             </tr>
         @endif
     @endforeach

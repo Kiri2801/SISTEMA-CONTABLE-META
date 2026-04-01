@@ -1,17 +1,24 @@
+@php
+    $acumulado = 0.0000;
+@endphp
 <style>
     .subtitulos {
         font-weight: bold;
         text-align: left;
     }
+
     .align-center {
         text-align: center;
     }
+
     .align-right {
         text-align: right;
     }
+
     .align-left {
         text-align: left;
     }
+
     .negrita {
         font-weight: bold;
     }
@@ -38,6 +45,9 @@
         </td>
     </tr>
     @foreach($listacuentacontable as $index => $cuentacontable)
+        @php
+            $acumulado = 0.0000;
+        @endphp
         @if($cuentacontable['IND_CAB'] === 'B')
             <tr>
                 <td></td>
@@ -75,8 +85,12 @@
                 <td class="align-left">{{ mb_convert_case($cuentacontable['TITULO'], MB_CASE_TITLE, "UTF-8") }}</td>
                 @foreach($periodos as $periodo)
                     <td class="align-right">{{ number_format($cuentacontable[$periodo->COD_PERIODO], 2, '.', '') }}</td>
+                    @php
+                        $acumulado = $acumulado + $cuentacontable[$periodo->COD_PERIODO];
+                    @endphp
                 @endforeach
-                <td class="align-right">{{ number_format($cuentacontable['ACUMULADO'], 2, '.', '') }}</td>
+                <td class="negrita align-right">{{ number_format($acumulado, 2, '.', '') }}</td>
+                {{--<td class="align-right">{{ number_format($cuentacontable['ACUMULADO'], 2, '.', '') }}</td>--}}
             </tr>
         @endif
         @if($cuentacontable['IND_CAB'] === 'G')
@@ -84,8 +98,12 @@
                 <td class="negrita align-center">{{ mb_convert_case($cuentacontable['TITULO'], MB_CASE_TITLE, "UTF-8") }}</td>
                 @foreach($periodos as $periodo)
                     <td class="negrita align-right">{{ number_format($cuentacontable[$periodo->COD_PERIODO], 2, '.', '') }}</td>
+                    @php
+                        $acumulado = $acumulado + $cuentacontable[$periodo->COD_PERIODO];
+                    @endphp
                 @endforeach
-                <td class="negrita align-right">{{ number_format($cuentacontable['ACUMULADO'], 2, '.', '') }}</td>
+                <td class="negrita align-right">{{ number_format($acumulado, 2, '.', '') }}</td>
+                {{--<td class="negrita align-right">{{ number_format($cuentacontable['ACUMULADO'], 2, '.', '') }}</td>--}}
             </tr>
         @endif
     @endforeach
