@@ -9,18 +9,38 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
     <style>
-        .mdi--file-excel {
-            display: inline-block;
-            width: 1em;
-            height: 1em;
-            --svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' d='M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8zm1.8 18H14l-2-3.4l-2 3.4H8.2l2.9-4.5L8.2 11H10l2 3.4l2-3.4h1.8l-2.9 4.5zM13 9V3.5L18.5 9z'/%3E%3C/svg%3E");
-            background-color: currentColor;
-            -webkit-mask-image: var(--svg);
-            mask-image: var(--svg);
-            -webkit-mask-repeat: no-repeat;
-            mask-repeat: no-repeat;
-            -webkit-mask-size: 100% 100%;
-            mask-size: 100% 100%;
+        .btn-executive {
+            padding: 8px 20px;
+            font-weight: 700;
+            border-radius: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .btn-executive:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+        }
+        .btn-executive:active {
+            transform: translateY(0);
+        }
+        .btn-search-exec {
+            background: linear-gradient(135deg, #3b82f6 0%, #1e3a8a 100%);
+            color: white;
+        }
+        .btn-excel-exec {
+            background: linear-gradient(135deg, #10b981 0%, #064e3b 100%);
+            color: white;
+        }
+        .action-caja {
+            padding-top: 25px;
+            display: flex;
+            gap: 10px;
         }
     </style>
 @stop
@@ -32,32 +52,6 @@
                 <div class="col-sm-12">
                     <div class="panel panel-default panel-border-color @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394') panel-border-color-danger @else @if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000007086') panel-border-color-success @else panel-border-color-info @endif @endif">
                         <div class="panel-heading">ESTADO DE SITUACIÓN FINANCIERA NUEVO
-                            <div class="tools tooltiptop">
-                                <div class="dropdown">
-                                    {{--
-                                    <span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
-                                          data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span>
-                                          --}}
-                                    <a href="#" class="tooltipcss opciones buscarsf">
-                                        <span class="tooltiptext">ESTADO DE SITUACIÓN FINANCIERA GENERAR</span>
-                                        <span class="icon mdi mdi-search"></span>
-                                    </a>
-                                    <a href="#" class="tooltipcss opciones descargararchivo"
-                                       data_archivo="registrocompra">
-                                        <span class="tooltiptext">DESCARGAR ARCHIVO EXCEL</span>
-                                        <span class="icon mdi mdi--file-excel"></span>
-                                    </a>
-                                    {{--
-                                    <ul class="dropdown-menu" aria-labelledby="menudespacho"
-                                        style="margin: 7px -169px 0px;">
-                                        <li>
-                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>ARCHIVO ESTADO DE SITUACIÓN FINANCIERA EXCEL</b> <span
-                                                        class="mdi mdi-check-circle"></span></a>
-                                        </li>
-                                    </ul>
-                                    --}}
-                                </div>
-                            </div>
                             <span class="panel-subtitle">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
                         </div>
 
@@ -73,8 +67,7 @@
                                           style="border-radius: 0px;"
                                     >
                                         {{ csrf_field() }}
-
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                        <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft">Año :</label>
                                                 <div class="col-sm-12 abajocaja">
@@ -89,11 +82,11 @@
                                             </div>
                                         </div>
 
-                                        <div class='ajax_anio'>
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 ajax_anio">
                                             @include('general.combo.cperiodotitulo')
                                         </div>
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                        <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft">Reporte :</label>
                                                 <div class="col-sm-12 abajocaja">
@@ -107,6 +100,18 @@
                                                 </div>
                                             </div>
                                         </div>
+
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 action-caja">
+                                            <button type="button" class="btn-executive btn-search-exec buscarsf">
+                                                <i class="mdi mdi-search" style="font-size: 20px;"></i>
+                                                GENERAR
+                                            </button>
+                                            <button type="button" class="btn-executive btn-excel-exec descargararchivo">
+                                                <i class="mdi mdi-file-excel" style="font-size: 20px;"></i>
+                                                EXCEL
+                                            </button>
+                                        </div>
+
                                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
                                     </form>
                                 </div>

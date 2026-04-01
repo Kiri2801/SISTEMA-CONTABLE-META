@@ -1771,6 +1771,44 @@ class ReporteController extends Controller
 
         $textoempresa = Session::get('empresas_meta')->NOM_EMPR;
 
+        if ($reporte == 'DETALLADO') {
+
+            $periodos_list = implode(',', $periodo_array);
+
+            $listacuentacontable = \DB::select('EXEC sp_GetMovimientosCuentas 
+                @empresa_id = ?, 
+                @anio = ?, 
+                @periodos_list = ?', 
+                [
+                    Session::get('empresas_meta')->COD_EMPR,
+                    (int)$anio,
+                    $periodos_list
+                ]
+            );
+
+            $nombre = 'SITUACION_FINANCIERA_DETALLADO(' . Session::get('empresas_meta')->NOM_EMPR . ')';
+
+            return Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $listacuentacontable) {
+                $excel->sheet('Detallado', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $listacuentacontable) {
+                    $sheet->loadView('reporte/excel/situacionfinancieranuevodetalle_excel')->with('titulo', $textoempresa)
+                        ->with('subtitulo', $textoalal)
+                        ->with('periodos', $listaperiodos)
+                        ->with('listacuentacontable', $listacuentacontable);
+
+                    $sheet->setStyle([
+                        'font' => [
+                            'name' => 'Inter',
+                            'size' => 10,
+                        ]
+                    ]);
+
+                    $sheet->setColumnFormat([
+                        'B:B' => '#,##0.00',
+                    ]);
+                });
+            })->export('xlsx');
+        }
+
         $letras = array("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD");
 
         $listaestado= $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', '');
