@@ -43,10 +43,10 @@ class CuadreDebeHaberController extends Controller
         $combo_periodo = ['' => 'Seleccione periodo'] + $combo_periodo;
 
         return View::make('cajaybanco/cuadredebehaber', [
-            'idopcion'      => $idopcion,
-            'combo_anio'    => $combo_anio,
+            'idopcion' => $idopcion,
+            'combo_anio' => $combo_anio,
             'combo_periodo' => $combo_periodo,
-            'sel_periodo'   => $sel_periodo,
+            'sel_periodo' => $sel_periodo,
         ]);
     }
 
@@ -125,24 +125,34 @@ class CuadreDebeHaberController extends Controller
 
             // Conteos globales
             $total_registros = count($listadatos);
-            $total_con_error = $listadatos->filter(function ($i) { return $i->TIENE_ERROR; })->count();
+            $total_con_error = $listadatos->filter(function ($i) {
+                return $i->TIENE_ERROR;
+            })->count();
             $total_ok = $total_registros - $total_con_error;
-            $count_v1 = $listadatos->filter(function ($i) { return !$i->V1_ASIENTO_CUADRA; })->count();
-            $count_v2 = $listadatos->filter(function ($i) { return !$i->V2_MOV_CUADRA; })->count();
-            $count_v3 = $listadatos->filter(function ($i) { return !$i->V3_TODO_COINCIDE; })->count();
+            $count_v1 = $listadatos->filter(function ($i) {
+                return !$i->V1_ASIENTO_CUADRA;
+            })->count();
+            $count_v2 = $listadatos->filter(function ($i) {
+                return !$i->V2_MOV_CUADRA;
+            })->count();
+            $count_v3 = $listadatos->filter(function ($i) {
+                return !$i->V3_TODO_COINCIDE;
+            })->count();
 
             // Solo enviar los que tienen error al frontend (performance)
-            $listadatos_errores = $listadatos->filter(function ($i) { return $i->TIENE_ERROR; })->values();
+            $listadatos_errores = $listadatos->filter(function ($i) {
+                return $i->TIENE_ERROR;
+            })->values();
 
             return View::make('cajaybanco/ajax/alistacuadredebehaber', [
-                'listadatos'      => $listadatos_errores,
+                'listadatos' => $listadatos_errores,
                 'total_registros' => $total_registros,
                 'total_con_error' => $total_con_error,
-                'total_ok'        => $total_ok,
-                'count_v1'        => $count_v1,
-                'count_v2'        => $count_v2,
-                'count_v3'        => $count_v3,
-                'ajax'            => true,
+                'total_ok' => $total_ok,
+                'count_v1' => $count_v1,
+                'count_v2' => $count_v2,
+                'count_v3' => $count_v3,
+                'ajax' => true,
             ]);
 
         } catch (\Exception $e) {
@@ -162,14 +172,15 @@ class CuadreDebeHaberController extends Controller
 
             $movimientos = DB::table('web.asientomovimientos')
                 ->where('COD_ASIENTO', '=', $cod_asiento)
+                ->where('COD_ESTADO', '=', 1)
                 ->whereRaw("IND_PRODUCTO!=2")
                 ->orderBy('COD_ASIENTO_MOVIMIENTO', 'asc')
                 ->get();
 
             return View::make('cajaybanco/modal/mdetallemovimientodh', [
-                'asiento'      => $asiento,
-                'movimientos'  => $movimientos,
-                'ajax'         => true,
+                'asiento' => $asiento,
+                'movimientos' => $movimientos,
+                'ajax' => true,
             ]);
 
         } catch (\Exception $e) {
