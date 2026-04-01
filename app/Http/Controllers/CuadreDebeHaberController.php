@@ -172,6 +172,7 @@ class CuadreDebeHaberController extends Controller
 
             $movimientos = DB::table('web.asientomovimientos')
                 ->where('COD_ASIENTO', '=', $cod_asiento)
+                ->where('COD_ESTADO', '=', 1)
                 ->whereRaw("IND_PRODUCTO!=2")
                 ->where('COD_ESTADO', '=', 1)
                 ->orderBy('COD_ASIENTO_MOVIMIENTO', 'asc')
