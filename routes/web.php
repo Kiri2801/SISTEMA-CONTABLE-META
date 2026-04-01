@@ -521,6 +521,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::get('/detalle-asiento-cuadre/{id}', 'CajaBancoCuadreController@actionDetalleAsientoCuadre');
     Route::any('/descargar-excel-detalle-6090/{cta6}/{cta9?}', 'GestionConciliar6090Controller@actionDescargarDetalle6090');
 
+    // Cuadre Debe Haber
+    Route::any('/gestion-de-cuadre-debe-haber/{idopcion}', 'CuadreDebeHaberController@actionListarCuadreDebeHaber');
+    Route::any('/ajax-lista-cuadre-debe-haber', 'CuadreDebeHaberController@actionAjaxListaCuadreDebeHaber');
+    Route::post('/ajax-detalle-movimientos-cuadre-dh', 'CuadreDebeHaberController@actionAjaxDetalleMovimientosDH');
+
     Route::any('/gestion-trabajador-centro-costo/{idopcion}', 'PlanillaController@actionListarTrabajador');
     Route::any('/gestion-asiento-planilla/{idopcion}', 'PlanillaController@actionListarAsientoPlanilla');
 
