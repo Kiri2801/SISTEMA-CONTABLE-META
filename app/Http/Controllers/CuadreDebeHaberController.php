@@ -97,7 +97,7 @@ class CuadreDebeHaberController extends Controller
                         SUM(CAN_HABER_MN) as SUMA_HABER_MOV,
                         COUNT(*) as CANT_MOVIMIENTOS
                     FROM web.asientomovimientos
-                    WHERE IND_PRODUCTO != 2
+                    WHERE IND_PRODUCTO != 2 and COD_ESTADO = 1
                     GROUP BY COD_ASIENTO
                 ) M ON M.COD_ASIENTO = A.COD_ASIENTO
                 WHERE A.COD_PERIODO IN ($placeholders)
