@@ -1225,15 +1225,15 @@ class ReporteContabilidadController extends Controller
 
     public function ProcesarKardex_CostoProduccion(){
         $aEmpresa = [
-            //'IACHEM0000007086',
-            'IACHEM0000010394'
+            'IACHEM0000007086'
+            //'IACHEM0000010394'
         ];
 
         $aCentro = [         
-              'CEN0000000000002' 
-            //   'CEN0000000000004',
-            //   'CEN0000000000006',      
-            //   'CEN0000000000001',  
+              'CEN0000000000004',
+              'CEN0000000000006' , 
+             'CEN0000000000001',
+             'CEN0000000000002'
         ];      
         
         $anio = 2026;

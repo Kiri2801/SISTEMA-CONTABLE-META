@@ -68,17 +68,17 @@ trait HojaCostoTraits
         //$cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
         //$energia                =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
         //$energia                =   $this->ListarEnergiaPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);   
-        $energia                =   $this->ListarServiciosCif('I',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA')->fetchAll(PDO::FETCH_ASSOC); ;  
+        $energia                =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); ;  
         //$man_obra               =   $this->ListarManoObraHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
-        $man_obra               =   $this->ListarManoObraProcesoPromedio('I',$cod_empr,$cod_centro,$codProceso,$periodo)->fetchAll(PDO::FETCH_ASSOC);
+        $man_obra               =   $this->ListarManoObraProcesoPromedio('F',$cod_empr,$cod_centro,$codProceso,$periodo,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
         $prdc_mes_todos_procesos         =   $this->ListarProduccionPTSUBHora('M',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);        
         $prdc_mes               =   $this->ListarProduccionPTSUBHora('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);        
               
         $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
        
-        $mat_aux_cif            =   $this->ListarServiciosCif('I',$cod_empr,$cod_centro,$fecha_ini,'CIF')->fetchAll(PDO::FETCH_ASSOC);  // es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
-        $fle_est_cif            =   $this->ListarServiciosCif('I',$cod_empr,$cod_centro,$fecha_ini,'PERMAI')->fetchAll(PDO::FETCH_ASSOC);  // se va a prorratear como geneal a otdas las maquilas al pialdo, embolsado, reproxe, mezca arte e industr
-        $sevicios_cif           =   $this->ListarServiciosCif('I',$cod_empr,$cod_centro,$fecha_ini,$codProceso);
+        $mat_aux_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'CIF',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);  // es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
+        $fle_est_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'PERMAI',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);  // se va a prorratear como geneal a otdas las maquilas al pialdo, embolsado, reproxe, mezca arte e industr
+        $sevicios_cif           =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,$codProceso,$fecha_ini, $fecha_fin);
         $mat_aux                =   $this->ListarMaterialesAuxiliares('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);                                                        
         $porcenjateEnergia      =   $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
        
@@ -129,13 +129,16 @@ trait HojaCostoTraits
         $porcentajeenergia_proceso_actual = 0;
         $porcentajeenergia_proceso_todo = 0;
 
+        // Normalizamos $codProceso para comparación case-insensitive y sin espacios
+        $codProcesoNorm = strtoupper(trim($codProceso));
+
         foreach ($porcenjateEnergia as $item) {
-            if($item['PROCESO'] == $codProceso){
+            if(strtoupper(trim($item['PROCESO'])) == $codProcesoNorm){
                 $porcentajeenergia_proceso_actual += $item['CAN_PORCENTAJE'];
             }
             $porcentajeenergia_proceso_todo += $item['CAN_PORCENTAJE'];
-        }    
-
+        }   
+     
         foreach ($energia as $item) {    
             $nro_mes = (int) $item["NRO_MES"];
                 
@@ -167,8 +170,9 @@ trait HojaCostoTraits
         foreach ($g_energia_mes as $mes => $valor) {
             $g_energia_mes[$mes] = $valor * ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo); // Ajustamos el valor de energía por la cantidad producida en ese mes
         }
+            $total_energia_prod = array_sum($g_energia_mes);
 
-    //    foreach ($d_energia as $index => $item) {
+            //    foreach ($d_energia as $index => $item) {
     //         $nro_mes = $item["NRO_MES"];
     //         $d_energia[$index]['CAN_TOTAL'] = $item['PROPORCION'] * ($kg_producido_mes[$nro_mes] ?? 0);
     //         $d_energia[$index]['CAN_TOTAL_SOLES'] = $item['PROPORCION'];
@@ -324,6 +328,9 @@ trait HojaCostoTraits
             }
 
         }   
+        // if ($codProceso == 'PILADO') {
+        //         dd($kg_total_mes , $kg_producido_mes[1] ,$fle_est_cif,  $g_productoCV);
+        //     }
 
     
 

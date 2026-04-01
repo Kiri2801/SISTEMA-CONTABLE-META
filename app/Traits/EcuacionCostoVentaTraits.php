@@ -42,31 +42,36 @@ trait EcuacionCostoVentaTraits
         $energia_prd = [];
         $depreciacion_prd = [];
         $total_proceso = [];
-
+        $dSaldoInicial = [];
+        $g_SalidaDeMaquila = [];
+        $g_IngresoDeMaquila = [];
+        
         for ($i = 0; $i < count($procesos); $i++) {
 
-            $codProceso = $procesos[$i];
-            
-            $dSaldoInicial = [];
+            $codProceso = $procesos[$i];            
             $mat_prima = [];
-            $dSaldoInicial =    $this->ListarSaldoInicial($cod_empr, $cod_centro, $fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);;
+            $SaldoInicial           =    $this->ObtenerSaldoIni('T',$cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);;
         
-            $mat_prima =    $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
+            $mat_prima              =    $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
             
-            $man_obra  =    $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-            $cos_vincu =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
-            $energia   =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-            
-            $prdc_resultado =   $this->ListarResultadoMesKg($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
+            $man_obra               =    $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+            $cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
+            $energia                =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+            $d_SalidaDeMaquila      =   $this->ProcesoSalidaMaquila('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso,1)->fetchAll(PDO::FETCH_ASSOC); 
+            $d_IngresoDeMaquila     =   $this->ListarProduccionPTIngreso('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
+
+            $prdc_resultado         =   $this->ListarResultadoMesKg($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
             //$depreciacion           =   $this->ListarDepreciacionProcesoPromedio('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
             $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
        
-            
             $total_kg_producido = 0;        
             foreach ($prdc_resultado as $item) {
                 $total_kg_producido += $item['CAN_KG'];
             }   
-
+            foreach ($SaldoInicial as $item) {
+                $dSaldoInicial[$item['PROCESO']][$item['NRO_MES']] = $item['CAN_SALDO'];
+            }
+            
             foreach ($mat_prima as $item) {
         
                 $producto = $item['NOM_PRODUCTO'];
@@ -110,7 +115,19 @@ trait EcuacionCostoVentaTraits
                 }
                 $total_proceso[$codProceso][$nro_mes] += $valor;
             }
+            
+            foreach ($d_SalidaDeMaquila as $item) {
+                $proceso        = trim($item['PROCESO']);
+                $proceso_salida = trim($item['PROCESO_SALIDA']);
+                $g_SalidaDeMaquila[$proceso][$proceso_salida][] = $item;    
+            }
 
+            foreach ($d_IngresoDeMaquila as $item) {
+                $proceso        = trim($item['PROCESO']);
+                $proceso_ingreso = trim($item['PROCESO_INGRESO']);
+                $g_IngresoDeMaquila[$proceso][$proceso_ingreso][] = $item;    
+            }
+           
             foreach ($cos_vincu as $item) {
                 //dd($item);
                 $producto = $item['TXT_NOMBRE_SERVICIO'];
@@ -200,12 +217,11 @@ trait EcuacionCostoVentaTraits
             // }
             // $total_proceso[$codProceso] += $valor;
         }
-       // dd($total_proceso);
 
-        Excel::create($titulo, function($excel) use ($procesos,$dSaldoInicial,$fecha_ini,$fecha_fin,$total_proceso) {
+        Excel::create($titulo, function($excel) use ($procesos,$dSaldoInicial,$fecha_ini,$fecha_fin,$total_proceso, $g_SalidaDeMaquila, $g_IngresoDeMaquila) {
       
                 // Produccion y ventas en KG
-            $excel->sheet('Datos', function($sheet) use ($procesos,$dSaldoInicial,$fecha_ini,$fecha_fin,$total_proceso){                    
+            $excel->sheet('Datos', function($sheet) use ($procesos,$dSaldoInicial,$fecha_ini,$fecha_fin,$total_proceso, $g_SalidaDeMaquila, $g_IngresoDeMaquila){                    
                 $sheet->setWidth('A', 10);
                 $sheet->setWidth('B', 25);
                 $sheet->setWidth('C', 15);
@@ -224,23 +240,25 @@ trait EcuacionCostoVentaTraits
                                                                         ->with('procesos',$procesos)
                                                                         ->with('total_proceso',$total_proceso)
                                                                         ->with('fecha_ini',$fecha_ini)
-                                                                        ->with('fecha_fin',$fecha_fin); 
+                                                                        ->with('fecha_fin',$fecha_fin)
+                                                                        ->with('g_SalidaDeMaquila',$g_SalidaDeMaquila)
+                                                                        ->with('g_IngresoDeMaquila',$g_IngresoDeMaquila);
             });   
 
         })->export('xls');
 
     }
     
-    public function ListarSaldoInicial($cod_empr,$cod_centro,$codProceso,$fec_ini){             
+//     public function ListarSaldoInicial($cod_empr,$cod_centro,$codProceso,$fec_ini){             
     
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.SALDO_INICIAL_ECUACION @EMPRESA = ?,
-                                        @CENTRO = ?, @FECHA = ?,  @NOM_MAQ = ?');
+//         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.SALDO_INICIAL_ECUACION @EMPRESA = ?,
+//                                         @CENTRO = ?, @FECHA = ?,  @NOM_MAQ = ?');
 
-        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);      
-        $stmt->bindParam(4, $codProceso ,PDO::PARAM_STR);         
-        $stmt->execute();
-        return $stmt;
-    }
-}
+//         $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+//         $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
+//         $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);      
+//         $stmt->bindParam(4, $codProceso ,PDO::PARAM_STR);         
+//         $stmt->execute();
+//         return $stmt;
+//     }
+ }

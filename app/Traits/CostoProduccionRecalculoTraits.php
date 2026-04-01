@@ -120,15 +120,17 @@ trait CostoProduccionRecalculoTraits
         return $stmt;
     }
 
-     public function ListarServiciosCif($tipo,$cod_empr,$cod_centro,$fec_periodo, $proceso){      
+     public function ListarServiciosCif($tipo,$cod_empr,$cod_centro,$fec_periodo, $proceso,$fecha_ini= '1900-01-01', $fecha_fin= '1900-01-01'){      
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC web.servicio_cif_produccion @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_PERIODO = ?, @PROCESO = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC web.servicio_cif_produccion @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_PERIODO = ?, @PROCESO = ?, @FEC_INI = ?, @FEC_FIN = ?');
                 
         $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
         $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
         $stmt->bindParam(3, $cod_centro  ,PDO::PARAM_STR);    
         $stmt->bindParam(4, $fec_periodo ,PDO::PARAM_STR);  
         $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);                
+        $stmt->bindParam(6, $fecha_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(7, $fecha_fin ,PDO::PARAM_STR);                  
         $stmt->execute();
         return $stmt;
     }
