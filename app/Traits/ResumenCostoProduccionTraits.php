@@ -89,7 +89,7 @@ trait ResumenCostoProduccionTraits
         $periodo =  $anio . $mes;
 
         $procesos  =   array(   'AÑEJAMIENTO',
-                                'DESCASCARADO',
+                                'COMPACTADO',
                                 'EMBOLSADO',
                                 'MEZCLAARTESANAL',
                                 'MEZCLAINDUSTRIAL', 
@@ -103,6 +103,20 @@ trait ResumenCostoProduccionTraits
         $depreciacion_prd = [];
         $total_proceso = [];
 
+        // Queries que NO dependen del proceso: se ejecutan UNA SOLA VEZ fuera del loop
+        $energia            = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
+        $porcenjateEnergia  = $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
+        $mat_aux_cif        = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'CIF',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
+        $fle_est_cif        = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'PERMAI',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
+
+        // Total kg de TODOS los procesos del período (para prorrateo de CIF globales)
+        $total_kg_todos_procesos = 0;
+        $prdc_mes_todos_procesos         =   $this->ListarProduccionPTSUBHora('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,'')->fetchAll(PDO::FETCH_ASSOC);        
+        foreach ($prdc_mes_todos_procesos as $item) {
+            $total_kg_todos_procesos += (float)$item['CAN_KG'];
+        }
+        $divisor_kg_global = ($total_kg_todos_procesos > 0) ? $total_kg_todos_procesos : 1;
+      
         for ($i = 0; $i < count($procesos); $i++) {
 
             $codProceso = $procesos[$i];
@@ -110,14 +124,15 @@ trait ResumenCostoProduccionTraits
             $mat_prima=[];
             $mat_prima =    $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
             
-            $man_obra  =    $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-            $cos_vincu =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
-            $energia   =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-            
-            $prdc_resultado =   $this->ListarResultadoMesKg($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso);
-             $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
-       
-            
+            //$man_obra  =    $this->ListarManoObraProcesoReal($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+            $man_obra               =   $this->ListarManoObraProcesoPromedio('F',$cod_empr,$cod_centro,$codProceso,$periodo,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
+      
+            // Queries que varían por proceso (se ejecutan dentro del loop)
+            $prdc_resultado = $this->ListarResultadoMesKg($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
+            $depreciacion   = $this->ListarDepreciacionProcesoPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+            $sevicios_cif   = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,$codProceso,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
+            $mat_aux        = $this->ListarMaterialesAuxiliares('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+                   
             $total_kg_producido = 0;        
             foreach ($prdc_resultado as $item) {
                 $total_kg_producido += $item['CAN_KG'];
@@ -166,35 +181,76 @@ trait ResumenCostoProduccionTraits
                 $total_proceso[$codProceso] += $valor;
             }
 
-            foreach ($cos_vincu as $item) {
+            // foreach ($cos_vincu as $item) {
                 
-                $producto = $item['TXT_NOMBRE_SERVICIO'];
-                $valor = isset($item['CAN_TOTAL_SERV']) ? (float)$item['CAN_TOTAL_SERV'] : 0; // Ajusta según el campo que tengas
+            //     $producto = $item['TXT_NOMBRE_SERVICIO'];
+            //     $valor = isset($item['CAN_TOTAL_SERV']) ? (float)$item['CAN_TOTAL_SERV'] : 0; // Ajusta según el campo que tengas
 
-                // Inicializa el producto si no existe
-                if (!isset($pivot_cv[$producto][$codProceso])) {
-                    $pivot_cv[$producto][$codProceso] = 0;
-                }
-                // Guarda el valor por proceso
-                $pivot_cv[$producto][$codProceso] += $valor;
+            //     // Inicializa el producto si no existe
+            //     if (!isset($pivot_cv[$producto][$codProceso])) {
+            //         $pivot_cv[$producto][$codProceso] = 0;
+            //     }
+            //     // Guarda el valor por proceso
+            //     $pivot_cv[$producto][$codProceso] += $valor;
 
-                // Calcula total acumulado por producto
-                if (!isset($pivot_cv[$producto]['Total'])) {
-                    $pivot_cv[$producto]['Total'] = 0;
-                }
-                $pivot_cv[$producto]['Total'] += $valor;
+            //     // Calcula total acumulado por producto
+            //     if (!isset($pivot_cv[$producto]['Total'])) {
+            //         $pivot_cv[$producto]['Total'] = 0;
+            //     }
+            //     $pivot_cv[$producto]['Total'] += $valor;
 
                 
-                // Agregamos al total por proceso
-                if (!isset($total_proceso[$codProceso])) {
-                    $total_proceso[$codProceso] = 0;
+            //     // Agregamos al total por proceso
+            //     if (!isset($total_proceso[$codProceso])) {
+            //         $total_proceso[$codProceso] = 0;
+            //     }
+            //     $total_proceso[$codProceso] += $valor;
+            // }
+
+
+             // Procesamos la energia             
+            $porcentajeenergia_proceso_actual = 0;
+            $porcentajeenergia_proceso_todo = 0;
+
+            foreach ($porcenjateEnergia as $item) {
+                if($item['PROCESO'] == $codProceso){
+                    $porcentajeenergia_proceso_actual += $item['CAN_PORCENTAJE'];
                 }
-                $total_proceso[$codProceso] += $valor;
+                $porcentajeenergia_proceso_todo += $item['CAN_PORCENTAJE'];
+            }    
+
+            // ⚠️ Reiniciamos por cada proceso para no acumular valores de iteraciones anteriores
+            $g_energia_mes = [];
+            $d_energia = [];
+
+            foreach ($energia as $item) {    
+                $nro_mes = (int) $item["NRO_MES"];                       
+                if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }
+                $g_energia_mes[$nro_mes] += $item['CAN_TOTAL_SERV'];  
+                $d_energia[] = $item;
+            }   
+
+            // Aplicamos el porcentaje del proceso actual sobre el total de energia
+            $divisor = ($porcentajeenergia_proceso_todo > 0) ? $porcentajeenergia_proceso_todo : 1;
+            foreach ($g_energia_mes as $mes => $valor) {
+                $g_energia_mes[$mes] = $valor * ($porcentajeenergia_proceso_actual / $divisor);
             }
 
+            // sumamos todos los meses
+            $total_energia_prod = array_sum($g_energia_mes);
 
-             // Procesamos la energia
-            $propocion = 0;
+            if (!isset($energia_prd[$codProceso])) {
+                $energia_prd[$codProceso] = 0;
+            }
+            $energia_prd[$codProceso] += $total_energia_prod;
+
+            // Agregamos al total por proceso
+            if (!isset($total_proceso[$codProceso])) {
+                $total_proceso[$codProceso] = 0;
+            }
+            $total_proceso[$codProceso] += $total_energia_prod;
+            
+            /*$propocion = 0;
             foreach ($energia as $item) {    
                 $propocion += $item['PORC_ENERGIA'];
             }       
@@ -210,6 +266,7 @@ trait ResumenCostoProduccionTraits
                 $total_proceso[$codProceso] = 0;
             }
             $total_proceso[$codProceso] += $total_energia_prod;
+            */
 
             
             // Procesamos depreciacion
@@ -227,6 +284,74 @@ trait ResumenCostoProduccionTraits
                 $total_proceso[$codProceso] = 0;
             }
             $total_proceso[$codProceso] += $valor;
+
+            // ── Servicios CIF del proceso (acumulación directa → $pivot_cv) ─────────
+            
+            foreach ($sevicios_cif as $item) {
+                $producto = $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'SERVICIO CIF');
+                $valor    = isset($item['saldo']) ? (float)$item['saldo'] : (float)($item['CAN_TOTAL_SERV'] ?? 0);
+
+                if (!isset($pivot_cv[$producto][$codProceso])) { $pivot_cv[$producto][$codProceso] = 0; }
+                $pivot_cv[$producto][$codProceso] += $valor;
+                if (!isset($pivot_cv[$producto]['Total']))     { $pivot_cv[$producto]['Total'] = 0; }
+                $pivot_cv[$producto]['Total'] += $valor;
+
+                if (!isset($total_proceso[$codProceso])) { $total_proceso[$codProceso] = 0; }
+                $total_proceso[$codProceso] += $valor;
+            }
+            // if ($codProceso == 'PILADO') {
+            //     dd($sevicios_cif, $pivot_cv);
+            // }
+
+            // ── Materiales Auxiliares del proceso (acumulación directa → $pivot_cv) ─
+            foreach ($mat_aux as $item) {
+                $producto = $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'MATERIAL AUXILIAR');
+                $valor    = isset($item['CAN_TOTAL']) ? (float)$item['CAN_TOTAL'] : (float)($item['CAN_TOTAL_SERV'] ?? 0);
+
+                if (!isset($pivot_cv[$producto][$codProceso])) { $pivot_cv[$producto][$codProceso] = 0; }
+                $pivot_cv[$producto][$codProceso] += $valor;
+                if (!isset($pivot_cv[$producto]['Total']))     { $pivot_cv[$producto]['Total'] = 0; }
+                $pivot_cv[$producto]['Total'] += $valor;
+
+                if (!isset($total_proceso[$codProceso])) { $total_proceso[$codProceso] = 0; }
+                $total_proceso[$codProceso] += $valor;
+            }
+           
+            $factor_kg = ($divisor_kg_global > 0) ? $total_kg_producido / $divisor_kg_global : 0;
+
+            foreach ($mat_aux_cif as $item) {
+                $producto = $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'MAT. AUX. CIF');
+                $saldo    = isset($item['saldo']) ? (float)$item['saldo'] : (float)($item['CAN_TOTAL_SERV'] ?? 0);
+                $valor    = $saldo * $factor_kg; // prorrateado al proceso actual
+
+                if (!isset($pivot_cv[$producto][$codProceso])) { $pivot_cv[$producto][$codProceso] = 0; }
+                $pivot_cv[$producto][$codProceso] += $valor;
+                if (!isset($pivot_cv[$producto]['Total']))     { $pivot_cv[$producto]['Total'] = 0; }
+                $pivot_cv[$producto]['Total'] += $valor;
+
+                if (!isset($total_proceso[$codProceso])) { $total_proceso[$codProceso] = 0; }
+                $total_proceso[$codProceso] += $valor;
+            }
+//             if ($codProceso == 'PILADO') {
+//                 dd($sevicios_cif,$mat_aux,$mat_aux_cif,$pivot_cv);
+//             }
+            foreach ($fle_est_cif as $item) {
+                $producto = $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'FLETE Y ESTIBA CIF');
+                $saldo    = isset($item['saldo']) ? (float)$item['saldo'] : (float)($item['CAN_TOTAL_SERV'] ?? 0);
+                $valor    = $saldo  * $factor_kg; // prorrateado al proceso actual
+
+                if (!isset($pivot_cv[$producto][$codProceso])) { $pivot_cv[$producto][$codProceso] = 0; }
+                $pivot_cv[$producto][$codProceso] += $valor;
+                if (!isset($pivot_cv[$producto]['Total']))     { $pivot_cv[$producto]['Total'] = 0; }
+                $pivot_cv[$producto]['Total'] += $valor;
+
+                if (!isset($total_proceso[$codProceso])) { $total_proceso[$codProceso] = 0; }
+                $total_proceso[$codProceso] += $valor;
+            }
+            
+            // if ($codProceso == 'PILADO') {
+            //     dd($total_kg_producido , $divisor_kg_global , $factor_kg,$fle_est_cif, $pivot_cv, $total_proceso);
+            // }
         }
 
         // Ordenamos por nombre del producto

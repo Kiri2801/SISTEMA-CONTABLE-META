@@ -24,11 +24,11 @@ trait CostoProduccionValidacionTraits
         // Generamos el saldo inicial del año
         $fec_hora = $fecha_fin.' 23:59:59';
 
-        $d_saldoinicial       =   $this->ObtenerSaldoIni($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_saldoinicial       =   $this->ObtenerSaldoIni('S',$cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_producido          =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
-        $d_OtrosIngresos      =   $this->ListarProduccionPTIngreso($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_OtrosIngresos      =   $this->ListarProduccionPTIngreso("S",$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_vendido            =   $this->ProcesoVentaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
-        $d_SalidaDeMaquila    =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,1)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_SalidaDeMaquila    =   $this->ProcesoSalidaMaquila('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,1)->fetchAll(PDO::FETCH_ASSOC); 
         //$d_SalidaDeMaquilaOtros   =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,0)->fetchAll(PDO::FETCH_ASSOC); 
 
         // Agregamos un dia para obtener el saldo final
@@ -137,15 +137,16 @@ trait CostoProduccionValidacionTraits
 
     }
 
-     public function ObtenerSaldoIni($cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso){         
+     public function ObtenerSaldoIni($tipo,$cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso){         
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VC_SALDO_INICIAL @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.VC_SALDO_INICIAL @TIPO=?, @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?');
                 
-        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-        $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);   
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
-        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);           
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(6, $proceso ,PDO::PARAM_STR);           
         $stmt->execute();
         return $stmt;
     }
@@ -162,16 +163,17 @@ trait CostoProduccionValidacionTraits
         return $stmt;
     }
     
-     public function ProcesoSalidaMaquila($cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso, $esConsumo){         
+     public function ProcesoSalidaMaquila($tipo,$cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso, $esConsumo){         
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROCESOS_SALIDA_MAQUILA @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?,  @ES_CONSUMO = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PROCESOS_SALIDA_MAQUILA @TIPO = ?, @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?,  @ES_CONSUMO = ?');
                 
-        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-        $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);   
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
-        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);   
-        $stmt->bindParam(6, $esConsumo ,PDO::PARAM_STR);              
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(6, $proceso ,PDO::PARAM_STR);   
+        $stmt->bindParam(7, $esConsumo ,PDO::PARAM_STR);              
         $stmt->execute();
         return $stmt;
     }
@@ -188,15 +190,16 @@ trait CostoProduccionValidacionTraits
         $stmt->execute();
         return $stmt;
     }
-    public function ListarProduccionPTIngreso($cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso){         
+    public function ListarProduccionPTIngreso($tipo, $cod_empr,$cod_centro,$fec_ini,$fec_fin,$proceso){         
 
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PRODUCCION_PT_INGRESO @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?');
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.PRODUCCION_PT_INGRESO @TIPO=?, @COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?,  @FEC_FIN = ?,  @PROCESO = ?');
                 
-        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-        $stmt->bindParam(2, $cod_centro ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);   
-        $stmt->bindParam(4, $fec_fin ,PDO::PARAM_STR);   
-        $stmt->bindParam(5, $proceso ,PDO::PARAM_STR);           
+        $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(3, $cod_centro ,PDO::PARAM_STR);
+        $stmt->bindParam(4, $fec_ini ,PDO::PARAM_STR);   
+        $stmt->bindParam(5, $fec_fin ,PDO::PARAM_STR);   
+        $stmt->bindParam(6, $proceso ,PDO::PARAM_STR);           
         $stmt->execute();
         return $stmt;
     }
