@@ -2132,6 +2132,85 @@ class ReporteController extends Controller
         })->export('xlsx');
     }
 
+    public function actionDescargarDetalleCuentaFinancieraExcel(Request $request)
+    {
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+        $nro_cuenta = $request['nro_cuenta'];
+        $nombre_cuenta = $request['nombre_cuenta'];
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', $empresa_id)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        $periodos_list = implode(',', $periodo_array);
+
+        // Build subtitle
+        $listaperiodos = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', $empresa_id)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+
+        $textoalal = "";
+        $ultimo = count($listaperiodos) - 1;
+        foreach ($listaperiodos as $index => $periodoaux) {
+            $fecha = $periodoaux->FEC_INICIO;
+            $texto = \Carbon\Carbon::parse($fecha)->formatLocalized('%d de %B del %Y');
+            $fecha2 = $periodoaux->FEC_FIN;
+            $texto2 = \Carbon\Carbon::parse($fecha2)->formatLocalized('%d de %B del %Y');
+            if (0 === $index) { $textoalal = $textoalal . "Del " . $texto; }
+            if ($index === $ultimo) { $textoalal = $textoalal . " Al " . $texto2; }
+        }
+
+        $textoempresa = Session::get('empresas_meta')->NOM_EMPR;
+
+        // Call the detail stored procedure
+        $listadatos = \DB::select('EXEC sp_GetMovimientosCuentas_det 
+            @empresa_id = ?, 
+            @anio = ?, 
+            @periodos_list = ?,
+            @nro_cuenta = ?', 
+            [
+                $empresa_id,
+                (int)$anio,
+                $periodos_list,
+                $nro_cuenta
+            ]
+        );
+
+        $nombre = 'DETALLE_CUENTA_' . $nro_cuenta . '(' . $textoempresa . ')';
+
+        return Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listadatos, $nombre_cuenta) {
+            $excel->sheet('Detalle', function ($sheet) use ($textoempresa, $textoalal, $listadatos, $nombre_cuenta) {
+                $sheet->loadView('reporte/excel/situacionfinancieranuevodetallecuenta_excel')
+                    ->with('titulo', $textoempresa)
+                    ->with('subtitulo', $textoalal)
+                    ->with('nombre_cuenta', $nombre_cuenta)
+                    ->with('listadatos', $listadatos);
+
+                $sheet->setStyle([
+                    'font' => [
+                        'name' => 'Inter',
+                        'size' => 10,
+                    ]
+                ]);
+            });
+        })->export('xlsx');
+    }
+
     public function actionAjaxCompararSituacionFinancieraOperativo(Request $request)
     {
 

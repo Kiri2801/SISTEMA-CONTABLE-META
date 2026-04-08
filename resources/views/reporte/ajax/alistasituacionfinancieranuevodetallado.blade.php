@@ -204,7 +204,11 @@
 
                         @foreach($items3 as $item)
                             {{-- Rows: Account Rows --}}
-                            <tr class="cuenta-row child-of-{{ $id1 }} child-of-{{ $id2 }} child-of-{{ $id3 }}">
+                            <tr class="cuenta-row child-of-{{ $id1 }} child-of-{{ $id2 }} child-of-{{ $id3 }}"
+                                data-cuenta="{{ $item->nro_cuenta }}"
+                                data-nombre="{{ $item->nombre_cuenta }}"
+                                style="cursor: pointer;"
+                                title="Doble clic para descargar detalle Excel">
                                 <td>{{ $item->nombre_cuenta }}</td>
                                 <td class="monto-column @if($item->SALDO_MN < 0) negative-amount @endif">
                                     {{ number_format($item->SALDO_MN, 4, '.', ',') }}
@@ -217,6 +221,16 @@
         </tbody>
     </table>
 </div>
+
+{{-- Hidden form for detail Excel download --}}
+<form id="formDescargarDetalleCuenta" method="POST" target="_blank" action="{{ url('/descargar-detalle-cuenta-financiera-excel') }}" style="display: none;">
+    {{ csrf_field() }}
+    <input type="hidden" name="anio" id="det_anio">
+    <input type="hidden" name="periodo_inicio_id" id="det_periodo_inicio_id">
+    <input type="hidden" name="periodo_fin_id" id="det_periodo_fin_id">
+    <input type="hidden" name="nro_cuenta" id="det_nro_cuenta">
+    <input type="hidden" name="nombre_cuenta" id="det_nombre_cuenta">
+</form>
 
 @if(isset($ajax))
     <script type="text/javascript">
@@ -247,6 +261,29 @@
                 });
             }
 
+            // DOUBLE CLICK on cuenta-row → Download Excel detail
+            $('#estadosituacionnuevo').on('dblclick', '.cuenta-row', function() {
+                var nroCuenta = $(this).data('cuenta');
+                var nombreCuenta = $(this).data('nombre');
+                var anio = $('#anio').val();
+                var periodoInicioId = $('#periodo_inicio_id').val();
+                var periodoFinId = $('#periodo_fin_id').val();
+
+                if (!nroCuenta || !anio || !periodoInicioId || !periodoFinId) {
+                    alert('No se puede descargar: faltan parámetros.');
+                    return;
+                }
+
+                // Fill hidden form and submit
+                $('#det_anio').val(anio);
+                $('#det_periodo_inicio_id').val(periodoInicioId);
+                $('#det_periodo_fin_id').val(periodoFinId);
+                $('#det_nro_cuenta').val(nroCuenta);
+                $('#det_nombre_cuenta').val(nombreCuenta);
+                $('#formDescargarDetalleCuenta').submit();
+            });
+
         });
     </script>
 @endif
+
