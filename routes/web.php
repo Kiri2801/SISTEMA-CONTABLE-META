@@ -213,6 +213,15 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-buscar-lista-ple', 'ArchivoController@actionAjaxBuscarListaPle');
     Route::any('/ajax-buscar-lista-ple-data', 'ArchivoController@actionAjaxBuscarListaPleData');
 
+    // CONCILIACION NAVA
+    Route::any('/gestion-de-le-nava/{idopcion}', 'GestionConciliacionNavaController@actionGestionOgg');
+    Route::any('/ajax-buscar-lista-ple-nava', 'GestionConciliacionNavaController@actionAjaxBuscarListaPle');
+    Route::any('/ajax-buscar-lista-ple-data-nava', 'GestionConciliacionNavaController@actionAjaxBuscarListaPleData');
+    Route::any('/ajax-importar-excel-conciliacion-nava', 'GestionConciliacionNavaController@actionAjaxImportarExcel');
+    Route::any('/descargar-archivo-ple-nava', 'GestionConciliacionNavaController@actionDescargarArchivoPle');
+
+
+
     //Route::any('/gestion-ple-kardex-envases/{idopcion}', 'KardexController@actionGestionKardexEnvasesPle');
     Route::any('/gestion-ple-kardex-envases/{idopcion}', 'ReporteContabilidadController@actionGestionCostoProduccionContabilidad');
 	//Route::any('/gestion-kardex-cascara/{idopcion}', 'ReporteContabilidadController@actionGestionKardexCascaraContabilidad');
@@ -239,6 +248,16 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-reporte-compra-arroz-blanco/{idopcion}', 'ReporteController@actionListarReporteCompraArrozBlanco');
     Route::any('/ajax-lista-reporte-compra-arroz-blanco', 'ReporteController@actionAjaxListarReporteCompraArrozBlanco');
     Route::any('/descargar-archivo-reporte-compra-arroz-blanco', 'ReporteController@actionAjaxListarReporteCompraArrozBlancoExcel');
+
+    // REPORTE CUADRILLA JALADA MOTOS
+    Route::any('/gestion-de-le-cuadrilla-jalada-motos/{idopcion}', 'ReporteCuadrillaJaladaMotosController@actionListarReporte');
+    Route::any('/ajax-lista-reporte-cuadrilla-jalada-motos', 'ReporteCuadrillaJaladaMotosController@actionAjaxListarReporte');
+    Route::any('/descargar-archivo-reporte-cuadrilla-jalada-motos', 'ReporteCuadrillaJaladaMotosController@actionAjaxListarReporteExcel');
+
+    // REPORTE CONTRATO ESTIBA CANJE
+    Route::any('/gestion-de-contrato-estiba-canje/{idopcion}', 'ReporteContratoEstibaCanjeController@actionListarReporte');
+    Route::any('/ajax-lista-reporte-contrato-estiba-canje', 'ReporteContratoEstibaCanjeController@actionAjaxListarReporte');
+    Route::any('/descargar-archivo-reporte-contrato-estiba-canje', 'ReporteContratoEstibaCanjeController@actionAjaxListarReporteExcel');
 
     Route::any('/gestion-reporte-registro-ventas/{idopcion}', 'ReporteVentasController@actionGestionReporteRegistroVenta');
     Route::any('/ajax-buscar-reporte-registro-venta', 'ReporteVentasController@actionAjaxBuscarReporteRegistroVenta');
@@ -524,6 +543,13 @@ Route::group(['middleware' => ['authaw']], function () {
 
     // Cuadre Debe Haber
     Route::any('/gestion-de-cuadre-debe-haber/{idopcion}', 'CuadreDebeHaberController@actionListarCuadreDebeHaber');
+
+    // CONCILIACION NAVA
+    Route::any('/gestion-conciliacion-nava/{idopcion}', 'GestionConciliacionNavaController@actionGestionOgg');
+    Route::any('/ajax-importar-excel-conciliacion-nava', 'GestionConciliacionNavaController@actionAjaxImportarExcel');
+    Route::any('/ajax-buscar-lista-ple-nava', 'GestionConciliacionNavaController@actionAjaxBuscarListaPle');
+    Route::any('/descargar-archivo-ple-nava', 'GestionConciliacionNavaController@actionDescargarArchivoPle');
+    Route::any('/ajax-verificar-carga-existente-nava', 'GestionConciliacionNavaController@actionAjaxVerificarCargaExistente');
     Route::any('/ajax-lista-cuadre-debe-haber', 'CuadreDebeHaberController@actionAjaxListaCuadreDebeHaber');
     Route::post('/ajax-detalle-movimientos-cuadre-dh', 'CuadreDebeHaberController@actionAjaxDetalleMovimientosDH');
 
