@@ -332,7 +332,7 @@ trait ResumenCostoProduccionTraits
                 if (!isset($total_proceso[$codProceso])) { $total_proceso[$codProceso] = 0; }
                 $total_proceso[$codProceso] += $valor;
             }
-//   if ($codProceso == 'PILADO') {
+//             if ($codProceso == 'PILADO') {
 //                 dd($sevicios_cif,$mat_aux,$mat_aux_cif,$pivot_cv);
 //             }
             foreach ($fle_est_cif as $item) {
