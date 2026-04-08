@@ -564,6 +564,7 @@ class ArchivoController extends Controller
         $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
         $mes = str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
 
+
         //COMPRAS
         if ($tipo_asiento_id == 'LC') {
 
@@ -799,6 +800,7 @@ class ArchivoController extends Controller
 
         //LIBRO DIARIO
         if ($tipo_asiento_id == 'LD') {
+
 
             if ($data_archivo == 'ple') {
 
