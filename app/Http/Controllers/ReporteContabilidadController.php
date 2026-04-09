@@ -258,7 +258,6 @@ class ReporteContabilidadController extends Controller
 
         $datos = $this->ObtenerDataCascara(new ALMRegistroKardexCascara(),$fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso);
              
-
         // Agrupar productos por categoría
         $g_producto = [];
 
@@ -300,6 +299,7 @@ class ReporteContabilidadController extends Controller
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
 
+           
             foreach($g_producto as $index => $item){
                 
                 $stck_ini = 0;
@@ -758,6 +758,7 @@ class ReporteContabilidadController extends Controller
                                                 END AS TIP_MOV")
                             ->where('COD_ACTIVO', 1)
                             ->where('COD_EMPR', $cod_empr)
+                            ->where('COD_PRODUCTO', 'PRD0000000023570')
                             ->Centro($cod_centro)
                             ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? AND CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini, $fecha_fin])
                             //->where('TIPO_KX', $codProceso)
