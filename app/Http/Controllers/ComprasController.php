@@ -2697,8 +2697,8 @@ class ComprasController extends Controller
                             break;
                     }
 
-                    $cod_tipo_asiento = 'TAS0000000000006';
-                    $des_tipo_asiento = 'PLANILLAS';
+                    $cod_tipo_asiento = 'TAS0000000000000';
+                    $des_tipo_asiento = 'APERTURA';
 
                     $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
 
@@ -2712,8 +2712,8 @@ class ComprasController extends Controller
                         $txt_empresa_cli = $empr_proveedor->NOM_EMPR;
                     }
 
-                    //$txt_empresa_cli_cod = '';
-                    //$txt_empresa_cli = 'ASIENTO DE APERTURA';
+                    $txt_empresa_cli_cod = '';
+                    $txt_empresa_cli = 'ASIENTO DE APERTURA';
 
                     $codAsiento = $this->ejecutarAsientosIUDConSalida(
                         'I',
@@ -2775,6 +2775,30 @@ class ComprasController extends Controller
                         $ind_nacional_importado = '';
                         $validador = 0;
 
+                        $serie_nro = explode("-", $nrodoc);
+                        $serie_nro_ref = explode("-", $nroref);
+
+                        $serie_final = '';
+                        $nro_final = '';
+                        $serie_final_ref = '';
+                        $nro_final_ref = '';
+
+                        foreach ($serie_nro as $indice => $valor) {
+                            if ($indice === 0) {
+                                $serie_final = $valor;
+                            } else {
+                                $nro_final = $nro_final . $valor . ' ';
+                            }
+                        }
+
+                        foreach ($serie_nro_ref as $indice => $valor) {
+                            if ($indice === 0) {
+                                $serie_final_ref = $valor;
+                            } else {
+                                $nro_final_ref = $nro_final_ref . $valor . ' ';
+                            }
+                        }
+
                         foreach ($datos as $key01 => $value01) {
 
                             if ($codigo === $value01['compro']) {
@@ -2799,7 +2823,15 @@ class ComprasController extends Controller
                                 $nomref = $value01['nomref'];
                                 $rucref = $value01['rucref'];
 
-                                $empr_proveedor = STDEmpresa::where('NRO_DOCUMENTO', '=', $rucref)
+                                $valor = strtoupper(trim($rucref));
+
+                                if (substr($valor, 0, 3) === 'DNI') {
+                                    $numero = trim(substr($valor, 3));
+                                } else {
+                                    $numero = $valor;
+                                }
+
+                                $empr_proveedor = STDEmpresa::where('NRO_DOCUMENTO', '=', $numero)
                                     ->where('COD_ESTADO', '=', 1)
                                     ->first();
 
