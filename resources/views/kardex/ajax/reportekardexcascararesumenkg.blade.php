@@ -81,7 +81,7 @@
 
                                 }else{                    
                                     $can_saldo -= $item["CAN_PRODUCTO"];
-                                    $cos_sal = $cos_ant;
+                                    $cos_sal = $item["CAN_PRECIO_COSTO"]; //$cos_ant;
                                     $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
                                     
                                     $tot_saldo = $tot_ant - $tot_sal;
@@ -91,7 +91,6 @@
                                 }   
                                     $cos_ant  = $cos_saldo;
                                     $tot_ant  = $tot_saldo;
-                                
                         }
 
                         // Sumar los valores de CAN_PRODUCTO por NRO_MES

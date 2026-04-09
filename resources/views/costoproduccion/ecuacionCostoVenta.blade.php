@@ -99,14 +99,6 @@
 
                     <tr>
                         <td></td>
-                        <td style="background-color: #FCE4D6;">Compras</td>
-                        @for ($i = 1; $i <= 12; $i++)                
-                            <td style="text-align:right;">{{ 0.00 }}</td>
-                        @endfor  
-                    </tr>  
-
-                    <tr>
-                        <td></td>
                         <td style="background-color: #FCE4D6;">Devolucion Recibida</td>
                         @for ($i = 1; $i <= 12; $i++)                
                             <td style="text-align:right;">{{ 0.00 }}</td>
@@ -409,6 +401,7 @@
                 $ec_cp        = array_fill(1, 12, 0.0);  // CP – todos los procesos
                 $ec_cv        = array_fill(1, 12, 0.0);  // Salidas CV – todos los procesos
                 $ec_inv_final = array_fill(1, 12, 0.0);  // Inventario Final
+                $total_kardex_mes = array_fill(1, 12, 0.0); // Total Kardex (Final + Cascarilla/Compactado)
 
                 foreach ($procesos as $prc) {
                     for ($m = 1; $m <= 12; $m++) {
@@ -431,6 +424,11 @@
                 // Inventario Final = Io + CP - CV
                 for ($m = 1; $m <= 12; $m++) {
                     $ec_inv_final[$m] = $ec_io[$m] + $ec_cp[$m] - $ec_cv[$m];
+                    
+                    // Sumamos saldos de Cascarilla y Compactado para el Kardex
+                    $saldo_adicional = (isset($dSaldoFinal['CASCARILLA'][$m]) ? (float)$dSaldoFinal['CASCARILLA'][$m] : 0) + 
+                                       (isset($dSaldoFinal['COMPACTADO'][$m]) ? (float)$dSaldoFinal['COMPACTADO'][$m] : 0);
+                    $total_kardex_mes[$m] = $resumen_inv_final[$m] + $saldo_adicional;
                 }
             @endphp
 
@@ -448,7 +446,7 @@
                         @endfor 
                     </tr>           
                     {{-- Fila: Io – totalizado todos los procesos (incluye COMPACTADO y CASCARILLA) --}}
-                    <tr>
+                     <tr>
                         <td></td>
                         <td style="background-color: #FCE4D6;font-weight:bold;">Io</td>
                         @for ($mes = 1; $mes <= 12; $mes++)
@@ -487,7 +485,7 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;font-weight:bold;">Kardex</td>
                         @for ($mes = 1; $mes <= 12; $mes++)
-                            <td style="text-align:right;">{{ number_format($ec_inv_final[$mes], 4) }}</td>
+                            <td style="text-align:right;">{{ number_format($total_kardex_mes[$mes], 4) }}</td>
                         @endfor  
                     </tr>
 
