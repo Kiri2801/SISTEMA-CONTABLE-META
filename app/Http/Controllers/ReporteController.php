@@ -1668,7 +1668,7 @@ class ReporteController extends Controller
             $listacuentacontable = \DB::select('EXEC sp_GetMovimientosCuentas 
                 @empresa_id = ?, 
                 @anio = ?, 
-                @periodos_list = ?', 
+                @periodos_list = ?',
                 [
                     Session::get('empresas_meta')->COD_EMPR,
                     (int)$anio,
@@ -1778,7 +1778,7 @@ class ReporteController extends Controller
             $listacuentacontable = \DB::select('EXEC sp_GetMovimientosCuentas 
                 @empresa_id = ?, 
                 @anio = ?, 
-                @periodos_list = ?', 
+                @periodos_list = ?',
                 [
                     Session::get('empresas_meta')->COD_EMPR,
                     (int)$anio,
@@ -6078,7 +6078,7 @@ class ReporteController extends Controller
 
         $nombre = 'SITUACION_FINANCIERA(' . Session::get('empresas_meta')->NOM_EMPR . ')';
 
-        Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $activos, $pasivos, $letras, $listacuentacontablefinal, $textoacumulado, $listaestado, $listaestadodetalle) {
+        Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $activos, $pasivos, $letras, $listacuentacontablefinal, $textoacumulado) {
             $excel->sheet('SF', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $activos, $pasivos, $letras) {
                 $sheet->loadView('reporte/excel/contenedorsituacionfinancieraaux')->with('titulo', $textoempresa)
                     ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('activos', $activos)->with('pasivos', $pasivos);
@@ -6633,13 +6633,13 @@ class ReporteController extends Controller
                     $visited = [$temp_cuenta];
                     $found_9 = '';
                     $last_6 = '';
-                    
+
                     for ($i = 0; $i < 5; $i++) {
                         if (isset($cuentas_map[$temp_cuenta])) {
                             $c = $cuentas_map[$temp_cuenta];
                             $debe = trim($c->cuenta_contable_transferencia_debe);
                             $haber = trim($c->cuenta_contable_transferencia_haber);
-                            
+
                             $next = '';
                             if (isset($debe[0]) && ($debe[0] == '6' || $debe[0] == '9')) {
                                 $next = $debe;
@@ -6650,7 +6650,7 @@ class ReporteController extends Controller
                             if ($next != '' && !in_array($next, $visited)) {
                                 if ($next[0] == '9') {
                                     $found_9 = $next;
-                                    break; 
+                                    break;
                                 } else {
                                     $last_6 = $next;
                                     $temp_cuenta = $next;
@@ -6767,7 +6767,7 @@ class ReporteController extends Controller
             $excel->sheet('Resumen PCGE', function ($sheet) use ($resumen_pcge) {
                 $data = [];
                 $data[] = ['PCGE', 'Nat. Perdidas', 'Nat. Ganancias', 'Fun. Perdidas', 'Diferencia', 'Estado'];
-                
+
                 foreach ($resumen_pcge as $pcge => $totales) {
                     $diff = round(($totales['perd_nat'] - $totales['gan_nat']) - $totales['perd_fun'], 4);
                     $data[] = [
