@@ -759,7 +759,6 @@ class ReporteContabilidadController extends Controller
                                                 END AS TIP_MOV")
                             ->where('COD_ACTIVO', 1)
                             ->where('COD_EMPR', $cod_empr)
-                            ->where('COD_PRODUCTO', 'PRD0000000023570')
                             ->Centro($cod_centro)
                             ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? AND CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini, $fecha_fin])
                             //->where('TIPO_KX', $codProceso)
