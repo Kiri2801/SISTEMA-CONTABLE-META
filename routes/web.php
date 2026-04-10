@@ -544,6 +544,12 @@ Route::group(['middleware' => ['authaw']], function () {
     // Cuadre Debe Haber
     Route::any('/gestion-de-cuadre-debe-haber/{idopcion}', 'CuadreDebeHaberController@actionListarCuadreDebeHaber');
 
+    // Cuadre Modelo
+    Route::any('/gestion-cuadre-modelo/{idopcion}', 'CuadreModeloController@actionListarCuadreModelo');
+    Route::any('/ajax-lista-cuadre-modelo', 'CuadreModeloController@actionAjaxListaCuadreModelo');
+    Route::any('/ajax-combo-asiento-modelo', 'CuadreModeloController@actionAjaxComboAsientoModelo');
+    Route::any('/exportar-excel-cuadre-modelo', 'CuadreModeloController@actionExportarCuadreModeloExcel');
+
     // CONCILIACION NAVA
     Route::any('/gestion-conciliacion-nava/{idopcion}', 'GestionConciliacionNavaController@actionGestionOgg');
     Route::any('/ajax-importar-excel-conciliacion-nava', 'GestionConciliacionNavaController@actionAjaxImportarExcel');
