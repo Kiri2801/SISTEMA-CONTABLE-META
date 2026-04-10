@@ -84,6 +84,10 @@
                                             <i class="mdi mdi-file-excel" style="font-size: 20px;"></i>
                                             EXPORTAR EXCEL
                                         </button>
+                                        <button type="button" class="btn-executive btn-warning-exec validarcuadrmodelo" style="background: linear-gradient(135deg, #f59e0b 0%, #92400e 100%); color: white;">
+                                            <i class="mdi mdi-alert-circle" style="font-size: 20px;"></i>
+                                            VALIDAR DESCUADRES
+                                        </button>
                                     </div>
 
                                 </div>
@@ -183,6 +187,27 @@
                 };
 
                 ajax_normal(data, "/ajax-lista-cuadre-modelo");
+            });
+
+            // Botón VALIDAR DESCUADRES (Bulk)
+            $(".cuadremodelo").on('click', '.validarcuadrmodelo', function () {
+                event.preventDefault();
+                let anio = $('#anio').val();
+                let periodo_inicio_id = $('#periodo_inicio_id').val();
+                let periodo_fin_id = $('#periodo_fin_id').val();
+
+                if (anio === '') { alerterrorajax("Seleccione un año."); return false; }
+                if (periodo_inicio_id === '') { alerterrorajax("Seleccione un periodo inicio."); return false; }
+
+                let data = {
+                    _token: _token,
+                    anio: anio,
+                    periodo_inicio_id: periodo_inicio_id,
+                    periodo_fin_id: periodo_fin_id,
+                    idopcion: idopcion,
+                };
+
+                ajax_normal(data, "/ajax-validar-cuadre-modelo");
             });
 
             // Botón EXPORTAR CONSOLIDADO
