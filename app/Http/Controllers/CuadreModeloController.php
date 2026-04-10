@@ -99,6 +99,59 @@ class CuadreModeloController extends Controller
         }
     }
 
+    public function actionAjaxValidarCuadreModelo(Request $request)
+    {
+        try {
+            set_time_limit(0);
+            ini_set("memory_limit", -1);
+
+            $anio = $request['anio'];
+            $periodo_inicio_id = $request['periodo_inicio_id'];
+            $periodo_fin_id = $request['periodo_fin_id'];
+            $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+            $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+            $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+            $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+                ->where('COD_EMPR', '=', $empresa_id)
+                ->where('COD_MES', '>=', $periodoinicio->COD_MES)
+                ->where('COD_MES', '<=', $periodofin->COD_MES)
+                ->pluck('COD_PERIODO')->toArray();
+
+            $placeholders = implode(',', array_fill(0, count($periodo_array), '?'));
+
+            $sql = "
+                SELECT 
+                    MOD.id AS ASIENTO_MODELO_ID, 
+                    MOD.nombre AS ASIENTO_MODELO_NOMBRE,
+                    SUM(MOV.CAN_DEBE_MN) as TOTAL_DEBE,
+                    SUM(MOV.CAN_HABER_MN) as TOTAL_HABER,
+                    ROUND(SUM(MOV.CAN_DEBE_MN) - SUM(MOV.CAN_HABER_MN), 4) as DIFERENCIA
+                FROM web.asientos ASI
+                INNER JOIN web.asientomodelos MOD ON MOD.id = ASI.COD_ASIENTO_MODELO
+                INNER JOIN web.asientomovimientos MOV ON MOV.COD_ASIENTO = ASI.COD_ASIENTO
+                WHERE ASI.COD_PERIODO IN ($placeholders)
+                  AND ASI.COD_EMPR = ?
+                  AND ASI.COD_ESTADO = 1
+                  AND MOV.COD_ESTADO = 1
+                GROUP BY MOD.id, MOD.nombre
+                ORDER BY ABS(ROUND(SUM(MOV.CAN_DEBE_MN) - SUM(MOV.CAN_HABER_MN), 4)) DESC, MOD.nombre ASC
+            ";
+
+            $params = array_merge($periodo_array, [$empresa_id]);
+            $listadatos = DB::select($sql, $params);
+
+            return View::make('asientomodelo/ajax/avalidacuadremodelo', [
+                'listadatos' => $listadatos,
+                'ajax' => true,
+            ]);
+
+        } catch (\Exception $e) {
+            return "Error: " . $e->getMessage();
+        }
+    }
+
     public function actionAjaxListaCuadreModelo(Request $request)
     {
         try {
@@ -192,6 +245,8 @@ class CuadreModeloController extends Controller
                         ASI.TXT_CATEGORIA_TIPO_ASIENTO,
                         ASI.FEC_ASIENTO,
                         ASI.TXT_CATEGORIA_MONEDA,
+                        ASI.NRO_SERIE,
+                        ASI.NRO_DOC,
                         MOD.id AS ASIENTO_MODELO_ID,
                         MOD.nombre AS ASIENTO_MODELO_NOMBRE,
                         MOD.alias AS ASIENTO_MODELO_ALIAS,
@@ -290,50 +345,73 @@ class CuadreModeloController extends Controller
                     });
 
                     // Datos (Desde Fila 5)
+                    // Si el sistema está duplicando cabeceras, los datos podrían empezar en la 6.
+                    // Vamos a ser más conservadores con los índices.
                     $sheet->fromArray($data, null, 'A5', false, false);
 
-                    // Estilo de Bordes y Alineación para los datos
-                    $lastRow = count($data) + 4;
+                    $numFilas = count($data);
+                    // Para los bordes y formato, cubrimos un rango amplio por si hay cabeceras extra
+                    $lastDataRow = $numFilas + 10; 
                     $lastCol = chr(64 + count($headerRow));
                     
-                    $sheet->cells('A4:'.$lastCol.$lastRow, function($cells) {
+                    $sheet->cells('A4:'.$lastCol.($numFilas + 6), function($cells) {
                         $cells->setBorder('thin', 'thin', 'thin', 'thin');
                         $cells->setAlignment('left');
                         $cells->setValignment('center');
                     });
 
-                    // Formatear columnas numéricas (Debe, Haber)
+                    // Formatear columnas numéricas
                     foreach($headerRow as $index => $colName) {
                         if (strpos($colName, 'CAN_') !== false || strpos($colName, 'TOTAL_') !== false) {
                             $colLetter = chr(64 + $index + 1);
                             $sheet->setColumnFormat([
-                                $colLetter.'5:'.$colLetter.$lastRow => '#,##0.0000'
+                                $colLetter.'4:'.$colLetter.($numFilas + 10) => '#,##0.0000'
                             ]);
-                            $sheet->cells($colLetter.'5:'.$colLetter.$lastRow, function($cells) {
+                            $sheet->cells($colLetter.'4:'.$colLetter.($numFilas + 10), function($cells) {
                                 $cells->setAlignment('right');
                             });
                         }
                     }
 
-                    // Totales (Si no es detalle, o si queremos totales abajo)
+                    // Totales (Dejamos una fila de espacio para seguridad y estética)
+                    $totalRow = $numFilas + 7;
+                    // Limpiar fila de totales antes de escribir por si acaso
+                    $sheet->row($totalRow, array_fill(0, count($headerRow), ''));
+                    $sheet->setCellValue('A'.$totalRow, 'TOTALES GENERALES');
+                    
                     if (!$nro_cuenta) {
-                        $totalRow = $lastRow + 1;
-                        $sheet->setCellValue('A'.$totalRow, 'TOTALES GENERALES');
+                        // Consolidado
                         $sheet->mergeCells('A'.$totalRow.':B'.$totalRow);
-                        
                         $totalDebe = array_sum(array_column($data, 'TOTAL_DEBE'));
                         $totalHaber = array_sum(array_column($data, 'TOTAL_HABER'));
-
                         $sheet->setCellValue('C'.$totalRow, $totalDebe);
                         $sheet->setCellValue('D'.$totalRow, $totalHaber);
+                        $colFormato = 'C'.$totalRow.':D'.$totalRow;
+                    } else {
+                        // Detalle
+                        $idxDebe = array_search('CAN_DEBE_MN', $headerRow);
+                        $idxHaber = array_search('CAN_HABER_MN', $headerRow);
+                        
+                        if ($idxDebe !== false && $idxHaber !== false) {
+                            $letraDebe = chr(64 + $idxDebe + 1);
+                            $letraHaber = chr(64 + $idxHaber + 1);
+                            
+                            $totalDebe = array_sum(array_column($data, 'CAN_DEBE_MN'));
+                            $totalHaber = array_sum(array_column($data, 'CAN_HABER_MN'));
+                            
+                            $sheet->setCellValue($letraDebe.$totalRow, $totalDebe);
+                            $sheet->setCellValue($letraHaber.$totalRow, $totalHaber);
+                            $colFormato = $letraDebe.$totalRow.':'.$letraHaber.$totalRow;
+                        }
+                    }
 
-                        $sheet->row($totalRow, function($row) {
-                            $row->setFontWeight('bold');
-                            $row->setBackground('#e5e7eb');
-                        });
-                        $sheet->setColumnFormat([
-                            'C'.$totalRow.':D'.$totalRow => '#,##0.0000'
-                        ]);
+                    $sheet->row($totalRow, function($row) {
+                        $row->setFontWeight('bold');
+                        $row->setBackground('#e5e7eb');
+                    });
+                    
+                    if (isset($colFormato)) {
+                        $sheet->setColumnFormat([$colFormato => '#,##0.0000']);
                     }
 
                     $sheet->setAutoSize(true);
