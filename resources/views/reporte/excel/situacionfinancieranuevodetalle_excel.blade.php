@@ -19,7 +19,7 @@
             @foreach($grouped1 as $nivel1 => $items1)
                 @php $total_n1 = $items1->sum('SALDO_MN'); @endphp
                 <tr>
-                    <td style="background-color: #0f172a; color: #ffffff; font-weight: bold; height: 30px; vertical-align: middle;">
+                    <td style="background-color: #0f172a; color: #ffffff; font-weight: bold; vertical-align: middle;">
                         {{ $nivel1 }}
                     </td>
                     <td style="background-color: #0f172a; color: #eab308; font-weight: bold; text-align: right; vertical-align: middle;">
@@ -29,7 +29,7 @@
 
                 @foreach($items1->groupBy('nivel2') as $nivel2 => $items2)
                     <tr>
-                        <td style="background-color: #f1f5f9; color: #334155; font-weight: bold; height: 25px; vertical-align: middle;">
+                        <td style="background-color: #f1f5f9; color: #334155; font-weight: bold; vertical-align: middle;">
                             &nbsp;&nbsp;&nbsp;&nbsp;{{ $nivel2 }}
                         </td>
                         <td style="background-color: #f1f5f9; text-align: right;"></td>
@@ -38,7 +38,7 @@
                     @foreach($items2->groupBy('nivel3') as $nivel3 => $items3)
                         @php $total_n3 = $items3->sum('SALDO_MN'); @endphp
                         <tr>
-                            <td style="background-color: #3b82f6; color: #ffffff; font-weight: bold; height: 22px; vertical-align: middle;">
+                            <td style="background-color: #3b82f6; color: #ffffff; font-weight: bold; vertical-align: middle;">
                                 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;{{ $nivel3 }}
                             </td>
                             <td style="background-color: #3b82f6; color: #ffffff; font-weight: bold; text-align: right; vertical-align: middle;">

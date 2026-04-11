@@ -35,9 +35,53 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         });
     }
 
+    private function toFloat($val)
+    {
+        return (float) str_replace(',', '.', $val);
+    }
+
+    private function buildAgrupado($datos_view, $pa_colec)
+    {
+        return $datos_view->groupBy('nivel1')->map(function ($n1) use ($pa_colec) {
+            $nivel1_text = strtoupper($n1->first()->nivel1);
+            $ind_cp_val = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
+
+            $agrupado_pa_rel = $pa_colec->where('IND_CP', $ind_cp_val)->groupBy('NOM_CLIENTE')->map(function($items) {
+                return (float) $items->sum(function($i) { return $this->toFloat($i->CAN_SALDO); });
+            });
+
+            $saldo = function($item) { return $this->toFloat($item->CAN_DEBE_MN) - $this->toFloat($item->CAN_HABER_MN); };
+
+            return [
+                'total' => (float) $n1->sum($saldo),
+                'grupos' => $n1->groupBy('nivel2')->map(function ($n2) use ($agrupado_pa_rel, $saldo) {
+                    return [
+                        'total' => (float) $n2->sum($saldo),
+                        'subgrupos' => $n2->groupBy('nivel3')->map(function ($n3) use ($agrupado_pa_rel, $saldo) {
+                            return [
+                                'total' => (float) $n3->sum($saldo),
+                                'empresas' => $n3->groupBy('nom_empresa')->map(function ($emp) use ($agrupado_pa_rel, $saldo) {
+                                    $nom_empresa = $emp->first()->nom_empresa;
+                                    $monto_view = (float) $emp->sum($saldo);
+                                    $monto_pa   = (float) (isset($agrupado_pa_rel[$nom_empresa]) ? $agrupado_pa_rel[$nom_empresa] : 0);
+                                    return [
+                                        'monto_view' => $monto_view,
+                                        'monto_pa'   => $monto_pa,
+                                        'diferencia' => (float) ($monto_view - $monto_pa),
+                                    ];
+                                })
+                            ];
+                        })
+                    ];
+                })
+            ];
+        });
+    }
+
     public function actionDescargarSituacionFinancieraCuentaSaldoExcel(Request $request)
     {
         set_time_limit(0);
+        ini_set('memory_limit', '512M');
         $anio = $request['anio'];
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
@@ -81,43 +125,13 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $datos_pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
         $pa_colec = collect($datos_pa_raw);
 
-        // 3. Agrupación y Cruce de datos segregando por IND_CP
-        $agrupado = $datos_view->groupBy('nivel1')->map(function ($n1) use ($pa_colec) {
-            $nivel1_text = strtoupper($n1->first()->nivel1);
-            $ind_cp_val = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
-            
-            // Filtrar PA solo por la naturaleza de este grupo de Nivel 1
-            $agrupado_pa_rel = $pa_colec->where('IND_CP', $ind_cp_val)->groupBy('NOM_CLIENTE')->map(function($items) {
-                return $items->sum('CAN_SALDO');
-            });
-
-            return [
-                'total' => $n1->sum(function($item) { return $item->CAN_DEBE_MN - $item->CAN_HABER_MN; }),
-                'grupos' => $n1->groupBy('nivel2')->map(function ($n2) use ($agrupado_pa_rel) {
-                    return [
-                        'total' => $n2->sum(function($item) { return $item->CAN_DEBE_MN - $item->CAN_HABER_MN; }),
-                        'subgrupos' => $n2->groupBy('nivel3')->map(function ($n3) use ($agrupado_pa_rel) {
-                            return [
-                                'total' => $n3->sum(function($item) { return $item->CAN_DEBE_MN - $item->CAN_HABER_MN; }),
-                                'empresas' => $n3->groupBy('nom_empresa')->map(function ($emp) use ($agrupado_pa_rel) {
-                                    $nom_empresa = $emp->first()->nom_empresa;
-                                    $monto_view = $emp->sum(function($item) { return $item->CAN_DEBE_MN - $item->CAN_HABER_MN; });
-                                    $monto_pa = isset($agrupado_pa_rel[$nom_empresa]) ? $agrupado_pa_rel[$nom_empresa] : 0;
-                                    return [
-                                        'monto_view' => $monto_view,
-                                        'monto_pa' => $monto_pa,
-                                        'diferencia' => $monto_view - $monto_pa
-                                    ];
-                                })
-                            ];
-                        })
-                    ];
-                })
-            ];
-        });
+        // 3. Agrupación y Cruce de datos con float casting
+        $agrupado = $this->buildAgrupado($datos_view, $pa_colec);
 
         $nombre_archivo = 'CUENTA_SALDO_COMPARATIVO_' . date('Ymd_His');
 
+        ob_end_clean();
+        ob_start();
         return Excel::create($nombre_archivo, function ($excel) use ($nombre_empresa, $subtitulo, $agrupado) {
             $excel->sheet('Comparativo', function ($sheet) use ($nombre_empresa, $subtitulo, $agrupado) {
                 $sheet->loadView('reporte.excel.asituacionfinancieracuentasaldo_excel')
@@ -131,6 +145,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
     public function actionDescargarDetalleComparativoEmpresaExcel(Request $request)
     {
         set_time_limit(0);
+        ini_set('memory_limit', '512M');
         $anio = $request['anio'];
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
@@ -216,6 +231,8 @@ class SituacionFinancieraCuentaSaldoController extends Controller
 
         $nombre_archivo = 'DETALLE_COMPARATIVO_' . str_slug($nom_empresa) . '_' . date('Ymd');
 
+        ob_end_clean();
+        ob_start();
         return Excel::create($nombre_archivo, function ($excel) use ($nom_empresa, $cruce) {
             $excel->sheet('Detalle', function ($sheet) use ($nom_empresa, $cruce) {
                 $sheet->loadView('reporte.excel.adetallecomparativoempresa_excel')
@@ -261,41 +278,8 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $datos_pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion, true);
         $pa_colec = collect($datos_pa_raw);
 
-        // Agrupación y Cruce de datos segregando por IND_CP
-        $agrupado = $datos_view->groupBy('nivel1')->map(function ($n1) use ($pa_colec) {
-            $nivel1_text = strtoupper($n1->first()->nivel1);
-            $ind_cp_val = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
-            
-            // Filtrar PA solo por la naturaleza de este grupo de Nivel 1
-            $agrupado_pa_rel = $pa_colec->where('IND_CP', $ind_cp_val)->groupBy('NOM_CLIENTE')->map(function($items) {
-                return $items->sum('CAN_SALDO');
-            });
-
-            return [
-                'total' => $n1->sum(function($item) { return $item->CAN_DEBE_MN - $item->CAN_HABER_MN; }),
-                'grupos' => $n1->groupBy('nivel2')->map(function ($n2) use ($agrupado_pa_rel) {
-                    return [
-                        'total' => $n2->sum(function($item) { return $item->CAN_DEBE_MN - $item->CAN_HABER_MN; }),
-                        'subgrupos' => $n2->groupBy('nivel3')->map(function ($n3) use ($agrupado_pa_rel) {
-                            return [
-                                'total' => $n3->sum(function($item) { return $item->CAN_DEBE_MN - $item->CAN_HABER_MN; }),
-                                'empresas' => $n3->groupBy('nom_empresa')->map(function ($emp) use ($agrupado_pa_rel) {
-                                    $nom_empresa = $emp->first()->nom_empresa;
-                                    $monto_view = $emp->sum(function($item) { return $item->CAN_DEBE_MN - $item->CAN_HABER_MN; });
-                                    $monto_pa = isset($agrupado_pa_rel[$nom_empresa]) ? $agrupado_pa_rel[$nom_empresa] : 0;
-                                    
-                                    return [
-                                        'monto_view' => $monto_view,
-                                        'monto_pa' => $monto_pa,
-                                        'diferencia' => $monto_view - $monto_pa
-                                    ];
-                                })
-                            ];
-                        })
-                    ];
-                })
-            ];
-        });
+        // Agrupación y Cruce de datos con float casting
+        $agrupado = $this->buildAgrupado($datos_view, $pa_colec);
 
         return View::make('reporte.ajax.asituacionfinancieracuentasaldo', [
             'agrupado' => $agrupado,

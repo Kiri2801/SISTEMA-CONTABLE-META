@@ -51,10 +51,10 @@
                     <td style="@if($v) background-color: #eff6ff; @endif text-align: center;">{{ $v ? $v->COD_ASIENTO : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif">{{ $v ? $v->COD_ASIENTO_MOVIMIENTO : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif font-weight: bold;">{{ $row['key'] }}</td>
-                    <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? number_format($v->CAN_DEBE_MN, 2, '.', '') : '' }}</td>
-                    <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? number_format($v->CAN_HABER_MN, 2, '.', '') : '' }}</td>
+                    <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? $v->CAN_DEBE_MN : '' }}</td>
+                    <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? $v->CAN_HABER_MN : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif text-align: right; font-weight: bold; @if($monto_v < 0) color: #ef4444; @endif">
-                        {{ $v ? number_format($monto_v, 2, '.', '') : '' }}
+                        {{ $v ? $monto_v : '' }}
                     </td>
 
                     <td style="background-color: #ffffff;"></td>
@@ -66,7 +66,7 @@
                     <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->TipoDocumento : '' }}</td>
                     <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->NroDocumento : '' }}</td>
                     <td style="@if($p) background-color: #f0fdf4; @endif text-align: right; font-weight: bold; @if($monto_p < 0) color: #ef4444; @endif">
-                        {{ $p ? number_format($monto_p, 2, '.', '') : '' }}
+                        {{ $p ? $monto_p : '' }}
                     </td>
                 </tr>
             @endforeach
