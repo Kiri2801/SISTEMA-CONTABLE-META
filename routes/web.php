@@ -641,6 +641,10 @@ Route::group(['middleware' => ['authaw']], function () {
         return \Response::json($valid_tags);
     });
 
+    Route::any('/gestion-situacion-financiera-cuenta-saldo/{idopcion}', 'SituacionFinancieraCuentaSaldoController@actionSituacionFinancieraCuentaSaldo');
+    Route::post('/ajax-buscar-situacion-financiera-cuenta-saldo', 'SituacionFinancieraCuentaSaldoController@actionAjaxBuscarSituacionFinancieraCuentaSaldo');
+    Route::post('/descargar-situacion-financiera-cuenta-saldo-excel', 'SituacionFinancieraCuentaSaldoController@actionDescargarSituacionFinancieraCuentaSaldoExcel');
+    Route::post('/descargar-detalle-comparativo-empresa-excel', 'SituacionFinancieraCuentaSaldoController@actionDescargarDetalleComparativoEmpresaExcel');
 
 });
 
