@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Response;
 use View;
 use Session;
 use DateTime;
+use DateTimeZone;
 
 use App\Traits\ReporteVentaTraits;
 
@@ -61,9 +62,17 @@ class ReporteDIVSaldosController extends Controller
 
     private function dateToExcelSerialNumber(DateTime $date)
     {
+        /*
         $unixTime = $date->getTimestamp();
         $excelStart = (new DateTime('1899-12-30'))->getTimestamp(); // Excel base
         return ($unixTime - $excelStart) / 86400;
+        */
+
+        $date->setTimezone(new DateTimeZone('UTC'));
+        $excelStart = new DateTime('1899-12-30', new DateTimeZone('UTC'));
+
+        return ($date->getTimestamp() - $excelStart->getTimestamp()) / 86400;
+
     }
 
     public function llenarexcel($path, $listaovdivsinconcpe)
@@ -140,9 +149,9 @@ class ReporteDIVSaldosController extends Controller
         $writer->addRow(WriterEntityFactory::createRow($cells, $style_cabecera));
 
         foreach ($listaovdivsinconcpe as $item) {
-            $date = new DateTime($item["FEC_DIV_ORIGINAL"]);
-            $date01 = new DateTime($item["FEC_CPE_ORIGINAL"]);
-            $date02 = new DateTime($item["FEC_CPE_VEN_ORIGINAL"]);
+            $date = new DateTime($item["FEC_DIV_ORIGINAL"], new DateTimeZone('UTC'));
+            $date01 = new DateTime($item["FEC_CPE_ORIGINAL"], new DateTimeZone('UTC'));
+            $date02 = new DateTime($item["FEC_CPE_VEN_ORIGINAL"], new DateTimeZone('UTC'));
             // Convertir a número de serie Excel
             $excelDate = $this->dateToExcelSerialNumber($date);
             $excelDate01 = $this->dateToExcelSerialNumber($date01);
