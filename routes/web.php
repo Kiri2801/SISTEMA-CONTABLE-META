@@ -645,6 +645,14 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/ajax-buscar-situacion-financiera-cuenta-saldo', 'SituacionFinancieraCuentaSaldoController@actionAjaxBuscarSituacionFinancieraCuentaSaldo');
     Route::post('/descargar-situacion-financiera-cuenta-saldo-excel', 'SituacionFinancieraCuentaSaldoController@actionDescargarSituacionFinancieraCuentaSaldoExcel');
     Route::post('/descargar-detalle-comparativo-empresa-excel', 'SituacionFinancieraCuentaSaldoController@actionDescargarDetalleComparativoEmpresaExcel');
+    Route::any('/gestion-validar-bancos-cajas/{idopcion}', 'CajaBancoCuadreController@actionValidarBancosCajas');
+    Route::post('/ajax-buscar-validar-bancos-cajas', 'CajaBancoCuadreController@actionAjaxBuscarValidarBancosCajas');
+    Route::post('/ajax-lista-asientos-bancos-cajas', 'CajaBancoCuadreController@actionAjaxListaAsientosBancosCajas');
+    Route::post('/ajax-modal-lista-asientos-bancos-cajas', 'CajaBancoCuadreController@actionAjaxModalListaAsientosBancosCajas');
+    Route::post('/ajax-modal-lista-asientos-bancos-cajas', 'CajaBancoCuadreController@actionAjaxModalListaAsientosBancosCajas');
+    Route::post('/ajax-modal-detalle-asiento-bancos-cajas', 'CajaBancoCuadreController@actionAjaxModalDetalleAsientoBancosCajas');
+    Route::get('/lista-asientos-bancos-cajas', 'CajaBancoCuadreController@actionListaAsientosBancosCajas');
+    Route::post('/excel-validar-bancos-cajas/{idopcion}', 'CajaBancoCuadreController@actionExcelValidarBancosCajas');
+    Route::post('/excel-detallado-bancos-cajas/{idopcion}', 'CajaBancoCuadreController@actionExcelDetalladoBancosCajas');
 
 });
-

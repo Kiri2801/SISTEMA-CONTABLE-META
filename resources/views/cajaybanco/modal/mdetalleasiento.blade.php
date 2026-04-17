@@ -1,98 +1,59 @@
-<div class="modal-header">
-	<button type="button" class="btn btn-default pull-right btn_regresar_listado" style="margin-top: -5px;">
-        <i class="mdi mdi-arrow-back"></i> Regresar al Listado
-    </button>
-	<h3 class="modal-title">Detalle Asiento: {{ $asiento->COD_ASIENTO }}</h3>
-    <p><b>Referencia:</b> {{ $asiento->TXT_REFERENCIA }} | <b>Empresa:</b> {{ $asiento->TXT_EMPR_CLI }}</p>
+<div id="modal-detalle-asiento" class="modal-container colored-header colored-header-primary modal-effect-8">
+    <div class="modal-content">
+        <div class="modal-header">
+            <button type="button" data-dismiss="modal" aria-hidden="true" class="close modal-close"><span class="mdi mdi-close"></span></button>
+            <h3 class="modal-title">Detalle de Asiento - {{ $asiento->COD_ASIENTO }}</h3>
+        </div>
+        <div class="modal-body">
+            <div class="row" style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;">
+                <div class="col-md-6">
+                    <p><strong>Tipo Asiento:</strong> {{ $asiento->TXT_CATEGORIA_TIPO_ASIENTO }}</p>
+                    <p><strong>Glosa Cabecera:</strong> {{ $asiento->TXT_GLOSA }}</p>
+                </div>
+                <div class="col-md-6 text-right">
+                     <p><strong>Moneda:</strong> {{ $asiento->TXT_CATEGORIA_MONEDA }}</p>
+                     <p><strong>Referencia:</strong> {{ $asiento->TXT_REFERENCIA }}</p>
+                     <p><strong>Fecha:</strong> {{ date('d-m-Y', strtotime($asiento->FEC_ASIENTO)) }}</p>
+                </div>
+            </div>
+            <div class="scroll-modal-detalle" style="max-height: 400px; overflow-y: auto;">
+                <table class="table table-condensed table-hover table-bordered">
+                    <thead style="background: #34495e; color: #fff;">
+                        <tr>
+                            <th>Línea</th>
+                            <th>Cuenta</th>
+                            <th>Glosa Detalle</th>
+                            <th class="text-right">Debe</th>
+                            <th class="text-right">Haber</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($detalle as $item)
+                            <tr>
+                                <td class="text-center">{{ $item->NRO_LINEA }}</td>
+                                <td>
+                                    <strong>{{ $item->TXT_CUENTA_CONTABLE }}</strong><br>
+                                    <small>{{ $item->COD_CUENTA_CONTABLE }}</small>
+                                </td>
+                                <td><small>{{ $item->TXT_GLOSA }}</small></td>
+                                <td class="text-right">{{ number_format($item->CAN_DEBE_MN, 2) }}</td>
+                                <td class="text-right">{{ number_format($item->CAN_HABER_MN, 2) }}</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot style="background: #f5f5f5; font-weight: bold;">
+                        <tr>
+                            <th colspan="3" class="text-right uppercase">Total :</th>
+                            <th class="text-right">{{ number_format($asiento->CAN_TOTAL_DEBE, 2) }}</th>
+                            <th class="text-right">{{ number_format($asiento->CAN_TOTAL_HABER, 2) }}</th>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button type="button" data-dismiss="modal" class="btn btn-primary modal-close">Ok, Cerrar</button>
+        </div>
+    </div>
 </div>
-
-<script type="text/javascript">
-    $(".btn_regresar_listado").on('click', function(e) {
-        $('.nav-tabs a[href="#fusion"]').tab('show');
-    });
-
-    $(".btn_guardar_cambio_cuenta").on('click', function(e) {
-        let cod_movimiento = $(this).attr('data-id');
-        let cuenta_id = $("#cuenta_mod_id_" + cod_movimiento).val();
-        let _token = $("#token").val();
-
-        if (cuenta_id === "") {
-            alert("Seleccione una cuenta.");
-            return false;
-        }
-
-        $.ajax({
-            type: 'POST',
-            url: '{{ url("/ajax-guardar-cambio-cuenta-cuadre") }}',
-            data: {
-                _token: _token,
-                cod_movimiento: cod_movimiento,
-                cuenta_id: cuenta_id
-            },
-            success: function (data) {
-                alert(data);
-                // Regresar a la lista
-                $('.nav-tabs a[href="#fusion"]').tab('show');
-                // Buscar de nuevo automáticamente para actualizar
-                $(".buscarcuadrecajebanco").click();
-            },
-            error: function (data) {
-                console.log('Error:', data);
-            }
-        });
-    });
-</script>
-<div class="modal-body">
-	<div class="row">
-		<div class="col-md-12">
-			<table class="table table-condensed table-striped table-hover table-bordered" style="color: black !important;">
-				<thead style="background-color: #222; color: white;">
-					<tr>
-						<th>#</th>
-						<th>Cuenta Contable</th>
-						<th>Glosa</th>
-						<th class="text-right">Debe</th>
-						<th class="text-right">Haber</th>
-						<th class="text-center">Modificar</th>
-					</tr>
-				</thead>
-				<tbody style="color: black !important;">
-					@foreach($lista_movimientos as $index => $item)
-						<tr style="color: black !important;">
-							<td style="color: black !important;">{{ $index + 1 }}</td>
-							<td style="color: black !important;">{{ $item->TXT_CUENTA_CONTABLE }}</td>
-							<td style="color: black !important;">{{ $item->TXT_GLOSA }}</td>
-							<td style="color: black !important;" class="text-right">{{ number_format($item->CAN_DEBE_MN, 2) }}</td>
-							<td style="color: black !important;" class="text-right">{{ number_format($item->CAN_HABER_MN, 2) }}</td>
-							<td class="text-center">
-								<div class="input-group input-group-sm">
-									{!! Form::select( 'cuenta_mod_id_'.$item->COD_ASIENTO_MOVIMIENTO, $combo_cuentas, "",
-													  [
-														'class'       => 'form-control input-sm select_cuenta_mod' ,
-														'id'          => 'cuenta_mod_id_'.$item->COD_ASIENTO_MOVIMIENTO,
-													  ]) !!}
-									<span class="input-group-btn">
-										<button type="button" class="btn btn-primary btn_guardar_cambio_cuenta" 
-												data-id="{{ $item->COD_ASIENTO_MOVIMIENTO }}">
-											<i class="mdi mdi-save"></i>
-										</button>
-									</span>
-								</div>
-							</td>
-						</tr>
-					@endforeach
-				</tbody>
-                <tfoot>
-                    <tr class="success">
-                        <th colspan="3" class="text-right">TOTALES:</th>
-                        <th class="text-right">{{ number_format($lista_movimientos->sum('CAN_DEBE_MN'), 2) }}</th>
-                        <th class="text-right">{{ number_format($lista_movimientos->sum('CAN_HABER_MN'), 2) }}</th>
-                    </tr>
-                </tfoot>
-			</table>
-		</div>
-	</div>
-</div>
-<div class="modal-footer">
-	<button type="button" data-dismiss="modal" class="btn btn-default">Cerrar</button>
-</div>
+<div class="modal-overlay"></div>
