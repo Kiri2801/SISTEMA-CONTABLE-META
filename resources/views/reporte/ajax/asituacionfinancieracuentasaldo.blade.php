@@ -129,9 +129,10 @@
                         @foreach($dataN3['empresas'] as $empresa => $datos)
                             <tr class="empresa-row child-{{ $id1 }} child-{{ $id2 }} child-{{ $id3 }} @if(abs($datos['diferencia']) > 0.01) has-diff @endif"
                                 data-empresa="{{ $empresa }}"
+                                data-nivel1="{{ $nivel1 }}"
                                 style="cursor: pointer;"
                                 title="Doble clic para ver detalle comparativo por documento">
-                                <td class="searchable">{{ $empresa }}</td>
+                                <td class="searchable">{{ $empresa }} <span style="color: #94a3b8; font-size: 10px; margin-left: 5px;">{{ $datos['txt_cuenta_contable'] ?? '' }}</span></td>
                                 <td class="col-monto @if($datos['monto_view'] < 0) negative @endif">
                                     {{ number_format($datos['monto_view'], 2) }}
                                 </td>
@@ -157,6 +158,7 @@
     <input type="hidden" name="periodo_inicio_id" id="comp_periodo_inicio_id">
     <input type="hidden" name="periodo_fin_id" id="comp_periodo_fin_id">
     <input type="hidden" name="nom_empresa" id="comp_nom_empresa">
+    <input type="hidden" name="nivel1" id="comp_nivel1">
 </form>
 
 <script>
@@ -186,6 +188,7 @@
         // DOBLE CLICK PARA DETALLE COMPARATIVO
         $('#tabla-cuenta-saldo').on('dblclick', '.empresa-row', function() {
             var nomEmpresa = $(this).data('empresa');
+            var nivel1 = $(this).data('nivel1');
             var anio = $('#anio').val();
             var periodoInicioId = $('#periodo_inicio_id').val();
             var periodoFinId = $('#periodo_fin_id').val();
@@ -194,6 +197,7 @@
             $('#comp_periodo_inicio_id').val(periodoInicioId);
             $('#comp_periodo_fin_id').val(periodoFinId);
             $('#comp_nom_empresa').val(nomEmpresa);
+            $('#comp_nivel1').val(nivel1);
             
             $('#formDescargarDetalleComparativo').submit();
         });

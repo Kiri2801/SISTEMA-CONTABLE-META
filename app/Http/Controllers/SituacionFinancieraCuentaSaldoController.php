@@ -62,12 +62,14 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                                 'total' => (float) $n3->sum($saldo),
                                 'empresas' => $n3->groupBy('nom_empresa')->map(function ($emp) use ($agrupado_pa_rel, $saldo) {
                                     $nom_empresa = $emp->first()->nom_empresa;
+                                    $txt_cuenta  = $emp->first()->TXT_CUENTA_CONTABLE ?? '';
                                     $monto_view = (float) $emp->sum($saldo);
                                     $monto_pa   = (float) (isset($agrupado_pa_rel[$nom_empresa]) ? $agrupado_pa_rel[$nom_empresa] : 0);
                                     return [
                                         'monto_view' => $monto_view,
                                         'monto_pa'   => $monto_pa,
                                         'diferencia' => (float) ($monto_view - $monto_pa),
+                                        'txt_cuenta_contable' => $txt_cuenta,
                                     ];
                                 })
                             ];
@@ -150,6 +152,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
         $nom_empresa = $request['nom_empresa'];
+        $nivel1 = $request['nivel1'];
         $cod_empr = Session::get('empresas_meta')->COD_EMPR;
 
         $p_fin = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_fin_id)->first();
@@ -167,6 +170,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             ->where('COD_EMPR', $cod_empr)
             ->whereIn('COD_PERIODO', $lista_periodos_pluck)
             ->where('nom_empresa', $nom_empresa)
+            ->where('nivel1', $nivel1)
             ->where('anio_cuenta', $anio)
             ->where('empresa_id_cuenta', $cod_empr)
             ->where('anio', $anio)
@@ -263,7 +267,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             ->where('FEC_FIN', '<=', $f_fin)
             ->pluck('COD_PERIODO')
             ->toArray();
-
+        //dd($lista_periodos);
         // 1. Consulta a la vista CONTABLE
         $datos_view = DB::table('WEB_DATOS_SF')
             ->where('COD_EMPR', $cod_empr)
@@ -273,6 +277,8 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             ->where('anio', $anio)
             ->where('empresa_id', $cod_empr)
             ->get();
+
+
 
         // 2. Obtener datos Gestión (FORZAR REFRESH en el buscar)
         $datos_pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion, true);

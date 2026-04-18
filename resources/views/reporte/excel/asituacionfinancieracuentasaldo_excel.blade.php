@@ -53,7 +53,7 @@
                         @foreach($dataN3['empresas'] as $empresa => $datos)
                             <tr>
                                 <td style="color: #475569; vertical-align: middle;">
-                                    {{ $empresa }}
+                                    {{ $empresa }} - {{ $datos['txt_cuenta_contable'] ?? '' }}
                                 </td>
                                 <td style="text-align: right; vertical-align: middle; @if($datos['monto_view'] < 0) color: #ef4444; @endif">
                                     {{ $datos['monto_view'] }}

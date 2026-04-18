@@ -4,7 +4,7 @@
     <table>
         <thead>
             <tr>
-                <th colspan="11" style="text-align: center; background-color: #1e3a8a; color: #ffffff; font-weight: bold; font-size: 14px;">DATOS DE LA VISTA (CONTABILIDAD)</th>
+                <th colspan="12" style="text-align: center; background-color: #1e3a8a; color: #ffffff; font-weight: bold; font-size: 14px;">DATOS DE LA VISTA (CONTABILIDAD)</th>
                 <th style="width: 5; background-color: #ffffff;"></th>
                 <th colspan="6" style="text-align: center; background-color: #065f46; color: #ffffff; font-weight: bold; font-size: 14px;">DATOS DEL PROCEDIMIENTO (GESTIÓN)</th>
             </tr>
@@ -16,6 +16,7 @@
                 <th style="background-color: #3b82f6; color: #ffffff; font-weight: bold; width: 30;">NOM. EMPRESA</th>
                 <th style="background-color: #3b82f6; color: #ffffff; font-weight: bold; width: 15;">FECHA AS.</th>
                 <th style="background-color: #3b82f6; color: #ffffff; font-weight: bold; width: 15;">COD. ASIENTO</th>
+                <th style="background-color: #3b82f6; color: #ffffff; font-weight: bold; width: 20;">TIPO ASIENTO</th>
                 <th style="background-color: #3b82f6; color: #ffffff; font-weight: bold; width: 25;">COD. AS. MOV.</th>
                 <th style="background-color: #3b82f6; color: #ffffff; font-weight: bold; width: 25;">DOCUMENTO (KEY)</th>
                 <th style="background-color: #3b82f6; color: #ffffff; font-weight: bold; width: 15; text-align: right;">DEBE</th>
@@ -49,6 +50,7 @@
                     <td style="@if($v) background-color: #eff6ff; @endif">{{ $v ? $v->nom_empresa : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif">{{ $v ? date('d/m/Y', strtotime($v->FEC_ASIENTO)) : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif text-align: center;">{{ $v ? $v->COD_ASIENTO : '' }}</td>
+                    <td style="@if($v) background-color: #eff6ff; @endif text-align: center;">{{ $v ? $v->TXT_CATEGORIA_TIPO_ASIENTO : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif">{{ $v ? $v->COD_ASIENTO_MOVIMIENTO : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif font-weight: bold;">{{ $row['key'] }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? $v->CAN_DEBE_MN : '' }}</td>
