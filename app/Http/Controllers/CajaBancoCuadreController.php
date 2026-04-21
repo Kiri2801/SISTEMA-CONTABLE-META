@@ -48,6 +48,7 @@ class CajaBancoCuadreController extends Controller
 
     public function actionAjaxBuscarValidarBancosCajas(Request $request)
     {
+        DB::statement("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED");
         $idopcion = $request['idopcion'];
         $agrupado = $this->get_data_reconciliacion($request);
 
@@ -111,7 +112,14 @@ class CajaBancoCuadreController extends Controller
         })->map(function($items) {
             return (float) $items->sum(function($i) {
                 $i_arr = (array)$i;
-                return $i_arr['CAN_SALDO'] ?? ($i_arr['can_saldo'] ?? 0);
+                $saldo = (float) ($i_arr['CAN_SALDO'] ?? ($i_arr['can_saldo'] ?? 0));
+                $moneda = $i_arr['COD_CATEGORIA_MONEDA'] ?? ($i_arr['cod_categoria_moneda'] ?? '');
+                
+                if($moneda == 'MON0000000000002') {
+                    $tc = (float) ($i_arr['CAN_TIPO_CAMBIO'] ?? ($i_arr['can_tipo_cambio'] ?? 1));
+                    $saldo = $saldo * $tc;
+                }
+                return $saldo;
             });
         });
 
@@ -162,6 +170,7 @@ class CajaBancoCuadreController extends Controller
 
     public function actionExcelValidarBancosCajas(Request $request, $idopcion)
     {
+        DB::statement("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED");
         /******************* validar url **********************/
         $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
         if ($validarurl <> 'true') {
@@ -235,6 +244,7 @@ class CajaBancoCuadreController extends Controller
 
     public function actionExcelDetalladoBancosCajas(\Illuminate\Http\Request $request, $idopcion)
     {
+        DB::statement("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED");
         /******************* validar url **********************/
         $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
         if ($validarurl <> 'true') {
@@ -283,8 +293,8 @@ class CajaBancoCuadreController extends Controller
         if(count($codigos_asientos) > 0) {
             $chunks = array_chunk($codigos_asientos, 1000);
             foreach($chunks as $chunk) {
-                $res = DB::table('WEB.asientos as ASI')
-                    ->join('WEB.asientomovimientos as ASIM', 'ASI.COD_ASIENTO', '=', 'ASIM.COD_ASIENTO')
+                $res = DB::table(DB::raw('WEB.asientos as ASI WITH (NOLOCK)'))
+                    ->join(DB::raw('WEB.asientomovimientos as ASIM WITH (NOLOCK)'), 'ASI.COD_ASIENTO', '=', 'ASIM.COD_ASIENTO')
                     ->select(
                         'ASI.COD_ASIENTO',
                         'ASI.TXT_CATEGORIA_TIPO_DOCUMENTO',
@@ -345,7 +355,7 @@ class CajaBancoCuadreController extends Controller
         $cabecera = [
             'COD_ASIENTO', 'TIPO DOCUMENTO', 'EMPRESA/CLIENTE', 'TIPO ASIENTO', 
             'FEC_ASIENTO', 'MONEDA', 'REFERENCIA', 'TOTAL DEBE', 'TOTAL HABER',
-            'FLUJO_CAJA', 'ITEM_MOVIMIENTO'
+            'FLUJO_CAJA', 'ITEM_MOVIMIENTO', 'BANCO'
         ];
         for($i = 1; $i <= $max_movimientos; $i++) {
             $cabecera[] = 'CUENTA';
@@ -361,6 +371,7 @@ class CajaBancoCuadreController extends Controller
             $sp_match = $sp_por_operacion[$referencia] ?? null;
             $flujo_caja = $sp_match ? ($sp_match['FLUJO_CAJA'] ?? ($sp_match['flujo_caja'] ?? '')) : '';
             $item_mov   = $sp_match ? ($sp_match['ITEM_MOVIMIENTO'] ?? ($sp_match['item_movimiento'] ?? '')) : '';
+            $txt_banco  = $sp_match ? ($sp_match['TXT_BANCO'] ?? ($sp_match['txt_banco'] ?? '')) : '';
 
             $fila = [
                 $first->COD_ASIENTO,
@@ -373,7 +384,8 @@ class CajaBancoCuadreController extends Controller
                 (float)$first->CAN_TOTAL_DEBE,
                 (float)$first->CAN_TOTAL_HABER,
                 $flujo_caja,
-                $item_mov
+                $item_mov,
+                $txt_banco
             ];
             
             $cont = 0;
@@ -413,7 +425,7 @@ class CajaBancoCuadreController extends Controller
 
                 // Colores alternados para cada grupo de 4 columnas (CUENTA, NOMBRE, DEBE, HABER)
                 $colores = ['DCE6F1', 'E2EFDA']; // Azul claro, Verde claro
-                $col_inicio = 11; // Columna L = índice 11 (0-based)
+                $col_inicio = 12; // Columna M = índice 12 (0-based)
                 for($g = 0; $g < $max_movimientos; $g++) {
                     $color = $colores[$g % 2];
                     $col_from = $col_inicio + ($g * 4);
@@ -429,6 +441,7 @@ class CajaBancoCuadreController extends Controller
 
     public function actionAjaxModalListaAsientosBancosCajas(Request $request)
     {
+        DB::statement("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED");
         $nivel1      = $request['nivel1'];
         $nivel2      = $request['nivel2'];
         $nivel3      = $request['nivel3'];
@@ -466,7 +479,7 @@ class CajaBancoCuadreController extends Controller
             ->toArray();
 
         // 2. Obtener cabeceras de asientos
-        $lista_asientos = DB::table('WEB.asientos')
+        $lista_asientos = DB::table(DB::raw('WEB.asientos as T WITH (NOLOCK)'))
             ->whereIn('COD_ASIENTO', $asientos_ids)
             ->get();
 
@@ -479,6 +492,7 @@ class CajaBancoCuadreController extends Controller
 
     public function actionAjaxListaAsientosBancosCajas(Request $request)
     {
+        DB::statement("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED");
         $nivel1      = $request['nivel1'];
         $nivel2      = $request['nivel2'];
         $nivel3      = $request['nivel3'];
@@ -516,12 +530,12 @@ class CajaBancoCuadreController extends Controller
             ->toArray();
 
         // 2. Obtener cabeceras de asientos (CONTABLE)
-        $lista_asientos = DB::table('WEB.asientos')
+        $lista_asientos = DB::table(DB::raw('WEB.asientos as T WITH (NOLOCK)'))
             ->whereIn('COD_ASIENTO', $asientos_ids)
             ->get();
 
         // 3. Obtener TODOS los datos de Gestión (SP) para el periodo/empresa
-        $res_sp_todo = DB::select("SET NOCOUNT ON; EXEC WEB_CUADRE_CAJA_BANCO ?, ?, ?, ?, ?", [
+        $res_sp_raw = DB::select("SET NOCOUNT ON; EXEC WEB_CUADRE_CAJA_BANCO ?, ?, ?, ?, ?", [
             date('Y-m-d', strtotime($p_ini->FEC_INICIO)),
             date('Y-m-d', strtotime($p_fin->FEC_FIN)),
             '', // Traer todo según instrucción del usuario
@@ -529,8 +543,26 @@ class CajaBancoCuadreController extends Controller
             ''
         ]);
 
-        // Filtrar en PHP por la cuenta seleccionada
-        $res_sp = collect($res_sp_todo)->filter(function($item) use ($cod_cuenta) {
+        // Transformar moneda y filtrar en PHP por la cuenta seleccionada
+        $res_sp = collect($res_sp_raw)->map(function($item) {
+            $item_arr = (array)$item;
+            $saldo = (float) ($item_arr['CAN_SALDO'] ?? ($item_arr['can_saldo'] ?? 0));
+            $moneda = $item_arr['COD_CATEGORIA_MONEDA'] ?? ($item_arr['cod_categoria_moneda'] ?? '');
+            
+            if($moneda == 'MON0000000000002') {
+                $tc = (float) ($item_arr['CAN_TIPO_CAMBIO'] ?? ($item_arr['can_tipo_cambio'] ?? 1));
+                $saldo = $saldo * $tc;
+            }
+
+            if(is_object($item)) {
+                $item->CAN_SALDO = $saldo;
+                $item->can_saldo = $saldo;
+            } else {
+                $item['CAN_SALDO'] = $saldo;
+                $item['can_saldo'] = $saldo;
+            }
+            return $item;
+        })->filter(function($item) use ($cod_cuenta) {
             $item_arr = (array)$item;
             $cta = trim($item_arr['CUENTA_CONTABLE'] ?? ($item_arr['cuenta_contable'] ?? ''));
             return $cta == trim($cod_cuenta);
@@ -575,18 +607,26 @@ class CajaBancoCuadreController extends Controller
 
     public function actionAjaxModalDetalleAsientoBancosCajas(Request $request)
     {
+        DB::statement("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED");
         $cod_asiento = $request['cod_asiento'];
-        
-        $asiento = DB::table('WEB.asientos')
+
+
+
+        $asiento = DB::table(DB::raw('WEB.asientos as T WITH (NOLOCK)'))
             ->where('COD_ASIENTO', $cod_asiento)
             ->first();
-            
-        $detalle = DB::table('WEB.asientomovimientos')
-            ->where('COD_ASIENTO', $cod_asiento)
-            ->where('COD_ESTADO', 1)
-            ->orderBy('NRO_LINEA', 'asc')
-            ->get();
-            
+
+        if (!$asiento) {
+            return "Asiento no encontrado (ID: $cod_asiento)";
+        }
+
+        //dd($cod_asiento);    
+        $detalle =      DB::table(DB::raw('WEB.asientomovimientos as T WITH (NOLOCK)'))
+                        ->where('COD_ASIENTO', $cod_asiento)
+                        ->where('COD_ESTADO', 1)
+                        ->orderBy('NRO_LINEA', 'asc')
+                        ->get();
+
         return View::make('cajaybanco.modal.mdetalleasiento', [
             'asiento' => $asiento,
             'detalle' => $detalle
@@ -595,6 +635,7 @@ class CajaBancoCuadreController extends Controller
 
     public function actionListaAsientosBancosCajas(Request $request)
     {
+        DB::statement("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED");
         $nivel1      = $request->get('nivel1', '');
         $nivel2      = $request->get('nivel2', '');
         $nivel3      = $request->get('nivel3', '');
@@ -640,7 +681,7 @@ class CajaBancoCuadreController extends Controller
             ->toArray();
 
         // 2. Obtener cabeceras de asientos
-        $lista_asientos = DB::table('WEB.asientos')
+        $lista_asientos = DB::table(DB::raw('WEB.asientos as T WITH (NOLOCK)'))
             ->whereIn('COD_ASIENTO', $asientos_ids)
             ->get();
 
@@ -735,27 +776,27 @@ class CajaBancoCuadreController extends Controller
                         ->first();
             $cuenta_banco = $banco ? $banco->TXT_REFERENCIA : '';
 
-            $listadatos = DB::table('asientos as ASI')
-                            ->join('dbo.TTCC as TTC', 'ASI.TXT_REFERENCIA', '=', 'TTC.COD_OPERACION')
+            $listadatos = DB::table(DB::raw('asientos as ASI WITH (NOLOCK)'))
+                            ->join(DB::raw('dbo.TTCC as TTC WITH (NOLOCK)'), 'ASI.TXT_REFERENCIA', '=', 'TTC.COD_OPERACION')
                             ->where('ASI.COD_ESTADO', '=', 1)
                             ->where('ASI.COD_PERIODO', '=', $periodo_id)
                             ->where('ASI.COD_EMPR', '=', $empresa_id)
                             ->where('TTC.COD_CAJA_BANCO', '=', $caja_banco_id)
                             ->whereIn('ASI.COD_CATEGORIA_TIPO_ASIENTO',['TAS0000000000001','TAS0000000000002'])
                             ->select('ASI.*',
-                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM 
+                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM WITH (NOLOCK)
                                                WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
                                                AND (LEFT(AM.TXT_CUENTA_CONTABLE, 2) = '10')) as CANT_CUENTA_10"),
-                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM 
+                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM WITH (NOLOCK)
                                                WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
                                                AND (LEFT(AM.TXT_CUENTA_CONTABLE, 2) IN ('10', '16'))) as CANT_10_16"),
-                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM 
+                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM WITH (NOLOCK)
                                                WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
                                                AND AM.TXT_CUENTA_CONTABLE = '$cuenta_banco') as TIENE_CUENTA_BANCO"),
-                                     DB::raw("(SELECT SUM(AM.CAN_DEBE_MN) FROM asientomovimientos AM 
+                                     DB::raw("(SELECT SUM(AM.CAN_DEBE_MN) FROM asientomovimientos AM WITH (NOLOCK)
                                                WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
                                                AND AM.TXT_CUENTA_CONTABLE = '$cuenta_banco') as DEBE_BANCO"),
-                                     DB::raw("(SELECT SUM(AM.CAN_HABER_MN) FROM asientomovimientos AM 
+                                     DB::raw("(SELECT SUM(AM.CAN_HABER_MN) FROM asientomovimientos AM WITH (NOLOCK)
                                                WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
                                                AND AM.TXT_CUENTA_CONTABLE = '$cuenta_banco') as HABER_BANCO"))
                             ->orderBy('ASI.FEC_ASIENTO', 'desc')

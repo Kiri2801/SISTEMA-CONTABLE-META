@@ -47,7 +47,13 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             $ind_cp_val = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
 
             $agrupado_pa_rel = $pa_colec->where('IND_CP', $ind_cp_val)->groupBy('NOM_CLIENTE')->map(function($items) {
-                return (float) $items->sum(function($i) { return $this->toFloat($i->CAN_SALDO); });
+                return (float) $items->sum(function($i) { 
+                    $monto = $this->toFloat($i->CAN_SALDO);
+                    if($i->COD_MONEDA == 'MON0000000000002') {
+                        $monto = $monto * $this->toFloat($i->Tcambio);
+                    }
+                    return $monto;
+                });
             });
 
             $saldo = function($item) { return $this->toFloat($item->CAN_DEBE_MN) - $this->toFloat($item->CAN_HABER_MN); };
@@ -187,7 +193,15 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $datos_pa_all = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
         $detalle_pa = collect($datos_pa_all)
             ->where('NOM_CLIENTE', $nom_empresa)
-            ->where('IND_CP', $ind_cp_v);
+            ->where('IND_CP', $ind_cp_v)
+            ->map(function($item) {
+                $monto = $this->toFloat($item->CAN_SALDO);
+                if($item->COD_MONEDA == 'MON0000000000002') {
+                    $monto = $monto * $this->toFloat($item->Tcambio);
+                }
+                $item->CAN_SALDO = $monto;
+                return $item;
+            });
 
         // Cruce Maestro con Normalización de Llave
         $cruce = [];
