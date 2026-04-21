@@ -46,8 +46,8 @@
             <table class="table table-bordered table-hover table-fw-widget" id="table-asientos-tab" style="font-size: 0.85em; color: #000;">
                 <thead>
                     <tr>
-                        <th colspan="7" class="text-center" style="background: #1e40af; color: #fff; border-right: 2px solid #334155;">LADO CONTABLE (Asientos)</th>
-                        <th colspan="5" class="text-center" style="background: #334155; color: #fff; border-right: 2px solid #334155;">LADO GESTIÓN (Procedimiento)</th>
+                        <th colspan="8" class="text-center" style="background: #1e40af; color: #fff; border-right: 2px solid #334155;">LADO CONTABLE (Asientos)</th>
+                        <th colspan="6" class="text-center" style="background: #334155; color: #fff; border-right: 2px solid #334155;">LADO GESTIÓN (Procedimiento)</th>
                         <th class="text-center" style="background: #0f172a; color: #fff;">INFO</th>
                     </tr>
                     <tr style="background: #f8fafc;">
@@ -57,12 +57,14 @@
                         <th style="background: #eff6ff;">Tipo Doc</th>
                         <th style="background: #eff6ff;">Serie</th>
                         <th style="background: #eff6ff;">Número</th>
+                        <th style="background: #eff6ff;">Fec Asiento</th>
                         <th style="background: #eff6ff;">Tipo Asiento</th>
                         <th class="text-right" style="border-right: 2px solid #334155; background: #dbeafe;">Monto (Debe)</th>
                         <!-- Gestión -->
                         <th style="background: #f1f5f9;">Cod. Op.</th>
                         <th style="background: #f1f5f9;">Serie Asoc.</th>
                         <th style="background: #f1f5f9;">Doc Asoc.</th>
+                        <th style="background: #f1f5f9;">Fec Movimiento</th>
                         <th style="background: #f1f5f9;">Flujo Caja</th>
                         <th class="text-right" style="border-right: 2px solid #334155; background: #e2e8f0;">Saldo</th>
                         <!-- Diferencia -->
@@ -98,11 +100,13 @@
                                 <td style="background: #f0f7ff;" class="ver-detalle-asiento-dbl cursor-pointer" data-id="{{ $c->COD_ASIENTO }}"><small>{{ $c->TXT_CATEGORIA_TIPO_DOCUMENTO }}</small></td>
                                 <td style="background: #f0f7ff;" class="ver-detalle-asiento-dbl cursor-pointer" data-id="{{ $c->COD_ASIENTO }}">{{ $c->NRO_SERIE_REF }}</td>
                                 <td style="background: #f0f7ff;" class="ver-detalle-asiento-dbl cursor-pointer" data-id="{{ $c->COD_ASIENTO }}">{{ $c->NRO_DOC_REF }}</td>
+                                <td style="background: #f0f7ff;" class="ver-detalle-asiento-dbl cursor-pointer" data-id="{{ $c->COD_ASIENTO }}">{{ date('d/m/Y', strtotime($c->FEC_ASIENTO)) }}</td>
                                 <td style="background: #f0f7ff;" class="ver-detalle-asiento-dbl cursor-pointer" data-id="{{ $c->COD_ASIENTO }}"><small>{{ $c->TXT_CATEGORIA_TIPO_ASIENTO }}</small></td>
                                 <td class="text-right ver-detalle-asiento-dbl cursor-pointer" style="border-right: 2px solid #334155; background: #dbeafe; font-weight: bold;" data-id="{{ $c->COD_ASIENTO }}">
                                     {{ number_format($monto_c, 2) }}
                                 </td>
                             @else
+                                <td style="background: #f8fafc;">---</td>
                                 <td style="background: #f8fafc;">---</td>
                                 <td style="background: #f8fafc;">---</td>
                                 <td style="background: #f8fafc;">---</td>
@@ -117,11 +121,13 @@
                                 <td style="background: #f8fafc;"><small>{{ $g->COD_OPERACION }}</small></td>
                                 <td style="background: #f8fafc;">{{ $g->SERIE_ASOC }}</td>
                                 <td style="background: #f8fafc;">{{ $g->DOC_ASOC }}</td>
+                                <td style="background: #f8fafc;">{{ date('d/m/Y', strtotime($g->FEC_MOVIMIENTO_CAJABANCO)) }}</td>
                                 <td style="background: #f8fafc;"><small>{{ $g->FLUJO_CAJA }}</small></td>
                                 <td class="text-right" style="font-weight: bold; background: #e2e8f0; border-right: 2px solid #334155;">
                                     {{ number_format($monto_g, 2) }}
                                 </td>
                             @else
+                                <td style="background: #f8fafc;">---</td>
                                 <td style="background: #f8fafc;">---</td>
                                 <td style="background: #f8fafc;">---</td>
                                 <td style="background: #f8fafc;">---</td>
@@ -153,9 +159,9 @@
                         $color_total = abs($total_d) > 0.01 ? 'text-danger' : 'text-success';
                     @endphp
                     <tr style="background: #f1f5f9; font-weight: bold; border-top: 2px solid #334155;">
-                        <td colspan="6" class="text-right">TOTALES:</td>
+                        <td colspan="7" class="text-right">TOTALES:</td>
                         <td class="text-right" style="background: #dbeafe; border-right: 2px solid #334155;">{{ number_format($total_c, 2) }}</td>
-                        <td colspan="4" class="text-right" style="background: #f8fafc;">TOTALES:</td>
+                        <td colspan="5" class="text-right" style="background: #f8fafc;">TOTALES:</td>
                         <td class="text-right" style="background: #e2e8f0; border-right: 2px solid #334155;">{{ number_format($total_g, 2) }}</td>
                         <td class="text-right {{ $color_total }}" style="font-size: 1.1em;">{{ number_format($total_d, 2) }}</td>
                     </tr>
@@ -170,7 +176,7 @@
         
         var table = $('#table-asientos-tab').DataTable({
             "language": lenguajeSpanish,
-            "order": [[ 12, "desc" ]], // Ordenar por diferencia por defecto
+            "order": [[ 14, "desc" ]], // Ordenar por diferencia por defecto
             "pageLength": 1000,
             "dom": 'lrtip' // Ocultar buscador global para usar los filtros rápidos
         });
@@ -188,7 +194,7 @@
 
             if (filter === 'diff') {
                 $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
-                    var diff = parseFloat(data[12].replace(/,/g, '')) || 0;
+                    var diff = parseFloat(data[14].replace(/,/g, '')) || 0;
                     return Math.abs(diff) > 0.01;
                 });
             } else if (filter === 'missing') {

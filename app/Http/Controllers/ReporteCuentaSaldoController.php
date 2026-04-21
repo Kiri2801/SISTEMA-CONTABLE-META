@@ -66,6 +66,16 @@ class ReporteCuentaSaldoController extends Controller
 
         $cuentas = $this->generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $tipocuenta, '');
 
+        foreach ($cuentas as &$c) {
+            $monto = (float) str_replace(',', '.', $c['CAN_SALDO']);
+            if($c['COD_MONEDA'] == 'MON0000000000002') {
+                $tc = (float) str_replace(',', '.', $c['Tcambio']);
+                $c['CAN_SALDO'] = $monto * $tc;
+            } else {
+                $c['CAN_SALDO'] = $monto;
+            }
+        }
+
         $funcion = $this;
 
         return View::make('reporte/administracion/ajax/alistareportecuentasaldo',
@@ -99,6 +109,16 @@ class ReporteCuentaSaldoController extends Controller
         }
 
         $cuentas = $this->generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $tipocuenta, '');
+
+        foreach ($cuentas as &$c) {
+            $monto = (float) str_replace(',', '.', $c['CAN_SALDO']);
+            if($c['COD_MONEDA'] == 'MON0000000000002') {
+                $tc = (float) str_replace(',', '.', $c['Tcambio']);
+                $c['CAN_SALDO'] = $monto * $tc;
+            } else {
+                $c['CAN_SALDO'] = $monto;
+            }
+        }
 
         $funcion = $this;
 

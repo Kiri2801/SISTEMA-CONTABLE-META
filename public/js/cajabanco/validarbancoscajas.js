@@ -137,8 +137,8 @@ $(document).ready(function () {
 
 
     $('body').on('click', '.ver-detalle-asiento', function (event) {
-
         event.preventDefault();
+        event.stopPropagation();
         let cod_asiento = $(this).attr('data-id');
 
         data = {
@@ -146,12 +146,12 @@ $(document).ready(function () {
             cod_asiento: cod_asiento,
         };
 
-        ajax_modal(data, "/ajax-modal-detalle-asiento-bancos-cajas", "modal-detalle-asiento", "modal-detalle-asiento-container");
+        ajax_modal_actualizar(data, "/ajax-modal-detalle-asiento-bancos-cajas", "modal-detalle-asiento", "modal-detalle-asiento-container");
     });
 
     $('body').on('dblclick', '.ver-detalle-asiento-dbl', function (event) {
-
         event.preventDefault();
+        event.stopPropagation();
         let cod_asiento = $(this).attr('data-id');
 
         data = {
@@ -159,7 +159,7 @@ $(document).ready(function () {
             cod_asiento: cod_asiento,
         };
 
-        ajax_modal(data, "/ajax-modal-detalle-asiento-bancos-cajas", "modal-detalle-asiento", "modal-detalle-asiento-container");
+        ajax_modal_actualizar(data, "/ajax-modal-detalle-asiento-bancos-cajas", "modal-detalle-asiento", "modal-detalle-asiento-container");
     });
 
 

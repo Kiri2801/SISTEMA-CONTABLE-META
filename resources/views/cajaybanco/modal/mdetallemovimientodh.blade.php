@@ -27,15 +27,33 @@
     </div>
 </div>
 
-<div class="row" style="margin-bottom: 8px;">
-    <div class="col-md-4">
-        <small style="color: #64748b;"><b>Debe Asiento:</b> {{ number_format($asiento->CAN_TOTAL_DEBE, 2) }}</small>
+<div class="row" style="margin-bottom: 12px; background: #f8fafc; padding: 10px; border-radius: 8px; border: 1px solid #e2e8f0; margin-left: 0; margin-right: 0;">
+    <div class="col-md-3">
+        <small style="color: #64748b; display: block; font-weight: 700; font-size: 9px; text-transform: uppercase;">Fecha Asiento</small>
+        <span style="font-size: 11px;">{{ $asiento->FEC_ASIENTO ? date('d/m/Y', strtotime($asiento->FEC_ASIENTO)) : '-' }}</span>
     </div>
-    <div class="col-md-4">
-        <small style="color: #64748b;"><b>Haber Asiento:</b> {{ number_format($asiento->CAN_TOTAL_HABER, 2) }}</small>
+    <div class="col-md-3">
+        <small style="color: #64748b; display: block; font-weight: 700; font-size: 9px; text-transform: uppercase;">Serie - Nro Doc</small>
+        <span style="font-size: 11px;">{{ $asiento->NRO_SERIE }} - {{ $asiento->NRO_DOC }}</span>
     </div>
+    <div class="col-md-3">
+        <small style="color: #64748b; display: block; font-weight: 700; font-size: 9px; text-transform: uppercase;">Debe Asiento</small>
+        <span style="font-size: 11px; font-weight: 700; color: #16a34a;">{{ number_format($asiento->CAN_TOTAL_DEBE, 2) }}</span>
+    </div>
+    <div class="col-md-3">
+        <small style="color: #64748b; display: block; font-weight: 700; font-size: 9px; text-transform: uppercase;">Haber Asiento</small>
+        <span style="font-size: 11px; font-weight: 700; color: #dc2626;">{{ number_format($asiento->CAN_TOTAL_HABER, 2) }}</span>
+    </div>
+</div>
+
+<div class="row" style="margin-bottom: 15px; margin-left: 0; margin-right: 0;">
     <div class="col-md-4">
-        <small style="color: #64748b;"><b>Tipo Doc:</b> {{ $asiento->TXT_CATEGORIA_TIPO_DOCUMENTO }}</small>
+        <small style="color: #64748b; display: block; font-weight: 700; font-size: 9px; text-transform: uppercase;">Tipo Documento</small>
+        <span style="font-size: 11px;">{{ $asiento->TXT_CATEGORIA_TIPO_DOCUMENTO }}</span>
+    </div>
+    <div class="col-md-8">
+        <small style="color: #64748b; display: block; font-weight: 700; font-size: 9px; text-transform: uppercase;">Glosa Asiento</small>
+        <span style="font-size: 11px; font-style: italic;">{{ $asiento->TXT_GLOSA }}</span>
     </div>
 </div>
 
