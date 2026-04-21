@@ -19,6 +19,7 @@ use Maatwebsite\Excel\Facades\Excel;
 use View;
 use Session;
 use DateTime;
+use DateTimeZone;
 use Yajra\Datatables\Datatables;
 
 
@@ -183,9 +184,9 @@ class MovimientoCuentaController extends Controller
         ------------------------------ */
         foreach ($listamovimientocuenta as $index => $item) {
 
-            $date = DateTime::createFromFormat('d/m/Y', $item['FECHA_EMISION']);
-            $date01 = DateTime::createFromFormat('d/m/Y', $item['FECHA_VENCIMIENTO']);
-            $date02 = DateTime::createFromFormat('d/m/Y', $item['FECHA_PAGO']);
+            $date = DateTime::createFromFormat('d/m/Y', $item['FECHA_EMISION'], new DateTimeZone('UTC'));
+            $date01 = DateTime::createFromFormat('d/m/Y', $item['FECHA_VENCIMIENTO'], new DateTimeZone('UTC'));
+            $date02 = DateTime::createFromFormat('d/m/Y', $item['FECHA_PAGO'], new DateTimeZone('UTC'));
 
             // Convertir a número de serie Excel
             $excelDate = $this->dateToExcelSerialNumber($date);
@@ -220,9 +221,9 @@ class MovimientoCuentaController extends Controller
             foreach ($row as $k => $value) {
 
                 // columnas numéricas
-                if (in_array($k, [12, 13, 14, 15])) {
+                if (in_array($k, [13, 14, 15, 16])) {
                     $cellObjects[] = WriterEntityFactory::createCell($value, $style_number);
-                } else if (in_array($k, [1, 2, 3])) {
+                } else if (in_array($k, [2, 3, 4])) {
                     $cellObjects[] = WriterEntityFactory::createCell($value, $style_fecha);
                 } else {
                     $cellObjects[] = WriterEntityFactory::createCell($value, $style_text);
@@ -379,9 +380,17 @@ class MovimientoCuentaController extends Controller
     // Convierte un DateTime a número de serie compatible con Excel
     private function dateToExcelSerialNumber(DateTime $date)
     {
+        /*
         $unixTime = $date->getTimestamp();
         $excelStart = (new DateTime('1899-12-30'))->getTimestamp(); // Excel base
         return ($unixTime - $excelStart) / 86400;
+        */
+
+        $date->setTimezone(new DateTimeZone('UTC'));
+        $excelStart = new DateTime('1899-12-30', new DateTimeZone('UTC'));
+
+        return ($date->getTimestamp() - $excelStart->getTimestamp()) / 86400;
+
     }
 
     public function llenar_excel_analisis($path, $listageneral)

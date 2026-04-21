@@ -359,9 +359,17 @@ class ReporteController extends Controller
     // Convierte un DateTime a número de serie compatible con Excel
     private function dateToExcelSerialNumber(DateTime $date)
     {
+        /*
         $unixTime = $date->getTimestamp();
         $excelStart = (new DateTime('1899-12-30'))->getTimestamp(); // Excel base
         return ($unixTime - $excelStart) / 86400;
+        */
+
+        $date->setTimezone(new DateTimeZone('UTC'));
+        $excelStart = new DateTime('1899-12-30', new DateTimeZone('UTC'));
+
+        return ($date->getTimestamp() - $excelStart->getTimestamp()) / 86400;
+
     }
 
     public function actionListarReporteCajaContabilidadExcel(Request $request)
@@ -7974,6 +7982,7 @@ class ReporteController extends Controller
         $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodo_01 = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
+        /*
         $format = array(
             'B' => NumberFormat::FORMAT_DATE_YYYYMMDD,
             'I:N' => '#,##0.00',
@@ -7981,6 +7990,43 @@ class ReporteController extends Controller
             'V:X' => '#,##0.00',
             'AA:AB' => '#,##0.00',
             'AE:AH' => '#,##0.00'
+        );*/
+
+        $format = array(
+            'E' => \PhpOffice\PhpSpreadsheet\Style\NumberFormat::FORMAT_DATE_YYYYMMDD,
+
+            // Totales
+            'K:Q' => '#,##0.00',
+
+            // CTA 18
+            'T:U' => '#,##0.00',
+
+            // CTA 33
+            'X:Y' => '#,##0.00',
+
+            // CTA 60
+            'AB:AC' => '#,##0.00',
+
+            // CTA 61-69
+            'AF:AG' => '#,##0.00',
+
+            // CTA 2
+            'AJ:AK' => '#,##0.00',
+
+            // CTA 4
+            'AN:AO' => '#,##0.00',
+
+            // CTA 40
+            'AR:AS' => '#,##0.00',
+
+            // CTA 42-43
+            'AV:AW' => '#,##0.00',
+
+            // CTA 9
+            'AZ:BA' => '#,##0.00',
+
+            // CTA 7
+            'BD:BE' => '#,##0.00',
         );
 
         switch ($reporte_id) {
@@ -8032,7 +8078,7 @@ class ReporteController extends Controller
 
         // Mapeo de las vistas según el reporte_id
         $vistas = [
-            '0' => 'reporte/excel/alistareportescontabilidadoperativo',
+            '0' => 'reporte/excel/alistareportescontabilidadoperativonuevo',
             '1' => 'reporte/excel/alistareportescontabilidadoperativorh',
             '2' => 'reporte/excel/alistareportescontabilidadoperativorev',
             '3' => 'reporte/excel/alistareportescontabilidadoperativoventa',
