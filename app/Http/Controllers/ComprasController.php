@@ -3832,6 +3832,7 @@ class ComprasController extends Controller
             ->make(true);
     }
 
+    /*
     public function buscarEmpresa(Request $request)
     {
         $q = $request->get('busqueda', '');
@@ -3843,6 +3844,17 @@ class ComprasController extends Controller
             ->limit(50)
             ->get();
 
+    }*/
+
+    public function buscarEmpresa(Request $request)
+    {
+        $q = $request->get('busqueda', '');
+
+        return STDEmpresa::where('COD_ESTADO', 1)
+            ->whereRaw("NRO_DOCUMENTO + ' ' + NOM_EMPR LIKE ?", ["%{$q}%"])
+            ->selectRaw("COD_EMPR as id, (NRO_DOCUMENTO + ' ' + NOM_EMPR) as text")
+            ->limit(50)
+            ->get();
     }
 
     public function actionObtenerPeriodoTipoCambio(Request $request)
