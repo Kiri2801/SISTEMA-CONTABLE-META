@@ -872,7 +872,7 @@ trait GeneralesTraits
 
         $array = DB::table($tabla)
             ->where('COD_ESTADO', '=', 1)
-            ->where('TXT_INDICADOR', '=', 1)
+            //->where('TXT_INDICADOR', '=', 1)
             ->pluck($atributo2, $atributo1)
             ->toArray();
         if ($titulo == '') {

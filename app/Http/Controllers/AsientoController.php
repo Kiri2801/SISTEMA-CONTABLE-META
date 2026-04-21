@@ -983,7 +983,7 @@ class AsientoController extends Controller
 
             $NRO_SERIE_REF = $seriereferencia;
             $NRO_DOC_REF = $nrocomprobantereferencia;
-            $FEC_VENCIMIENTO = $fechareferencia;
+            $FEC_VENCIMIENTO = $fechadocumento;
             $IND_AFECTO = '0';
 
             $asientocontable = $this->gn_crear_asiento_contable($IND_TIPO_OPERACION,
@@ -1123,10 +1123,12 @@ class AsientoController extends Controller
 
             $combo_tipo_asiento = $this->gn_generacion_combo_categoria('TIPO_ASIENTO', 'Seleccione tipo asiento', '');
             $combo_moneda = $this->gn_generacion_combo_categoria('MONEDA', 'Seleccione moneda', '');
-            $combo_tipo_documento = $this->gn_generacion_combo_tabla_osiris('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+            //$combo_tipo_documento = $this->gn_generacion_combo_tabla_osiris('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+            $combo_tipo_documento = $this->gn_generacion_combo_tipo_documento_sunat('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
 
             //$combo_tipo_documento_re	= 	array('' => 'Seleccione tipo documento');
-            $combo_tipo_documento_re = $this->gn_generacion_combo_tabla_osiris('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+            //$combo_tipo_documento_re = $this->gn_generacion_combo_tabla_osiris('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+            $combo_tipo_documento_re = $this->gn_generacion_combo_tipo_documento_sunat('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
 
             $sel_periodo = '';
             $anio = $this->anio;
