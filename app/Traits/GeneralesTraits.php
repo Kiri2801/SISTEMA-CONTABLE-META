@@ -1174,8 +1174,8 @@ trait GeneralesTraits
     {
 
         $array = STDEmpresa::where('COD_ESTADO', '=', 1)
-            ->where('IND_CLIENTE', '=', 1)
-            ->where('IND_PROVEEDOR', '=', 1)
+            /*->where('IND_CLIENTE', '=', 1)
+            ->where('IND_PROVEEDOR', '=', 1)*/
             ->select(DB::raw("NRO_DOCUMENTO + ' ' + NOM_EMPR as NOM_EMPR, COD_EMPR"))
             ->pluck('NOM_EMPR', 'COD_EMPR')
             ->toArray();

@@ -8097,7 +8097,7 @@ class ReporteController extends Controller
                         )
                     ));
                     /* 1️⃣ Todo como TEXTO */
-                    $sheet->getStyle('A:Z')
+                    $sheet->getStyle('A:BE')
                         ->getNumberFormat()
                         ->setFormatCode(NumberFormat::FORMAT_TEXT);
                     $sheet->setColumnFormat($format);
