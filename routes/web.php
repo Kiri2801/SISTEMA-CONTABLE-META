@@ -655,4 +655,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/excel-validar-bancos-cajas/{idopcion}', 'CajaBancoCuadreController@actionExcelValidarBancosCajas');
     Route::post('/excel-detallado-bancos-cajas/{idopcion}', 'CajaBancoCuadreController@actionExcelDetalladoBancosCajas');
 
+    Route::any('/gestion-compensaciones-cuentas/{idopcion}', 'CompensacionCuentaController@actionListarCompensaciones');
+    Route::any('/ajax-gestion-compensaciones-cuentas', 'CompensacionCuentaController@actionAjaxListarCompensaciones');
+    Route::post('/excel-gestion-compensaciones-cuentas', 'CompensacionCuentaController@actionExcelCompensaciones');
+
 });
