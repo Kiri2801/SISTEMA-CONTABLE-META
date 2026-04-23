@@ -27,6 +27,35 @@ use Keygen;
 trait AsientoTraits
 {
 
+    private function generar_destinos_compras($anio, $empresa, $cod_asiento, $cod_asiento_movimiento, $cod_usuario)
+    {
+
+        $stmt2 = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.APLICAR_ASIENTO_DESTINO_RECALCULAR_COMPRAS 
+											@ANIO = ?,
+											@EMPRESA = ?,
+											@COD_ASIENTO_R = ?,
+											@COD_ASIENTO_MOVIMIENTO_R = ?,
+											@COD_USUARIO = ?');
+
+        $stmt2->bindParam(1, $anio, PDO::PARAM_STR);
+        $stmt2->bindParam(2, $empresa, PDO::PARAM_STR);
+        $stmt2->bindParam(3, $cod_asiento, PDO::PARAM_STR);
+        $stmt2->bindParam(4, $cod_asiento_movimiento, PDO::PARAM_STR);
+        $stmt2->bindParam(5, $cod_usuario, PDO::PARAM_STR);
+        $stmt2->execute();
+
+    }
+
+    private function calcular_totales_compras($cod_asiento)
+    {
+
+        $stmt2 = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ACTUALIZAR_ASIENTO_COMPRAS_TOTALES 
+											@COD_ASIENTO = ?');
+
+        $stmt2->bindParam(1, $cod_asiento, PDO::PARAM_STR);
+        $stmt2->execute();
+
+    }
 
 	public function llenar_array_detalle_asiento($nivel,$partida_id,$cuenta_contable_id,$nro_cuenta,$nombre,$montod,$montoh,$nombre_partida,$ultimalinea){
 
