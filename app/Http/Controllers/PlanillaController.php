@@ -29,6 +29,7 @@ use App\Modelos\Planillagratificaciones;
 use App\Modelos\Planillagratificacionesdetalle;
 use App\Modelos\Verificacion;
 use App\Modelos\TrabajadorCentroCosto;
+use App\Modelos\Cargo;
 
 
 use App\Traits\GeneralesTraits;
@@ -712,10 +713,10 @@ class PlanillaController extends Controller
         if($objplanilla != 0 ){
 
 			$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
-
+			//dd($datosplanilla);
 			$listacc 			=   $this->gn_generar_planilla_validar_centro_costo($datosplanilla);
 
-			//dd($listacc);
+			
 
 	        $linea 				=	1;
 	        $tipo_cambio_cp   	=   $this->gn_tipo_cambio(date_format(date_create($periodo->FEC_FIN), 'd-m-Y'));
@@ -929,6 +930,59 @@ class PlanillaController extends Controller
 	}
 
 
+
+
+	public function actionConfiguracionCentroCostoTrabajador($idopcion, $idperiodo)
+	{
+
+		$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$idperiodo)->first();
+	    $empresa_id 		= 	$this->gn_planilla_cod_empresa();
+		$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
+		$periodoid 			=   $periodo_p->id;
+        $values      		=   [$periodoid,$empresa_id];
+		$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
+
+        // Obtener valores únicos para los combos de edición masiva
+        $lista_distribucion =   Cargo::select('distribucion')->distinct()->whereNotNull('distribucion')->where('distribucion','<>','')->orderBy('distribucion','asc')->pluck('distribucion');
+        $lista_grupo        =   Cargo::select('grupo_centro_costo')->distinct()->whereNotNull('grupo_centro_costo')->where('grupo_centro_costo','<>','')->orderBy('grupo_centro_costo','asc')->pluck('grupo_centro_costo');
+
+
+		return View::make('planilla/listatrabajadorcc',
+						 [
+						 	'idopcion' 			=> $idopcion,
+						 	'idperiodo' 		=> $idperiodo,
+						 	'datosplanilla' 	=> $datosplanilla,
+                            'lista_distribucion'=> $lista_distribucion,
+                            'lista_grupo'       => $lista_grupo,
+						 	'periodo' 			=> $periodo,
+						 ]);
+	}
+
+    public function actionModificarCargosMasivo(Request $request)
+    {
+        $distribucion       =   $request['distribucion'];
+        $grupo_centro_costo =   $request['grupo_centro_costo'];
+        $cargos_ids         =   $request['cargos_ids']; // Array de IDs
+
+        try {
+            DB::beginTransaction();
+            
+            Cargo::whereIn('id', $cargos_ids)->update([
+                'distribucion'          => $distribucion,
+                'grupo_centro_costo'    => $grupo_centro_costo
+            ]);
+
+            DB::commit();
+            
+            // Guardar el mensaje de éxito en la sesión para que se muestre tras recargar la página
+            \Session::flash('bienhecho', 'Cargos actualizados correctamente');
+
+            return response()->json(['result' => 'ok', 'msj' => 'Cargos actualizados correctamente']);
+        } catch (\Exception $ex) {
+            DB::rollback();
+            return response()->json(['result' => 'error', 'msj' => $ex->getMessage()]);
+        }
+    }
 
 
 	public function actionListarTrabajador($idopcion)
