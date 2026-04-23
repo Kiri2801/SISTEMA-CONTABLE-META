@@ -1099,15 +1099,18 @@ class AsientoController extends Controller
                     $COD_ORDEN_REF);
 
             }
+            $this->generar_destinos_compras($this->anio, Session::get('empresas_meta')->COD_EMPR, $COD_ASIENTO, '', Session::get('usuario_meta')->id);
+            $this->gn_generar_total_asientos($COD_ASIENTO);
+            $this->calcular_totales_compras($COD_ASIENTO);
 
-
-            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.APLICAR_ASIENTO_DESTINO 
+/*
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.APLICAR_ASIENTO_DESTINO
 												@COD_ASIENTO = ?,
 												@anio = ?');
 
             $stmt->bindParam(1, $COD_ASIENTO, PDO::PARAM_STR);
             $stmt->bindParam(2, $anio, PDO::PARAM_STR);
-            $stmt->execute();
+            $stmt->execute();*/
 
             if ($pagocobro == '1') {
 

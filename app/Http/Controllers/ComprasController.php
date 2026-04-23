@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Modelos\CMPCategoria;
+use App\Modelos\CMPDocumentoCtble;
 use App\Modelos\CMPTipoCambio;
 use App\Modelos\STDTipoDocumento;
 use Box\Spout\Common\Entity\Style\Border;
@@ -2775,36 +2776,13 @@ class ComprasController extends Controller
                         $ind_nacional_importado = '';
                         $validador = 0;
 
-                        $serie_nro = explode("-", $nrodoc);
-                        $serie_nro_ref = explode("-", $nroref);
-
-                        $serie_final = '';
-                        $nro_final = '';
-                        $serie_final_ref = '';
-                        $nro_final_ref = '';
-
-                        foreach ($serie_nro as $indice => $valor) {
-                            if ($indice === 0) {
-                                $serie_final = $valor;
-                            } else {
-                                $nro_final = $nro_final . $valor . ' ';
-                            }
-                        }
-
-                        foreach ($serie_nro_ref as $indice => $valor) {
-                            if ($indice === 0) {
-                                $serie_final_ref = $valor;
-                            } else {
-                                $nro_final_ref = $nro_final_ref . $valor . ' ';
-                            }
-                        }
-
                         foreach ($datos as $key01 => $value01) {
 
                             if ($codigo === $value01['compro']) {
 
                                 $validador++;
 
+                                $nroref = $value['nroref'];
                                 $ano_as_det = $value01['ano_as'];
                                 $cuenta_det = $value01['cuenta'];
                                 $glosa_det = $value01['glosa'];
@@ -2842,6 +2820,34 @@ class ComprasController extends Controller
                                     $txt_empresa_cli_cod = $empr_proveedor->COD_EMPR;
                                     $txt_empresa_cli = $empr_proveedor->NOM_EMPR;
                                 }
+
+                                /*$serie_nro_ref = explode("-", $nroref);
+
+                                $serie_final_ref = '';
+                                $nro_final_ref = '';
+
+                                foreach ($serie_nro_ref as $indice => $valor) {
+                                    if ($indice === 0) {
+                                        $serie_final_ref = $valor;
+                                    } else {
+                                        $nro_final_ref = $nro_final_ref . $valor . ' ';
+                                    }
+                                }
+
+                                $int = is_numeric($nro_final_ref) ? (int)$nro_final_ref : null;
+
+                                $documento = CMPDocumentoCtble::where('NRO_SERIE', $serie_final_ref)
+                                    ->whereRaw("TRY_CAST(NRO_DOC AS BIGINT) = ?", [$int])
+                                    ->where('COD_EMPR_EMISOR', $txt_empresa_cli_cod)
+                                    ->first();
+
+                                $documento_ref = '';
+
+                                if (isset($documento)) {
+                                    $documento_ref = $documento->COD_DOCUMENTO_CTBLE;
+                                } else {
+                                    $documento_ref = $rucref;
+                                }*/
 
                                 $ind_igv = '';
                                 $porc_igv = 0;
@@ -2966,7 +2972,7 @@ class ComprasController extends Controller
                                     'indProducto' => $ind_linea,
                                     'codProducto' => $cuenta_det,
                                     'txtNombreProducto' => $glosa_det,
-                                    'codLote' => $ind_gasto_costo,
+                                    'codLote' => $nroref, //$ind_gasto_costo,
                                     'nroLineaProducto' => '',
                                     'codEmprCliRef' => $txt_empresa_cli_cod,
                                     'txtEmprCliRef' => $txt_empresa_cli,
@@ -4128,9 +4134,9 @@ class ComprasController extends Controller
                             'codLote' => $COD_LOTE,
                             'nroLineaProducto' => $NRO_LINEA_PRODUCTO,
                             // --- ESTOS FALTABAN (Causantes del error COUNT) ---
-                            'codEmprCliRef'     => $COD_EMPR_CLI_REF ?? '',
-                            'txtEmprCliRef'     => $TXT_EMPR_CLI_REF ?? '',
-                            'documentoRef'      => $DOCUMENTO_REF ?? ''
+                            'codEmprCliRef' => $COD_EMPR_CLI_REF ?? '',
+                            'txtEmprCliRef' => $TXT_EMPR_CLI_REF ?? '',
+                            'documentoRef' => $DOCUMENTO_REF ?? ''
                         );
 
                     } else {
@@ -4162,9 +4168,9 @@ class ComprasController extends Controller
                             'codLote' => $COD_LOTE,
                             'nroLineaProducto' => $NRO_LINEA_PRODUCTO,
                             // --- ESTOS FALTABAN (Causantes del error COUNT) ---
-                            'codEmprCliRef'     => $COD_EMPR_CLI_REF ?? '',
-                            'txtEmprCliRef'     => $TXT_EMPR_CLI_REF ?? '',
-                            'documentoRef'      => $DOCUMENTO_REF ?? ''
+                            'codEmprCliRef' => $COD_EMPR_CLI_REF ?? '',
+                            'txtEmprCliRef' => $TXT_EMPR_CLI_REF ?? '',
+                            'documentoRef' => $DOCUMENTO_REF ?? ''
                         );
 
                     }
@@ -4287,7 +4293,7 @@ class ComprasController extends Controller
         $idopcion = $request['idopcion'];
         $asiento = WEBAsiento::where('COD_ASIENTO', '=', $asiento_id)->first();
         $listaasientomovimiento = WEBAsientoMovimiento::where('COD_ASIENTO', '=', $asiento_id)
-            ->where('COD_ESTADO','=',1)
+            ->where('COD_ESTADO', '=', 1)
             ->orderByRaw('CAST(NRO_LINEA AS INT) ASC')
             ->get();
         $funcion = $this;
