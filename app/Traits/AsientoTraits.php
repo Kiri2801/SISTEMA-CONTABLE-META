@@ -21,8 +21,9 @@ use App\Modelos\WEBAsiento;
 use View;
 use Session;
 use Hashids;
-Use Nexmo;
+use Nexmo;
 use Keygen;
+use PDO;
 
 trait AsientoTraits
 {
