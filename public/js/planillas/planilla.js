@@ -3,6 +3,8 @@ $(document).ready(function(){
     var carpeta = $("#carpeta").val();
 
 
+
+
     $(".containerplanilla").on('click','.crearcuentacontableverificacion', function() {
 
         var _token                  =   $('#token').val();

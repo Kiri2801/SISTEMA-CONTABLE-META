@@ -562,6 +562,8 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/gestion-trabajador-centro-costo/{idopcion}', 'PlanillaController@actionListarTrabajador');
     Route::any('/gestion-asiento-planilla/{idopcion}', 'PlanillaController@actionListarAsientoPlanilla');
+    Route::any('/gestion-configuracion-centro-costo-trabajador/{idopcion}/{idperiodo}', 'PlanillaController@actionConfiguracionCentroCostoTrabajador');
+    Route::post('/ajax-modificar-cargos-masivo', 'PlanillaController@actionModificarCargosMasivo');
 
     Route::any('/descargar-declaracion-plame/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarDeclaracionPlame');
     Route::any('/descargar-planilla/{idopcion}/{periodo_id}', 'PlanillaController@actionDescargarPlanilla');

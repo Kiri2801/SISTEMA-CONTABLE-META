@@ -26,37 +26,40 @@
                   <button type="button" data-toggle="dropdown" class="btn btn-default dropdown-toggle">Acción <span class="icon-dropdown mdi mdi-chevron-down"></span></button>
                   <ul role="menu" class="dropdown-menu pull-right">
 
+                    <li>
+                      <a href="{{ url('/gestion-configuracion-centro-costo-trabajador/'.$idopcion.'/'.$item->COD_PERIODO) }}" target="_blank">
+                        Configuracion Centro Costo
+                      </a>
+                    </li>
 
                     <li>
                       <a  href="#" class="crearcuentacontableverificacion" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
-                        Verificacion
+                        Verificacion (01)
                       </a>
                     </li>
-
                     <li>
                       <a  href="#" class="crearcuentacontableplanilla" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
-                        Crear Asiento Planilla
+                        Crear Asiento Planilla (02)
                       </a>
                     </li>
-
                     <li>
                       <a  href="#" class="crearcuentacontableliquidacion" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
-                        Crear Asiento Liquidacion
+                        Crear Asiento Liquidacion (03)
                       </a>
                     </li>
                     <li>
                       <a  href="#" class="crearcuentacontablegratificacion" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
-                        Crear Asiento Gratificacion
+                        Crear Asiento Gratificacion (04)
                       </a>
                     </li>
                     <li>
                       <a  href="#" class="crearcuentacontablects" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
-                        Crear Asiento CTS
+                        Crear Asiento CTS (05)
                       </a>
                     </li>
                     <li>
                       <a  href="#" class="crearcuentacontablevacaciones" data_opcion="{{$idopcion}}" data_codperiodo="{{$item->COD_PERIODO}}" >
-                        Crear Asiento Vacaciones
+                        Crear Asiento Vacaciones (06)
                       </a>
                     </li>
                     <li>
