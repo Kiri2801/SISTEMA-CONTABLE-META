@@ -940,7 +940,7 @@ class PlanillaController extends Controller
 		$periodo_p			=   Periodo::where('anio','=',$periodo->COD_ANIO)->where('mes','=',$periodo->COD_MES)->where('codempresa','=',$empresa_id)->first();
 		$periodoid 			=   $periodo_p->id;
         $values      		=   [$periodoid,$empresa_id];
-		$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta ?, ?', $values);
+		$datosplanilla 		= 	DB::connection('sqlsrv_p')->select('exec sp_plame_planilla_meta_personal ?, ?', $values);
 
         // Obtener valores únicos para los combos de edición masiva
         $lista_distribucion =   Cargo::select('distribucion')->distinct()->whereNotNull('distribucion')->where('distribucion','<>','')->orderBy('distribucion','asc')->pluck('distribucion');
