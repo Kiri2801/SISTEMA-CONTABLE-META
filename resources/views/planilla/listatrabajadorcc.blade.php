@@ -30,6 +30,9 @@
         border-color: #c71585;
         color: white;
       }
+      .row-liquidado {
+        background-color: #fff3cd !important; /* Color amarillento/naranja suave */
+      }
     </style>
 @stop
 @section('section')
@@ -128,6 +131,7 @@
                               <th>Item</th>
                               <th>Dni</th>                    
                               <th>Trabajador</th>
+                              <th>Sede</th>
                               <th>Cargo</th>
                               <th>Centro Costo</th>  
                               <th>Grupo Centro Costo</th>
@@ -136,7 +140,10 @@
                         </thead>
                         <tbody>
                               @foreach($datosplanilla as $index =>$item)
-                                  <tr data-cargo-id="{{$item->cargo_id}}">
+                                  @php
+                                      $isLiquidado = (isset($item->EstadoPeriodo) && strtoupper(trim($item->EstadoPeriodo)) === 'LIQUIDADO');
+                                  @endphp
+                                  <tr data-cargo-id="{{$item->cargo_id}}" class="{{ $isLiquidado ? 'row-liquidado' : '' }}">
                                     <td>
                                       <div class="be-checkbox">
                                         <input id="check_{{$index}}" name="cargos_check[]" value="{{$item->cargo_id}}" type="checkbox" class="check_item">
@@ -146,6 +153,7 @@
                                     <td class='negrita'>{{$index + 1}}</td>
                                     <td>{{$item->C}} </td>
                                     <td>{{$item->B}}</td>
+                                    <td>{{ $item->Sede ?? $item->sede ?? '' }}</td>
                                     <td>{{$item->Cargo}}</td>
                                     <td>{{$item->CentroCosto}}</td>  
                                     <td>{{$item->GrupoCentroCosto}}</td>
@@ -175,7 +183,7 @@
             <p>¿Está seguro de modificar la configuración de los cargos de los <b id="span_count">0</b> trabajadores seleccionados?</p>
             <div class="mt-8">
               <button type="button" data-dismiss="modal" class="btn btn-default btn-space modal-close">Cancelar</button>
-              <button type="button" data-dismiss="modal" class="btn btn-warning btn-space modal-close" id="btn_confirm_yes">Modificar Cargos</button>
+              <button type="button" data-dismiss="modal" class="btn btn-pink btn-space modal-close" id="btn_confirm_yes">Modificar Cargos</button>
             </div>
           </div>
         </div>
@@ -219,16 +227,25 @@
       App.formElements();
       
       var table = $('#table_trabajadores').DataTable({
-        "order": [[ 4, "asc" ]],
+        "order": [[ 5, "asc" ]],
         "paging": false,
         "dom": 'Bfrtip',
         "buttons": [
             {
-                extend: 'excel',
-                text: 'Exportar a Excel',
+                extend: 'excelHtml5',
+                text: '<i class="mdi mdi-file-excel"></i> Exportar a Excel',
                 className: 'btn btn-success',
                 filename: 'Configuracion_Planilla_CC',
-                title: 'Configuración Centro Costo - {{ $periodo->TXT_NOMBRE }}'
+                title: 'Configuración Centro Costo - {{ $periodo->TXT_NOMBRE }}',
+                exportOptions: {
+                    columns: [ 1, 2, 3, 4, 5, 6, 7, 8 ]
+                },
+                customize: function (xlsx) {
+                    var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                    // Estilo '2' es Negrita, el cual siempre está soportado por defecto
+                    $('row:first c', sheet).attr('s', '2'); // Título en negrita
+                    $('row:eq(1) c', sheet).attr('s', '2'); // Cabeceras en negrita
+                }
             }
         ],
         "language": {
@@ -239,19 +256,19 @@
       // Filtro por cargo
       $('#filter_cargo').on('change', function() {
           var val = $(this).val();
-          table.column(4).search(val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '', true, false).draw();
+          table.column(5).search(val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '', true, false).draw();
       });
 
       // Filtro por centro costo
       $('#filter_cc').on('change', function() {
           var val = $(this).val();
-          table.column(5).search(val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '', true, false).draw();
+          table.column(6).search(val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '', true, false).draw();
       });
 
       // Filtro por grupo cc
       $('#filter_grupocc').on('change', function() {
           var val = $(this).val();
-          table.column(6).search(val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '', true, false).draw();
+          table.column(7).search(val ? '^' + $.fn.dataTable.util.escapeRegex(val) + '$' : '', true, false).draw();
       });
 
       // Seleccionar todos
