@@ -20,6 +20,16 @@
         font-size: 12px;
         font-weight: bold;
       }
+      .btn-pink {
+        background-color: #ff69b4;
+        border-color: #ff1493;
+        color: white;
+      }
+      .btn-pink:hover, .btn-pink:focus, .btn-pink:active {
+        background-color: #ff1493;
+        border-color: #c71585;
+        color: white;
+      }
     </style>
 @stop
 @section('section')
@@ -62,7 +72,7 @@
                       </div>
                       <div class="col-xs-12 col-md-4">
                         <div class="form-group" style="padding-top: 25px;">
-                          <button type="button" id="btn_bulk_update" class="btn btn-primary btn-lg">
+                          <button type="button" id="btn_bulk_update" class="btn btn-pink btn-lg">
                             <i class="mdi mdi-edit"></i> Modificar Cargos Seleccionados
                           </button>
                         </div>
