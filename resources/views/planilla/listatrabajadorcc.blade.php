@@ -143,10 +143,10 @@
                                   @php
                                       $isLiquidado = (isset($item->EstadoPeriodo) && strtoupper(trim($item->EstadoPeriodo)) === 'LIQUIDADO');
                                   @endphp
-                                  <tr data-cargo-id="{{$item->cargo_id}}" class="{{ $isLiquidado ? 'row-liquidado' : '' }}">
+                                  <tr data-cargo-id="{{$item->Cargo}}" class="{{ $isLiquidado ? 'row-liquidado' : '' }}">
                                     <td>
                                       <div class="be-checkbox">
-                                        <input id="check_{{$index}}" name="cargos_check[]" value="{{$item->cargo_id}}" type="checkbox" class="check_item">
+                                        <input id="check_{{$index}}" name="cargos_check[]" value="{{$item->Cargo}}" type="checkbox" class="check_item">
                                         <label for="check_{{$index}}"></label>
                                       </div>
                                     </td>

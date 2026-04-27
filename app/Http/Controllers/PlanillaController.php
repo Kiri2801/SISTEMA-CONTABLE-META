@@ -964,10 +964,14 @@ class PlanillaController extends Controller
         $grupo_centro_costo =   $request['grupo_centro_costo'];
         $cargos_ids         =   $request['cargos_ids']; // Array de IDs
 
+        $empresa_id         =   $this->gn_planilla_cod_empresa();
+
         try {
             DB::beginTransaction();
             
-            Cargo::whereIn('id', $cargos_ids)->update([
+            Cargo::whereIn('descripcion', $cargos_ids)
+                ->where('codempresa', $empresa_id)
+                ->update([
                 'distribucion'          => $distribucion,
                 'grupo_centro_costo'    => $grupo_centro_costo
             ]);
