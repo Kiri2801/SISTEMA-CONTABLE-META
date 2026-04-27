@@ -299,6 +299,41 @@
                 select.setValue(defaultId); // la selecciona
             }
 
+            let selectref = new TomSelect("#cliente_id_ref", {
+                valueField: 'id',
+                labelField: 'text',
+                searchField: 'text',
+                placeholder: "Escriba para buscar...",
+                preload: true, // carga inicial
+                load: function (query, callback) {
+                    let data = {
+                        _token: _token,
+                        busqueda: query
+                    };
+                    fetch(carpeta + link, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(data)
+                    })
+                        //fetch('/buscar-tipo-documento?q=' + encodeURIComponent(query))
+                        .then(response => response.json())
+                        .then(json => {
+                            callback(json);
+                        })
+                        .catch(() => {
+                            callback();
+                        });
+                }
+            });
+
+            // ✅ Si hay valor por defecto, lo insertamos
+            if (defaultIdRef) {
+                select.addOption({id: defaultIdRef, text: defaultTextRef}); // añade la opción
+                select.setValue(defaultIdRef); // la selecciona
+            }
+
         });
 
     </script>

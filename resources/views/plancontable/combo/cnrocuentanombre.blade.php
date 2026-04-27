@@ -3,7 +3,7 @@
     <div class="col-sm-12 abajocaja">
         {!! Form::select( 'cuenta_contable_id', $combo_cuenta, $defecto_cuenta,
                           [
-                            'class'       => 'select3 form-control control input-xs combo' ,
+                            'class'       => 'select2 select3 form-control control input-xs combo' ,
                             'id'          => 'cuenta_contable_id',
                             'data-aw'     => '1',
                           ]) !!}

@@ -237,7 +237,7 @@
                        id="glosa" name='glosa'
                        value=""
                        placeholder="Glosa"
-                       required='required' ,
+                       required='required'
                        autocomplete="off" class="form-control input-sm" data-aw="10"/>
                 @include('error.erroresvalidate', [ 'id' => $errors->has('glosa')  ,
                                                     'error' => $errors->first('glosa', ':message') ,
