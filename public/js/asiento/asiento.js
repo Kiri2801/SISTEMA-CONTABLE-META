@@ -227,34 +227,36 @@ $(document).ready(function () {
 
     $(".asiento").on('click', '.btn-guardar-detalle-asiento', function () {
         event.preventDefault();
-        var _token = $('#token').val();
-
-        var nivel = $('#nivel').val();
-        var partida_id = $('#partida_id').val();
-        var monto = $('#monto').val();
+        let _token = $('#token').val();
+        let nivel = $('#nivel').val();
+        let partida_id = $('#partida_id').val();
+        let monto = $('#monto').val();
         monto = monto.replace(",", "");
-        var cuenta_contable_id = $('#cuenta_contable_id').val();
-        var array_detalle_asiento = $('#array_detalle_asiento').val();
-        var ultimalinea = parseInt($('#ultimalinea').val()) + 1;
+        let cuenta_contable_id = $('#cuenta_contable_id').val();
+        let array_detalle_asiento = $('#array_detalle_asiento').val();
+        let ultimalinea = parseInt($('#ultimalinea').val()) + 1;
+        let cliente_id_ref = $('#cliente_id_ref').val();
+        let documento_ref = $('#documento_ref').val();
 
-
-        if (nivel == '') {
+        if (nivel === '') {
             alerterrorajax("Seleccione un nivel");
             return false;
         }
-        if (partida_id == '') {
+        if (partida_id === '') {
             alerterrorajax("Seleccione una partida");
             return false;
         }
-        if (cuenta_contable_id == '') {
+        if (cuenta_contable_id === '') {
             alerterrorajax("Seleccione una cuenta contable");
             return false;
         }
-        if (monto == '') {
+        if (monto === '') {
             alerterrorajax("Ingrese un monto");
             return false;
         }
+
         $('#ultimalinea').val(ultimalinea);
+
         data = {
             _token: _token,
             nivel: nivel,
@@ -263,7 +265,10 @@ $(document).ready(function () {
             monto: monto,
             array_detalle_asiento: array_detalle_asiento,
             ultimalinea: ultimalinea,
+            cliente_id_ref: cliente_id_ref,
+            documento_ref: documento_ref
         };
+
         ajax_normal(data, "/ajax-agregar-detalle-asiento");
 
         $('#modal-asiento').niftyModal('hide');
@@ -451,7 +456,7 @@ $(document).ready(function () {
         if(fechafin ==''){ alerterrorajax("Seleccione un fecha fin."); return false;}
         if(cod_empr ==''){ alerterrorajax("Seleccione una empresa."); return false;}
         //if(cod_centro ==''){ alerterrorajax("Seleccione un centro."); return false;}
-        
+
         if(tipo == 'PRT' && cod_proceso == 'NIN'){alerterrorajax("Seleccione un proceso."); return false;}
 
         //href = $("#carpeta").val() + '/cargar-kardex-cascara/' + fechaini + '/' + fechafin + '/' + cod_empr + '/' + cod_centro + '/' + tipo + '/' + cod_proceso;
@@ -560,7 +565,7 @@ $(document).ready(function () {
         if(fechaini ==''){ alerterrorajax("Seleccione una fecha inicio."); return false;}
         if(fechafin ==''){ alerterrorajax("Seleccione un fecha fin."); return false;}
         //if(cod_empr ==''){ alerterrorajax("Seleccione una empresa."); return false;}
-        
+
         href = $(this).attr('data-href')+'/'+fechaini+'/'+fechafin+'/'+cod_centro+'/'+tipo;
         $(this).prop('href', href);
         return true;
