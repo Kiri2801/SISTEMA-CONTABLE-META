@@ -230,8 +230,10 @@ $(document).ready(function () {
         let _token = $('#token').val();
         let nivel = $('#nivel').val();
         let partida_id = $('#partida_id').val();
-        let monto = $('#monto').val();
-        monto = monto.replace(",", "");
+        let monto = $('#monto').inputmask('unmaskedvalue');
+        //let monto = $('#monto').val();
+        //monto = monto.replace(",", "");
+        debugger;
         let cuenta_contable_id = $('#cuenta_contable_id').val();
         let array_detalle_asiento = $('#array_detalle_asiento').val();
         let ultimalinea = parseInt($('#ultimalinea').val()) + 1;
