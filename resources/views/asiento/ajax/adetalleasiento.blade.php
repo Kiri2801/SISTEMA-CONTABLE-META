@@ -1,5 +1,6 @@
 <!--table class="table table-condensed table-striped table-detalle-asientos"-->
-<table id="reversion" class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap table-detalle-asientos"
+<table id="reversion"
+       class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap table-detalle-asientos"
        cellspacing="0" width="100%">
     <thead class="background-th-azul">
     <tr>
@@ -9,6 +10,8 @@
         <th>PARTIDA</th>
         <th>DEBE</th>
         <th>HABER</th>
+        <th>CLIENTE</th>
+        <th>DOCUMENTO REF.</th>
         <th>ACCIÓN</th>
     </tr>
     </thead>
@@ -21,6 +24,8 @@
             <td>{{$item['nombre_partida']}}</td>
             <td>{{number_format($item['montod'], $redondeo, '.', ',')}}</td>
             <td>{{number_format($item['montoh'], $redondeo, '.', ',')}}</td>
+            <td>{{$item['empresa_ref']}}</td>
+            <td>{{$item['documento_ref']}}</td>
             <td class='center'>
             <span class="badge badge-danger cursor eliminar-detalle-asiento">
               <span class="mdi mdi-close" style='color: #fff;'></span>

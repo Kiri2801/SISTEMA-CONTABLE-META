@@ -60,10 +60,10 @@ var App = (function () {
         });
 
         let tableplan = $("#plancontable").DataTable({
-            dom: 'Bfrtip',
-            buttons: [
-                'csv', 'excel', 'pdf'
-            ],
+            //dom: 'Bfrtip',
+            //buttons: [
+            //    'csv', 'excel', 'pdf'
+            //],
             responsive: true,
             select: {
                 style: 'os',
@@ -355,6 +355,78 @@ var App = (function () {
             scrollX: true,
         });
 
+        $("#cxct").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "300px",
+            ordering: false,
+        });
+
+        $("#cxcr").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "300px",
+            ordering: false,
+        });
+
+        $("#cxpt").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "300px",
+            ordering: false,
+        });
+
+        $("#asientodetalle").dataTable({
+            responsive: true,
+            autoWidth: false,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "200px",
+            ordering: false,
+            searching: false,
+            footerCallback: function (row, data, start, end, display) {
+                let api = this.api();
+
+                // helper para convertir texto a número
+                let intVal = function (i) {
+                    return typeof i === 'string'
+                        ? parseFloat(i.replace(/[\$,]/g, '')) || 0
+                        : typeof i === 'number'
+                            ? i
+                            : 0;
+                };
+
+                // columnas numéricas a sumar (basado en tu orden)
+                let cols = [3, 4, 5, 6];
+
+                cols.forEach(function (colIdx) {
+                    let total = api
+                        .column(colIdx, { page: 'current' })
+                        .data()
+                        .reduce((a, b) => intVal(a) + intVal(b), 0);
+
+                    // mostrar con 2 decimales
+                    $(api.column(colIdx).footer()).html(number_format(total, 4));
+                });
+            }
+        });
+
+        $("#cxpr").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "300px",
+            ordering: false,
+        });
+
+        /*
         $("#balance").dataTable({
             dom: 'Bfrtip',
             buttons: [
@@ -368,6 +440,96 @@ var App = (function () {
             }],
             ordering: false,
             autoWidth: true,
+        });*/
+
+        $("#divsaldos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#asientosgenerados").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte1").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte2").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte3").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte4").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte5").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte6").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#tablereporte7").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "250px",
+            ordering: false,
+        });
+
+        $("#reporteasientos").dataTable({
+            responsive: true,
+            autoWidth: true,
+            lengthMenu: [[5000, 7500, 10000], [5000, 7500, 10000]],
+            scrollX: true,
+            scrollY: "400px",
+            ordering: false,
         });
 
         $("#cnoemitidot").dataTable({

@@ -95,6 +95,7 @@
         </div>
     </div>
 
+    {{--
     <div class="col-xs-12 col-sm-12 col-md-7 col-lg-7 cajareporte">
         <div class="form-group quitar-tb">
             <label class="col-sm-12 control-label izquierda negrita">CLIENTE / PROVEEDOR <b>(*)</b></label>
@@ -110,7 +111,26 @@
 
             </div>
         </div>
+    </div>--}}
+
+    <div class="col-xs-12 col-sm-12 col-md-7 col-lg-7 cajareporte">
+        <div class="form-group quitar-tb">
+            <label class="col-sm-12 control-label izquierda negrita">CLIENTE / PROVEEDOR <b>(*)</b></label>
+            <div class="col-sm-12">
+            {!! Form::select( 'cliente_id', [], '',
+                              [
+                                'id'          => 'cliente_id',
+                                'data-aw'     => '6',
+                                'required'    => true,
+                              ]) !!}
+            </div>
+        </div>
     </div>
+
+    <script>
+        let defaultId = "{{ '' }}";
+        let defaultText = "{{ '' }}";
+    </script>
 
 </div>
 
@@ -217,7 +237,7 @@
                        id="glosa" name='glosa'
                        value=""
                        placeholder="Glosa"
-                       required='required' ,
+                       required='required'
                        autocomplete="off" class="form-control input-sm" data-aw="10"/>
                 @include('error.erroresvalidate', [ 'id' => $errors->has('glosa')  ,
                                                     'error' => $errors->first('glosa', ':message') ,
@@ -310,7 +330,8 @@
     <div class="col-xs-6">
         <p class="text-right">
             <!--button type="button" class="btn btn-lg btn-space btn-primary btn_guardar_asiento btn-confirmar-guardar-asiento">GUARDAR</button-->
-            <button type="button" class="btn btn-lg btn-space btn-primary btn-confirmar-guardar-asiento">GUARDAR</button>
+            <button type="button" class="btn btn-lg btn-space btn-primary btn-confirmar-guardar-asiento">GUARDAR
+            </button>
         </p>
     </div>
 </div>

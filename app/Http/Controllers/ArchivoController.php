@@ -444,6 +444,7 @@ class ArchivoController extends Controller
             WriterEntityFactory::createCell('MONEDA'),
             WriterEntityFactory::createCell('TIPO DOCUMENTO IDENTIDAD'),
             WriterEntityFactory::createCell('RUC DOCUMENTO IDENTIDAD'),
+            WriterEntityFactory::createCell('NOMBRE IDENTIDAD'),
             WriterEntityFactory::createCell('TIPO COMPROBANTE DE PAGO'),
             WriterEntityFactory::createCell('SERIE COMPROBANTE DE PAGO'),
             WriterEntityFactory::createCell('NUMERO COMPROBANTE DE PAGO'),
@@ -473,6 +474,7 @@ class ArchivoController extends Controller
                 WriterEntityFactory::createCell($item['moneda_07'], $style_general),
                 WriterEntityFactory::createCell($item['identidad_cliente_08'], $style_general),
                 WriterEntityFactory::createCell($item['documento_cliente_09'], $style_general),
+                WriterEntityFactory::createCell($item['NOMBRE_EMPRESA'], $style_general),
                 WriterEntityFactory::createCell($item['tipo_documento_10'], $style_general),
                 WriterEntityFactory::createCell($item['nro_serie_11'], $style_general),
                 WriterEntityFactory::createCell($item['nro_correlativo_12'], $style_general),
@@ -563,6 +565,7 @@ class ArchivoController extends Controller
         $documento = $request['documento'];
         $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
         $mes = str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
+
 
         //COMPRAS
         if ($tipo_asiento_id == 'LC') {
@@ -799,6 +802,7 @@ class ArchivoController extends Controller
 
         //LIBRO DIARIO
         if ($tipo_asiento_id == 'LD') {
+
 
             if ($data_archivo == 'ple') {
 
