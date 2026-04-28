@@ -66,7 +66,6 @@
                                           [
                                             'id'          => 'cliente_id_ref',
                                             'data-aw'     => '6',
-                                            'required'    => true,
                                           ]) !!}
                     </div>
                 </div>

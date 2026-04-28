@@ -296,9 +296,60 @@ $(document).ready(function () {
 
     });
 
+    function validarBalance() {
+        let totalDebe = 0;
+        let totalHaber = 0;
+
+        $('#reversion tbody tr').each(function () {
+            let debe = $(this).find('td:eq(4)').text().replace(/,/g, '').trim();
+            let haber = $(this).find('td:eq(5)').text().replace(/,/g, '').trim();
+
+            totalDebe += parseFloat(debe) || 0;
+            totalHaber += parseFloat(haber) || 0;
+        });
+
+        totalDebe = parseFloat(totalDebe.toFixed(2));
+        totalHaber = parseFloat(totalHaber.toFixed(2));
+
+        return {
+            valido: totalDebe === totalHaber,
+            debe: totalDebe,
+            haber: totalHaber,
+            diferencia: (totalDebe - totalHaber).toFixed(2)
+        };
+    }
+
+    function crearNotificacion(mensaje, titulo = "Error", tipo = "red", boton = "btn-red") {
+        $.alert({
+            title: titulo,
+            content: mensaje,
+            type: tipo,
+            buttons: {
+                ok: {
+                    text: 'OK',
+                    btnClass: boton,
+                }
+            }
+        });
+    }
 
     $(".asiento").on('click', '.btn-confirmar-guardar-asiento', function () {
-        var input = $('#cobranza');
+        let input = $('#cobranza');
+        let resultado = validarBalance();
+
+        if (!resultado.valido) {
+
+            let mensaje =
+                'El asiento no está balanceado\n' +
+                'Debe: ' + resultado.debe + '\n' +
+                'Haber: ' + resultado.haber + '\n' +
+                'Diferencia: ' + resultado.diferencia;
+
+            crearNotificacion(mensaje, "Error", "red", "btn-red")
+
+
+            return false;
+        }
         if ($(input).is(':checked')) {
             $('#pagocobro').val("1");
         } else {
