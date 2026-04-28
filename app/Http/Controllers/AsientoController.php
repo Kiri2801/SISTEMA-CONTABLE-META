@@ -849,8 +849,7 @@ class AsientoController extends Controller
     }
 
 
-    public
-    function actionGestionarAsiento($idopcion, Request $request)
+    public function actionGestionarAsiento($idopcion, Request $request)
     {
         /******************* validar url **********************/
         $validarurl = $this->funciones->getUrl($idopcion, 'Anadir');
@@ -967,8 +966,8 @@ class AsientoController extends Controller
                 $COD_CATEGORIA_TIPO_DOCUMENTO = $tipodocumento->COD_TIPO_DOCUMENTO;
                 $TXT_CATEGORIA_TIPO_DOCUMENTO = $tipodocumento->TXT_TIPO_DOCUMENTO;
             } else {
-                $COD_CATEGORIA_TIPO_DOCUMENTO = '';
-                $TXT_CATEGORIA_TIPO_DOCUMENTO = 'ASIENTOS LIBRES';
+                $COD_CATEGORIA_TIPO_DOCUMENTO = 'TDO0000000000083';
+                $TXT_CATEGORIA_TIPO_DOCUMENTO = 'OTROS DOCUMENTOS';
             }
 
             $NRO_SERIE = $serie;

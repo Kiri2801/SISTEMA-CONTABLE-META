@@ -1,4 +1,13 @@
 <!--table class="table table-condensed table-striped table-detalle-asientos"-->
+@php
+    $totalDebe = collect($array_detalle_asiento)->sum(function ($item) {
+    return (float) str_replace(',', '', $item['montod']);
+});
+    $totalHaber = collect($array_detalle_asiento)->sum(function ($item) {
+    return (float) str_replace(',', '', $item['montoh']);
+});
+    $diferencia = round($totalDebe - $totalHaber, 2);
+@endphp
 <table id="reversion"
        class="table table-bordered table-hover td-color-borde td-padding-7 display nowrap table-detalle-asientos"
        cellspacing="0" width="100%">
@@ -34,6 +43,20 @@
         </tr>
     @endforeach
     </tbody>
+    <tfoot>
+    <tr style="font-weight:bold; background:#f5f5f5;">
+        <th colspan="4" class="text-right">TOTAL</th>
+        <th>{{ number_format($totalDebe, $redondeo, '.', ',') }}</th>
+        <th>{{ number_format($totalHaber, $redondeo, '.', ',') }}</th>
+        <th colspan="3">
+            @if($diferencia == 0)
+                <span style="color:green;">✔ BALANCEADO</span>
+            @else
+                <span style="color:red;">✖ DESCUADRADO (Dif: {{ number_format($diferencia, 2) }})</span>
+            @endif
+        </th>
+    </tr>
+    </tfoot>
 </table>
 
 <input type="hidden" name="array_detalle_asiento" id='array_detalle_asiento'
