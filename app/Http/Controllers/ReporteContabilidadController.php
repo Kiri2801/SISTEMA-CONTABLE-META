@@ -1225,15 +1225,15 @@ class ReporteContabilidadController extends Controller
 
     public function ProcesarKardex_CostoProduccion(){
         $aEmpresa = [
-            'IACHEM0000007086',
+           // 'IACHEM0000007086',
             'IACHEM0000010394'
         ];
 
         $aCentro = [         
-              'CEN0000000000004',
-              'CEN0000000000006' , 
              'CEN0000000000001',
-             'CEN0000000000002'
+             'CEN0000000000002',
+             'CEN0000000000004',
+             'CEN0000000000006' 
         ];      
         
         $anio = 2026;
@@ -1243,7 +1243,7 @@ class ReporteContabilidadController extends Controller
             $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
 
-            //$this->GuardarSaldoMes($mes);   
+            $this->GuardarSaldoMes($mes);   
             //Procesamos solo las empresas y sedes que tuvieron servicios facturados
             //$empr_sede = $this->ServiciosFacturacionEmpresaSede($fecha_ini);
             

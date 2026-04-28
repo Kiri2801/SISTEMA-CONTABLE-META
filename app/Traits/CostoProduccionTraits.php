@@ -209,7 +209,7 @@ trait CostoProduccionTraits
                 
                 if($costo == 0 ) { $costo = $item["PRECIO_MER"]; }
 
-                if($costo ==0 ) { dd ("no encontré costo de materia prima en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item["COD_PRODUCTO"], $codProceso,$costo ); }
+                //if($costo ==0 ) { dd ("no encontré costo de materia prima en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item["COD_PRODUCTO"], $codProceso,$costo ); }
                 $total_mp += ($item['CAN_KG'] * $costo);
                 
                 $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MPR",$item['COD_PRODUCTO'],$nro_item,$item['CAN_KG'],$costo);
@@ -405,7 +405,7 @@ trait CostoProduccionTraits
         $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,'')->fetchAll(PDO::FETCH_ASSOC);
         $energia                =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA');  
         $porcenjateEnergia      =   $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
-        $mat_aux_cif            =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'CIF')->fetchAll(PDO::FETCH_ASSOC);  // es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
+        $mat_aux_cif            =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'CIF')->fetchAll(PDO::FETCH_ASSOC);  // todo que sea CIF a PILADO, es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
         $fle_est_cif            =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'PERMAI')->fetchAll(PDO::FETCH_ASSOC);  // se va a prorratear como geneal a otdas las maquilas al pialdo, embolsado, reproxe, mezca arte e industr
 
 
@@ -666,7 +666,7 @@ trait CostoProduccionTraits
                         $inicial->CAN_FIN_MAT = $canActual-$cantidadARestar; 
                         if($inicial->CAN_FIN_MAT < 0){
                              if($row['TIP_CON'] == "CPT"){
-                                dd("Error: Fecha:Igual, La cantidad en saldo de kardex no puede ser menor a cero.", $inicial, $inicial, $row, $canActual,$cantidadARestar);
+                                dd("Error: Fecha:Igual, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted , $fecha_formatted, $inicial, $registroKX, $row, $canActual,$cantidadARestar);
                              }
                         }
                         $inicial->FEC_MODIF = $this->fechaactual;

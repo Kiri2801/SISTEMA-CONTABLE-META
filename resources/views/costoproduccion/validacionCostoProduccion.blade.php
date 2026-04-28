@@ -80,7 +80,9 @@
                     </tr>
                     @php 
                         $ProducidoPorMes = [];
+                        $ProducidoPorMesCosto = [];
                         $ProducidoPorMesProducto = [];
+                        $ProducidoPorMesProductoCosto = [];
                     @endphp                    
 
                     @foreach ($ls_Productos as $producto)                     
@@ -95,16 +97,25 @@
                                         $nom         = $det['NOM_PRODUCTO'];
                                         $producto_id    = $det['COD_PRODUCTO'];
                                         $can_kg         = $det['CAN_KG'];
+                                        $costo          = $det['CAN_PRECIO_TOTAL'];
 
                                         $nro_mes      = $det["NRO_MES"];
 
                                         if (!isset($ProducidoPorMes[$nro_mes])) { $ProducidoPorMes[$nro_mes] = 0; }                            
                                         $ProducidoPorMes[$nro_mes] += $can_kg;
+
+                                        if (!isset($ProducidoPorMesCosto[$nro_mes])) { $ProducidoPorMesCosto[$nro_mes] = 0; }                            
+                                        $ProducidoPorMesCosto[$nro_mes] += $costo;
                                         
                                         if (!isset($ProducidoPorMesProducto[$nom][$nro_mes])) {
                                             $ProducidoPorMesProducto[$nom][$nro_mes]['can_kg'] = 0;
                                         }
                                         $ProducidoPorMesProducto[$nom][$nro_mes]['can_kg'] += $can_kg;
+
+                                        if (!isset($ProducidoPorMesProductoCosto[$nom][$nro_mes])) {
+                                            $ProducidoPorMesProductoCosto[$nom][$nro_mes]['costo'] = 0;
+                                        }
+                                        $ProducidoPorMesProductoCosto[$nom][$nro_mes]['costo'] += $costo;
                                     }
                                 }    
                             }      
@@ -114,7 +125,7 @@
                                 <td style="background-color: #44546A; color:#FFFFFF;">{{$nombre}}</td>  
                                 @for ($i = 1; $i <= 12; $i++)                
                                     <td style="text-align: right">{{ isset($ProducidoPorMesProducto[$nombre][$i]['can_kg']) ? $ProducidoPorMesProducto[$nombre][$i]['can_kg'] : 0 }}</td>
-                                    <td></td>
+                                    <td style="text-align: right">{{ isset($ProducidoPorMesProductoCosto[$nombre][$i]['costo']) ? $ProducidoPorMesProductoCosto[$nombre][$i]['costo'] : 0 }}</td>
                                 @endfor          
                             </tr>
                     @endforeach  
@@ -123,7 +134,7 @@
                             <td></td>  
                             @for ($i = 1; $i <= 12; $i++)                
                                 <td style="text-align: right; font-weight:bold">{{ isset($ProducidoPorMes[$i]) ? $ProducidoPorMes[$i] : 0 }}</td>
-                                <td></td>
+                                <td style="text-align: right; font-weight:bold">{{ isset($ProducidoPorMesCosto[$i]) ? $ProducidoPorMesCosto[$i] : 0 }}</td>
                             @endfor          
                         </tr>   
                     
@@ -604,25 +615,31 @@
                                 @for ($i = 1; $i <= 12; $i++)      
                                         @php 
                                             $sal_fin = isset($saldoFinalPorMesProducto[$nombre][$i]['costo']) ? $saldoFinalPorMesProducto[$nombre][$i]['costo']  : 0;
+                                            $sal_fin_mes_ant = isset($saldoFinalPorMesProducto[$nombre][$i-1]['costo']) ? $saldoFinalPorMesProducto[$nombre][$i-1]['costo']  : 0;
                                             $cos_ven = isset($VendidoPorMesProducto[$nombre][$i]['costoventa']) ? $VendidoPorMesProducto[$nombre][$i]['costoventa']  : 0;
                                             $cos_sal = isset($SalidaOtrosPorMesProducto[$nombre][$i]['costosalida']) ? $SalidaOtrosPorMesProducto[$nombre][$i]['costosalida']  : 0;
                                             $cos_ing = isset($OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso']) ? $OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso']  : 0;
 
                                             $sal_maq = isset($SalidaPorMesProducto[$nombre][$i]['costoventa']) ? $SalidaPorMesProducto[$nombre][$i]['costoventa']  : 0;
                                         
-                                            $costo = ($sal_fin + $cos_ven + $sal_maq + $cos_sal - $cos_ing);
-
-                                            //$saldoInicial = isset($ls_SaldoInicial[$nombre]) ? $ls_SaldoInicial[$nombre]['CAN_SALDO']  : 0;
+                                            $costo = ($sal_fin + $cos_ven + $sal_maq + $cos_sal - $cos_ing); 
                                             
-                                            
-                                            $salini = collect(array_filter($ls_SaldoInicial, function($i) use ($producto) {
-                                                return $i['NOM_PRODUCTO'] == $producto['NOM_PRODUCTO'];
-                                            }))->first();
-                                            
-                                            if($i == 1 && $salini){
-                                                $costo -= $salini['CAN_SALDO'];
+                                            if ($costo > 0) {
+                                                $costo = $costo - $sal_fin_mes_ant;
+                                                
+                                                $salini = collect(array_filter($ls_SaldoInicial, function($i) use ($producto) {
+                                                    return $i['NOM_PRODUCTO'] == $producto['NOM_PRODUCTO'];
+                                                }))->first();
+                                                
+                                                if($i == 1 && $salini){
+                                                    $costo -= $salini['CAN_SALDO'];
+                                                }
                                             }
-
+                                            
+                                            if (stripos((string)$costo, 'e') !== false) {
+                                                $costo = sprintf('%.10f', $costo);
+                                            }    
+                                            
                                             if (!isset($CostoCalculoProducidoPorMes[$i])) { $CostoCalculoProducidoPorMes[$i] = 0; }                            
                                             $CostoCalculoProducidoPorMes[$i] += $costo;
 
