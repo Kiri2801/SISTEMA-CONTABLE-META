@@ -47,7 +47,7 @@ trait CostoProduccionRecalculoTraits
         return $stmt;
     }
 
-    public function ListarCostoEnvaseProduccion($codProduccion){      
+    public function ListarCostoEnvaseBobProduccion($codProduccion){      
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.COSTO_ENVASE_PRODUCCION @COD_PRODUCCION = ?');                
         $stmt->bindParam(1, $codProduccion  ,PDO::PARAM_STR);             
         $stmt->execute();
@@ -151,6 +151,19 @@ trait CostoProduccionRecalculoTraits
         $sevicios_cif           =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,$codProceso);
         $mat_aux                =   $this->ListarMaterialesAuxiliares('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);                                                        
         
+        // Obtenemos envases dde servicos 
+        $env_prdc               =   $this->ListarCostoEnvaseBobProduccion($codProduccion); // solo para zonas
+        $total_envases = 0;
+        $total_bobinas  = 0;
+        foreach ($env_prdc as $item) {
+            IF($item['TIPO_KX'] == 'ENVASES' ){
+                $total_envases += $item['TOTAL'];
+            }ELSEIF($item['TIPO_KX'] == 'BOBINAS' ){
+                $total_bobinas += $item['TOTAL'];
+            }
+        }
+
+
         // $cos_vincu              =   $this->ListarCostosVinculadoPromedio($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion);
         // $mat_aux                =   $this->ListarMaterialesAuxiliares($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
         //  $energia                =   $this->ListarEnergiaPromedio('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
@@ -224,6 +237,9 @@ trait CostoProduccionRecalculoTraits
                 if($costo == 0 ) { $costo = $item["PRECIO_MERCADO"]; }
 
                 if($costo == 0 ) { $costo = $item["precio_mer"]; }
+                // if ($costo == 0) { 
+                //     $costo = $item["precio_mer"] ?? 0; 
+                // }
 
                 if($costo ==0 ) { dd ("no encontré costo de materia prima en kardex saldo",$codProduccion, $cod_empr,$cod_centro, $item["COD_PRODUCTO"], $codProceso,$costo ); }
                 $costo_tot = $item['CAN_KG'] * $costo;
@@ -277,7 +293,19 @@ trait CostoProduccionRecalculoTraits
         //$total_manoobra_prod = $propocion * $total_kg_producido;
         $total_cv = $total_cv + $total_manoobra_prod;
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MNO","MANO_OBRA",$nro_item,$total_manoobra_prod,0);
-
+      
+        // Agregamos Envases
+        $tot_envases = $total_envases ?? 0;
+        if($tot_envases>0){
+            $total_cv = $total_cv + $tot_envases;
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENV","ENVASES",$nro_item,$tot_envases,0);
+        }
+        // Agregamos Bobinas
+        $tot_bobinas = $total_bobinas ?? 0;
+        if($tot_bobinas>0){
+            $total_cv = $total_cv + $tot_bobinas;
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","BOB","BOBINAS",$nro_item,$tot_bobinas,0);
+        }
 
         // Procesamos depreciacion
         // $totaldepreciacionmes = 0;
@@ -324,16 +352,24 @@ trait CostoProduccionRecalculoTraits
         }
         $total_mat_aux = $factorMatAux * $total_kg_producido;
 
-        foreach ($mat_aux_cif as $item) {    
-            $tot_mat_aux_cif += $item['saldo'];
-        }   
-        $factorMatAux =  $tot_mat_aux_cif / $total_kg_producido_todo_mes; // es para todos los procesos
-        if (stripos((string)$factorMatAux, 'e') !== false) {
-            $factorMatAux = sprintf('%.10f', $factorMatAux);
+        // todo que sea CIF a PILADO, es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
+        if($codProceso == 'PILADO'){
+            foreach ($mat_aux_cif as $item) {    
+                $tot_mat_aux_cif += $item['saldo'];
+            }   
+            $factorMatAuxCif =  $tot_mat_aux_cif / $total_kg_producido_mes; // es para todos los procesos
+            if (stripos((string)$factorMatAuxCif, 'e') !== false) {
+                $factorMatAuxCif = sprintf('%.10f', $factorMatAuxCif);
+            }            
+            $total_mat_aux_cif = $factorMatAuxCif * $total_kg_producido;
+            $total_ambos_mat_aux = $total_mat_aux + $total_mat_aux_cif;
+            $factorMatAux = $factorMatAux + $factorMatAuxCif;
+        }else{
+            $total_ambos_mat_aux = $total_mat_aux;
         }
-        $total_mat_aux_cif = $factorMatAux * $total_kg_producido;
-        $total_cv = $total_cv + $total_mat_aux + $total_mat_aux_cif;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX","MATERIALES AUX",$nro_item,$total_mat_aux,$factorMatAux);
+
+        $total_cv = $total_cv + $total_ambos_mat_aux;
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX","MATERIALES AUX",$nro_item,$total_ambos_mat_aux,$factorMatAux);
         
         // flete estiba cif
         $tot_fle_est_cif=0;

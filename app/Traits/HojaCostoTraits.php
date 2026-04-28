@@ -54,11 +54,27 @@ trait HojaCostoTraits
         $stmt->execute();
         return $stmt;
     }
+    public function ListarEnvaseBobina($env_bob,$cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $proceso){      
+
+        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_COSTO_ENVASE_PRODUCCION @COD_EMPR = ?,@COD_CENTRO = ?, @PROCESO = ?, @ENV_BOB = ?, @FEC_INI = ?, @FEC_FIN = ?');
+                
+        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR); 
+        $stmt->bindParam(3, $proceso ,PDO::PARAM_STR); 
+        $stmt->bindParam(4, $env_bob ,PDO::PARAM_STR); 
+        $stmt->bindParam(5, $fecha_ini ,PDO::PARAM_STR);    
+        $stmt->bindParam(6, $fecha_fin ,PDO::PARAM_STR);                   
+        $stmt->execute();
+        return $stmt;
+    }
 
     public function GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo)
     {   
         $titulo                 =   '';//'HOJA TRABAJO COSTOS - '. $codProceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
-  
+        if($cod_centro == 'TOD'){
+            $cod_centro = '';
+        }
+
         $fec_hora = $fecha_fin.' 23:59:59';
         $anio = date("Y", strtotime($fecha_ini));
         $mes = date("m", strtotime($fecha_ini));
@@ -81,6 +97,8 @@ trait HojaCostoTraits
         $sevicios_cif           =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,$codProceso,$fecha_ini, $fecha_fin);
         $mat_aux                =   $this->ListarMaterialesAuxiliares('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);                                                        
         $porcenjateEnergia      =   $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
+        $envases                =   $this->ListarEnvaseBobina('ENVASES',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);  
+        $bobinas                =   $this->ListarEnvaseBobina('BOBINAS',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);  
        
         // Agrupar productos por categoría
         $g_producto = [];
@@ -235,6 +253,18 @@ trait HojaCostoTraits
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         } 
 
+        // Agregamos los envases
+        foreach ($envases as $item) {
+            $cod_pro = $item['TIPO_KX'];
+            $cod_cen = $item['COD_CENTRO'];
+            $g_productoCV[$cod_pro][$cod_cen][] = $item;
+        } 
+        foreach ($bobinas as $item) {
+            $cod_pro = $item['TIPO_KX'];
+            $cod_cen = $item['COD_CENTRO'];
+            $g_productoCV[$cod_pro][$cod_cen][] = $item;
+        } 
+
         // Determinacion Costos Produccion X KG de 50 - Salidas de PT y SUB PT        
         $data_PT              =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
 
@@ -290,24 +320,26 @@ trait HojaCostoTraits
         }
 
         //$sumaPorMesOut[$nro_mes]
-         foreach ($mat_aux_cif as $item) {
-            $cod_pro = $item['COD_SERVICIO'];
-            $cod_cen = $item['COD_CENTRO'];
-            $mes     = (int)$item['NRO_MES'];
-                        
-            $kg_total_mes = $kg_producido_todos_procesos_mes[$mes] ?? 0;
-            $kg_mes       = $kg_producido_mes[$mes] ?? 0;
+        if($codProceso == 'PILADO'){
+            foreach ($mat_aux_cif as $item) {
+                $cod_pro = $item['COD_SERVICIO'];
+                $cod_cen = $item['COD_CENTRO'];
+                $mes     = (int)$item['NRO_MES'];
+                            
+                $kg_total_mes = $kg_producido_todos_procesos_mes[$mes] ?? 0;
+                $kg_mes       = $kg_producido_mes[$mes] ?? 0;
 
-            if ($kg_total_mes > 0) {
+                if ($kg_total_mes > 0) {
 
-                $factor = $item['CAN_TOTAL_SERV'] / $kg_total_mes;
-                $total = $factor * $kg_mes;
+                    $factor = $item['CAN_TOTAL_SERV'] / $kg_mes;
+                    $total = $factor * $kg_mes;
 
-                $item['CAN_TOTAL_SERV'] = $total;
-                $g_productoCV[$cod_pro][$cod_cen][] = $item;
+                    $item['CAN_TOTAL_SERV'] = $total;
+                    $g_productoCV[$cod_pro][$cod_cen][] = $item;
             }
 
-        }  
+            }  
+        }
 
         foreach ($fle_est_cif as $item) {            
             $cod_pro = $item['COD_SERVICIO'];
