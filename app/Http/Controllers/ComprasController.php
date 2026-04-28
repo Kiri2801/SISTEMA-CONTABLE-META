@@ -4017,14 +4017,7 @@ class ComprasController extends Controller
                 $tipo_doc_asiento_aux = STDTipoDocumento::where('COD_TIPO_DOCUMENTO', '=', $COD_CATEGORIA_TIPO_DOCUMENTO)->first();
                 $tipo_doc_ref_asiento_aux = STDTipoDocumento::where('COD_TIPO_DOCUMENTO', '=', $COD_CATEGORIA_TIPO_DOCUMENTO_REF)->first();
                 $tipo_asiento = CMPCategoria::where('COD_CATEGORIA', '=', $COD_CATEGORIA_TIPO_ASIENTO)->first();
-                DB::rollback();
-                return response()->json([
-                    'status' => 'adri',
-                    'titulo' => 'adri',
-                    'tipo' => 'red',
-                    'boton' => 'btn-red',
-                    'mensaje' => $cabeceras
-                ]);
+
                 $codAsiento = $this->ejecutarAsientosIUDConSalida(
                     $indicador,
                     $COD_ASIENTO,
