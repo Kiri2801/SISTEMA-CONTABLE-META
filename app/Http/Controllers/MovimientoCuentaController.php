@@ -593,7 +593,7 @@ class MovimientoCuentaController extends Controller
         $newSheet1->setName('Análisis Cuentas');
 
         $headers = [
-            'PERIODO', 'CODIGO', 'FECHA ASIENTO', 'SERIE', 'NUMERO', 'SERIE REF.', 'NUMERO REF.',
+            'PERIODO', 'CUENTA', 'CODIGO', 'FECHA ASIENTO', 'SERIE', 'NUMERO', 'SERIE REF.', 'NUMERO REF.',
             'CLIENTE', 'DEBE', 'HABER', 'SALDO',
             'DETALLE', 'DETALLE MOVIMIENTO'
         ];
@@ -608,6 +608,7 @@ class MovimientoCuentaController extends Controller
 
             $cells = [
                 WriterEntityFactory::createCell($item['PERIODO'], $style_text),
+                WriterEntityFactory::createCell($item['CUENTA_CONTABLE'], $style_text),
                 WriterEntityFactory::createCell($item['COD_ASIENTO'], $style_text),
                 WriterEntityFactory::createCell($excelDate, $style_fecha),
                 WriterEntityFactory::createCell($item['SERIE'], $style_text),
