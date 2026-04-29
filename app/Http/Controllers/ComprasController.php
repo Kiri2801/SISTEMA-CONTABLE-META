@@ -2698,8 +2698,8 @@ class ComprasController extends Controller
                             break;
                     }
 
-                    $cod_tipo_asiento = 'TAS0000000000007';
-                    $des_tipo_asiento = 'DIARIO';
+                    $cod_tipo_asiento = 'TAS0000000000000';
+                    $des_tipo_asiento = 'APERTURA';
 
                     $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
 
@@ -2713,8 +2713,8 @@ class ComprasController extends Controller
                         $txt_empresa_cli = $empr_proveedor->NOM_EMPR;
                     }
 
-                    //$txt_empresa_cli_cod = '';
-                    //$txt_empresa_cli = 'ASIENTO DE APERTURA';
+                    $txt_empresa_cli_cod = '';
+                    $txt_empresa_cli = 'ASIENTO DE APERTURA';
 
                     $codAsiento = $this->ejecutarAsientosIUDConSalida(
                         'I',
@@ -2782,7 +2782,8 @@ class ComprasController extends Controller
 
                                 $validador++;
 
-                                $nroref = $value['nroref'];
+                                $nrodoc = $value01['nrodoc'];
+                                $nroref = $value01['nroref'];
                                 $ano_as_det = $value01['ano_as'];
                                 $cuenta_det = $value01['cuenta'];
                                 $glosa_det = $value01['glosa'];
@@ -2955,7 +2956,7 @@ class ComprasController extends Controller
                                     'asiento' => $codAsiento,
                                     'cuenta' => $txt_cuenta_cod,
                                     'txtCuenta' => $txt_cuenta,
-                                    'glosa' => $txt_cuenta_des,
+                                    'glosa' => $glosa_det,
                                     'debeMN' => $can_debe_mn,
                                     'haberMN' => $can_haber_mn,
                                     'debeME' => $can_debe_me,
@@ -2970,7 +2971,7 @@ class ComprasController extends Controller
                                     'codDocCtableRef' => $ind_igv,
                                     'codOrdenRef' => $porc_igv,
                                     'indProducto' => $ind_linea,
-                                    'codProducto' => $cuenta_det,
+                                    'codProducto' => $nrodoc,
                                     'txtNombreProducto' => $glosa_det,
                                     'codLote' => $nroref, //$ind_gasto_costo,
                                     'nroLineaProducto' => '',
