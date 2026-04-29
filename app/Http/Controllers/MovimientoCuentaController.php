@@ -522,6 +522,114 @@ class MovimientoCuentaController extends Controller
 
     }
 
+    function parseFecha($fecha) {
+        $formatos = ['d/m/Y', 'Y-m-d'];
+
+        foreach ($formatos as $formato) {
+            $date = DateTime::createFromFormat($formato, $fecha);
+            if ($date !== false) {
+                return $date;
+            }
+        }
+
+        throw new \Exception('Fecha inválida: ' . $fecha);
+    }
+    public function llenar_excel_analisis_dos($path, $listageneral)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('#,##0.00')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_text = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)   // texto normalmente izquierda
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('yyyy-mm-dd')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('Análisis Cuentas');
+
+        $headers = [
+            'PERIODO', 'CODIGO', 'FECHA ASIENTO', 'SERIE', 'NUMERO', 'SERIE REF.', 'NUMERO REF.',
+            'CLIENTE', 'DEBE', 'HABER', 'SALDO',
+            'DETALLE', 'DETALLE MOVIMIENTO'
+        ];
+
+        $headerRow = WriterEntityFactory::createRowFromArray($headers, $style_cabecera);
+        $writer->addRow($headerRow);
+
+        foreach ($listageneral as $item) {
+            $date = $this->parseFecha($item['FEC_ASIENTO']);
+
+            $excelDate = $this->dateToExcelSerialNumber($date);
+
+            $cells = [
+                WriterEntityFactory::createCell($item['PERIODO'], $style_text),
+                WriterEntityFactory::createCell($item['COD_ASIENTO'], $style_text),
+                WriterEntityFactory::createCell($excelDate, $style_fecha),
+                WriterEntityFactory::createCell($item['SERIE'], $style_text),
+                WriterEntityFactory::createCell($item['NUMERO'], $style_text),
+                WriterEntityFactory::createCell($item['SERIE_REF'], $style_text),
+                WriterEntityFactory::createCell($item['NUMERO_REF'], $style_text),
+                WriterEntityFactory::createCell($item['CLIENTE'], $style_text),
+                WriterEntityFactory::createCell((float)$item['DEBE'], $style_number),
+                WriterEntityFactory::createCell((float)$item['HABER'], $style_number),
+                WriterEntityFactory::createCell((float)$item['SALDO'], $style_number),
+                WriterEntityFactory::createCell($item['DETALLE'], $style_text),
+                WriterEntityFactory::createCell($item['DETALLE_MOVIMIENTO'], $style_text)
+            ];
+
+            $row = WriterEntityFactory::createRow($cells);
+            $writer->addRow($row);
+        }
+
+        $writer->close();
+
+    }
+
     public function actionAjaxListarAnalisisCuenta(Request $request)
     {
         $anio = $this->anio;
@@ -555,6 +663,8 @@ class MovimientoCuentaController extends Controller
             $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
             $orden_reporte, $ind_analisis);
 
+        //DD($lista_analisis);
+
         //$nombre_excel_tm = 'ANALISIS_CUENTAS';
 
         //$titulo_tm = $nombre_excel_tm;
@@ -564,7 +674,11 @@ class MovimientoCuentaController extends Controller
             $nombre = 'ANALISIS_CUENTAS.xlsx';
             $path = storage_path('reportesdiv/' . $nombre);
 
-            $this->llenar_excel_analisis($path, $lista_analisis);
+            IF($ind_analisis == 'AD'){
+                $this->llenar_excel_analisis_dos($path, $lista_analisis);
+            } ELSE {
+                $this->llenar_excel_analisis($path, $lista_analisis);
+            }
 
             if (file_exists($path)) {
                 return Response::download($path);
