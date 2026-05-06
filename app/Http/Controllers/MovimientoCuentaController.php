@@ -454,13 +454,13 @@ class MovimientoCuentaController extends Controller
         $newSheet1->setName('Análisis Cuentas');
 
         $headers = [
-            'PERIODO', 'FECHA EMISION', 'NRO_LIBRO', 'NUMERO_ASIENTO', 'TIPO_DOC_PAGO', 'NRO_DOC_PAGO',
-            'COD_SUNAT_DOCUMENTO', 'SERIE_NUMERO', 'CUENTA_CONTABLE', 'NOMBRE_EMPRESA',
-            'NUMERO_DOCUMENTO', 'TIPO_CAMBIO', 'MONEDA', 'DEBE_SOLES', 'HABER_SOLES',
-            'DEBE_DOLARES', 'HABER_DOLARES', 'CENTRO_COSTO', 'GLOSA',
-            'CENTRO_COSTO_DESCRIPCION', 'COD_POS', 'NOMBRE_EMPR', 'RUC',
-            'ORIGEN_ORI', 'COMPRO_ORI', 'MES_ORI', 'FECHA_MOV', 'FECHA_EMISION',
-            'FECHA_VENCIMIENTO', 'FECHA_DOC', 'SALDO', 'SALDO_US', 'TIPO_CAMBIO_FINAL'
+            'PERIODO', 'FECHA EMISION', 'NRO. LIBRO', 'NUMERO ASIENTO', 'TIPO DOC. PAGO', 'NRO. DOC. PAGO',
+            'COD. SUNAT DOCUMENTO', 'SERIE NUMERO', 'CUENTA CONTABLE', 'NOMBRE EMPRESA',
+            'NUMERO DOCUMENTO', 'TIPO CAMBIO', 'MONEDA', 'DEBE SOLES', 'HABER SOLES',
+            'DEBE DOLARES', 'HABER DOLARES', 'CENTRO COSTO', 'GLOSA',
+            'CENTRO COSTO DESCRIPCION', 'COD. POS', 'NOMBRE EMPR.', 'RUC',
+            'ORIGEN ORI', 'COMPRO ORI', 'MES ORI', 'FECHA MOV', 'FECHA EMISION',
+            'FECHA VENCIMIENTO', 'FECHA DOC', 'SALDO', 'SALDO US', 'TIPO CAMBIO FINAL', 'CLIENTE PRINCIPAL', 'CLIENTE SECUNDARIO', 'CLIENTE TERCERO'
         ];
 
         $headerRow = WriterEntityFactory::createRowFromArray($headers, $style_cabecera);
@@ -514,6 +514,9 @@ class MovimientoCuentaController extends Controller
                 WriterEntityFactory::createCell((float)$item['SALDO'], $style_number),
                 WriterEntityFactory::createCell((float)$item['SALDO_US'], $style_number),
                 WriterEntityFactory::createCell((float)$item['TIPO_CAMBIO_FINAL'], $style_number),
+                WriterEntityFactory::createCell($item['EMPR_TITULAR'], $style_text),
+                WriterEntityFactory::createCell($item['EMPR_SECUNDARIA'], $style_text),
+                WriterEntityFactory::createCell($item['EMPR_TERCERA'], $style_text)
             ];
 
             $row = WriterEntityFactory::createRow($cells);
@@ -597,7 +600,7 @@ class MovimientoCuentaController extends Controller
         $headers = [
             'PERIODO', 'CUENTA', 'CODIGO', 'FECHA ASIENTO', 'SERIE', 'NUMERO', 'SERIE REF.', 'NUMERO REF.',
             'CLIENTE', 'DEBE', 'HABER', 'SALDO',
-            'DETALLE', 'DETALLE MOVIMIENTO'
+            'DETALLE MOVIMIENTO','CLIENTE PRINCIPAL', 'CLIENTE SECUNDARIO', 'CLIENTE TERCERO'
         ];
 
         $headerRow = WriterEntityFactory::createRowFromArray($headers, $style_cabecera);
@@ -621,8 +624,10 @@ class MovimientoCuentaController extends Controller
                 WriterEntityFactory::createCell((float)$item['DEBE'], $style_number),
                 WriterEntityFactory::createCell((float)$item['HABER'], $style_number),
                 WriterEntityFactory::createCell((float)$item['SALDO'], $style_number),
-                WriterEntityFactory::createCell($item['DETALLE'], $style_text),
-                WriterEntityFactory::createCell($item['DETALLE_MOVIMIENTO'], $style_text)
+                WriterEntityFactory::createCell($item['DETALLE_MOVIMIENTO'], $style_text),
+                WriterEntityFactory::createCell($item['EMPR_TITULAR'], $style_text),
+                WriterEntityFactory::createCell($item['EMPR_SECUNDARIA'], $style_text),
+                WriterEntityFactory::createCell($item['EMPR_TERCERA'], $style_text)
             ];
 
             $row = WriterEntityFactory::createRow($cells);
