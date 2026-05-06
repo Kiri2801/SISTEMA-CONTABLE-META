@@ -8,6 +8,8 @@ use Box\Spout\Common\Entity\Style\Color;
 use Box\Spout\Writer\Common\Creator\Style\BorderBuilder;
 use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
 use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
+use DateTime;
+use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -417,8 +419,8 @@ class ArchivoController extends Controller
 
         $style_number = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFormat('0.000000')
-            ->setFontSize(8)
+            ->setFormat('#,##0.00')
+            ->setFontSize(9)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
             ->setCellAlignment(CellAlignment::RIGHT)
@@ -427,7 +429,8 @@ class ArchivoController extends Controller
 
         $style_fecha = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFontSize(8)
+            ->setFormat('yyyy-mm-dd')
+            ->setFontSize(9)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
             ->setCellAlignment(CellAlignment::RIGHT)
@@ -462,8 +465,31 @@ class ArchivoController extends Controller
         /** AGREGAR CABECERA EXCEL */
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
         $writer->addRow($singleRow);
+        $debe = 0.0000;
+        $haber = 0.0000;
 
         foreach ($listaasiento as $item) {
+            $date = DateTime::createFromFormat(
+                        'd/m/Y',
+                $item["fecha_emision_13"],
+                new DateTimeZone('UTC')
+            );
+            $date01 = DateTime::createFromFormat(
+                'd/m/Y',
+                $item["fecha_vencimiento_14"],
+                new DateTimeZone('UTC')
+            );
+            $date02 = DateTime::createFromFormat(
+                'd/m/Y',
+                $item["fecha_emision_15"],
+                new DateTimeZone('UTC')
+            );
+            // Convertir a número de serie Excel
+            $excelDate = $this->dateToExcelSerialNumber($date);
+            $excelDate01 = $this->dateToExcelSerialNumber($date01);
+            $excelDate02 = $this->dateToExcelSerialNumber($date02);
+            $debe = $debe + (float) $item['debe_18'];
+            $haber = $haber + (float) $item['haber_19'];
             $cells = [
                 WriterEntityFactory::createCell($item['periodo_01'], $style_general),
                 WriterEntityFactory::createCell($item['correlativo_02'], $style_general),
@@ -478,19 +504,47 @@ class ArchivoController extends Controller
                 WriterEntityFactory::createCell($item['tipo_documento_10'], $style_general),
                 WriterEntityFactory::createCell($item['nro_serie_11'], $style_general),
                 WriterEntityFactory::createCell($item['nro_correlativo_12'], $style_general),
-                WriterEntityFactory::createCell($item['fecha_emision_13'], $style_fecha),
-                WriterEntityFactory::createCell($item['fecha_vencimiento_14'], $style_fecha),
-                WriterEntityFactory::createCell($item['fecha_emision_15'], $style_fecha),
+                WriterEntityFactory::createCell($excelDate, $style_fecha),
+                WriterEntityFactory::createCell($excelDate01, $style_fecha),
+                WriterEntityFactory::createCell($excelDate02, $style_fecha),
                 WriterEntityFactory::createCell($item['glosa_16'], $style_general),
                 WriterEntityFactory::createCell($item['referencia_glosa_17'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['debe_18'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['haber_19'], 6, '.', ''), $style_number),
+                WriterEntityFactory::createCell((float) $item['debe_18'], $style_number),
+                WriterEntityFactory::createCell((float)$item['haber_19'], $style_number),
                 WriterEntityFactory::createCell($item['datoestructurado_20'], $style_general),
                 WriterEntityFactory::createCell($item['campo_21'], $style_general)
             ];
             $singleRow = WriterEntityFactory::createRow($cells);
             $writer->addRow($singleRow);
         }
+
+        $cells = [
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell((float) $debe, $style_number),
+            WriterEntityFactory::createCell((float) $haber, $style_number),
+            WriterEntityFactory::createCell('', $style_general),
+            WriterEntityFactory::createCell('', $style_general)
+        ];
+
+        $singleRow = WriterEntityFactory::createRow($cells);
+        $writer->addRow($singleRow);
 
         $writer->close();
 

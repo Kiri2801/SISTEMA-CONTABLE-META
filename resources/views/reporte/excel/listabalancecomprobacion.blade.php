@@ -89,6 +89,29 @@
 <table>
     <thead>
     <tr>
+        <td>
+            {{$titulo}}
+        </td>
+    </tr>
+    <tr>
+        <td>
+            Balance de Comprobación
+        </td>
+    </tr>
+    <tr>
+        <td>
+            {{$subtitulo}}
+        </td>
+    </tr>
+    <tr>
+        <td>
+            (Expresado en Soles)
+        </td>
+    </tr>
+    <tr>
+        <td></td>
+    </tr>
+    <tr>
         <th class='center tablaho border'>Nro Cuenta</th>
         <th class='center tablaho border'>Nombre</th>
         <th class='center tablaho border'>Sumas Inicial Deudor</th>
@@ -110,18 +133,18 @@
         <tr class="@if($item[14] <> '6') gris @else blanco @endif">
             <td width="15" class="border">{{$item[0]}}</td>
             <td width="15" class="border">{{$item[1]}}</td>
-            <td width="15" class="formatonumero border">{{$item[2]}}</td>
-            <td width="15" class="formatonumero border">{{$item[3]}}</td>
-            <td width="15" class="formatonumero border">{{$item[4]}}</td>
-            <td width="15" class="formatonumero border">{{$item[5]}}</td>
-            <td width="15" class="formatonumero border">{{$item[6]}}</td>
-            <td width="15" class="formatonumero border">{{$item[7]}}</td>
-            <td width="15" class="formatonumero border">{{$item[8]}}</td>
-            <td width="15" class="formatonumero border">{{$item[9]}}</td>
-            <td width="15" class="formatonumero border">{{$item[10]}}</td>
-            <td width="15" class="formatonumero border">{{$item[11]}}</td>
-            <td width="15" class="formatonumero border">{{$item[12]}}</td>
-            <td width="15" class="formatonumero border">{{$item[13]}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[2], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[3], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[4], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[5], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[6], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[7], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[8], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[9], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[10], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[11], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[12], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[13], 2, '.', '')}}</td>
         </tr>
     @endforeach
     </tbody>
@@ -132,18 +155,18 @@
 
         <tr class="negrita gris">
             <td width="15" class="border" colspan="2">{{$item2[0]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[2]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[3]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[4]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[5]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[6]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[7]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[8]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[9]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[10]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[11]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[12]}}</td>
-            <td width="15" class="formatonumero border">{{$item2[13]}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[2], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[3], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[4], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[5], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[6], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[7], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[8], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[9], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[10], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[11], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[12], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[13], 2, '.', '')}}</td>
         </tr>
 
     @endforeach
