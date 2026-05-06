@@ -936,7 +936,7 @@ class ReporteController extends Controller
 
         $listaestadodetalle = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'N', 'D');
 
-        $nombre = 'ESTADO_RESULTADOS_NATURALEZA(' . Session::get('empresas_meta')->NOM_EMPR . ')';
+        $nombre = 'ESTADO_RESULTADOS_NATURALEZA(' . $textoempresa . ')('. $textoalal . ')';
 
         Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado, $listaestadodetalle) {
             $excel->sheet('EGyP', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado) {
@@ -2190,7 +2190,7 @@ class ReporteController extends Controller
             @empresa_id = ?, 
             @anio = ?, 
             @periodos_list = ?,
-            @nro_cuenta = ?', 
+            @nro_cuenta = ?',
             [
                 $empresa_id,
                 (int)$anio,
@@ -5763,7 +5763,7 @@ class ReporteController extends Controller
 
         $listaestadodetalle = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', 'D');
 
-        $nombre = 'ESTADO_RESULTADOS_FUNCION(' . Session::get('empresas_meta')->NOM_EMPR . ')';
+        $nombre = 'ESTADO_RESULTADOS_FUNCION(' . $textoempresa . ')('. $textoalal . ')';
 
         Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado, $listaestadodetalle) {
             $excel->sheet('EGyP', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado) {
@@ -5999,6 +5999,8 @@ class ReporteController extends Controller
         $idopcion = $request['idopcion'];
         $reporte = $request['reporte'];
 
+        //dd($reporte);
+
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
@@ -6053,12 +6055,16 @@ class ReporteController extends Controller
 
         $letras = array("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD");
 
-        /*$listaestado= $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', '');
-
-        $listaestadodetalle = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', 'D');*/
-
         $lista = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, '');
         $listacuentacontable = $lista;
+
+        $listaestado = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', '');
+
+        $listaestadodetalle = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'F', 'D');
+
+        $listaestador = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'N', '');
+
+        $listaestadodetaller = $this->generar_estado_resultado(Session::get('empresas_meta')->COD_EMPR, $periodos, 'N', 'D');
 
         $activos = array();
         $pasivos = array();
@@ -6163,9 +6169,9 @@ class ReporteController extends Controller
             }
         }
 
-        $nombre = 'SITUACION_FINANCIERA(' . Session::get('empresas_meta')->NOM_EMPR . ')';
+        $nombre = 'SITUACION_FINANCIERA(' . $textoempresa. ')('.$textoalal.')';
 
-        Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $activos, $pasivos, $letras, $listacuentacontablefinal, $textoacumulado) {
+        Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $activos, $pasivos, $letras, $listacuentacontablefinal, $textoacumulado, $listaestado, $listaestadodetalle, $listaestador, $listaestadodetaller, $reporte) {
             $excel->sheet('SF', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $activos, $pasivos, $letras) {
                 $sheet->loadView('reporte/excel/contenedorsituacionfinancieraaux')->with('titulo', $textoempresa)
                     ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('activos', $activos)->with('pasivos', $pasivos);
@@ -6370,298 +6376,335 @@ class ReporteController extends Controller
                 }
 
             });
-/*
-            $excel->sheet('EGyP', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado) {
-                $sheet->loadView('reporte/excel/contenedorestadoresultados')->with('titulo', $textoempresa)
-                    ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestado);
 
-                $sheet->setStyle([
-                    'font' => [
-                        'name' => 'Cambria',   // tu fuente
-                        'size' => 10,          // tamaño
-                    ]
-                ]);
+            if ($reporte === 'CONSOLIDADO') {
+                $excel->sheet('EGyP Fun', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestado) {
+                    $sheet->loadView('reporte/excel/contenedorestadoresultados')->with('titulo', $textoempresa)
+                        ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestado);
 
-                $letramerge = $letras[count($listaperiodos) + 2];
-
-                $sheet->mergeCells('A1:' . $letramerge . '1');
-                $sheet->mergeCells('A2:' . $letramerge . '2');
-                $sheet->mergeCells('A3:' . $letramerge . '3');
-                $sheet->mergeCells('A4:' . $letramerge . '4');
-                $sheet->mergeCells('A6:A7');
-
-                $sheet->cell('A1:A4', function ($cell) {
-                    $cell->setFont([
-                        'bold' => true,
-                        'italic' => true
+                    $sheet->setStyle([
+                        'font' => [
+                            'name' => 'Cambria',   // tu fuente
+                            'size' => 10,          // tamaño
+                        ]
                     ]);
-                    $cell->setAlignment('center');
-                });
 
-                $letranumerica01 = $letras[1] . ':' . $letras[count($listaperiodos) + 2];
+                    $letramerge = $letras[count($listaperiodos) + 2];
 
-                $sheet->setColumnFormat([
-                    $letranumerica01 => '#,##0.00',
-                ]);
+                    $sheet->mergeCells('A1:' . $letramerge . '1');
+                    $sheet->mergeCells('A2:' . $letramerge . '2');
+                    $sheet->mergeCells('A3:' . $letramerge . '3');
+                    $sheet->mergeCells('A4:' . $letramerge . '4');
+                    $sheet->mergeCells('A6:A7');
 
-                foreach ($listaperiodos as $index01 => $periodoaux) {
-                    $sheet->mergeCells($letras[$index01 + 1] . '6:' . $letras[$index01 + 1] . '7');
-                    $sheet->cell($letras[$index01 + 1] . '6', function ($cell) {
+                    $sheet->cell('A1:A4', function ($cell) {
+                        $cell->setFont([
+                            'bold' => true,
+                            'italic' => true
+                        ]);
+                        $cell->setAlignment('center');
+                    });
+
+                    $letranumerica01 = $letras[1] . ':' . $letras[count($listaperiodos) + 2];
+
+                    $sheet->setColumnFormat([
+                        $letranumerica01 => '#,##0.00',
+                    ]);
+
+                    foreach ($listaperiodos as $index01 => $periodoaux) {
+                        $sheet->mergeCells($letras[$index01 + 1] . '6:' . $letras[$index01 + 1] . '7');
+                        $sheet->cell($letras[$index01 + 1] . '6', function ($cell) {
+                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            $cell->setFont([
+                                'bold' => true
+                            ]);
+                            $cell->setAlignment('center', 'center'); // horizontal y vertical
+                            $cell->setBackground('#D9D9D9'); // gris claro
+                        });
+                    }
+
+                    $sheet->mergeCells($letras[count($listaperiodos) + 1] . '6:' . $letras[count($listaperiodos) + 2] . '6');
+                    $sheet->cell($letras[count($listaperiodos) + 1] . '6', function ($cell) {
                         $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
                         $cell->setFont([
                             'bold' => true
                         ]);
-                        $cell->setAlignment('center', 'center'); // horizontal y vertical
+                        $cell->setAlignment('center');
                         $cell->setBackground('#D9D9D9'); // gris claro
                     });
-                }
 
-                $sheet->mergeCells($letras[count($listaperiodos) + 1] . '6:' . $letras[count($listaperiodos) + 2] . '6');
-                $sheet->cell($letras[count($listaperiodos) + 1] . '6', function ($cell) {
-                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                    $cell->setFont([
-                        'bold' => true
-                    ]);
-                    $cell->setAlignment('center');
-                    $cell->setBackground('#D9D9D9'); // gris claro
-                });
+                    $sheet->cell($letras[count($listaperiodos) + 1] . '7', function ($cell) {
+                        $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        $cell->setFont([
+                            'bold' => true
+                        ]);
+                        $cell->setAlignment('center');
+                        $cell->setBackground('#D9D9D9'); // gris claro
+                    });
 
-                $sheet->cell($letras[count($listaperiodos) + 1] . '7', function ($cell) {
-                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                    $cell->setFont([
-                        'bold' => true
-                    ]);
-                    $cell->setAlignment('center');
-                    $cell->setBackground('#D9D9D9'); // gris claro
-                });
+                    $sheet->cell($letras[count($listaperiodos) + 2] . '7', function ($cell) {
+                        $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        $cell->setFont([
+                            'bold' => true
+                        ]);
+                        $cell->setAlignment('center');
+                        $cell->setBackground('#D9D9D9'); // gris claro
+                    });
 
-                $sheet->cell($letras[count($listaperiodos) + 2] . '7', function ($cell) {
-                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                    $cell->setFont([
-                        'bold' => true
-                    ]);
-                    $cell->setAlignment('center');
-                    $cell->setBackground('#D9D9D9'); // gris claro
-                });
+                    $letratitulos01 = "A";
 
-                $letratitulos01 = "A";
+                    foreach ($listaestado as $index => $pasivo) {
+                        if (in_array($pasivo['IND_CAB'], ['B'], true)) {
+                            $sheet->cell($letratitulos01 . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            });
+                            $sheet->cell($letras[count($listaperiodos) + 1] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            });
 
-                foreach ($listaestado as $index => $pasivo) {
-                    if (in_array($pasivo['IND_CAB'], ['B'], true)) {
-                        $sheet->cell($letratitulos01 . ($index + 7), function ($cell) {
-                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                        });
-                        $sheet->cell($letras[count($listaperiodos) + 1] . ($index + 7), function ($cell) {
-                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                        });
+                            $sheet->cell($letras[count($listaperiodos) + 2] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            });
+                        } else {
+                            $sheet->cell($letratitulos01 . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                $cell->setFont([
+                                    'bold' => true
+                                ]);
+                            });
+                            $sheet->cell($letras[count($listaperiodos) + 1] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                $cell->setFont([
+                                    'bold' => true
+                                ]);
+                            });
 
-                        $sheet->cell($letras[count($listaperiodos) + 2] . ($index + 7), function ($cell) {
-                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                        });
-                    } else {
-                        $sheet->cell($letratitulos01 . ($index + 7), function ($cell) {
-                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                            $cell->setFont([
-                                'bold' => true
-                            ]);
-                        });
-                        $sheet->cell($letras[count($listaperiodos) + 1] . ($index + 7), function ($cell) {
-                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                            $cell->setFont([
-                                'bold' => true
-                            ]);
-                        });
-
-                        $sheet->cell($letras[count($listaperiodos) + 2] . ($index + 7), function ($cell) {
-                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                            $cell->setFont([
-                                'bold' => true
-                            ]);
-                        });
-                    }
-                    if (in_array($pasivo['IND_CAB'], ['G'], true)) {
-                        foreach ($listaperiodos as $index01 => $periodoaux) {
-                            $sheet->cell($letras[$index01 + 1] . ($index + 7), function ($cell) {
+                            $sheet->cell($letras[count($listaperiodos) + 2] . ($index + 7), function ($cell) {
                                 $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
                                 $cell->setFont([
                                     'bold' => true
                                 ]);
                             });
                         }
-                    } else {
-                        foreach ($listaperiodos as $index01 => $periodoaux) {
-                            $sheet->cell($letras[$index01 + 1] . ($index + 7), function ($cell) {
-                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
-                            });
+                        if (in_array($pasivo['IND_CAB'], ['G'], true)) {
+                            foreach ($listaperiodos as $index01 => $periodoaux) {
+                                $sheet->cell($letras[$index01 + 1] . ($index + 7), function ($cell) {
+                                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                    $cell->setFont([
+                                        'bold' => true
+                                    ]);
+                                });
+                            }
+                        } else {
+                            foreach ($listaperiodos as $index01 => $periodoaux) {
+                                $sheet->cell($letras[$index01 + 1] . ($index + 7), function ($cell) {
+                                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                });
+                            }
                         }
+
                     }
 
-                }
-
-            });
-
-            $excel->sheet('Anexo EGyP', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestadodetalle) {
-                $sheet->loadView('reporte/excel/contenedorestadoresultadosdetalle')->with('titulo', $textoempresa)
-                    ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestadodetalle);
-
-                $sheet->setStyle([
-                    'font' => [
-                        'name' => 'Cambria',   // tu fuente
-                        'size' => 10,          // tamaño
-                    ]
-                ]);
-
-                $letramerge = $letras[count($listaperiodos) + 1];
-
-                $sheet->mergeCells('A1:' . $letramerge . '1');
-                $sheet->mergeCells('A2:' . $letramerge . '2');
-                $sheet->mergeCells('A3:' . $letramerge . '3');
-                $sheet->mergeCells('A4:' . $letramerge . '4');
-
-                $sheet->cell('A1:A4', function ($cell) {
-                    $cell->setFont([
-                        'bold' => true,
-                        'italic' => true
-                    ]);
-                    $cell->setAlignment('center');
                 });
 
-                $letranumerica01 = $letras[1] . ':' . $letras[count($listaperiodos) + 1];
+                $excel->sheet('Anexo EGyP Fun', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestadodetalle) {
+                    $sheet->loadView('reporte/excel/contenedorestadoresultadosdetalle')->with('titulo', $textoempresa)
+                        ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestadodetalle);
 
-                $sheet->setColumnFormat([
-                    $letranumerica01 => '#,##0.00',
-                ]);
+                    $sheet->setStyle([
+                        'font' => [
+                            'name' => 'Cambria',   // tu fuente
+                            'size' => 10,          // tamaño
+                        ]
+                    ]);
 
-            });*/
+                    $letramerge = $letras[count($listaperiodos) + 1];
 
+                    $sheet->mergeCells('A1:' . $letramerge . '1');
+                    $sheet->mergeCells('A2:' . $letramerge . '2');
+                    $sheet->mergeCells('A3:' . $letramerge . '3');
+                    $sheet->mergeCells('A4:' . $letramerge . '4');
+
+                    $sheet->cell('A1:A4', function ($cell) {
+                        $cell->setFont([
+                            'bold' => true,
+                            'italic' => true
+                        ]);
+                        $cell->setAlignment('center');
+                    });
+
+                    $letranumerica01 = $letras[1] . ':' . $letras[count($listaperiodos) + 1];
+
+                    $sheet->setColumnFormat([
+                        $letranumerica01 => '#,##0.00',
+                    ]);
+
+                });
+
+                $excel->sheet('EGyP Nat', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestador) {
+                    $sheet->loadView('reporte/excel/contenedorestadoresultadosnaturaleza')->with('titulo', $textoempresa)
+                        ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestador);
+
+                    $sheet->setStyle([
+                        'font' => [
+                            'name' => 'Cambria',   // tu fuente
+                            'size' => 10,          // tamaño
+                        ]
+                    ]);
+
+                    $letramerge = $letras[count($listaperiodos) + 2];
+
+                    $sheet->mergeCells('A1:' . $letramerge . '1');
+                    $sheet->mergeCells('A2:' . $letramerge . '2');
+                    $sheet->mergeCells('A3:' . $letramerge . '3');
+                    $sheet->mergeCells('A4:' . $letramerge . '4');
+                    $sheet->mergeCells('A6:A7');
+
+                    $sheet->cell('A1:A4', function ($cell) {
+                        $cell->setFont([
+                            'bold' => true,
+                            'italic' => true
+                        ]);
+                        $cell->setAlignment('center');
+                    });
+
+                    $letranumerica01 = $letras[1] . ':' . $letras[count($listaperiodos) + 2];
+
+                    $sheet->setColumnFormat([
+                        $letranumerica01 => '#,##0.00',
+                    ]);
+
+                    foreach ($listaperiodos as $index01 => $periodoaux) {
+                        $sheet->mergeCells($letras[$index01 + 1] . '6:' . $letras[$index01 + 1] . '7');
+                        $sheet->cell($letras[$index01 + 1] . '6', function ($cell) {
+                            $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            $cell->setFont([
+                                'bold' => true
+                            ]);
+                            $cell->setAlignment('center', 'center'); // horizontal y vertical
+                            $cell->setBackground('#D9D9D9'); // gris claro
+                        });
+                    }
+
+                    $sheet->mergeCells($letras[count($listaperiodos) + 1] . '6:' . $letras[count($listaperiodos) + 2] . '6');
+                    $sheet->cell($letras[count($listaperiodos) + 1] . '6', function ($cell) {
+                        $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        $cell->setFont([
+                            'bold' => true
+                        ]);
+                        $cell->setAlignment('center');
+                        $cell->setBackground('#D9D9D9'); // gris claro
+                    });
+
+                    $sheet->cell($letras[count($listaperiodos) + 1] . '7', function ($cell) {
+                        $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        $cell->setFont([
+                            'bold' => true
+                        ]);
+                        $cell->setAlignment('center');
+                        $cell->setBackground('#D9D9D9'); // gris claro
+                    });
+
+                    $sheet->cell($letras[count($listaperiodos) + 2] . '7', function ($cell) {
+                        $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                        $cell->setFont([
+                            'bold' => true
+                        ]);
+                        $cell->setAlignment('center');
+                        $cell->setBackground('#D9D9D9'); // gris claro
+                    });
+
+                    $letratitulos01 = "A";
+
+                    foreach ($listaestador as $index => $pasivo) {
+                        if (in_array($pasivo['IND_CAB'], ['B'], true)) {
+                            $sheet->cell($letratitulos01 . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            });
+                            $sheet->cell($letras[count($listaperiodos) + 1] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            });
+
+                            $sheet->cell($letras[count($listaperiodos) + 2] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                            });
+                        } else {
+                            $sheet->cell($letratitulos01 . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                $cell->setFont([
+                                    'bold' => true
+                                ]);
+                            });
+                            $sheet->cell($letras[count($listaperiodos) + 1] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                $cell->setFont([
+                                    'bold' => true
+                                ]);
+                            });
+
+                            $sheet->cell($letras[count($listaperiodos) + 2] . ($index + 7), function ($cell) {
+                                $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                $cell->setFont([
+                                    'bold' => true
+                                ]);
+                            });
+                        }
+                        if (in_array($pasivo['IND_CAB'], ['G'], true)) {
+                            foreach ($listaperiodos as $index01 => $periodoaux) {
+                                $sheet->cell($letras[$index01 + 1] . ($index + 7), function ($cell) {
+                                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                    $cell->setFont([
+                                        'bold' => true
+                                    ]);
+                                });
+                            }
+                        } else {
+                            foreach ($listaperiodos as $index01 => $periodoaux) {
+                                $sheet->cell($letras[$index01 + 1] . ($index + 7), function ($cell) {
+                                    $cell->setBorder('thin', 'thin', 'thin', 'thin'); // top bottom only
+                                });
+                            }
+                        }
+
+                    }
+
+                });
+
+                $excel->sheet('Anexo EGyP Nat', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $letras, $textoacumulado, $listaestadodetaller) {
+                    $sheet->loadView('reporte/excel/contenedorestadoresultadosdetallenaturaleza')->with('titulo', $textoempresa)
+                        ->with('subtitulo', $textoalal)->with('periodos', $listaperiodos)->with('subtitulo02', $textoacumulado)->with('listacuentacontable', $listaestadodetaller);
+
+                    $sheet->setStyle([
+                        'font' => [
+                            'name' => 'Cambria',   // tu fuente
+                            'size' => 10,          // tamaño
+                        ]
+                    ]);
+
+                    $letramerge = $letras[count($listaperiodos) + 1];
+
+                    $sheet->mergeCells('A1:' . $letramerge . '1');
+                    $sheet->mergeCells('A2:' . $letramerge . '2');
+                    $sheet->mergeCells('A3:' . $letramerge . '3');
+                    $sheet->mergeCells('A4:' . $letramerge . '4');
+
+                    $sheet->cell('A1:A4', function ($cell) {
+                        $cell->setFont([
+                            'bold' => true,
+                            'italic' => true
+                        ]);
+                        $cell->setAlignment('center');
+                    });
+
+                    $letranumerica01 = $letras[1] . ':' . $letras[count($listaperiodos) + 1];
+
+                    $sheet->setColumnFormat([
+                        $letranumerica01 => '#,##0.00',
+                    ]);
+
+                });
+            }
         })->export('xlsx');
-
-        /*
-        $this->llenarexcelestadosituacion($path, $listaperiodos, $listacuentacontable, $listacuentacontabledetalle);
-
-        if (file_exists($path)) {
-            return Response::download($path);
-        }
-        */
-
-        /*
-        if ($reporte == 'DETALLADO') {
-
-            /*
-            $listacuentacontabledetalle = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');
-            $listacuentacontabledetallea = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'A');
-            $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'C');
-            */
-        /*
-                    $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'D');//C
-
-                    $nombre = 'SF_DETALLADO(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
-                    $path = storage_path('estadosituacionfinanciera/' . $nombre);
-
-                    $this->llenarexceldetalladoa($path, $listaperiodos, $listacuentacontable);
-
-                    if (file_exists($path)) {
-                        return Response::download($path);
-                    }
-
-                } else {
-
-                    //$listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, 'C');
-                    $listacuentacontable = $this->generar_estado_situacion_financiera(Session::get('empresas_meta')->COD_EMPR, $periodos, '');//C
-
-                    $nombre = 'SF_CONSOLIDADO(' . Session::get('empresas_meta')->NOM_EMPR . ').xlsx';
-                    $path = storage_path('estadosituacionfinanciera/' . $nombre);
-
-                    $this->llenarexcelconsolidadoa($path, $listaperiodos, $listacuentacontable);
-
-                    if (file_exists($path)) {
-                        return Response::download($path);
-                    }
-
-
-                }*/
-        /*
-                set_time_limit(0);
-
-                $anio = $request['anio'];
-                $periodo_inicio_id = $request['periodo_inicio_id'];
-                $periodo_fin_id = $request['periodo_fin_id'];
-                $idopcion = $request['idopcion'];
-                $reporte = $request['reporte'];
-
-                $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
-                $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
-
-
-                $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
-                    ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                    ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
-                    ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
-                    ->pluck('COD_PERIODO')->toArray();
-
-                $suma = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-                    ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-                    ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-                    ->where('WEB.asientos.COD_ESTADO', '=', '1')
-                    ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
-                    ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                    ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array);
-
-
-                $array_cuenta = $suma->select('TXT_CUENTA_CONTABLE')->distinct()->pluck('TXT_CUENTA_CONTABLE')->toArray();
-
-                $listacuentacontable = $this->pc_lista_cuentas_contable_balance_detallado_array_cuenta(Session::get('empresas_meta')->COD_EMPR, $anio, $array_cuenta);
-
-                $sumat = WEBAsiento::join('WEB.asientomovimientos', 'WEB.asientomovimientos.COD_ASIENTO', '=', 'WEB.asientos.COD_ASIENTO')
-                    ->join('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-                    ->join('WEB.cuentacontables', 'WEB.cuentacontables.id', '=', 'WEB.asientomovimientos.COD_CUENTA_CONTABLE')
-                    ->leftJoin('CMP.CATEGORIA AS TC', 'TC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_categoria_id')
-                    ->leftJoin('CMP.CATEGORIA AS BTC', 'BTC.COD_CATEGORIA', '=', 'WEB.cuentacontables.tipo_cuenta_balance_id')
-                    ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-                    ->where('WEB.asientos.COD_ESTADO', '=', '1')
-                    ->where('WEB.asientomovimientos.COD_ESTADO ', '=', '1')
-                    ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                    ->whereIn('CON.PERIODO.COD_PERIODO', $periodo_array)
-                    ->selectRaw('WEB.asientomovimientos.*,
-                                                         WEB.asientos.*,
-                                                         CON.PERIODO.*,
-                                                         SUBSTRING(WEB.asientomovimientos.TXT_CUENTA_CONTABLE, 1, 2) as GRUPO,
-                                                         TC.NOM_CATEGORIA AS tipo_cuenta,
-                                                         BTC.NOM_CATEGORIA AS tipo_cuenta_balance,
-                                                         TC.COD_CATEGORIA AS tipo_cuenta_id,
-                                                         BTC.COD_CATEGORIA AS tipo_cuenta_balance_id')
-                    //->get();
-                    ->offset(0)->limit(10000)->get();
-
-                $funcion = $this;
-
-
-                if ($reporte == 'DETALLADO') {
-
-                    $titulo = 'SITUACION-FINANCIERA-' . $reporte . '-' . Session::get('empresas_meta')->NOM_EMPR;
-
-                    Excel::create($titulo, function ($excel) use ($sumat, $listacuentacontable, $funcion) {
-                        $excel->sheet('situacionfinanciera', function ($sheet) use ($sumat, $listacuentacontable, $funcion) {
-                            $sheet->loadView('reporte/excel/listasituacionfinanciera')->with('listacuentacontable', $listacuentacontable)
-                                ->with('funcion', $funcion)
-                                ->with('sumat', $sumat);
-                        });
-                    })->export('xls');
-
-                } else {
-
-                    $titulo = 'SITUACION-FINANCIERA-' . $reporte . '-' . Session::get('empresas_meta')->NOM_EMPR;
-
-                    Excel::create($titulo, function ($excel) use ($sumat, $listacuentacontable, $funcion) {
-                        $excel->sheet('situacionfinanciera', function ($sheet) use ($sumat, $listacuentacontable, $funcion) {
-                            $sheet->loadView('reporte/excel/listasituacionfinancieraconsolidado')->with('listacuentacontable', $listacuentacontable)
-                                ->with('funcion', $funcion)
-                                ->with('sumat', $sumat);
-                        });
-                    })->export('xls');
-
-                }
-        */
     }
 
 
@@ -6892,6 +6935,18 @@ class ReporteController extends Controller
         $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
         $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
 
+        $textoalal = "";
+
+        \Carbon\Carbon::setLocale('es');
+        setlocale(LC_TIME, 'es_ES.UTF-8'); // importante para que los meses salgan en español
+
+        $fecha = $periodoinicio->FEC_INICIO; // viene como 2025-01-01
+        $texto = \Carbon\Carbon::parse($fecha)->formatLocalized('%d de %B del %Y');
+        $fecha2 = $periodofin->FEC_FIN; // viene como 2025-01-01
+        $texto2 = \Carbon\Carbon::parse($fecha2)->formatLocalized('%d de %B del %Y');
+        $textoalal = $textoalal . "Del " . $texto. " Al " . $texto2;
+        $textoempresa = Session::get('empresas_meta')->NOM_EMPR;
+
         if ($ind_nivel == null or $ind_nivel == '') {
             $nivel = 1;
         }
@@ -7095,16 +7150,36 @@ class ReporteController extends Controller
 
         }
 
-        $titulo = 'BALANCE-COMPROBACION-' . Session::get('empresas_meta')->NOM_EMPR;
+        $titulo = 'BALANCE_COMPROBACIÓN(' . $textoempresa .')('.$textoalal.')';
 
-        Excel::create($titulo, function ($excel) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter) {
-            $excel->sheet('Balance', function ($sheet) use ($listabalancecomprobaciondetail, $listabalancecomprobacionfooter) {
-                $sheet->setAutoFilter('A1:Z1');
-                $sheet->setColumnFormat(array(
-                    'C:Z' => '0.0000'
-                ));
+        Excel::create($titulo, function ($excel) use ($textoempresa, $textoalal, $listabalancecomprobaciondetail, $listabalancecomprobacionfooter) {
+            $excel->sheet('Balance', function ($sheet) use ($textoempresa, $textoalal, $listabalancecomprobaciondetail, $listabalancecomprobacionfooter) {
+                $sheet->setStyle([
+                    'font' => [
+                        'name' => 'Cambria',   // tu fuente
+                        'size' => 10,          // tamaño
+                    ]
+                ]);
+
+                $sheet->mergeCells('A1:N1');
+                $sheet->mergeCells('A2:N2');
+                $sheet->mergeCells('A3:N3');
+                $sheet->mergeCells('A4:N4');
+
+                $sheet->cell('A1:A4', function ($cell) {
+                    $cell->setFont([
+                        'bold' => true,
+                        'italic' => true
+                    ]);
+                    $cell->setAlignment('center');
+                });
+
+                $sheet->setColumnFormat([
+                    'C:Z' => '#,##0.00',
+                ]);
                 $sheet->loadView('reporte/excel/listabalancecomprobacion')->with('listabalancecomprobacion', $listabalancecomprobaciondetail)
-                    ->with('listabalancecomprobacionfooter', $listabalancecomprobacionfooter);
+                    ->with('listabalancecomprobacionfooter', $listabalancecomprobacionfooter)->with('titulo', $textoempresa)
+                    ->with('subtitulo', $textoalal);
             });
         })->export('xlsx');
 

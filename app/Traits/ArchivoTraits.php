@@ -37,6 +37,8 @@ use Hashids;
 use Nexmo;
 use Keygen;
 use PDO;
+use DateTime;
+use DateTimeZone;
 
 trait ArchivoTraits
 {
@@ -162,6 +164,21 @@ trait ArchivoTraits
 
 
         return $suma;
+    }
+
+    private function dateToExcelSerialNumber(DateTime $date)
+    {
+        /*
+        $unixTime = $date->getTimestamp();
+        $excelStart = (new DateTime('1899-12-30'))->getTimestamp(); // Excel base
+        return ($unixTime - $excelStart) / 86400;
+        */
+
+        $date->setTimezone(new DateTimeZone('UTC'));
+        $excelStart = new DateTime('1899-12-30', new DateTimeZone('UTC'));
+
+        return ($date->getTimestamp() - $excelStart->getTimestamp()) / 86400;
+
     }
 
     public function ar_archivo_ple_diario_nuevo($anio,$mes,$listaasiento,$nombre,$path){
