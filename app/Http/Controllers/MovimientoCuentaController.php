@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Modelos\STDEmpresa;
 use App\Traits\AsientoModeloTraits;
 use App\Traits\GeneralesTraits;
 use App\Traits\MovimientoCuentaTraits;
@@ -200,7 +201,7 @@ class MovimientoCuentaController extends Controller
                 $item["TXT_CATEGORIA_TIPO_ASIENTO"],
                 $excelDate,
                 $excelDate01,
-                $excelDate02,
+                $excelDate02, //6
                 $item["NRO_LIBRO"],
                 $item["NUMERO_ASIENTO"],
                 $item["CUENTA_CONTABLE"],
@@ -223,9 +224,9 @@ class MovimientoCuentaController extends Controller
             foreach ($row as $k => $value) {
 
                 // columnas numéricas
-                if (in_array($k, [13, 14, 15, 16])) {
+                if (in_array($k, [15, 16, 17, 18])) {
                     $cellObjects[] = WriterEntityFactory::createCell($value, $style_number);
-                } else if (in_array($k, [2, 3, 4])) {
+                } else if (in_array($k, [4, 5, 6])) {
                     $cellObjects[] = WriterEntityFactory::createCell($value, $style_fecha);
                 } else {
                     $cellObjects[] = WriterEntityFactory::createCell($value, $style_text);
@@ -638,6 +639,159 @@ class MovimientoCuentaController extends Controller
 
     }
 
+    public function llenar_excel_analisis_tres($path, $listageneral, $personal)
+    {
+        set_time_limit(0);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('#,##0.00')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_text = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('yyyy-mm-dd')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_empresa = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(11)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('Análisis Cuentas');
+
+        $nombreEmpresa = $personal ? $personal->NOM_EMPR : '';
+
+        $filaEmpresa = WriterEntityFactory::createRow([
+            WriterEntityFactory::createCell('Nombre del Personal', $style_empresa),
+            WriterEntityFactory::createCell($nombreEmpresa, $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+            WriterEntityFactory::createCell('', $style_empresa),
+        ]);
+
+        $writer->addRow($filaEmpresa);
+
+        $headers = [
+            'Tipo de CPE/Nro de Doc',
+            'Libro',
+            'Fecha',
+            'Tipo de Op/Nro Op',
+            'Codigo',
+            'Nro Ref',
+            'Glosa',
+            'Cuenta Contable',
+            'Descrip cuenta',
+            'Debe',
+            'Haber',
+            'Saldo'
+        ];
+
+        $headerRow = WriterEntityFactory::createRowFromArray($headers, $style_cabecera);
+
+        $writer->addRow($headerRow);
+
+        // =========================================
+        // CONTROL CAMBIO CODIGO
+        // =========================================
+        $codigoAnterior = null;
+
+        foreach ($listageneral as $item) {
+
+            // =====================================
+            // INSERTAR FILA VACIA SI CAMBIA CODIGO
+            // =====================================
+            if ($codigoAnterior !== null && $codigoAnterior != $item['CODIGO']) {
+
+                $filaVacia = WriterEntityFactory::createRowFromArray([
+                    '', '', '', '', '', '', '', '', '', '', '', ''
+                ]);
+
+                $writer->addRow($filaVacia);
+            }
+
+            $codigoAnterior = $item['CODIGO'];
+
+            $date = $this->parseFecha($item['FECHA']);
+
+            $excelDate = $this->dateToExcelSerialNumber($date);
+
+            $cells = [
+                WriterEntityFactory::createCell($item['NRO_DOC'], $style_text),
+                WriterEntityFactory::createCell($item['LIBRO'], $style_text),
+                WriterEntityFactory::createCell($excelDate, $style_fecha),
+                WriterEntityFactory::createCell($item['NRO_OP'], $style_text),
+                WriterEntityFactory::createCell($item['CODIGO'], $style_text),
+                WriterEntityFactory::createCell($item['NRO_REF'], $style_text),
+                WriterEntityFactory::createCell($item['GLOSA'], $style_text),
+                WriterEntityFactory::createCell($item['CUENTA_CONTABLE'], $style_text),
+                WriterEntityFactory::createCell($item['DESCRIPCION_CUENTA'], $style_text),
+                WriterEntityFactory::createCell((float)$item['DEBE'], $style_number),
+                WriterEntityFactory::createCell((float)$item['HABER'], $style_number),
+                WriterEntityFactory::createCell((float)$item['SALDO'], $style_number)
+            ];
+
+            $row = WriterEntityFactory::createRow($cells);
+
+            $writer->addRow($row);
+        }
+
+        $writer->close();
+    }
     public function actionAjaxListarAnalisisCuenta(Request $request)
     {
         $anio = $this->anio;
@@ -657,6 +811,8 @@ class MovimientoCuentaController extends Controller
         $ind_empresa = $request['empresa_id'];
         $cod_empresa_ini = $request['cliente_id_inicio'];
         $cod_empresa_fin = $request['cliente_id_inicio'];
+        $personal = STDEmpresa::where('COD_EMPR', $cod_empresa_ini)->first();
+        //DD($personal);
         // $cod_empresa_fin = $request['cliente_id_fin'];
         $cod_moneda = $request['moneda_id'];
         $orden_reporte = $request['orden_id'];
@@ -682,10 +838,14 @@ class MovimientoCuentaController extends Controller
             $nombre = 'ANALISIS_CUENTAS.xlsx';
             $path = storage_path('reportesdiv/' . $nombre);
 
-            IF($ind_analisis == 'AD'){
-                $this->llenar_excel_analisis_dos($path, $lista_analisis);
+            IF($ind_analisis == 'VR'){
+                $this->llenar_excel_analisis_tres($path, $lista_analisis, $personal);
             } ELSE {
-                $this->llenar_excel_analisis($path, $lista_analisis);
+                IF($ind_analisis == 'AD'){
+                    $this->llenar_excel_analisis_dos($path, $lista_analisis);
+                } ELSE {
+                    $this->llenar_excel_analisis($path, $lista_analisis);
+                }
             }
 
             if (file_exists($path)) {
