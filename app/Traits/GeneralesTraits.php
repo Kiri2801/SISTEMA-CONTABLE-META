@@ -1976,7 +1976,7 @@ trait GeneralesTraits
     private function gn_generacion_combo_analisis($titulo)
     {
 
-        $combo = array('AD' => 'Análisis Detallado (Cargos y Abonos)', 'AN' => 'Análisis Normal');
+        $combo = array('AD' => 'Análisis Detallado (Cargos y Abonos)', 'AN' => 'Análisis Normal', 'VR' => 'Vale Rendir');
 
         return $combo;
     }
