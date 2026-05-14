@@ -433,6 +433,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-comparar-situacion-financiera-operativo', 'ReporteController@actionAjaxCompararSituacionFinancieraOperativo');
     Route::any('/descargar-situacion-financiera-operativo-excel', 'ReporteController@actionSituacionFinancieraOperativoExcel');
 
+    // SITUACION FINANCIERA NAVA
+    Route::any('/reporte-sf-nava/{idopcion}', 'SituacionFinancieraNavaController@actionGestionSituacionFinanciera');
+    Route::any('/ajax-buscar-situacion-financiera-nava', 'SituacionFinancieraNavaController@actionAjaxBuscarSituacionFinanciera');
+    Route::any('/descargar-situacion-financiera-nava-excel', 'SituacionFinancieraNavaController@actionSituacionFinancieraExcel');
+
     Route::any('/gestion-resultado-funcion/{idopcion}', 'ReporteController@actionGestionResultadoFuncion');
     Route::any('/ajax-buscar-resultado-funcion', 'ReporteController@actionAjaxBuscarResultadoFuncion');
     Route::any('/descargar-resultado-funcion-excel', 'ReporteController@actionResutadoFuncionExcel');
