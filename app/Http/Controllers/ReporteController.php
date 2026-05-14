@@ -6169,7 +6169,7 @@ class ReporteController extends Controller
             }
         }
 
-        $nombre = 'SITUACION_FINANCIERA(' . $textoempresa. ')('.$textoalal.')';
+        $nombre = 'SITUACION_FINANCIERA(' . $textoempresa . ')(' . $textoalal . ')';
 
         Excel::create($nombre, function ($excel) use ($textoempresa, $textoalal, $listaperiodos, $activos, $pasivos, $letras, $listacuentacontablefinal, $textoacumulado, $listaestado, $listaestadodetalle, $listaestador, $listaestadodetaller, $reporte) {
             $excel->sheet('SF', function ($sheet) use ($textoempresa, $textoalal, $listaperiodos, $activos, $pasivos, $letras) {
@@ -6183,7 +6183,7 @@ class ReporteController extends Controller
                     ]
                 ]);
 
-                $letramerge = $letras[(count($listaperiodos) * 2) + 2];
+                $letramerge = $letras[(count($listaperiodos) * 2) + 4];
 
                 $sheet->mergeCells('A1:' . $letramerge . '1');
                 $sheet->mergeCells('A2:' . $letramerge . '2');
