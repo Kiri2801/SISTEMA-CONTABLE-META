@@ -22,7 +22,8 @@ use Session;
 use DateTime;
 use DateTimeZone;
 use Yajra\Datatables\Datatables;
-
+use Carbon\Carbon;
+use PhpOffice\PhpSpreadsheet\Style\NumberFormat;
 
 class MovimientoCuentaController extends Controller
 {
@@ -792,6 +793,7 @@ class MovimientoCuentaController extends Controller
 
         $writer->close();
     }
+
     public function actionAjaxListarAnalisisCuenta(Request $request)
     {
         $anio = $this->anio;
@@ -839,7 +841,67 @@ class MovimientoCuentaController extends Controller
             $path = storage_path('reportesdiv/' . $nombre);
 
             IF($ind_analisis == 'VR'){
-                $this->llenar_excel_analisis_tres($path, $lista_analisis, $personal);
+                //$this->llenar_excel_analisis_tres($path, $lista_analisis, $personal);
+
+                Carbon::setLocale('es');
+                setlocale(LC_TIME, 'es_ES.UTF-8');
+
+                $anio = $this->anio;
+                if($ind_del_al = '=') {
+                    $mes_ini = $mes;
+                } else {
+                    $mes_ini = 1;
+                }
+
+                /* FECHA INICIO => 01 DEL MES */
+                $fechaInicio = Carbon::create($anio, $mes_ini, 1);
+
+                /* FECHA FIN => ULTIMO DIA DEL MES */
+                $fechaFin = Carbon::create($anio, $mes, 1)->endOfMonth();
+
+                /* TEXO EN ESPAÑOL */
+                $texto = $fechaInicio->formatLocalized('%d de %B del %Y');
+                $texto2 = $fechaFin->formatLocalized('%d de %B del %Y');
+
+                $textoalal = "Del " . $texto . " Al " . $texto2;
+
+                $textoempresa = Session::get('empresas_meta')->NOM_EMPR;
+
+                $titulo = 'ANALISIS_CUENTA_VALE_RENDIR(' . $textoempresa .')('.$textoalal.')';
+
+                Excel::create($titulo, function ($excel) use ($textoempresa, $textoalal, $nro_cuentas, $lista_analisis) {
+                    $excel->sheet('Balance', function ($sheet) use ($textoempresa, $textoalal, $nro_cuentas, $lista_analisis) {
+                        $sheet->setStyle([
+                            'font' => [
+                                'name' => 'Cambria',   // tu fuente
+                                'size' => 10,          // tamaño
+                            ]
+                        ]);
+
+                        $sheet->mergeCells('A1:K1');
+                        $sheet->mergeCells('A2:K2');
+                        $sheet->mergeCells('A3:K3');
+                        $sheet->mergeCells('A4:K4');
+                        $sheet->mergeCells('A5:K5');
+                        $sheet->mergeCells('A6:K6');
+
+                        $sheet->cell('A1:A6', function ($cell) {
+                            $cell->setFont([
+                                'bold' => true,
+                                'italic' => true
+                            ]);
+                            $cell->setAlignment('center');
+                        });
+
+                        $sheet->setColumnFormat([
+                            'I:K' => '#,##0.00',
+                            'D' => NumberFormat::FORMAT_DATE_DDMMYYYY,
+                        ]);
+                        $sheet->loadView('reporte/excel/analisiscuentareferencia')->with('listageneral', $lista_analisis)
+                            ->with('titulo', $textoempresa)->with('subtitulo', $textoalal)->with('cuenta', $nro_cuentas);
+                    });
+                })->export('xlsx');
+
             } ELSE {
                 IF($ind_analisis == 'AD'){
                     $this->llenar_excel_analisis_dos($path, $lista_analisis);
