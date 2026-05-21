@@ -72,14 +72,25 @@ trait GeneralesTraits
 
     private function indicadores_asientos_contables($empresa_id, $tiponotificacion)
     {
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.notificacion_asientos 
-							@empresa_id = ?,
-							@tiponotificacion = ?');
+        try {
+            $db = DB::connection('sqlsrv');
+            $pdo = $db->getPdo();
+            
+            // Set query timeout to 3 seconds to avoid hanging the PHP process
+            $pdo->setAttribute(PDO::SQLSRV_ATTR_QUERY_TIMEOUT, 3);
+            
+            $stmt = $pdo->prepare('SET NOCOUNT ON;EXEC WEB.notificacion_asientos 
+                                @empresa_id = ?,
+                                @tiponotificacion = ?');
 
-        $stmt->bindParam(1, $empresa_id, PDO::PARAM_STR);
-        $stmt->bindParam(2, $tiponotificacion, PDO::PARAM_STR);
-        $stmt->execute();
-        return $stmt;
+            $stmt->bindParam(1, $empresa_id, PDO::PARAM_STR);
+            $stmt->bindParam(2, $tiponotificacion, PDO::PARAM_STR);
+            $stmt->execute();
+            return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        } catch (\Exception $e) {
+            \Log::warning("Stored procedure WEB.notificacion_asientos failed or timed out: " . $e->getMessage());
+            return [];
+        }
     }
 
     private function gn_array_bancos($empresa_id)

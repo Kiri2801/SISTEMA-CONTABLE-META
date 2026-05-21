@@ -396,7 +396,7 @@ class Funcion{
 	  			   ->where($accion, '=',1)
 	  			   ->first();
 
-	  	if(count($opcion)<=0){
+	  	if(is_null($opcion)){
 	  		return Redirect::back()->withInput()->with('errorurl', 'No tiene autorización para '.$accion.' aquí');
 	  	}
 	  	return 'true';
@@ -483,7 +483,7 @@ class Funcion{
 							->where('activo','=','1')
 							->first();
 
-		if(count($perfiles)>0){
+		if(!is_null($perfiles)){
 			return true;
 		}else{
 			return false;

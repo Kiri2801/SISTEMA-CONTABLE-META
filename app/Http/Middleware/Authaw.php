@@ -30,7 +30,7 @@ class Authaw
                 /********* nuevo **********/
                 $usuario                    =   User::where('id','=',Session::get('usuario_meta')->id)
                                                 ->where('activo','=',1)->first();                             
-                if(count($usuario)<=0){
+                if(is_null($usuario)){
 
                     Session::forget('usuario_meta');
                     Session::forget('listamenu_meta');
