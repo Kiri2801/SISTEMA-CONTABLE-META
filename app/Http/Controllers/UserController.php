@@ -52,7 +52,7 @@ class UserController extends Controller
                 //->where('activo','=',1)
                 ->first();
 
-            if (count($tusuario) > 0) {
+            if (!is_null($tusuario)) {
                 $clavedesifrada = strtoupper(Crypt::decrypt($tusuario->password));
 
                 if ($clavedesifrada == $clave) {

@@ -734,9 +734,17 @@ class ActivoFijoController extends Controller
 			$combo_estado_activo_fijo = $this->funciones->combo_estado_activo_fijo();
 			$combo_estado_conservacion_activo_fijo = $this->funciones->combo_estado_conservacion_activo_fijo();
 			
-			$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']+STDTrabajador::Where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)
-											->selectraw("NRO_DOCUMENTO,CONCAT(TXT_APE_PATERNO,' ',TXT_APE_MATERNO,' ',TXT_NOMBRES) AS TRABAJADOR")
-											->pluck('TRABAJADOR','NRO_DOCUMENTO')->toArray();
+			//$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']+STDTrabajador::Where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)
+			//								->selectraw("NRO_DOCUMENTO,CONCAT(TXT_APE_PATERNO,' ',TXT_APE_MATERNO,' ',TXT_NOMBRES) AS TRABAJADOR")
+			//								->pluck('TRABAJADOR','NRO_DOCUMENTO')->toArray();
+
+			//Cambio Andres
+			$combo_trabajadores_asignar = ['' => 'SELECCIONE TRABAJADOR'] + DB::table('WEB.ListaplatrabajadoresGenereal')
+				->where('empresa_osiris_id', '=', $COD_EMPR) // Campo empresa
+				->where('cadsituacion', '=', 'ACTIVO O SUBSIDIADO') 
+				->selectRaw("dni, CONCAT(apellidopaterno, ' ', apellidomaterno, ' ', nombres) AS trabajador")
+				->pluck('trabajador', 'dni') // Mostramos el nombre concatenado, guardamos el DNI
+				->toArray();
 			$select_combo_trabajadores_asignar = '';
 
 			$idcategoriasdepaut = WEBCategoriaActivoFijo::where('inddepaut',1)->pluck('id')->toArray();
