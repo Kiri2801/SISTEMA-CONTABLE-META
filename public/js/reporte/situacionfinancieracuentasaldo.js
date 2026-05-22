@@ -24,6 +24,10 @@ $(document).ready(function () {
             alerterrorajax("Seleccione un periodo fin.");
             return false;
         }
+        if ($(".listajax").html().trim() === "") {
+            alerterrorajax("Primero debe generar el reporte en pantalla antes de descargar el Excel.");
+            return false;
+        }
 
         $('#formdescargar').submit();
 
