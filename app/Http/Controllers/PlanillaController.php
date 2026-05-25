@@ -660,7 +660,7 @@ class PlanillaController extends Controller
 												    ->first();
 
 		        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
-		        dd($valores_planilla);
+		        //dd($valores_planilla);
 
 		        $datosplanilla   				=  $this->gn_array_calculo($valores_planilla);
 
