@@ -113,10 +113,10 @@ return [
 
         'sqlsrv_p' => [
             'driver'        => 'sqlsrv',
-            'host'          => '10.1.0.12',
+            'host'          => '10.1.0.205',
             'database'      => 'BDPLAINDUMOL',
             'username'      => 'sa',
-            'password'      => 'Bup8A=Um',
+            'password'      => 'Induameric@@',
             'charset'       => 'utf8',
             'prefix'        => '',
         ],  
