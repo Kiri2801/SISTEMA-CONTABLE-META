@@ -337,7 +337,7 @@ class PlanillaController extends Controller
 	        						->where('importe','>', 0)
 	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
 	        $planillavac 		= 	Planillavacaciones::where('planilla_id', $planillareal->id)->first();
-	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/descargar-excel-reporte-remuneracion-vacaciones-api/5yB/'.$periodoid.'/'.$empresa_id;
+	        $urlxml 			= 	'http://10.1.0.205:8080/plaindumol/api/descargar-excel-reporte-remuneracion-vacaciones-api/5yB/'.$periodoid.'/'.$empresa_id;
 
 	        $valores_planilla_va=  	$this->buscar_planilla_curl($urlxml);
 
@@ -442,7 +442,7 @@ class PlanillaController extends Controller
 	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
 	        						->where('importe','>', 0)
 	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
-	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+	        $urlxml 			= 	'http://10.1.0.205:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
 
 
 
@@ -541,7 +541,7 @@ class PlanillaController extends Controller
 	        $planillareal 		= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
 	        						->where('importe','>', 0)
 	        						->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
-	        $urlxml 			= 	'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+	        $urlxml 			= 	'http://10.1.0.205:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
 
 
 
@@ -651,7 +651,7 @@ class PlanillaController extends Controller
 		        $planillareal 					= 	PLAplanillaH::where('codempresa', $empresa_id)->where('periodo_id', $periodoid)
 		        									->where('importe','>', 0)
 		        									->where('estado_id','PRMAECEN000000000008')->where('activo',1)->first();
-		        $urlxml 						= 	'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+		        $urlxml 						= 	'http://10.1.0.205:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
 				
 				$planillaGratificacion 			= 	Planillagratificaciones::where('activo', 1)
 												    ->where('fechafin', '<', $periodo_p->fechafin)
@@ -660,7 +660,7 @@ class PlanillaController extends Controller
 												    ->first();
 
 		        $valores_planilla 				=  $this->buscar_planilla_curl($urlxml);
-		        //dd($valores_planilla);
+		        dd($valores_planilla);
 
 		        $datosplanilla   				=  $this->gn_array_calculo($valores_planilla);
 
@@ -1588,7 +1588,7 @@ class PlanillaController extends Controller
         }
 
 
-        $urlxml = 'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+        $urlxml = 'http://10.1.0.205:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
 
         $valores_planilla = $this->buscar_planilla_curl($urlxml);
 		//dd($urlxml);
@@ -2050,7 +2050,7 @@ class PlanillaController extends Controller
         }
 
 
-        $urlxml = 'http://10.1.0.12:8080/plaindumol/api/descargar-excel-reporte-remuneracion-vacaciones-excel-api/Ev/'.$periodoid.'/'.$empresa_id;
+        $urlxml = 'http://10.1.0.205:8080/plaindumol/api/descargar-excel-reporte-remuneracion-vacaciones-excel-api/Ev/'.$periodoid.'/'.$empresa_id;
 
         $valores_planilla = $this->buscar_planilla_curl($urlxml);
 		//dd($valores_planilla);
@@ -2382,7 +2382,7 @@ class PlanillaController extends Controller
     //     }
 
 
-    //     $urlxml = 'http://10.1.0.12:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
+    //     $urlxml = 'http://10.1.0.205:8080/plaindumol/api/rerpote-planilla-mensual-plantilla02-excel-api/Ev/'.$planillareal->id.'/'.$empresa_id;
 
     //     $valores_planilla = $this->buscar_planilla_curl($urlxml);
 	// 	//dd($valores_planilla);
