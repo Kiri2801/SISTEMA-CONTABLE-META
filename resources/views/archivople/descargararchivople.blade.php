@@ -112,8 +112,8 @@
                                         </div>
 
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte ajax_anio">
-                                            @include('general.combo.cperiodo', ['sel_periodo' => $sel_periodo])
+                                        <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 ajax_anio">
+                                            @include('general.combo.cperiodotitulo')
                                         </div>
 
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">

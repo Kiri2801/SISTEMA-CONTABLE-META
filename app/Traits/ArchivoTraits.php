@@ -184,9 +184,12 @@ trait ArchivoTraits
     public function ar_archivo_ple_diario_nuevo($anio,$mes,$listaasiento,$nombre,$path){
 
         if (file_exists($path)) {
-            unlink("storage/diario/ple/".$nombre);
+            unlink($path);
         }
-        $datos = fopen("storage/diario/ple/".$nombre, "a");
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
+        $datos = fopen($path, "a");
 
         foreach($listaasiento as $index => $item){
             fwrite($datos, $item['periodo_01']."|");
@@ -223,9 +226,12 @@ trait ArchivoTraits
     public function ar_archivo_ple_mayor_nuevo($anio,$mes,$listaasiento,$nombre,$path){
 
         if (file_exists($path)) {
-            unlink("storage/mayor/ple/".$nombre);
+            unlink($path);
         }
-        $datos = fopen("storage/mayor/ple/".$nombre, "a");
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
+        $datos = fopen($path, "a");
 
         foreach($listaasiento as $index => $item){
             fwrite($datos, $item['periodo_01']."|");
@@ -262,9 +268,12 @@ trait ArchivoTraits
     public function ar_archivo_ple_plan_contable_nuevo($anio,$mes,$listaasiento,$nombre,$path,$periodo){
 
         if (file_exists($path)) {
-            unlink("storage/plancontable/ple/".$nombre);
+            unlink($path);
         }
-        $datos = fopen("storage/plancontable/ple/".$nombre, "a");
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
+        $datos = fopen($path, "a");
 
         foreach($listaasiento as $index => $item){
             fwrite($datos, $item['periodo_01']."|");
@@ -425,9 +434,9 @@ trait ArchivoTraits
     {
 
         if (file_exists($path)) {
-            unlink("storage/compras/ple/" . $nombre);
+            unlink($path);
         }
-        $datos = fopen("storage/compras/ple/" . $nombre, "a");
+        $datos = fopen($path, "a");
         //llenado de datalle
         $array_detalle_asiento = array();
 
@@ -647,9 +656,12 @@ trait ArchivoTraits
     {
 
         if (file_exists($path)) {
-            unlink("storage/compras/ple/" . $nombre);
+            unlink($path);
         }
-        $datos = fopen("storage/compras/ple/" . $nombre, "a");
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
+        $datos = fopen($path, "a");
         //llenado de datalle
         $array_detalle_asiento = array();
 
@@ -711,10 +723,10 @@ trait ArchivoTraits
 
         // VERIFICAMOS SI EL ARCHIVO TXT ESTA CREADO
         if (file_exists($path)) {
-            unlink("storage/ventas/ple/" . $nombre);
+            unlink($path);
         }
         // ABRIMOS EL ARCHIVO
-        $datos = fopen("storage/ventas/ple/" . $nombre, "a");
+        $datos = fopen($path, "a");
         // LLENAMOS EL DETALLE
         $array_detalle_asiento = array();
 
@@ -990,10 +1002,14 @@ trait ArchivoTraits
     {
         // VERIFICAMOS SI EL ARCHIVO TXT ESTA CREADO
         if (file_exists($path)) {
-            unlink("storage/ventas/ple/" . $nombre);
+            unlink($path);
+        }
+        // CREAMOS EL DIRECTORIO SI NO EXISTE
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
         }
         // ABRIMOS EL ARCHIVO
-        $datos = fopen("storage/ventas/ple/" . $nombre, "a");
+        $datos = fopen($path, "a");
 
         foreach ($listaasiento as $index => $item) {
             fwrite($datos, $item['periodo'] . "|");
@@ -1094,10 +1110,10 @@ trait ArchivoTraits
             $path = storage_path($asiento_nombre . '/validar/' . $nombre);
 
             if (file_exists($path)) {
-                unlink('storage/' . $asiento_nombre . '/validar/' . $nombre);
+                unlink($path);
             }
 
-            $datos = fopen('storage/' . $asiento_nombre . '/validar/' . $nombre, "a");
+            $datos = fopen($path, "a");
 
             $inicio = $fin + 1;
             $fin = 100 + $fin;
@@ -1131,13 +1147,15 @@ trait ArchivoTraits
         }
 
         $nombre_zip = $this->ar_crear_nombre_venta_validar($anio, $mes, 0) . '-' . $count . '.zip';
+        $path_zip = storage_path($asiento_nombre . '/validar/' . $nombre_zip);
         $zip = new ZipArchive;
-        $zip->open('storage/' . $asiento_nombre . '/validar/' . $nombre_zip, ZipArchive::CREATE);
+        $zip->open($path_zip, ZipArchive::CREATE);
 
         for ($i = 0; $i < $count; $i++) {
             $nombre = $this->ar_crear_nombre_venta_validar($anio, $mes, $i) . '.txt';
-            $fp = fopen('storage/' . $asiento_nombre . '/validar/' . $nombre, "r");
-            $contenido = fread($fp, filesize('storage/' . $asiento_nombre . '/validar/' . $nombre));
+            $path_txt = storage_path($asiento_nombre . '/validar/' . $nombre);
+            $fp = fopen($path_txt, "r");
+            $contenido = fread($fp, filesize($path_txt));
             $zip->addFromString($nombre, $contenido);
             fclose($fp);
         }
