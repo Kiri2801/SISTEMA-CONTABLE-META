@@ -209,7 +209,7 @@ class Funcion{
   	if($cantidad==1){
 		$iditemplearr = array();
 		$id="";
-		$id = DB::table($tabla)->select(DB::raw('max(convert(int,SUBSTRING(item_ple,4,7))) as item_ple'))
+		$id = DB::table($tabla)->select(DB::raw('max(TRY_CONVERT(int,SUBSTRING(item_ple,4,7))) as item_ple'))
 				  ->first();
 		
 		$idsuma = (int)$id->item_ple + 1;
@@ -222,7 +222,7 @@ class Funcion{
 		$iditemplearr = array();
 		$id="";
 		$id = DB::table($tabla)
-				  ->select(DB::raw('max(convert(int,SUBSTRING(item_ple,4,7))) as item_ple'))
+				  ->select(DB::raw('max(TRY_CONVERT(int,SUBSTRING(item_ple,4,7))) as item_ple'))
 				  ->get();
 		// dd($id);
 		for ($i=1; $i <= $cantidad; $i++) { 
@@ -243,7 +243,7 @@ class Funcion{
 	$iditemplearr = array();
 	$id="";
 	$id = DB::table($tabla)
-			  ->select(DB::raw('max(convert(int,SUBSTRING(item_ple,3,8))) as item_ple'))
+			  ->select(DB::raw('max(TRY_CONVERT(int,SUBSTRING(item_ple,3,8))) as item_ple'))
 			  ->get();
 	// dd($id);
 	for ($i=1; $i <= $cantidad; $i++) { 
