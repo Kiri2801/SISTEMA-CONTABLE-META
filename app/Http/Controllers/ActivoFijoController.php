@@ -309,18 +309,25 @@ class ActivoFijoController extends Controller
 			// 									->pluck('TRABAJADOR','NRO_DOCUMENTO')
 			// 									->toArray();
 			
-			$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']
-												+
-											STDTrabajador::from('STD.TRABAJADOR AS T')
-												->join('SGD.USUARIO AS U','T.COD_TRAB','=','U.COD_TRABAJADOR')
-												->Where('T.COD_EMPR','=',$COD_EMPR)
-												->where('T.COD_ESTADO','=',1)
-												->where('U.IND_ACTIVO','=',1)
-												// AND U.IND_ACTIVO=1
-												->selectraw("T.NRO_DOCUMENTO,CONCAT(T.TXT_APE_PATERNO,' ',T.TXT_APE_MATERNO,' ',T.TXT_NOMBRES) AS TRABAJADOR")
-												->pluck('TRABAJADOR','NRO_DOCUMENTO')
-												->toArray();
+			//$combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']
+			//									+
+			//								STDTrabajador::from('STD.TRABAJADOR AS T')
+			//									->join('SGD.USUARIO AS U','T.COD_TRAB','=','U.COD_TRABAJADOR')
+			//									->Where('T.COD_EMPR','=',$COD_EMPR)
+			//									->where('T.COD_ESTADO','=',1)
+			//									->where('U.IND_ACTIVO','=',1)
+			//									// AND U.IND_ACTIVO=1
+			//									->selectraw("T.NRO_DOCUMENTO,CONCAT(T.TXT_APE_PATERNO,' ',T.TXT_APE_MATERNO,' ',T.TXT_NOMBRES) AS TRABAJADOR")
+			//									->pluck('TRABAJADOR','NRO_DOCUMENTO')
+			//	->toArray();;
 
+			//Cambio Andres
+			$combo_trabajadores_asignar = ['' => 'SELECCIONE TRABAJADOR'] + DB::table('WEB.ListaplatrabajadoresGenereal')
+				->where('empresa_osiris_id', '=', $COD_EMPR) // Campo empresa
+				->where('cadsituacion', '=', 'ACTIVO O SUBSIDIADO') 
+				->selectRaw("dni, CONCAT(apellidopaterno, ' ', apellidomaterno, ' ', nombres) AS trabajador")
+				->pluck('trabajador', 'dni') // Mostramos el nombre concatenado, guardamos el DNI
+				->toArray();
 			// dd($combo_trabajadores_asignar);
 			$select_combo_trabajadores_asignar = '';
 
