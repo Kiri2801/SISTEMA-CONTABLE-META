@@ -12,7 +12,7 @@ class ALMRegistroKardex extends Model
     public $incrementing = false;
     protected $keyType = 'string';
 
-    protected $primaryKey = ['COD_EMPR','COD_CENTRO','COD_ALMACEN','COD_LOTE','COD_PRODUCTO'];
+    protected $primaryKey = ['COD_REGISTRO_INVENTARIO', 'TIPO_KX'];
 
     public function getKeyName()
     {

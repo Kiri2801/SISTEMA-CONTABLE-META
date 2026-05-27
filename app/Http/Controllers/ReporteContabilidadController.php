@@ -57,6 +57,8 @@ use App\Traits\ResumenCostoProduccionTraits;
 use App\Traits\ComparacionCostoProduccionTraits;
 use App\Traits\CostoProduccionTraitsContable;
 use App\Traits\CostoProducciondetalleMesTraits;
+use App\Traits\KardexMatAuxiliaresTraits;
+
 
 // @DPZ1
 class ReporteContabilidadController extends Controller
@@ -71,7 +73,7 @@ class ReporteContabilidadController extends Controller
     use ComparacionCostoProduccionTraits;
     use CostoProduccionTraitsContable;
     use CostoProducciondetalleMesTraits;
-    
+    use KardexMatAuxiliaresTraits;
 
     public function comboProceso($tipo)
     {   
@@ -106,6 +108,7 @@ class ReporteContabilidadController extends Controller
                                 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL', 
                                 'PILADO' => 'PILADO', 
                                 'REPROCESO' => 'REPROCESO',
+                                'MATERIALESAUXILIARES' => 'MATERIALES AUXILIARES',
                                 'TEMPORAL' => 'TEMPORAL');
 
         }
@@ -212,8 +215,12 @@ class ReporteContabilidadController extends Controller
             $this->GenerarReporteEnvases($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo);
 
         }else*/
-        if($tipo == "PRT" || $tipo == "CAS" || $tipo == "UNI"){            
-            $this->GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
+        if($tipo == "PRT" || $tipo == "CAS" || $tipo == "UNI"){          
+            if($codProceso == "MATERIALESAUXILIARES"){
+                $this->GenerarReporteMatAuxiliares($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
+            }else{
+                $this->GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
+            }
 
         }elseif($tipo == "HOC" || $tipo == "CXU"){
             $this->GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
@@ -820,6 +827,37 @@ class ReporteContabilidadController extends Controller
                                     ->Where('TIPO_KX', $codProceso)
                                     ->get()
                                     ->toArray();
+
+                foreach ($datos as &$d) {
+                    $d['NRO_MES'] = intval(date('m', strtotime($d['FEC_EMISION'])));
+                    $op = trim($d['OPERACION']);
+                    $tipo = $d['TIPO'];
+                    
+                    if ($tipo == 'E') {
+                        if (in_array($op, ['PILADO', 'EMBOLSADO', 'AÑEJAMIENTO', 'MEZCLAINDUSTRIAL', 'MEZCLAARTESANAL', 'REPROCESO'])) {
+                            $d['TIP_MOV'] = 'IPR';
+                        } elseif (in_array($op, ['INGRESO POR TRANSFERENCIA DE PRODUCTO TERMINADO', 'INGRESO POR TRANSFERENCIA LOCAL DE PROD. TERMINADO', 'INGRESO POR TRANSFERENCIA'])) {
+                            $d['TIP_MOV'] = 'ITR';
+                        } elseif ($op == 'INGRESO POR UNION DE LOTES') {
+                            $d['TIP_MOV'] = 'IUN';
+                        } else {
+                            $d['TIP_MOV'] = 'IOT';
+                        }
+                    } else { // S
+                        if (in_array($op, ['SALIDA POR VENTAS', 'VENTA'])) {
+                            $d['TIP_MOV'] = 'VTA';
+                        } elseif (in_array($op, ['CONSUMO PILADO', 'CONSUMO EMBOLSADO', 'CONSUMO AÑEJAMIENTO', 'CONSUMO MEZCLAINDUSTRIAL', 'CONSUMO MEZCLAARTESANAL', 'CONSUMO REPROCESO', 'CONSUMO COMPACTADO', 'SALIDA DE PRODUCTO TERMINADO A PROCESO'])) {
+                            $d['TIP_MOV'] = 'SPR';
+                        } elseif (in_array($op, ['SALIDA POR TRANSFERENCIA ENTRE SEDES DE PROD. TERMINADO', 'SALIDA POR TRANSFERENCIA LOCAL DE PROD. TERMINADO', 'SALIDA POR TRANSFERENCIA'])) {
+                            $d['TIP_MOV'] = 'STR';
+                        } elseif ($op == 'CONSUMO POR UNIÓN DE LOTES') {
+                            $d['TIP_MOV'] = 'SUN';
+                        } else {
+                            $d['TIP_MOV'] = 'SOT';
+                        }
+                    }
+                }
+                unset($d);
         }
 
         // Agrupar productos por categoría
@@ -942,6 +980,8 @@ class ReporteContabilidadController extends Controller
                 //dd($g_producto, $datos,$mes);
                 $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos,$mes);
                 $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos,$mes);
+            } else {
+                $this->AgregarHojaResumenPT($excel, 'RESUMEN', $g_producto, $datos, $mes);
             }
             
 
@@ -969,6 +1009,30 @@ class ReporteContabilidadController extends Controller
                                                                              ->with('lsMov',$datos)   
                                                                              ->with('mes',$mes)      
                                                                              ->with('tip_rep',$titulo);
+            });
+    }   
+
+    public function AgregarHojaResumenPT($excel, $titulo, $g_producto,$datos,$mes){
+
+         $excel->sheet($titulo, function($sheet) use ($titulo,$g_producto,$mes, $datos){                    
+                $sheet->setWidth('A', 28);
+                $sheet->setWidth('B', 30);
+                $sheet->setWidth('C', 15);
+                $sheet->setWidth('D', 15);
+                $sheet->setWidth('E', 15);
+                $sheet->setWidth('F', 15);
+                $sheet->setWidth('G', 15);
+                $sheet->setWidth('H', 15);
+                $sheet->setWidth('I', 15);
+                $sheet->setWidth('J', 15);
+                $sheet->setWidth('K', 15);
+                $sheet->setWidth('L', 15);
+                $sheet->setWidth('M', 15);
+                $sheet->setWidth('N', 15);
+                $sheet->loadView('kardex/ajax/reportekardexptresumen')->with('lsData',$g_producto)
+                                                                             ->with('lsMov',$datos)   
+                                                                             ->with('mes',$mes)      
+                                                                             ->with('tip_rep','SOLES');
             });
     }   
 
@@ -1225,20 +1289,20 @@ class ReporteContabilidadController extends Controller
 
     public function ProcesarKardex_CostoProduccion(){
         $aEmpresa = [
-           // 'IACHEM0000007086',
-            'IACHEM0000010394'
+            'IACHEM0000007086'
+            //'IACHEM0000010394'
         ];
 
         $aCentro = [         
-             'CEN0000000000001',
-             'CEN0000000000002',
-             'CEN0000000000004',
-             'CEN0000000000006' 
+              'CEN0000000000001',
+            //   'CEN0000000000002',
+              'CEN0000000000004',
+              'CEN0000000000006' 
         ];      
         
         $anio = 2026;
         
-       for ($mes = 3; $mes <= 3; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+       for ($mes = 4; $mes <=4; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
             // Crear las fechas dinámicamente
             $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes

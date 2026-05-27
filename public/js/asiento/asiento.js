@@ -401,6 +401,84 @@ $(document).ready(function(){
 
     });
 
+    $(".resumen_costo").on('click', '.btn-mostrar-resumen', function(e) {
+        e.preventDefault();
+
+        var fechaini    = $('#fechainicio').val();
+        var fechafin    = $('#fechafin').val();
+        var cod_centro  = $('#cod_centro').val();
+        var tipo        = $('#tipo_reporte').val();
+        var token       = $('#token').val();
+        var carpeta     = $('#carpeta').val();
+
+        if (fechaini === '') {
+            if (typeof alerterrorajax === 'function') { alerterrorajax("Seleccione una fecha inicio."); } 
+            else { alert("Seleccione una fecha inicio."); }
+            return false;
+        }
+
+        if (fechafin === '') {
+            if (typeof alerterrorajax === 'function') { alerterrorajax("Seleccione una fecha fin."); } 
+            else { alert("Seleccione una fecha fin."); }
+            return false;
+        }
+
+        if (cod_centro === '') {
+            if (typeof alerterrorajax === 'function') { alerterrorajax("Seleccione un centro de costo."); } 
+            else { alert("Seleccione un centro de costo."); }
+            return false;
+        }
+
+        // Mostrar cargando
+        $('#contenedor-tabla-resumen').html(
+            '<div style="text-align:center; padding: 40px 0;">' +
+            '<i class="icon mdi mdi-spinner mdi-spin" style="font-size: 32px; color: #1b5e20;"></i>' +
+            '<p style="margin-top: 10px; font-weight: bold; color: #555;">Procesando reporte (esto puede tomar unos segundos)...</p>' +
+            '</div>'
+        );
+
+        $.ajax({
+            type: 'POST',
+            url: carpeta + '/ajax-resumen-costo',
+            data: {
+                _token: token,
+                fechainicio: fechaini,
+                fechafin: fechafin,
+                cod_centro: cod_centro,
+                tipo: tipo
+            },
+            success: function(response) {
+                if (response.success) {
+                    $('#contenedor-tabla-resumen').html(response.data);
+                } else {
+                    $('#contenedor-tabla-resumen').html(
+                        '<div class="alert alert-danger" style="margin-top: 15px;">' +
+                        '<strong>Error: </strong>' + response.message +
+                        '</div>'
+                    );
+                    if (typeof alerterrorajax === 'function') {
+                        alerterrorajax(response.message);
+                    }
+                }
+            },
+            error: function(xhr, status, error) {
+                var errorMsg = "Ocurrió un error al procesar el reporte. Por favor intente de nuevo.";
+                $('#contenedor-tabla-resumen').html(
+                    '<div class="alert alert-danger" style="margin-top: 15px;">' +
+                    '<strong>Error: </strong>' + errorMsg +
+                    '</div>'
+                );
+                if (typeof alerterrorajax === 'function') {
+                    alerterrorajax(errorMsg);
+                } else {
+                    alert(errorMsg);
+                }
+            }
+        });
+
+        return false;
+    });
+
 
 });
 

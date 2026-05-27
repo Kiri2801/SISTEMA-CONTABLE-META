@@ -92,6 +92,7 @@
                 style="border-radius: 0px;" 
                 class="form-horizontal group-border-dashed">
                   {{ csrf_field() }}
+                  <input type="hidden" id="tipo_reporte" value="{{ $tipo }}">
 
                                       
                     <div class="col-sm-4">
@@ -150,7 +151,26 @@
                       </div>
                      
                     </div>
+
+                    <div class="col-sm-4">
+                      <div class="form-group quitar-tb" style="margin-top: 23px;">
+                          <div class="col-sm-12">
+                              <button type="button" 
+                                      id="btn-mostrar-resumen"
+                                      class="btn btn-space btn-primary btn-mostrar-resumen"
+                                      style="font-weight: bold; padding: 6px 20px;">
+                                  <i class="icon mdi mdi-search"></i> Mostrar
+                              </button>
+                          </div>
+                      </div>
+                    </div>
+
               </form>
+            </div>
+
+            <!-- Contenedor para mostrar la tabla de resultados mediante AJAX -->
+            <div id="contenedor-tabla-resumen" style="padding: 20px; border-top: 1px solid #e0e0e0;">
+                <!-- Aquí se cargará la tabla mediante AJAX -->
             </div>
 
                   

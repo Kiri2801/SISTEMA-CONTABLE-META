@@ -400,4 +400,67 @@ trait ResumenCostoProduccionTraits
         return $stmt;
     }
 
+    /**
+     * Procesa y retorna el resumen de costo o ecuación de costo en formato JSON para AJAX.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function actionAjaxResumenCosto(Request $request)
+    {
+        $fecha_ini = $request->input('fechainicio');
+        $fecha_fin = $request->input('fechafin');
+        $cod_centro = $request->input('cod_centro');
+        $tipo = $request->input('tipo');
+
+        if (empty($fecha_ini) || empty($fecha_fin) || empty($cod_centro) || empty($tipo)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Faltan parámetros requeridos para generar la consulta.'
+            ]);
+        }
+
+        try {
+            $cod_empr = Session::get('empresas_meta')->COD_EMPR;
+
+            // Formatear fechas a Y-m-d
+            $f_ini = date("Y-m-d", strtotime($fecha_ini));
+            $f_fin = date("Y-m-d", strtotime($fecha_fin));
+
+            if ($cod_centro == 'TOD') {
+                $cod_centro = '';
+            }
+
+            if ($tipo == 'EC') {
+                $data = $this->ObtenerDataEcuacionCostoVenta($f_ini, $f_fin, $cod_empr, $cod_centro);
+                $html = view('costoproduccion/ecuacionCostoVenta', [
+                    'dSaldoInicial' => $data['dSaldoInicial'],
+                    'dSaldoFinal' => $data['dSaldoFinal'],
+                    'procesos' => $data['procesos'],
+                    'total_proceso' => $data['total_proceso'],
+                    'fecha_ini' => $f_ini,
+                    'fecha_fin' => $f_fin,
+                    'g_SalidaDeMaquila' => $data['g_SalidaDeMaquila'],
+                    'g_IngresoDeMaquila' => $data['g_IngresoDeMaquila']
+                ])->render();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Ecuación de costos generada con éxito.',
+                    'data' => $html
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Tipo de reporte no soportado para visualización en pantalla por el momento.'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al procesar la ecuación de costos: ' . $e->getMessage()
+            ]);
+        }
+    }
 }

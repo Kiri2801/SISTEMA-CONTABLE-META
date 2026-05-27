@@ -376,7 +376,7 @@ trait CostoProduccionRecalculoTraits
         foreach ($fle_est_cif as $item) { 
             $tot_fle_est_cif += $item['saldo'];
         }   
-        $factorFleEstCif =  $tot_fle_est_cif / $total_kg_producido_todo_mes;  // es para todos los procesos
+        $factorFleEstCif =  $total_kg_producido_todo_mes > 0 ? $tot_fle_est_cif / $total_kg_producido_todo_mes : 0;  // es para todos los procesos
         if (stripos((string)$factorFleEstCif, 'e') !== false) {
             $factorFleEstCif = sprintf('%.10f', $factorFleEstCif);
         }
