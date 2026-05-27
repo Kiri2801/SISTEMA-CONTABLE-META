@@ -446,6 +446,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-buscar-ingresos-mensuales', 'ReporteController@actionAjaxBuscarIngresosMensuales');
     Route::any('/descargar-ingresos-mensuales-excel', 'ReporteController@actionIngresoMensualExcel');
 
+    // REPORTE PAGOS VENTAS REFERENCIAS
+    Route::any('/reporte-pagos-ventas-referencias/{idopcion}', 'ReportePagosVentasReferenciasController@actionReportePagosVentasReferencias');
+    Route::any('/ajax-buscar-pagos-ventas-referencias', 'ReportePagosVentasReferenciasController@actionAjaxBuscarPagosVentasReferencias');
+    Route::any('/descargar-pagos-ventas-referencias-excel', 'ReportePagosVentasReferenciasController@actionDescargarPagosVentasReferenciasExcel');
+
 	Route::any('/gestion-almacen-activos/{idopcion}', 'AlmacenActivoFijoController@actionListarActivosFijos');
 	Route::any('/registrar-activo-fijo/{idopcion}/{idproducto}/{iddocumento}/{cantidad}', 'ActivoFijoController@registrarActivoFijo');
 	Route::any('/gestion-almacen-activos-transferidos/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarActivosFijosTransferidos');

@@ -27,13 +27,11 @@
         @foreach($periodos as $periodo)
             <td>{{ mb_convert_case(substr($periodo->TXT_NOMBRE, strpos($periodo->TXT_NOMBRE, ')') + 1, 4), MB_CASE_TITLE, "UTF-8") . '-' . substr($periodo->COD_ANIO, 2, 3) }}</td>
         @endforeach
-        <td>TOTAL</td>
         <td></td>
         <td>{{ mb_convert_case($pasivos[0]["TITULO"], MB_CASE_TITLE, "UTF-8") }}</td>
         @foreach($periodos as $periodo)
             <td>{{ mb_convert_case(substr($periodo->TXT_NOMBRE, strpos($periodo->TXT_NOMBRE, ')') + 1, 4), MB_CASE_TITLE, "UTF-8") . '-' . substr($periodo->COD_ANIO, 2, 3) }}</td>
         @endforeach
-        <td>TOTAL</td>
     </tr>
     @php
         $max = max(count($activos), count($pasivos));
@@ -52,24 +50,17 @@
                             <td></td>
                         @endif
                     @endforeach
-                    @if(in_array($activos[$i]["IND_CAB"], ['D', 'F', 'G', 'H'], true))
-                        <td>{{ number_format($total_activo, 2, '.', '') }}</td>
-                    @else
-                        <td></td>
-                    @endif
                 @else
                     <td></td>
                     @foreach($periodos as $periodo)
                         <td></td>
                     @endforeach
-                    <td></td>
                 @endif
             @else
                 <td></td>
                 @foreach($periodos as $periodo)
                     <td></td>
                 @endforeach
-                <td></td>
             @endif
             <td></td>
             @if(isset($pasivos[$i]))
@@ -84,24 +75,17 @@
                             <td></td>
                         @endif
                     @endforeach
-                    @if(in_array($pasivos[$i]["IND_CAB"], ['D', 'F', 'G', 'H'], true))
-                        <td>{{ number_format($total_pasivo, 2, '.', '') }}</td>
-                    @else
-                        <td></td>
-                    @endif
                 @else
                     <td></td>
                     @foreach($periodos as $periodo)
                         <td></td>
                     @endforeach
-                    <td></td>
                 @endif
             @else
                 <td></td>
                 @foreach($periodos as $periodo)
                     <td></td>
                 @endforeach
-                <td></td>
             @endif
         </tr>
     @endfor
