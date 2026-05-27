@@ -623,7 +623,7 @@ class PlanillaController extends Controller
 		}
 
 		//$periodos 				= 	array('ISCHPE0000000102');
-
+		//dd($periodos);
 		foreach ($periodos as $clave => $valor) {
 
 			$periodo			=   CONPeriodo::where('CON.PERIODO.COD_PERIODO','=',$valor)->first();
