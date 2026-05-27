@@ -97,6 +97,31 @@ class ReportePagosVentasReferenciasController extends Controller
                 
                 $sheet->setAutoSize(true);
                 
+                $sheet->setColumnFormat([
+                    'A' => 'yyyy-mm-dd',
+                    'B' => '@',
+                    'C' => '@',
+                    'D' => '#,##0.00',
+                    'E' => '@',
+                    'F' => '@',
+                    'G' => '@',
+                    'H' => '@',
+                    'I' => 'yyyy-mm-dd',
+                    'J' => '@',
+                    'K' => '#,##0.00',
+                    'L' => '@',
+                    'M' => '@',
+                    'N' => '@',
+                    'O' => '@',
+                    'P' => '@',
+                    'Q' => 'yyyy-mm-dd',
+                    'R' => '#,##0.00',
+                    'S' => '#,##0.00',
+                    'T' => '@',
+                    'U' => 'yyyy-mm-dd',
+                    'V' => '@'
+                ]);
+                
                 $sheet->loadView('reporte/excel/alistapagosventasreferencias')
                     ->with('listapagos', $listapagos);
             });
