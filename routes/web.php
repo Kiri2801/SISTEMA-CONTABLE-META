@@ -650,6 +650,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/gestion-situacion-financiera-cuenta-saldo/{idopcion}', 'SituacionFinancieraCuentaSaldoController@actionSituacionFinancieraCuentaSaldo');
     Route::post('/ajax-buscar-situacion-financiera-cuenta-saldo', 'SituacionFinancieraCuentaSaldoController@actionAjaxBuscarSituacionFinancieraCuentaSaldo');
+    Route::post('/ajax-preload-situacion-financiera-cuenta-saldo', 'SituacionFinancieraCuentaSaldoController@actionAjaxPreloadReporteAdmin');
     Route::post('/descargar-situacion-financiera-cuenta-saldo-excel', 'SituacionFinancieraCuentaSaldoController@actionDescargarSituacionFinancieraCuentaSaldoExcel');
     Route::post('/descargar-detalle-comparativo-empresa-excel', 'SituacionFinancieraCuentaSaldoController@actionDescargarDetalleComparativoEmpresaExcel');
     Route::any('/gestion-validar-bancos-cajas/{idopcion}', 'CajaBancoCuadreController@actionValidarBancosCajas');

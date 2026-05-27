@@ -88,7 +88,7 @@
                 @php $id1 = str_slug($nivel1); @endphp
                 <tr class="header-nivel1" data-target="{{ $id1 }}">
                     <td>
-                        <i class="mdi mdi-chevron-down mr-2"></i>
+                        <i class="mdi mdi-chevron-right mr-2"></i>
                         {{ $nivel1 }}
                     </td>
                     <td class="monto-total @if($dataN1['total'] < 0) negative @endif">
@@ -100,9 +100,9 @@
 
                 @foreach($dataN1['grupos'] as $nivel2 => $dataN2)
                     @php $id2 = $id1 . '-' . str_slug($nivel2); @endphp
-                    <tr class="header-nivel2 child-{{ $id1 }}" data-target="{{ $id2 }}">
+                    <tr class="header-nivel2 child-{{ $id1 }}" data-target="{{ $id2 }}" style="display: none;">
                         <td>
-                            <i class="mdi mdi-minus-box-outline mr-2 text-muted"></i>
+                            <i class="mdi mdi-plus-box-outline mr-2 text-muted"></i>
                             {{ $nivel2 }}
                         </td>
                         <td class="text-right pr-3 font-weight-bold">
@@ -114,9 +114,9 @@
 
                     @foreach($dataN2['subgrupos'] as $nivel3 => $dataN3)
                         @php $id3 = $id2 . '-' . str_slug($nivel3); @endphp
-                        <tr class="header-nivel3 child-{{ $id1 }} child-{{ $id2 }}" data-target="{{ $id3 }}">
+                        <tr class="header-nivel3 child-{{ $id1 }} child-{{ $id2 }}" data-target="{{ $id3 }}" style="display: none;">
                             <td>
-                                <i class="mdi mdi-folder-open-outline mr-2"></i>
+                                <i class="mdi mdi-folder-outline mr-2"></i>
                                 {{ $nivel3 }}
                             </td>
                             <td class="text-right pr-3 font-weight-bold">
@@ -130,7 +130,7 @@
                             <tr class="empresa-row child-{{ $id1 }} child-{{ $id2 }} child-{{ $id3 }} @if(abs($datos['diferencia']) > 0.01) has-diff @endif"
                                 data-empresa="{{ $empresa }}"
                                 data-nivel1="{{ $nivel1 }}"
-                                style="cursor: pointer;"
+                                style="cursor: pointer; display: none;"
                                 title="Doble clic para ver detalle comparativo por documento">
                                 <td class="searchable">{{ $empresa }} <span style="color: #94a3b8; font-size: 10px; margin-left: 5px;">{{ $datos['txt_cuenta_contable'] ?? '' }}</span></td>
                                 <td class="col-monto @if($datos['monto_view'] < 0) negative @endif">
