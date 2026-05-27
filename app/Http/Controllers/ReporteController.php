@@ -6073,15 +6073,18 @@ class ReporteController extends Controller
         $listacuentacontablefinal = array();
         $auxiliares = []; // nuevo array
 
+        //dd(array_slice($listacuentacontable, -50, 50, true));
+
         foreach ($listacuentacontable as $index => $cuentacontable) {
             if ($cuentacontable['IND_CAB'] === 'D') {
                 $auxiliares[] = $cuentacontable; // guardas todos los D
             }
 
             // Validar el anterior IND_CAB
+            // 1437 si si existe el anterior y es E y el actual es D F G H
             if ($index > 0 && $listacuentacontable[$index - 1]['IND_CAB'] === 'E' && in_array($cuentacontable['IND_CAB'], ['D', 'F', 'G', 'H'], true)) {
-                $ultimoD = $auxiliares[count($auxiliares) - (count($auxiliares) >= 2 ? 2 : 1)]; // último D capturado
-
+                $ultimoD = $auxiliares[count($auxiliares) - (count($auxiliares) >= 2 ? ($listacuentacontable[$index + 2]['IND_CAB'] === 'H' ? 1 : 2) : 1)]; // último D capturado
+                // 1437 si si
                 if ($ultimoD) {
                     $ultimoD['TITULO'] = "";
                     $ultimoD['IND_CAB'] = "F";
@@ -6122,11 +6125,19 @@ class ReporteController extends Controller
                 $listacuentacontablefinal[] = $aux;
             }
 
-            if (in_array($cuentacontable['IND_CAB'], ['B', 'C', 'D', 'F', 'G', 'H'], true)) {
-                if ($cuentacontable['INDICADOR'] >= 1.0 and $cuentacontable['INDICADOR'] < 2.0) {
-                    $activosaux[] = $cuentacontable;
+            $cuentacontable_consolidado = $cuentacontable;
+            $indicator_val = (float)$cuentacontable_consolidado['INDICADOR'];
+            if ($indicator_val == 3.10591 && $cuentacontable_consolidado['IND_CAB'] === 'D') {
+                $cuentacontable_consolidado['IND_CAB'] = 'E';
+            } elseif ($indicator_val > 3.10591 && strpos((string)$cuentacontable_consolidado['INDICADOR'], '3.1059') === 0 && $cuentacontable_consolidado['IND_CAB'] === 'E') {
+                $cuentacontable_consolidado['IND_CAB'] = 'D';
+            }
+
+            if (in_array($cuentacontable_consolidado['IND_CAB'], ['B', 'C', 'D', 'F', 'G', 'H'], true)) {
+                if ($cuentacontable_consolidado['INDICADOR'] >= 1.0 and $cuentacontable_consolidado['INDICADOR'] < 2.0) {
+                    $activosaux[] = $cuentacontable_consolidado;
                 } else {
-                    $pasivosaux[] = $cuentacontable;
+                    $pasivosaux[] = $cuentacontable_consolidado;
                 }
             }
         }
