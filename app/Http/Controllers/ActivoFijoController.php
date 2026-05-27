@@ -59,8 +59,9 @@ class ActivoFijoController extends Controller
 		// dd(Session::get('empresas_meta'));
 		$RUC_EMPRESA = Session::get('empresas_meta')->NRO_DOCUMENTO;
 		$opcionalmacen = $this->getOpcionxUrl('gestion-almacen-activos-transferidos','Anadir');
+
 		if(is_null($opcionalmacen)){
-			Redirect::to('/gestion-almacen-activos/'.$idopcion)->with('errorbd', 'NO TIENE OPCIONES PARA VISUALIZAR EL ALMACEN');
+			return Redirect::to('/gestion-almacen-activos/'.$idopcion)->with('errorbd', 'NO TIENE OPCIONES PARA VISUALIZAR EL ALMACEN');
 		}
 		else{
 			$idopcionalmacen = Hashids::encode(substr($opcionalmacen->id,-8));
@@ -328,7 +329,7 @@ class ActivoFijoController extends Controller
 				->selectRaw("dni, CONCAT(apellidopaterno, ' ', apellidomaterno, ' ', nombres) AS trabajador")
 				->pluck('trabajador', 'dni') // Mostramos el nombre concatenado, guardamos el DNI
 				->toArray();
-			// dd($combo_trabajadores_asignar);
+			
 			$select_combo_trabajadores_asignar = '';
 
 			// $this->mostrarValor($combo_trabajadores);

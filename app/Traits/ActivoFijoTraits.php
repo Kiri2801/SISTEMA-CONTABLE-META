@@ -52,6 +52,7 @@ trait ActivoFijoTraits
 		$usuario  = Session::get('usuario_meta'); //rol_id
 		// dd($usuario);
 		$opcion = WebOpcion::where('pagina',$url)->first();
+		//dd($opcion);
 		$rolopcion =  WEBRolOpcion::where('opcion_id', '=',$opcion->id)
 						->where('rol_id', '=',$usuario->rol_id)
 						->where($accion, '=',1)
@@ -226,7 +227,15 @@ trait ActivoFijoTraits
 		$cod_trabajador	=	NULL;
 
 
-		$trabajador		=	STDTrabajador::where('NRO_DOCUMENTO','=',$NRO_DOCUMENTO)->where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)->first();
+		//$trabajador		=	STDTrabajador::where('NRO_DOCUMENTO','=',$NRO_DOCUMENTO)->where('COD_EMPR','=',$COD_EMPR)->where('COD_ESTADO','=',1)->first();
+		//Cambio andres AF transferir
+		$trabajador = STDTrabajador::from('STD.TRABAJADOR as T')
+			->join('SGD.USUARIO as U','T.COD_TRAB','=','U.COD_TRABAJADOR')
+			->where('T.NRO_DOCUMENTO','=',$NRO_DOCUMENTO)
+			->where('T.COD_ESTADO','=',1)
+			->where('U.IND_ACTIVO','=',1)
+			->select('T.*')
+			->first();
 		// dd($trabajador);
 		if($trabajador){
 			$cod_trabajador=$trabajador->COD_TRABAJADOR;

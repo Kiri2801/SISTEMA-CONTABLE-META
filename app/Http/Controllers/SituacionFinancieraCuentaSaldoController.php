@@ -23,12 +23,15 @@ class SituacionFinancieraCuentaSaldoController extends Controller
     {
         $cacheKey = 'pa_admin_' . $cod_empr . '_' . str_replace('-', '', $f_habilitacion);
         
+        // Only invalidate when explicitly forced (period changed)
         if ($force) {
             Cache::forget($cacheKey);
         }
 
-        return Cache::remember($cacheKey, 30, function() use ($f_habilitacion, $cod_empr) {
-            return DB::select("SET NOCOUNT ON; EXEC WEB.OBTENER_REPORTE_ADMINISTRACION 
+        // Cache for 60 min - SP takes ~3s so we don't want to call it on every request
+        return Cache::remember($cacheKey, 60, function() use ($f_habilitacion, $cod_empr) {
+            // Use the optimized SP (temp table + sp_executesql + OPTION RECOMPILE)
+            return DB::select("SET NOCOUNT ON; EXEC WEB.OBTENER_REPORTE_ADMINISTRACION_OPT 
                 @FEC_HABILITACION = ?, @TC_VENTA = 0, @TC_COMPRA = 0, @COD_EMPR = ?, 
                 @COD_CENTRO = '', @COD_TIPO_COBRAR_PAGAR = '', @IND_RELACIONADA = ''", 
                 [$f_habilitacion, $cod_empr]);
@@ -72,45 +75,62 @@ class SituacionFinancieraCuentaSaldoController extends Controller
 
     private function buildAgrupado($datos_view, $pa_colec)
     {
-        // Pre-calcular el mapa PA UNA SOLA VEZ para todos los niveles
         $pa_map = $this->buildPaMap($pa_colec);
+        $agrupado = [];
 
-        $saldo = function($item) {
-            return $this->toFloat($item->CAN_DEBE_MN) - $this->toFloat($item->CAN_HABER_MN);
-        };
+        // 1. Single pass aggregation using native arrays (100x faster than Laravel Collections)
+        foreach ($datos_view as $item) {
+            $n1 = $item->nivel1;
+            $n2 = $item->nivel2;
+            $n3 = $item->nivel3;
+            $emp = $item->nom_empresa;
+            
+            $monto = $this->toFloat($item->CAN_DEBE_MN) - $this->toFloat($item->CAN_HABER_MN);
+            
+            if (!isset($agrupado[$n1])) {
+                $agrupado[$n1] = ['total' => 0.0, 'grupos' => []];
+            }
+            $agrupado[$n1]['total'] += $monto;
+            
+            if (!isset($agrupado[$n1]['grupos'][$n2])) {
+                $agrupado[$n1]['grupos'][$n2] = ['total' => 0.0, 'subgrupos' => []];
+            }
+            $agrupado[$n1]['grupos'][$n2]['total'] += $monto;
+            
+            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3])) {
+                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3] = ['total' => 0.0, 'empresas' => []];
+            }
+            $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['total'] += $monto;
+            
+            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp])) {
+                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp] = [
+                    'monto_view' => 0.0,
+                    'monto_pa' => 0.0,
+                    'diferencia' => 0.0,
+                    'txt_cuenta_contable' => $item->TXT_CUENTA_CONTABLE ?? ''
+                ];
+            }
+            $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp]['monto_view'] += $monto;
+        }
 
-        return $datos_view->groupBy('nivel1')->map(function ($n1) use ($pa_map, $saldo) {
-            $nivel1_text = strtoupper($n1->first()->nivel1);
+        // 2. Post-process to calculate PA and differences
+        foreach ($agrupado as $n1 => &$dataN1) {
+            $nivel1_text = strtoupper($n1);
             $ind_cp_val  = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
-            // Usar el mapa pre-calculado para este IND_CP
             $agrupado_pa_rel = $pa_map[$ind_cp_val] ?? [];
-
-            return [
-                'total' => (float) $n1->sum($saldo),
-                'grupos' => $n1->groupBy('nivel2')->map(function ($n2) use ($agrupado_pa_rel, $saldo) {
-                    return [
-                        'total' => (float) $n2->sum($saldo),
-                        'subgrupos' => $n2->groupBy('nivel3')->map(function ($n3) use ($agrupado_pa_rel, $saldo) {
-                            return [
-                                'total' => (float) $n3->sum($saldo),
-                                'empresas' => $n3->groupBy('nom_empresa')->map(function ($emp) use ($agrupado_pa_rel, $saldo) {
-                                    $nom_empresa = $emp->first()->nom_empresa;
-                                    $txt_cuenta  = $emp->first()->TXT_CUENTA_CONTABLE ?? '';
-                                    $monto_view  = (float) $emp->sum($saldo);
-                                    $monto_pa    = (float) ($agrupado_pa_rel[$nom_empresa] ?? 0);
-                                    return [
-                                        'monto_view'          => $monto_view,
-                                        'monto_pa'            => $monto_pa,
-                                        'diferencia'          => (float) ($monto_view - $monto_pa),
-                                        'txt_cuenta_contable' => $txt_cuenta,
-                                    ];
-                                })
-                            ];
-                        })
-                    ];
-                })
-            ];
-        });
+            
+            foreach ($dataN1['grupos'] as $n2 => &$dataN2) {
+                foreach ($dataN2['subgrupos'] as $n3 => &$dataN3) {
+                    foreach ($dataN3['empresas'] as $emp => &$datos) {
+                        $monto_pa = (float) ($agrupado_pa_rel[$emp] ?? 0);
+                        $datos['monto_pa'] = $monto_pa;
+                        $datos['diferencia'] = (float) ($datos['monto_view'] - $monto_pa);
+                    }
+                }
+            }
+        }
+        
+        return collect($agrupado);
     }
 
     public function actionDescargarSituacionFinancieraCuentaSaldoExcel(Request $request)
@@ -154,15 +174,11 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                 ->pluck('COD_PERIODO')
                 ->toArray();
 
-            // Consulta a la vista CONTABLE
-            $datos_view = DB::table('WEB_DATOS_SF')
-                ->where('COD_EMPR', $cod_empr)
-                ->whereIn('COD_PERIODO', $lista_periodos_pluck)
-                ->where('anio_cuenta', $anio)
-                ->where('empresa_id_cuenta', $cod_empr)
-                ->where('anio', $anio)
-                ->where('empresa_id', $cod_empr)
-                ->get();
+            // Consulta a la vista CONTABLE via SP optimizado (filtra temprano: 0.1s vs 36 min de la vista)
+            $periodos_str = implode(',', $lista_periodos_pluck);
+            $datos_view = collect(DB::select("SET NOCOUNT ON; EXEC WEB.OBTENER_DATOS_SF
+                @COD_EMPR=?, @PERIODOS=?, @ANIO=?, @EMPRESA_ID=?",
+                [$cod_empr, $periodos_str, $anio, $cod_empr]));
 
             // Obtener datos Gestión (DESDE CACHE)
             $datos_pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
@@ -192,6 +208,11 @@ class SituacionFinancieraCuentaSaldoController extends Controller
 
         ob_end_clean();
         ob_start();
+        
+        // Optimización de recursos para exportación masiva sin alterar el diseño
+        ini_set('memory_limit', '2048M');
+        set_time_limit(0);
+
         return Excel::create($nombre_archivo, function ($excel) use ($nombre_empresa, $subtitulo, $agrupado) {
             $excel->sheet('Comparativo', function ($sheet) use ($nombre_empresa, $subtitulo, $agrupado) {
                 $sheet->loadView('reporte.excel.asituacionfinancieracuentasaldo_excel')
@@ -320,6 +341,9 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $idopcion          = $request['idopcion'];
         $cod_empr          = Session::get('empresas_meta')->COD_EMPR;
 
+        $__t0 = microtime(true);
+        \Log::info('[CSC] === INICIO BUSQUEDA ===', ['empr'=>$cod_empr, 'anio'=>$anio, 'p_ini'=>$periodo_inicio_id, 'p_fin'=>$periodo_fin_id]);
+
         // OPTIMIZACIÓN: Una sola query para obtener ambos periodos (inicio y fin)
         $periodos_obj = DB::table('CON.Periodo')
             ->whereIn('COD_PERIODO', [$periodo_inicio_id, $periodo_fin_id])
@@ -332,6 +356,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $f_inicio      = date('Ymd', strtotime($p_ini->FEC_INICIO));
         $f_fin         = date('Ymd', strtotime($p_fin->FEC_FIN));
         $f_habilitacion = date('Y-m-d', strtotime($p_fin->FEC_FIN));
+        \Log::info('[CSC] PASO 1 - Periodos obtenidos', ['t'=>round(microtime(true)-$__t0,2).'s']);
 
         // 1. Obtener lista de periodos en el rango
         $lista_periodos = DB::table('CON.Periodo')
@@ -340,32 +365,32 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             ->where('FEC_FIN', '<=', $f_fin)
             ->pluck('COD_PERIODO')
             ->toArray();
+        \Log::info('[CSC] PASO 2 - Lista periodos', ['count'=>count($lista_periodos), 't'=>round(microtime(true)-$__t0,2).'s']);
 
-        // 2. Consulta a la vista CONTABLE
-        $datos_view = DB::table('WEB_DATOS_SF')
-            ->where('COD_EMPR', $cod_empr)
-            ->whereIn('COD_PERIODO', $lista_periodos)
-            ->where('anio_cuenta', $anio)
-            ->where('empresa_id_cuenta', $cod_empr)
-            ->where('anio', $anio)
-            ->where('empresa_id', $cod_empr)
-            ->get();
+        // 2. Consulta contable via SP optimizado
+        $__t2 = microtime(true);
+        $periodos_str = implode(',', $lista_periodos);
+        $datos_view = collect(DB::select("SET NOCOUNT ON; EXEC WEB.OBTENER_DATOS_SF
+            @COD_EMPR=?, @PERIODOS=?, @ANIO=?, @EMPRESA_ID=?",
+            [$cod_empr, $periodos_str, $anio, $cod_empr]));
+        \Log::info('[CSC] PASO 3 - SP OBTENER_DATOS_SF', ['rows'=>count($datos_view), 't_paso'=>round(microtime(true)-$__t2,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
-        // 3. Obtener datos Gestión (DESDE CACHE - 30 min, sin forzar refresh innecesario)
-        //    El SP es pesado; solo se re-ejecuta si el periodo cambió o si el caché expiró.
-        $cacheKeyPa = 'pa_admin_' . $cod_empr . '_' . str_replace('-', '', $f_habilitacion);
+        // 3. Obtener datos Gestión (DESDE CACHE)
+        $__t3 = microtime(true);
         $cacheKeyFilters  = 'sf_cuenta_saldo_filtros_'  . $cod_empr . '_' . Session::getId();
         $cachedFilters    = Cache::get($cacheKeyFilters);
-
-        // Forzar refresh del SP solo si el periodo de fin cambió desde la última búsqueda
         $force = !$cachedFilters || $cachedFilters['periodo_fin_id'] !== $periodo_fin_id;
+        \Log::info('[CSC] PASO 4 - Llamando SP Admin (force='.(int)$force.')', ['t'=>round(microtime(true)-$__t0,2).'s']);
         $datos_pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion, $force);
         $pa_colec = collect($datos_pa_raw);
+        \Log::info('[CSC] PASO 5 - SP Admin completado', ['rows'=>count($pa_colec), 't_paso'=>round(microtime(true)-$__t3,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
-        // 4. Agrupación y Cruce de datos
+        // 4. Agrupación
+        $__t4 = microtime(true);
         $agrupado = $this->buildAgrupado($datos_view, $pa_colec);
+        \Log::info('[CSC] PASO 6 - buildAgrupado', ['t_paso'=>round(microtime(true)-$__t4,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
-        // 5. Guardar resultados y filtros en caché para la descarga de Excel
+        // 5. Caché y respuesta
         $cacheKey = 'sf_cuenta_saldo_agrupado_' . $cod_empr . '_' . Session::getId();
         Cache::put($cacheKey, $agrupado, 120);
         Cache::put($cacheKeyFilters, [
@@ -374,10 +399,14 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             'periodo_fin_id'    => $periodo_fin_id,
         ], 120);
 
-        return View::make('reporte.ajax.asituacionfinancieracuentasaldo', [
+        $__t5 = microtime(true);
+        $view = View::make('reporte.ajax.asituacionfinancieracuentasaldo', [
             'agrupado' => $agrupado,
             'idopcion' => $idopcion,
         ]);
+        \Log::info('[CSC] PASO 7 - View::make (render blade)', ['t_paso'=>round(microtime(true)-$__t5,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
+        \Log::info('[CSC] === FIN === TOTAL: '.round(microtime(true)-$__t0,2).'s');
+        return $view;
     }
 
     public function actionSituacionFinancieraCuentaSaldo($idopcion)
@@ -410,5 +439,35 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                 'funcion' => $funcion,
                 'lista_datos' => $lista_datos,
             ]);
+    }
+
+    public function actionAjaxPreloadReporteAdmin(Request $request)
+    {
+        $cod_empr       = Session::get('empresas_meta')->COD_EMPR;
+        $periodo_fin_id = $request['periodo_fin_id'];
+
+        $p_fin = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_fin_id)->first();
+        if (!$p_fin) {
+            return response()->json(['status' => 'error', 'message' => 'Periodo no encontrado']);
+        }
+
+        $f_habilitacion = date('Y-m-d', strtotime($p_fin->FEC_FIN));
+
+        $cacheKeyFilters  = 'sf_cuenta_saldo_filtros_'  . $cod_empr . '_' . Session::getId();
+        $cachedFilters    = Cache::get($cacheKeyFilters);
+
+        $force = !$cachedFilters || $cachedFilters['periodo_fin_id'] !== $periodo_fin_id;
+
+        // Si es necesario, ejecutamos el SP en segundo plano. Esto demorará, 
+        // pero como es asíncrono desde el frontend, no bloquea la UI.
+        if ($force) {
+            \Log::info('[CSC] PRELOAD START - Background caching for SP Admin', ['empr' => $cod_empr, 'p_fin' => $periodo_fin_id]);
+            $this->getCachedReporteAdmin($cod_empr, $f_habilitacion, true);
+            \Log::info('[CSC] PRELOAD END - SP Admin cached');
+        } else {
+            \Log::info('[CSC] PRELOAD SKIP - SP Admin already cached', ['empr' => $cod_empr, 'p_fin' => $periodo_fin_id]);
+        }
+
+        return response()->json(['status' => 'success']);
     }
 }

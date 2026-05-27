@@ -10,21 +10,23 @@
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
     <style>
         .btn-executive {
-            padding: 8px 20px;
+            height: 34px; /* Same height as bootstrap input-sm/select2 */
+            padding: 0 20px;
             font-weight: 700;
-            border-radius: 6px;
+            border-radius: 4px;
             text-transform: uppercase;
             letter-spacing: 0.5px;
             transition: all 0.3s ease;
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             gap: 8px;
             border: none;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
         }
         .btn-executive:hover {
             transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
         }
         .btn-executive:active {
             transform: translateY(0);
@@ -38,9 +40,11 @@
             color: white;
         }
         .action-caja {
-            padding-top: 25px;
+            padding-top: 25px; /* Margin to match the label's height */
             display: flex;
             gap: 10px;
+            align-items: flex-start;
+            justify-content: flex-end; /* Alinea los botones a la derecha */
         }
     </style>
 @stop
@@ -67,7 +71,7 @@
                                           style="border-radius: 0px;"
                                     >
                                         {{ csrf_field() }}
-                                        <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft">Año :</label>
                                                 <div class="col-sm-12 abajocaja">
@@ -82,11 +86,11 @@
                                             </div>
                                         </div>
 
-                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 ajax_anio">
+                                        <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 ajax_anio">
                                             @include('general.combo.cperiodotitulo')
                                         </div>
 
-                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 action-caja">
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 action-caja">
                                             <button type="button" class="btn-executive btn-search-exec buscarcsc">
                                                 <i class="mdi mdi-search" style="font-size: 20px;"></i>
                                                 GENERAR
