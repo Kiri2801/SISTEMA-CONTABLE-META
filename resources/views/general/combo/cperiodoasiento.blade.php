@@ -16,6 +16,10 @@
     <script>
         window.selects['periodo_asiento'] = new SlimSelect({
             select: '#periodo_asiento'
-        })
+        });
+        if (window.periodoParaSeleccionar) {
+            window.selects['periodo_asiento'].setSelected(window.periodoParaSeleccionar);
+            window.periodoParaSeleccionar = null;
+        }
     </script>
 @endif
