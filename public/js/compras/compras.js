@@ -2804,6 +2804,13 @@ $(document).ready(function () {
         event.preventDefault();
         let anio = $('#anio_asiento').val();
         let _token = $('#token').val();
+
+        let lastAnio = $(this).data('last-loaded-anio') || '';
+        if (anio === lastAnio) {
+            return false;
+        }
+        $(this).data('last-loaded-anio', anio);
+
         //validacioones
         if (anio == '') {
             crearNotificacion("Seleccione un anio.");
@@ -3046,6 +3053,7 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
 
     let anioActual = new Date().getFullYear();
 
+    window.periodoParaSeleccionar = periodo_asiento.trim();
     window.selects['anio_asiento'].setSelected(anio !== undefined && anio !== null ? anio.toString() : anioActual.toString());
     window.selects['moneda_asiento'].setSelected(moneda_id_editar.trim());
 
