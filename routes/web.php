@@ -671,5 +671,17 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-compensaciones-cuentas/{idopcion}', 'CompensacionCuentaController@actionListarCompensaciones');
     Route::any('/ajax-gestion-compensaciones-cuentas', 'CompensacionCuentaController@actionAjaxListarCompensaciones');
     Route::post('/excel-gestion-compensaciones-cuentas', 'CompensacionCuentaController@actionExcelCompensaciones');
+    Route::any('/gestion-de-terceros-titulares/{idopcion}', 'TercerosTitularesController@actionListarTercerosTitulares');
+    Route::post('/ajax-reporte-terceros-titulares', 'TercerosTitularesController@actionAjaxReporteTercerosTitulares');
+    Route::post('/descargar-excel-terceros-titulares', 'TercerosTitularesController@actionDescargarExcelTercerosTitulares');
+
+    Route::any('/gestion-de-nci-ndi/{idopcion}', 'NciNdiController@actionListarNciNdi');
+    Route::post('/ajax-reporte-nci-ndi', 'NciNdiController@actionAjaxReporteNciNdi');
+    Route::post('/descargar-excel-nci-ndi', 'NciNdiController@actionDescargarExcelNciNdi');
+
+    Route::any('/gestion-de-verificacion-compra-venta/{idopcion}', 'VerificacionCompraVentaController@actionListarVerificacion');
+    Route::post('/ajax-reporte-verificacion-compra-venta', 'VerificacionCompraVentaController@actionAjaxReporteVerificacion');
+    Route::post('/descargar-excel-verificacion-compra-venta', 'VerificacionCompraVentaController@actionDescargarExcelVerificacion');
 
 });
+
