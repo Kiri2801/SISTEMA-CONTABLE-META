@@ -95,13 +95,14 @@
                                                 <i class="mdi mdi-search" style="font-size: 20px;"></i>
                                                 GENERAR
                                             </button>
-                                            <button type="button" class="btn-executive btn-excel-exec descargararchivo">
+                                            <button type="button" class="btn-executive btn-excel-exec descargararchivo" data-tipo="lento_pa" title="Descargar Excel con saldos contables y gestión PA">
                                                 <i class="mdi mdi-file-excel" style="font-size: 20px;"></i>
                                                 EXCEL
                                             </button>
                                         </div>
 
                                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                        <input type="hidden" name="tipo_excel" id='tipo_excel' value='lento_pa'>
                                     </form>
                                 </div>
                             </div>
@@ -174,6 +175,6 @@
             width: '100%'
         });
     </script>
-    <script src="{{ asset('public/js/reporte/situacionfinancieracuentasaldo.js?v='.$version) }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/reporte/situacionfinancieracuentasaldo.js?v='.time()) }}" type="text/javascript"></script>
 
 @stop

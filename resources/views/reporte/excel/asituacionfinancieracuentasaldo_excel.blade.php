@@ -2,74 +2,66 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8" />
 <body>
     <table>
-        <thead>
-            <tr><th colspan="4" style="text-align: center; font-weight: bold; font-size: 14px;">{{ $titulo }}</th></tr>
-            <tr><th colspan="4" style="text-align: center; font-weight: bold; font-size: 12px;">ESTADO DE SITUACIÓN FINANCIERA (CUENTA SALDO COMPARATIVO)</th></tr>
-            <tr><th colspan="4" style="text-align: center; font-style: italic; font-size: 10px;">{{ $subtitulo }}</th></tr>
+        <tr><td colspan="4">{{ $titulo }}</td></tr>
+        <tr><td colspan="4">ESTADO DE SITUACIÓN FINANCIERA (CUENTA SALDO COMPARATIVO)</td></tr>
+        <tr><td colspan="4">{{ $subtitulo }}</td></tr>
+        <tr><td colspan="4">(Expresado en Soles)</td></tr>
+        <tr><td colspan="4"></td></tr>
+        <tr>
+            <td>ESTRUCTURA / ENTIDAD</td>
+            <td>SALDO CONTABLE</td>
+            <td>SALDO GESTIÓN (PA)</td>
+            <td>DIFERENCIA</td>
+        </tr>
+        @foreach($agrupado as $nivel1 => $dataN1)
             <tr>
-                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; width: 60;">ESTRUCTURA / ENTIDAD</th>
-                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; width: 25; text-align: right;">SALDO CONTABLE</th>
-                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; width: 25; text-align: right;">SALDO GESTIÓN (PA)</th>
-                <th style="background-color: #1e3a8a; color: #ffffff; font-weight: bold; width: 25; text-align: right;">DIFERENCIA</th>
+                <td>{{ $nivel1 }}</td>
+                <td></td>
+                <td></td>
+                <td></td>
             </tr>
-        </thead>
-        <tbody>
-            @foreach($agrupado as $nivel1 => $dataN1)
+
+            @foreach($dataN1['grupos'] as $nivel2 => $dataN2)
                 <tr>
-                    <td style="background-color: #0f172a; color: #ffffff; font-weight: bold; vertical-align: middle;">
-                        {{ $nivel1 }}
-                    </td>
-                    <td style="background-color: #0f172a; color: #fbbf24; font-weight: bold; text-align: right; vertical-align: middle;">
-                        {{ $dataN1['total'] }}
-                    </td>
-                    <td style="background-color: #0f172a;"></td>
-                    <td style="background-color: #0f172a;"></td>
+                    <td>{{ $nivel2 }}</td>
+                    <td></td>
+                    <td></td>
+                    <td></td>
                 </tr>
 
-                @foreach($dataN1['grupos'] as $nivel2 => $dataN2)
+                @foreach($dataN2['subgrupos'] as $nivel3 => $dataN3)
                     <tr>
-                        <td style="background-color: #f1f5f9; color: #334155; font-weight: bold; vertical-align: middle;">
-                            {{ $nivel2 }}
-                        </td>
-                        <td style="background-color: #f1f5f9; text-align: right; font-weight: bold; vertical-align: middle;">
-                            {{ $dataN2['total'] }}
-                        </td>
-                        <td style="background-color: #f1f5f9;"></td>
-                        <td style="background-color: #f1f5f9;"></td>
+                        <td>{{ $nivel3 }}</td>
+                        <td></td>
+                        <td></td>
+                        <td></td>
                     </tr>
 
-                    @foreach($dataN2['subgrupos'] as $nivel3 => $dataN3)
+                    @php 
+                        $sum_view = 0; $sum_pa = 0; $sum_dif = 0; 
+                    @endphp
+                    @foreach($dataN3['empresas'] as $empresa => $datos)
+                        @php 
+                            $sum_view += $datos['monto_view'];
+                            $sum_pa += $datos['monto_pa'];
+                            $sum_dif += $datos['diferencia'];
+                        @endphp
                         <tr>
-                            <td style="background-color: #3b82f6; color: #ffffff; font-weight: bold; vertical-align: middle;">
-                                {{ $nivel3 }}
-                            </td>
-                            <td style="background-color: #3b82f6; color: #ffffff; font-weight: bold; text-align: right; vertical-align: middle;">
-                                {{ $dataN3['total'] }}
-                            </td>
-                            <td style="background-color: #3b82f6;"></td>
-                            <td style="background-color: #3b82f6;"></td>
+                            <td>{{ $empresa }} - {{ $datos['txt_cuenta_contable'] ?? '' }}</td>
+                            <td>{{ number_format($datos['monto_view'], 2, '.', '') }}</td>
+                            <td>{{ number_format($datos['monto_pa'], 2, '.', '') }}</td>
+                            <td>{{ number_format($datos['diferencia'], 2, '.', '') }}</td>
                         </tr>
-
-                        @foreach($dataN3['empresas'] as $empresa => $datos)
-                            <tr>
-                                <td style="color: #475569; vertical-align: middle;">
-                                    {{ $empresa }} - {{ $datos['txt_cuenta_contable'] ?? '' }}
-                                </td>
-                                <td style="text-align: right; vertical-align: middle; @if($datos['monto_view'] < 0) color: #ef4444; @endif">
-                                    {{ $datos['monto_view'] }}
-                                </td>
-                                <td style="text-align: right; vertical-align: middle; @if($datos['monto_pa'] < 0) color: #ef4444; @endif">
-                                    {{ $datos['monto_pa'] }}
-                                </td>
-                                <td style="text-align: right; vertical-align: middle; font-weight: bold; @if(abs($datos['diferencia']) > 0.01) color: #ef4444; background-color: #fff7ed; @else color: #10b981; @endif">
-                                    {{ $datos['diferencia'] }}
-                                </td>
-                            </tr>
-                        @endforeach
                     @endforeach
+                    <tr>
+                        <td></td>
+                        <td>{{ number_format($sum_view, 2, '.', '') }}</td>
+                        <td>{{ number_format($sum_pa, 2, '.', '') }}</td>
+                        <td>{{ number_format($sum_dif, 2, '.', '') }}</td>
+                    </tr>
                 @endforeach
             @endforeach
-        </tbody>
+        @endforeach
     </table>
 </body>
 </html>
