@@ -133,94 +133,159 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         return collect($agrupado);
     }
 
+    private function buildAgrupadoMensual($agrupado, $datos_view, $pa_colec, $cod_periodo)
+    {
+        $pa_map = $this->buildPaMap($pa_colec);
+
+        foreach ($datos_view as $item) {
+            $n1 = $item->nivel1;
+            $n2 = $item->nivel2;
+            $n3 = $item->nivel3;
+            $emp = $item->nom_empresa;
+            
+            $monto = $this->toFloat($item->CAN_DEBE_MN) - $this->toFloat($item->CAN_HABER_MN);
+            
+            if (!isset($agrupado[$n1])) {
+                $agrupado[$n1] = ['grupos' => []];
+            }
+            if (!isset($agrupado[$n1]['grupos'][$n2])) {
+                $agrupado[$n1]['grupos'][$n2] = ['subgrupos' => []];
+            }
+            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3])) {
+                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3] = ['empresas' => []];
+            }
+            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp])) {
+                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp] = [
+                    'txt_cuenta_contable' => $item->TXT_CUENTA_CONTABLE ?? '',
+                    'periodos' => []
+                ];
+            }
+            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp]['periodos'][$cod_periodo])) {
+                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp]['periodos'][$cod_periodo] = [
+                    'monto_view' => 0.0,
+                    'monto_pa' => 0.0,
+                    'diferencia' => 0.0
+                ];
+            }
+            $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp]['periodos'][$cod_periodo]['monto_view'] += $monto;
+        }
+
+        // 2. Post-process to calculate PA and differences for this period
+        foreach ($agrupado as $n1 => &$dataN1) {
+            $nivel1_text = strtoupper($n1);
+            $ind_cp_val  = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
+            $agrupado_pa_rel = $pa_map[$ind_cp_val] ?? [];
+            
+            foreach ($dataN1['grupos'] as $n2 => &$dataN2) {
+                foreach ($dataN2['subgrupos'] as $n3 => &$dataN3) {
+                    foreach ($dataN3['empresas'] as $emp => &$datos) {
+                        // Only add PA if this period was processed in the loop
+                        if (!isset($datos['periodos'][$cod_periodo])) {
+                            $datos['periodos'][$cod_periodo] = [
+                                'monto_view' => 0.0,
+                                'monto_pa' => 0.0,
+                                'diferencia' => 0.0
+                            ];
+                        }
+                        $monto_pa = (float) ($agrupado_pa_rel[$emp] ?? 0);
+                        $datos['periodos'][$cod_periodo]['monto_pa'] = $monto_pa;
+                        $datos['periodos'][$cod_periodo]['diferencia'] = (float) ($datos['periodos'][$cod_periodo]['monto_view'] - $monto_pa);
+                    }
+                }
+            }
+        }
+        
+        return $agrupado;
+    }
+
     public function actionDescargarSituacionFinancieraCuentaSaldoExcel(Request $request)
     {
         set_time_limit(0);
-        ini_set('memory_limit', '512M');
+        ini_set('memory_limit', '2048M');
         $anio = $request['anio'];
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
         $idopcion = $request['idopcion'];
+        $tipo_excel = $request['tipo_excel'] ?? 'rapido';
         $cod_empr = Session::get('empresas_meta')->COD_EMPR;
 
-        // Obtener el rango de periodos (siempre necesario para el subtítulo)
         $p_ini = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_inicio_id)->first();
         $p_fin = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_fin_id)->first();
 
-        // 1. Intentar obtener los datos desde la caché si coinciden los filtros
-        $cacheKey = 'sf_cuenta_saldo_agrupado_' . $cod_empr . '_' . Session::getId();
-        $cacheKeyFilters = 'sf_cuenta_saldo_filtros_' . $cod_empr . '_' . Session::getId();
-        
-        $cachedFilters = Cache::get($cacheKeyFilters);
-        $agrupado = null;
-
-        if ($cachedFilters && 
-            $cachedFilters['anio'] == $anio && 
-            $cachedFilters['periodo_inicio_id'] == $periodo_inicio_id && 
-            $cachedFilters['periodo_fin_id'] == $periodo_fin_id) {
-            $agrupado = Cache::get($cacheKey);
+        $listaperiodos = DB::table('CON.Periodo')
+            ->where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', $cod_empr)
+            ->where('CON.PERIODO.COD_MES', '>=', $p_ini->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $p_fin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->get();
+            
+        $periodo_array = $listaperiodos->pluck('COD_PERIODO')->toArray();
+        $periodos_str = "";
+        $contador = 0;
+        foreach ($periodo_array as $periodo) {
+            if ($contador == 0) {
+                $periodos_str = $periodos_str . "'" . $periodo . "'";
+            } else {
+                $periodos_str = $periodos_str . ",'" . $periodo . "'";
+            }
+            $contador++;
         }
 
-        // 2. Fallback: Si no está en caché, realizar la búsqueda y guardarla
-        if (!$agrupado) {
-            $f_inicio = date('Ymd', strtotime($p_ini->FEC_INICIO));
-            $f_fin = date('Ymd', strtotime($p_fin->FEC_FIN));
-            $f_habilitacion = date('Y-m-d', strtotime($p_fin->FEC_FIN)); 
-
-            $lista_periodos_pluck = DB::table('CON.Periodo')
-                ->where('COD_EMPR', $cod_empr)
-                ->where('FEC_INICIO', '>=', $f_inicio)
-                ->where('FEC_FIN', '<=', $f_fin)
-                ->pluck('COD_PERIODO')
-                ->toArray();
-
-            // Consulta a la vista CONTABLE via SP optimizado (filtra temprano: 0.1s vs 36 min de la vista)
-            $periodos_str = implode(',', $lista_periodos_pluck);
-            $datos_view = collect(DB::select("SET NOCOUNT ON; EXEC WEB.OBTENER_DATOS_SF
-                @COD_EMPR=?, @PERIODOS=?, @ANIO=?, @EMPRESA_ID=?",
-                [$cod_empr, $periodos_str, $anio, $cod_empr]));
-
-            // Obtener datos Gestión (DESDE CACHE)
-            $datos_pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
-            $pa_colec = collect($datos_pa_raw);
-
-            // Agrupación y Cruce de datos con float casting
-            $agrupado = $this->buildAgrupado($datos_view, $pa_colec);
-
-            // Guardar en caché para futuras descargas
-            Cache::put($cacheKey, $agrupado, 120);
-            Cache::put($cacheKeyFilters, [
-                'anio' => $anio,
-                'periodo_inicio_id' => $periodo_inicio_id,
-                'periodo_fin_id' => $periodo_fin_id,
-            ], 120);
-        }
-
-        // Subtítulo descriptivo para el Excel
         Carbon::setLocale('es');
         setlocale(LC_TIME, 'es_ES.UTF-8');
         $t_ini = Carbon::parse($p_ini->FEC_INICIO)->formatLocalized('%d de %B del %Y');
         $t_fin = Carbon::parse($p_fin->FEC_FIN)->formatLocalized('%d de %B del %Y');
         $subtitulo = "Del " . $t_ini . " Al " . $t_fin;
         $nombre_empresa = Session::get('empresas_meta')->NOM_EMPR;
-
-        $nombre_archivo = 'CUENTA_SALDO_COMPARATIVO_' . date('Ymd_His');
-
-        ob_end_clean();
-        ob_start();
         
-        // Optimización de recursos para exportación masiva sin alterar el diseño
-        ini_set('memory_limit', '2048M');
-        set_time_limit(0);
+        $letras = array("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN");
 
-        return Excel::create($nombre_archivo, function ($excel) use ($nombre_empresa, $subtitulo, $agrupado) {
-            $excel->sheet('Comparativo', function ($sheet) use ($nombre_empresa, $subtitulo, $agrupado) {
-                $sheet->loadView('reporte.excel.asituacionfinancieracuentasaldo_excel')
-                    ->with('titulo', $nombre_empresa)
-                    ->with('subtitulo', $subtitulo)
-                    ->with('agrupado', $agrupado);
-            });
-        })->export('xls');
+        // Lógica de exportación
+        $agrupado = [];
+        
+        // Para "Cuenta Saldo", los saldos son acumulativos, por lo que cada mes debe incluir los movimientos 
+        // desde enero hasta ese mes.
+            foreach ($listaperiodos as $p_mes) {
+                // Obtener todos los periodos desde el inicio del año hasta este mes
+                $periodos_hasta_mes = DB::table('CON.Periodo')
+                    ->where('COD_ANIO', '=', $anio)
+                    ->where('COD_EMPR', '=', $cod_empr)
+                    ->where('CON.PERIODO.COD_MES', '<=', $p_mes->COD_MES)
+                    ->pluck('COD_PERIODO')->toArray();
+                    
+                $p_str = implode(',', $periodos_hasta_mes); // Sin comillas simples para OBTENER_DATOS_SF
+                
+                $datos_view = collect(DB::select("SET NOCOUNT ON; EXEC WEB.OBTENER_DATOS_SF @COD_EMPR=?, @PERIODOS=?, @ANIO=?, @EMPRESA_ID=?", [$cod_empr, $p_str, $anio, $cod_empr]));
+                
+                $f_habilitacion = date('Y-m-d', strtotime($p_mes->FEC_FIN));
+                $pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
+                
+                $agrupado = $this->buildAgrupadoMensual($agrupado, $datos_view, collect($pa_raw), $p_mes->COD_PERIODO);
+            }
+
+            $nombre_archivo = 'SF_MENSUAL_PA_' . date('Ymd_His');
+            ob_end_clean(); ob_start();
+            return Excel::create($nombre_archivo, function ($excel) use ($nombre_empresa, $subtitulo, $agrupado, $listaperiodos, $letras) {
+                $excel->sheet('Comparativo PA', function ($sheet) use ($nombre_empresa, $subtitulo, $agrupado, $listaperiodos, $letras) {
+                    $sheet->loadView('reporte.excel.asituacionfinancieracuentasaldomensual_excel')
+                        ->with('titulo', $nombre_empresa)
+                        ->with('subtitulo', $subtitulo)
+                        ->with('agrupado', $agrupado)
+                        ->with('periodos', $listaperiodos);
+
+                    $sheet->setStyle(['font' => ['name' => 'Cambria', 'size' => 10]]);
+                    $letramerge = $letras[(count($listaperiodos) * 3)];
+                    $sheet->mergeCells('A1:' . $letramerge . '1');
+                    $sheet->mergeCells('A2:' . $letramerge . '2');
+                    $sheet->mergeCells('A3:' . $letramerge . '3');
+                    $sheet->mergeCells('A4:' . $letramerge . '4');
+                    $sheet->cell('A1:A4', function ($cell) { $cell->setFont(['bold' => true, 'italic' => true]); $cell->setAlignment('center'); });
+
+                    $sheet->setColumnFormat(['B:'.$letramerge => '#,##0.00']);
+
+                });
+            })->export('xlsx');
     }
 
     public function actionDescargarDetalleComparativoEmpresaExcel(Request $request)
