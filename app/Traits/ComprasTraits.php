@@ -19,6 +19,7 @@ use App\Modelos\STDEmpresa;
 use App\Modelos\WEBCuentaDetraccion;
 use App\Modelos\CMPCategoria;
 use App\Modelos\WEBCuentaContable;
+use App\Modelos\FeDocumentoGeolocalizacion;
 
 use View;
 use Session;
@@ -30,6 +31,36 @@ use PDO;
 trait ComprasTraits
 {
 
+    private function con_datos_de_la_pc($device,$fedocumento,$accion) {
+
+        // Capturar información del dispositivo desde JavaScript
+        $deviceInfo = [];
+        if ($device) {
+            $deviceInfo = json_decode($device, true);
+            $documento                              =   new FeDocumentoGeolocalizacion;
+            $documento->ID_DOCUMENTO                =   $fedocumento->ID_DOCUMENTO;
+            $documento->ITEM                        =   1;
+            $documento->FECHA                       =   date_format(date_create(date('Ymd h:i:s')), 'Ymd h:i:s');
+            $documento->USUARIO_ID                  =   Session::get('usuario')->id;
+            $documento->USUARIO_NOMBRE              =   Session::get('usuario')->nombre;
+            $documento->ACCION                      =   $accion;
+            $documento->ID                          =   $deviceInfo['fingerprint'];
+            $documento->IP                          =   $deviceInfo['ip'];
+            $documento->NAVEGADOR                   =   $deviceInfo['navegador'];
+            $documento->RESOLUCION                  =   $deviceInfo['resolucion'];
+            $documento->MEMORIA                     =   $deviceInfo['memoria'];
+            $documento->NUCLEO                      =   $deviceInfo['nucleos'];
+            $documento->GPU                         =   $deviceInfo['gpu'];
+            $documento->TIMEZONE                    =   $deviceInfo['timezone'];
+            $documento->IDIOMA                      =   $deviceInfo['idioma'];
+            $documento->PLATAFORMA                  =   $deviceInfo['plataforma'];
+            $documento->DISPOSITIVO                 =   $deviceInfo['tipo_dispositivo'];
+            $documento->SISTEMA_OPERATIVO           =   $deviceInfo['sistema_operativo'];
+            $documento->ES_TACTIL                   =   $deviceInfo['es_tactil'];
+            $documento->save();
+        }
+
+    }
 
     public function co_detalle_asiento_reversion($cuentas_id, $asientos_igv, $periodo, $empresa_id, $moneda_id, $moneda, $monto_total, $tipo_cambio, $cuenta_igv_rev, $monto_total_nc)
     {
