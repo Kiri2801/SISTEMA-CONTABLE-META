@@ -45,6 +45,7 @@
             <th class="center tablaho">IMPORTE ORIGINAL</th>
             <th class="center tablaho">SALDO S/.</th>
             <th class="center tablaho">SALDO $</th>
+            <th class="center tablaho">CÓDIGO DOCUMENTO</th>
         </tr>
         </thead>
         <tbody>
@@ -67,6 +68,7 @@
                     <td class="border">{{number_format($item['TOT_DOC'], 2, '.', '')}}</td>
                     <td class="border">{{number_format($item['CAN_CAPITAL_SALDO'] + $item['CAN_INTERES_SALDO'], 2, '.', '')}}</td>
                     <td class="border">{{number_format($item['CAN_CAPITAL_SALDO_ME'] + $item['CAN_INTERES_SALDO'], 2, '.', '')}}</td>
+                    <td>{{$item['idDocumento']}}</td>
                 </tr>
                 @php
                     $total_mn = $total_mn + ($item['CAN_CAPITAL_SALDO'] + $item['CAN_INTERES_SALDO']);
@@ -77,9 +79,10 @@
         </tbody>
         <tfoot>
         <tr>
-            <th class="center footerho" colspan="11">Total</th>
+            <th class="center footerho" colspan="13">Total</th>
             <th class="footerho">{{number_format($total_mn, 2, '.', '')}}</th>
             <th class="footerho">{{number_format($total_me, 2, '.', '')}}</th>
+            <th class="center footerho"></th>
         </tr>
         </tfoot>
     </table>
