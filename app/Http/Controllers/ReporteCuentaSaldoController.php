@@ -64,7 +64,7 @@ class ReporteCuentaSaldoController extends Controller
 
         $idopcion = $request['idopcion'];
 
-        $cuentas = $this->generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $tipocuenta, '');
+        $cuentas = $this->generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $tipocuenta);
 
         foreach ($cuentas as &$c) {
             $monto = (float) str_replace(',', '.', $c['CAN_SALDO']);
@@ -108,7 +108,7 @@ class ReporteCuentaSaldoController extends Controller
             $tipocuenta = '';
         }
 
-        $cuentas = $this->generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $tipocuenta, '');
+        $cuentas = $this->generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $tipocuenta);
 
         foreach ($cuentas as &$c) {
             $monto = (float) str_replace(',', '.', $c['CAN_SALDO']);
