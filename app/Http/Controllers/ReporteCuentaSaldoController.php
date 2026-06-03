@@ -19,6 +19,8 @@ class ReporteCuentaSaldoController extends Controller
         $combo_centro = $this->listaCentro('', 'TODOS');
         $tipocambio = $this->getTipoCambio(date('d-m-Y'));
 
+        View::share('titulo','Reporte Cuentas por Saldo');
+
         return View::make('reporte/administracion/reportecuentasaldo',
             [
                 'combo_tipo_contrato' => $combo_tipo_contrato,
