@@ -159,6 +159,7 @@ class ReporteCuentaSaldoController extends Controller
                 $sheet->setWidth('O', 25);
                 $sheet->setWidth('P', 25);
                 $sheet->setWidth('Q', 25);
+                $sheet->setWidth('R', 30);
             });
             $excel->sheet('CxC Relacionadas', function ($sheet) use ($cuentas, $funcion) {
                 $sheet->setStyle(array(
@@ -192,6 +193,7 @@ class ReporteCuentaSaldoController extends Controller
                 $sheet->setWidth('O', 25);
                 $sheet->setWidth('P', 25);
                 $sheet->setWidth('Q', 25);
+                $sheet->setWidth('R', 30);
             });
             $excel->sheet('CxP Terceros', function ($sheet) use ($cuentas, $funcion) {
                 $sheet->setStyle(array(
@@ -225,6 +227,7 @@ class ReporteCuentaSaldoController extends Controller
                 $sheet->setWidth('O', 25);
                 $sheet->setWidth('P', 25);
                 $sheet->setWidth('Q', 25);
+                $sheet->setWidth('R', 30);
             });
             $excel->sheet('CxP Relacionadas', function ($sheet) use ($cuentas, $funcion) {
                 $sheet->setStyle(array(
@@ -258,6 +261,7 @@ class ReporteCuentaSaldoController extends Controller
                 $sheet->setWidth('O', 25);
                 $sheet->setWidth('P', 25);
                 $sheet->setWidth('Q', 25);
+                $sheet->setWidth('R', 30);
             });
         })->export('xlsx');
     }
