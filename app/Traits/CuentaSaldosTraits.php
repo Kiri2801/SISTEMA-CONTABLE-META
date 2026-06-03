@@ -64,22 +64,26 @@ trait CuentaSaldosTraits
         return $tipo;
     }
 
-    private function generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $tipocuenta)
+    private function generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $responsable, $tipocontrato, $tipocuenta)
     {
         $codempresa = Session::get('empresas_meta')->COD_EMPR;
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_REPORTE_CONTABILIDAD
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.REPORTE_CUENTAS_COBRAR_PAGAR_CONTABILIDAD
                                                             @FEC_HABILITACION = ?,
                                                             @TC_VENTA = ?,
                                                             @TC_COMPRA = ?,
                                                             @COD_EMPR = ?,
                                                             @COD_CENTRO = ?,
+                                                            @COD_RESPONSABLE = ?,
+                                                            @COD_TIPO_CONTRATO = ?,
                                                             @COD_TIPO_COBRAR_PAGAR = ?');
         $stmt->bindParam(1, $fechabilitacion, PDO::PARAM_STR);
         $stmt->bindParam(2, $tcventa, PDO::PARAM_STR);
         $stmt->bindParam(3, $tccompra, PDO::PARAM_STR);
         $stmt->bindParam(4, $codempresa, PDO::PARAM_STR);
         $stmt->bindParam(5, $codcentro, PDO::PARAM_STR);
-        $stmt->bindParam(6, $tipocuenta, PDO::PARAM_STR);
+        $stmt->bindParam(6, $responsable, PDO::PARAM_STR);
+        $stmt->bindParam(7, $tipocontrato, PDO::PARAM_STR);
+        $stmt->bindParam(8, $tipocuenta, PDO::PARAM_STR);
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
