@@ -67,7 +67,7 @@ trait CuentaSaldosTraits
     private function generar_reporte($fechabilitacion, $tcventa, $tccompra, $codcentro, $responsable, $tipocontrato, $tipocuenta)
     {
         $codempresa = Session::get('empresas_meta')->COD_EMPR;
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.REPORTE_CUENTAS_COBRAR_PAGAR_CONTABILIDAD
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC RPS.REPORTE_CUENTAS_COBRAR_PAGAR_CONTABILIDAD
                                                             @FEC_HABILITACION = ?,
                                                             @TC_VENTA = ?,
                                                             @TC_COMPRA = ?,
