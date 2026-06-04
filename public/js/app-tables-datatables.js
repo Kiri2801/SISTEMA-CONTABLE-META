@@ -783,7 +783,6 @@ var App = (function () {
                 'csv', 'excel', 'pdf'
             ],
             lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
-            scrollY: "350px",
             columnDefs: [{
                 targets: "_all",
                 sortable: false

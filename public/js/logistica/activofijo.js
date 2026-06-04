@@ -3,6 +3,133 @@ $(document).ready(function(){
 	var carpeta = $("#carpeta").val();
 	let canproducto = $('#canproducto').val();
 
+    function convertDateToYMD(dateStr) {
+        if (!dateStr) return null;
+        if (dateStr.indexOf('-') !== -1 && dateStr.split('-')[0].length === 4) {
+            return dateStr;
+        }
+        var parts = dateStr.split('/');
+        if (parts.length === 3) {
+            return parts[2] + '-' + parts[1] + '-' + parts[0];
+        }
+        return null;
+    }
+
+    // Filtro de rango de fechas para DataTables
+    $.fn.dataTable.ext.search.push(
+        function(settings, data, dataIndex) {
+            var minDate = convertDateToYMD($('#filtro_fecha_inicio').val());
+            var maxDate = convertDateToYMD($('#filtro_fecha_fin').val());
+
+            if (!minDate && !maxDate) {
+                return true;
+            }
+
+            var dateFound = null;
+            for (var i = 0; i < data.length; i++) {
+                var cellData = data[i];
+                if(cellData !== null && cellData !== undefined) {
+                   var cellStr = cellData.toString().trim();
+                   var match = cellStr.match(/(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
+                   if (match) {
+                       dateFound = match[3] + '-' + match[2] + '-' + match[1];
+                       break;
+                   }
+                }
+            }
+
+            if (!dateFound) return true;
+
+            if (minDate && dateFound < minDate) {
+                return false;
+            }
+            if (maxDate && dateFound > maxDate) {
+                return false;
+            }
+
+            return true;
+        }
+    );
+
+    var searchTimeout = null;
+    $('#custom_search_box').on('keyup', function() {
+        var searchTerm = this.value;
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(function() {
+            $('.listatabla').each(function() {
+                if ($.fn.DataTable.isDataTable(this)) {
+                    $(this).DataTable().search(searchTerm).draw();
+                }
+            });
+        }, 300);
+    });
+
+    $('.filtro-fecha-rango').inputmask("dd/mm/yyyy", {
+        placeholder: "dd/mm/yyyy",
+        clearIncomplete: true
+    });
+
+    if ($.fn.datetimepicker) {
+        $('.filtro-fecha-rango').datetimepicker({
+            autoclose: true,
+            minView: 2,
+            format: 'dd/mm/yyyy'
+        }).on('changeDate', function(ev) {
+            var minDateRaw = $('#filtro_fecha_inicio').val();
+            var maxDateRaw = $('#filtro_fecha_fin').val();
+            var minDate = convertDateToYMD(minDateRaw);
+            var maxDate = convertDateToYMD(maxDateRaw);
+
+            if (minDate && maxDate && maxDate < minDate) {
+                alerterrorajax("La fecha 'Hasta' no puede ser menor a la fecha 'Desde'.");
+                $('#filtro_fecha_fin').val('');
+                return;
+            }
+
+            $('.listatabla').each(function() {
+                if ($.fn.DataTable.isDataTable(this)) {
+                    $(this).DataTable().draw();
+                }
+            });
+        });
+    }
+
+    $('.filtro-fecha-rango').on('change keyup', function() {
+        var minDate = convertDateToYMD($('#filtro_fecha_inicio').val());
+        var maxDate = convertDateToYMD($('#filtro_fecha_fin').val());
+
+        if (minDate && maxDate && maxDate < minDate) {
+            alerterrorajax("La fecha 'Hasta' no puede ser menor a la fecha 'Desde'.");
+            $('#filtro_fecha_fin').val('');
+            return;
+        }
+
+        $('.listatabla').each(function() {
+            if ($.fn.DataTable.isDataTable(this)) {
+                $(this).DataTable().draw();
+            }
+        });
+    });
+
+    if ($("#table-obras").length > 0 && !$.fn.DataTable.isDataTable("#table-obras")) {
+        $("#table-obras").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv', 'excel', 'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+        });
+    }
+
+    $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+        $($.fn.dataTable.tables(true)).DataTable().columns.adjust();
+    });
 
 	$("#acompra").click(function() {
 	  $("#tab-compra").click();
