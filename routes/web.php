@@ -438,6 +438,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-buscar-situacion-financiera-nava', 'SituacionFinancieraNavaController@actionAjaxBuscarSituacionFinanciera');
     Route::any('/descargar-situacion-financiera-nava-excel', 'SituacionFinancieraNavaController@actionSituacionFinancieraExcel');
 
+    // COMPARATIVA NAVA SIC SALDOS
+    Route::any('/reporte-comparativa-nava-sic/{idopcion}', 'ReporteComparativaNavaSicController@actionGestionReporte');
+    Route::any('/ajax-buscar-comparativa-nava-sic', 'ReporteComparativaNavaSicController@actionAjaxBuscarReporte');
+    Route::any('/descargar-comparativa-nava-sic-excel', 'ReporteComparativaNavaSicController@actionDescargarReporteExcel');
+
     Route::any('/gestion-resultado-funcion/{idopcion}', 'ReporteController@actionGestionResultadoFuncion');
     Route::any('/ajax-buscar-resultado-funcion', 'ReporteController@actionAjaxBuscarResultadoFuncion');
     Route::any('/descargar-resultado-funcion-excel', 'ReporteController@actionResutadoFuncionExcel');
