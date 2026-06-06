@@ -17,11 +17,13 @@
     <thead>
     <tr style="background-color: #002060; color: #ffffff; font-weight: bold; text-align: center;">
         <th style="border: 1px solid #000000; font-weight: bold;">Cliente / Proveedor</th>
-        <th style="border: 1px solid #000000; font-weight: bold;">Nro. Documento</th>
+        <th style="border: 1px solid #000000; font-weight: bold;">RUC / DNI</th>
+        <th style="border: 1px solid #000000; font-weight: bold;">Lote</th>
         <th style="border: 1px solid #000000; font-weight: bold;">Cta Contable</th>
         <th style="border: 1px solid #000000; font-weight: bold;">Glosa</th>
         <th style="border: 1px solid #000000; font-weight: bold;">Debe MN</th>
         <th style="border: 1px solid #000000; font-weight: bold;">Haber MN</th>
+        <th style="border: 1px solid #000000; font-weight: bold;">Debe ME</th>
         <th style="border: 1px solid #000000; font-weight: bold;">Haber ME</th>
         <th style="border: 1px solid #000000; font-weight: bold;">Doc SIC</th>
     </tr>
@@ -31,10 +33,12 @@
         <tr>
             <td style="border: 1px solid #000000;">{{ $item['NOM_EMPR'] }}</td>
             <td style="border: 1px solid #000000;">{{ $item['NRO_DOCUMENTO'] }}</td>
+            <td style="border: 1px solid #000000;">{{ $item['COD_LOTE'] }}</td>
             <td style="border: 1px solid #000000;">{{ $item['TXT_CUENTA_CONTABLE'] }}</td>
             <td style="border: 1px solid #000000;">{{ $item['TXT_GLOSA'] }}</td>
             <td style="border: 1px solid #000000; text-align: right;">{{ (float) $item['CAN_DEBE_MN'] }}</td>
             <td style="border: 1px solid #000000; text-align: right;">{{ (float) $item['CAN_HABER_MN'] }}</td>
+            <td style="border: 1px solid #000000; text-align: right;">{{ (float) $item['CAN_DEBE_ME'] }}</td>
             <td style="border: 1px solid #000000; text-align: right;">{{ (float) $item['CAN_HABER_ME'] }}</td>
             <td style="border: 1px solid #000000;">{{ $item['DOC_SIC'] }}</td>
         </tr>

@@ -10,11 +10,13 @@
                     <thead class="background-th-azul">
                     <tr>
                         <th>Cliente / Proveedor</th>
-                        <th>Nro. Documento</th>
+                        <th>RUC / DNI</th>
+                        <th>Lote</th>
                         <th>Cta Contable</th>
                         <th>Glosa</th>
                         <th>Debe MN</th>
                         <th>Haber MN</th>
+                        <th>Debe ME</th>
                         <th>Haber ME</th>
                         <th>Doc SIC</th>
                     </tr>
@@ -24,10 +26,12 @@
                         <tr>
                             <td>{{ $item['NOM_EMPR'] }}</td>
                             <td>{{ $item['NRO_DOCUMENTO'] }}</td>
+                            <td>{{ $item['COD_LOTE'] }}</td>
                             <td>{{ $item['TXT_CUENTA_CONTABLE'] }}</td>
                             <td>{{ $item['TXT_GLOSA'] }}</td>
                             <td class="text-right">{{ number_format($item['CAN_DEBE_MN'], 4, '.', ',') }}</td>
                             <td class="text-right">{{ number_format($item['CAN_HABER_MN'], 4, '.', ',') }}</td>
+                            <td class="text-right">{{ number_format($item['CAN_DEBE_ME'], 4, '.', ',') }}</td>
                             <td class="text-right">{{ number_format($item['CAN_HABER_ME'], 4, '.', ',') }}</td>
                             <td>{{ $item['DOC_SIC'] }}</td>
                         </tr>
