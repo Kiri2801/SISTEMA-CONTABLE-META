@@ -124,9 +124,10 @@ class ReporteComparativaNavaSicController extends Controller
                     )
                 ));
                 $sheet->setColumnFormat(array(
-                    'E' => '#,##0.00',
                     'F' => '#,##0.00',
-                    'G' => '#,##0.00'
+                    'G' => '#,##0.00',
+                    'H' => '#,##0.00',
+                    'I' => '#,##0.00'
                 ));
                 $sheet->loadView('reporte/excel/contenedorcomparativanavasictabla1')
                     ->with('listareporte', $tabla1)
