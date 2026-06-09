@@ -689,5 +689,9 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/ajax-reporte-verificacion-compra-venta', 'VerificacionCompraVentaController@actionAjaxReporteVerificacion');
     Route::post('/descargar-excel-verificacion-compra-venta', 'VerificacionCompraVentaController@actionDescargarExcelVerificacion');
 
+    Route::any('/gestion-de-compras-sin-cpe/{idopcion}', 'ComprasSinCpeController@actionListarComprasSinCpe');
+    Route::post('/ajax-reporte-compras-sin-cpe', 'ComprasSinCpeController@actionAjaxReporteComprasSinCpe');
+    Route::post('/descargar-excel-compras-sin-cpe', 'ComprasSinCpeController@actionDescargarExcelComprasSinCpe');
+
 });
 
