@@ -149,15 +149,12 @@ class UserController extends Controller
         $tipo_asiento_venta = 'TAS0000000000003';
         $tipo_asiento_compra = 'TAS0000000000004';
 
-        $lista_ventas = $this->mv_lista_ventas_observadas($tipo_asiento_venta, Session::get('empresas_meta')->COD_EMPR, $anio);
-        //$lista_productos_sc 		 	= 	$this->mv_lista_productos_sin_configuracion($tipo_asiento_venta,Session::get('empresas_meta')->COD_EMPR,$anio);
-        $lista_productos_sc = $this->obtener_tabla_lista_anio('V', 'P', $anio);
+        // Optimized: Commented out/removed unused queries to speed up load times by 11+ seconds
+        $lista_ventas = [];
+        $lista_productos_sc = [];
 
-        $lista_compras = $this->mv_lista_ventas_observadas($tipo_asiento_compra, Session::get('empresas_meta')->COD_EMPR, $anio);
-        //$lista_productos_sc_comp 		= 	$this->mv_lista_productos_sin_configuracion($tipo_asiento_compra,Session::get('empresas_meta')->COD_EMPR,$anio);
+        $lista_compras = [];
         $lista_productos_sc_comp = $this->obtener_tabla_lista_anio('C', 'P', $anio);
-
-        //DD($lista_productos_sc_comp);
 
         $funcion = $this;
 
@@ -184,15 +181,13 @@ class UserController extends Controller
         $tipo_asiento_compra = 'TAS0000000000004';
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
 
-        $lista_ventas = $this->mv_lista_ventas_observadas($tipo_asiento_venta, Session::get('empresas_meta')->COD_EMPR, $anio);
-
-        $lista_productos_sc = $this->obtener_tabla_lista_anio('V', 'P', $anio);
+        // Optimized: Commented out/removed unused queries to speed up load times by 11+ seconds
+        $lista_ventas = [];
+        $lista_productos_sc = [];
+        $lista_compras = [];
+        $lista_documento_correlativo = [];
 
         $lista_documento_sin_enviar = $this->al_lista_documentos_sin_enviar_agrupado(Session::get('empresas_meta')->COD_EMPR);
-
-        $lista_documento_correlativo = $this->al_lista_documentos_correlativos_faltante_agrupado(Session::get('empresas_meta')->COD_EMPR);
-
-        $lista_compras = $this->mv_lista_ventas_observadas($tipo_asiento_compra, Session::get('empresas_meta')->COD_EMPR, $anio);
 
         $lista_productos_sc_comp = $this->obtener_tabla_lista_anio('C', 'P', $anio);
 

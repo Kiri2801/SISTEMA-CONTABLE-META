@@ -8,7 +8,7 @@
   <meta name="description" content="Sistemas de Ventas">
   <meta name="author" content="Jorge Francelli Saldaña Reyes">
   <meta name="csrf-token" content="{{ csrf_token() }}">
-  <link rel="icon" href="{{ asset('public/img/indulogo_menu.png') }}">
+  <link rel="icon" href="{{ asset('public/img/modern_sic_favicon.png') }}">
   <title>SIC - {{$titulo}}</title>
 
 

@@ -369,3 +369,520 @@ margin-bottom: 0px ;
     visibility: visible;
     opacity: 1;
 }
+
+/* ==========================================================================
+   Modern Premium Theme Overrides (Light Mode)
+   ========================================================================== */
+
+/* Global fonts & smooth rendering */
+body {
+  font-family: 'Outfit', sans-serif !important;
+  background-color: #f1f5f9 !important;
+  color: #1e293b;
+}
+
+/* Headings */
+h1, h2, h3, h4, h5, h6, .panel-heading .title {
+  font-family: 'Outfit', sans-serif !important;
+  font-weight: 600 !important;
+  color: #0f172a !important;
+}
+
+/* Global scrollbars for modern look */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(0, 0, 0, 0.03);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(79, 70, 229, 0.25);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(79, 70, 229, 0.45);
+}
+
+/* TOP HEADER OVERRIDES */
+nav.navbar.be-top-header {
+  background: rgba(255, 255, 255, 0.85) !important;
+  background-color: rgba(255, 255, 255, 0.85) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  height: 62px !important;
+}
+
+/* On Desktop: keep original theme floats (left and right) */
+@media (min-width: 768px) {
+  nav.navbar.be-top-header .navbar-header {
+    float: left !important;
+    padding-top: 15px !important;
+    padding-left: 24px !important;
+    background: transparent !important;
+  }
+  
+  nav.navbar.be-top-header .be-right-navbar {
+    float: right !important;
+    background: transparent !important;
+  }
+}
+
+/* On Mobile: use flexbox to prevent wrapping and overlapping */
+@media (max-width: 768px) {
+  nav.navbar.be-top-header .container-fluid {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    height: 100% !important;
+    padding-left: 15px !important;
+    padding-right: 15px !important;
+  }
+
+  nav.navbar.be-top-header .navbar-header {
+    float: none !important;
+    display: flex !important;
+    align-items: center !important;
+    padding-top: 0 !important;
+    padding-left: 10px !important;
+    margin: 0 !important;
+    height: 100% !important;
+    background: transparent !important;
+  }
+
+  nav.navbar.be-top-header .be-right-navbar {
+    float: none !important;
+    display: flex !important;
+    align-items: center !important;
+    margin: 0 !important;
+    height: 100% !important;
+    background: transparent !important;
+  }
+}
+
+nav.navbar.be-top-header .be-user-nav {
+  margin: 0 !important;
+  background: transparent !important;
+}
+
+/* Navbar brand with inline logo and typography */
+.navbar-brand-container {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 32px;
+}
+
+.navbar-logo {
+  height: 28px !important;
+  width: 28px !important;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 6px rgba(79, 70, 229, 0.12));
+}
+
+.navbar-brand-text {
+  font-family: 'Outfit', sans-serif !important;
+  font-weight: 500;
+  color: #475569 !important;
+  font-size: 16px;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+.navbar-brand-abbr {
+  background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700;
+  margin-left: 4px;
+}
+
+.be-user-nav .page-title {
+  color: #475569 !important;
+  font-family: 'Outfit', sans-serif !important;
+  padding-top: 18px;
+  font-size: 14px;
+  margin-right: 15px;
+}
+
+.be-user-nav .dropdown-toggle {
+  background: transparent !important;
+  padding: 0 20px !important;
+  display: flex !important;
+  align-items: center !important;
+  height: 62px !important;
+  gap: 8px;
+}
+
+.be-user-nav .dropdown-toggle img {
+  border: 2px solid rgba(79, 70, 229, 0.4);
+  padding: 1px;
+  float: none !important;
+  margin: 0 !important;
+}
+
+.be-user-nav .user-name {
+  color: #0f172a !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-weight: 600;
+  float: none !important;
+  margin: 0 !important;
+  display: inline-block;
+}
+
+/* Header User Dropdown */
+.be-user-nav .dropdown-menu {
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(0, 0, 0, 0.08) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08) !important;
+  padding: 10px 0 !important;
+  margin-top: 5px !important;
+}
+
+.be-user-nav .dropdown-menu .user-info {
+  background: rgba(0, 0, 0, 0.02) !important;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 14px 20px !important;
+}
+
+.be-user-nav .dropdown-menu .user-info .user-name {
+  color: #0f172a;
+  font-size: 14px;
+}
+
+.be-user-nav .dropdown-menu .user-info .user-position {
+  color: #34a853 !important;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.be-user-nav .dropdown-menu li a {
+  color: #475569 !important;
+  padding: 10px 20px !important;
+  font-family: 'Outfit', sans-serif !important;
+  transition: all 0.2s ease;
+}
+
+.be-user-nav .dropdown-menu li a:hover {
+  background: rgba(79, 70, 229, 0.08) !important;
+  color: #4f46e5 !important;
+}
+
+.be-user-nav .dropdown-menu li a .icon {
+  color: #4f46e5 !important;
+  margin-right: 8px;
+}
+
+/* SIDEBAR OVERRIDES */
+.be-left-sidebar {
+  background: #ffffff !important;
+  border-right: 1px solid #e2e8f0 !important;
+  width: 240px !important;
+}
+
+.left-sidebar-scroll {
+  padding-top: 15px;
+}
+
+.sidebar-elements {
+  padding: 10px !important;
+}
+
+.sidebar-elements li.divider {
+  color: #94a3b8 !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  font-size: 11px !important;
+  letter-spacing: 1px;
+  padding: 18px 15px 8px !important;
+  background: transparent !important;
+  border: none !important;
+}
+
+.sidebar-elements li a {
+  color: #475569 !important;
+  font-family: 'Outfit', sans-serif !important;
+  font-weight: 500 !important;
+  border-radius: 12px;
+  padding: 12px 16px !important;
+  margin: 2px 0;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar-elements li a:hover {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+.sidebar-elements li a .icon {
+  color: #64748b !important;
+  font-size: 18px !important;
+  margin-right: 12px !important;
+  transition: color 0.3s ease;
+}
+
+.sidebar-elements li a:hover .icon {
+  color: #4f46e5 !important;
+}
+
+/* Active menu item styling */
+.sidebar-elements li.active > a {
+  background: rgba(79, 70, 229, 0.05) !important;
+  color: #4f46e5 !important;
+  font-weight: 600 !important;
+  border-left: 3px solid #4f46e5 !important;
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+.sidebar-elements li.active > a .icon {
+  color: #4f46e5 !important;
+}
+
+/* Nested sub-menus styling */
+.sidebar-elements li.parent .sub-mensu {
+  background: #ffffff !important;
+  padding-left: 20px !important;
+  margin: 4px 0 8px 0;
+  border-left: 1px solid #e2e8f0;
+  list-style: none;
+}
+
+.sidebar-elements li.parent .sub-mensu li a {
+  padding: 8px 16px !important;
+  font-size: 13.5px !important;
+  border-radius: 8px;
+}
+
+/* Left sidebar footer progress widget */
+.progress-widget {
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  padding: 16px !important;
+  font-family: 'Outfit', sans-serif !important;
+  color: #4f46e5 !important;
+  font-size: 12.5px !important;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+}
+
+/* WELCOME DASHBOARD OVERRIDES */
+.be-content.bienvenido {
+  background: radial-gradient(circle at 50% 10%, rgba(99, 102, 241, 0.04) 0%, transparent 50%),
+              #f8fafc !important;
+  padding: 30px 25px !important;
+}
+
+/* Welcome Dashboard Banner Header */
+.bienvenido-header {
+  margin-bottom: 30px;
+  background: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.05);
+  border-radius: 20px;
+  padding: 26px 35px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.02);
+}
+
+.bienvenido-greeting h2 {
+  font-size: 26px !important;
+  margin: 0 !important;
+  background: linear-gradient(135deg, #0f172a 45%, #4f46e5 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  font-weight: 700 !important;
+}
+
+.bienvenido-greeting p {
+  color: #64748b;
+  margin: 6px 0 0 0;
+  font-size: 14px;
+}
+
+.bienvenido-meta {
+  text-align: right;
+}
+
+.bienvenido-meta .date-badge {
+  background: rgba(79, 70, 229, 0.06);
+  border: 1px solid rgba(79, 70, 229, 0.15);
+  padding: 8px 16px;
+  border-radius: 12px;
+  color: #4f46e5;
+  font-weight: 600;
+  font-size: 13px;
+  display: inline-block;
+}
+
+/* Dashboard Cards (Panels) */
+.be-content.bienvenido .panel {
+  background: #ffffff !important;
+  border: 1px solid rgba(0, 0, 0, 0.06) !important;
+  border-radius: 20px !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.03) !important;
+  overflow: hidden;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  margin-bottom: 30px !important;
+}
+
+.be-content.bienvenido .panel:hover {
+  border-color: rgba(79, 70, 229, 0.2) !important;
+  transform: translateY(-2px);
+  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05) !important;
+}
+
+.be-content.bienvenido .panel-heading {
+  background: #ffffff !important;
+  border-bottom: 1px solid rgba(0, 0, 0, 0.05) !important;
+  padding: 20px 24px !important;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.be-content.bienvenido .panel-heading .title {
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.3px;
+}
+
+.be-content.bienvenido .panel-body {
+  padding: 15px 24px 24px !important;
+}
+
+/* Dashboard list tables */
+.be-content.bienvenido table {
+  background: transparent !important;
+  margin-bottom: 0 !important;
+}
+
+.be-content.bienvenido table th {
+  background: #f8fafc !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  color: #475569 !important;
+  text-transform: uppercase;
+  font-size: 11px !important;
+  letter-spacing: 0.5px;
+  font-weight: 600 !important;
+  padding: 12px 16px !important;
+}
+
+.be-content.bienvenido table td {
+  padding: 14px 16px !important;
+  border-top: 1px solid #f1f5f9 !important;
+  color: #334155 !important;
+  font-size: 13.5px !important;
+  vertical-align: middle !important;
+}
+
+.be-content.bienvenido table tbody tr {
+  background: transparent !important;
+  transition: all 0.2s ease;
+}
+
+.be-content.bienvenido table tbody tr:hover {
+  background: #f8fafc !important;
+}
+
+.be-content.bienvenido table tbody tr.seleccionar {
+  cursor: pointer;
+}
+
+.be-content.bienvenido table tbody tr.seleccionar:hover {
+  background: rgba(79, 70, 229, 0.03) !important;
+  color: #4f46e5 !important;
+}
+
+/* Badges styling */
+.badge.badge-primary {
+  background: linear-gradient(135deg, #4f46e5 0%, #3b82f6 100%) !important;
+  box-shadow: 0 4px 10px rgba(79, 70, 229, 0.2) !important;
+  border: none !important;
+  font-weight: 600 !important;
+  padding: 6px 12px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  color: #ffffff !important;
+}
+
+.badge.badge-success {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  box-shadow: 0 4px 10px rgba(16, 185, 129, 0.2) !important;
+  border: none !important;
+  font-weight: 600 !important;
+  padding: 6px 12px !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  color: #ffffff !important;
+}
+
+/* Select element styled in observations heading */
+#anio {
+  background: #ffffff !important;
+  border: 1px solid #cbd5e1 !important;
+  color: #0f172a !important;
+  border-radius: 10px !important;
+  height: 36px !important;
+  padding: 4px 12px !important;
+  font-size: 13px !important;
+  max-width: 110px;
+  cursor: pointer;
+  outline: none;
+  font-weight: 600;
+  transition: border-color 0.3s ease;
+}
+
+#anio:focus {
+  border-color: #4f46e5 !important;
+}
+
+/* Adjust general body wrapper layout & responsiveness */
+@media (max-width: 768px) {
+  .be-wrapper.be-fixed-sidebar .be-content {
+    margin-left: 0 !important;
+    padding: 15px !important;
+  }
+  
+  .bienvenido-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 15px;
+    padding: 20px 24px;
+  }
+  
+  .bienvenido-meta {
+    text-align: left;
+  }
+
+  /* Reset fixed position of right navbar on mobile to prevent overlapping */
+  nav.navbar.be-top-header .be-right-navbar {
+    position: static !important;
+    width: auto !important;
+    background-color: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+
+  /* Hide username text on mobile to save space and prevent layout clipping */
+  .be-user-nav .user-name {
+    display: none !important;
+  }
+}
+
+@media (min-width: 768px) {
+  .be-wrapper.be-fixed-sidebar .be-content {
+    margin-left: 240px !important;
+  }
+}
+
+.be-wrapper.be-fixed-sidebar .be-content {
+  padding-top: 62px !important;
+}
+

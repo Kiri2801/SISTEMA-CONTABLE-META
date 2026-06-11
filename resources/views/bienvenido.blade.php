@@ -14,6 +14,20 @@
     <div class="be-content bienvenido registrodiario">
         <div class="main-content container-fluid">
             <div class="container">
+                <!-- Welcome Banner Header -->
+                <div class="bienvenido-header">
+                    <div class="bienvenido-greeting">
+                        <h2>¡Bienvenido al Sistema, {{ Session::get('usuario_meta')->nombre }}!</h2>
+                        <p>SIC - Gestión y Control de Asientos Contables</p>
+                    </div>
+                    <div class="bienvenido-meta">
+                        <div class="date-badge">
+                            <i class="icon mdi mdi-calendar" style="margin-right: 6px;"></i>
+                            {{ date('d-m-Y') }}
+                        </div>
+                    </div>
+                </div>
+
                 <div class="row">
                     <div class="col-md-6">
                         <div class="panel panel-default panel-table">

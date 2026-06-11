@@ -232,37 +232,74 @@ $(document).ready(function () {
         let arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
         debugger;
         event.preventDefault();
-        $.confirm({
-            title: '¿Confirma la Eliminación del Asiento?',
-            content: 'Eliminación del Asiento',
-            buttons: {
-                confirmar: function () {
-                    $.ajax({
-                        type: "POST",
-                        url: carpeta + "/gestion-asiento",
-                        data: {
-                            _token: _token,
-                            cabecera: JSON.stringify(arrayCabecera),
-                            detalle: JSON.stringify(arrayDetalle),
-                            operacion: operacion
-                        },
-                        success: function (res) {
 
-                            debugger;
-                            crearNotificacion(res.mensaje, 'SUCCESS', 'green', 'btn-green');
-
-                        },
-                        error: function (res) {
-                            debugger;
-                            crearNotificacion(res.mensaje);
-                        }
-                    });
+        function ejecutarEliminacion(opcion) {
+            $.ajax({
+                type: "POST",
+                url: carpeta + "/gestion-asiento",
+                data: {
+                    _token: _token,
+                    cabecera: JSON.stringify(arrayCabecera),
+                    detalle: JSON.stringify(arrayDetalle),
+                    operacion: operacion,
+                    opcion_eliminar: opcion
                 },
-                cancelar: function () {
-                    crearNotificacion('Se cancelo la Eliminación');
+                success: function (res) {
+
+                    debugger;
+                    crearNotificacion(res.mensaje, 'SUCCESS', 'green', 'btn-green');
+
+                },
+                error: function (res) {
+                    debugger;
+                    crearNotificacion(res.mensaje);
                 }
-            }
-        });
+            });
+        }
+
+        let tipoReferencia = (arrayCabecera && arrayCabecera.length > 0) ? arrayCabecera[0].TXT_TIPO_REFERENCIA : '';
+
+        if (tipoReferencia === 'dbo.FE_DOCUMENTO') {
+            $.confirm({
+                title: '¿Confirma la Eliminación del Asiento?',
+                content: 'El asiento tiene como referencia un documento de facturación electrónica (dbo.FE_DOCUMENTO). Elija una opción:',
+                buttons: {
+                    extornar: {
+                        text: 'EXTORNAR TODA LA OPERACION',
+                        btnClass: 'btn-red',
+                        action: function () {
+                            ejecutarEliminacion('extornar');
+                        }
+                    },
+                    regresar: {
+                        text: 'REGRESAR CONTABILIDAD',
+                        btnClass: 'btn-blue',
+                        action: function () {
+                            ejecutarEliminacion('regresar');
+                        }
+                    },
+                    cancelar: {
+                        text: 'Cancelar',
+                        action: function () {
+                            crearNotificacion('Se cancelo la Eliminación');
+                        }
+                    }
+                }
+            });
+        } else {
+            $.confirm({
+                title: '¿Confirma la Eliminación del Asiento?',
+                content: 'Eliminación del Asiento',
+                buttons: {
+                    confirmar: function () {
+                        ejecutarEliminacion('extornar');
+                    },
+                    cancelar: function () {
+                        crearNotificacion('Se cancelo la Eliminación');
+                    }
+                }
+            });
+        }
 
         $('#listone').addClass('active');
         $('#listtwo').removeClass('active');
