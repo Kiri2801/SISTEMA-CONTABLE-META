@@ -22,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
 
         Schema::defaultStringLength(191);
         View::share('capeta', app()->runningInConsole() ? '' : request()->getBaseUrl());
-        View::share('version', '9.13');
+        View::share('version', '9.14');
         View::share('titulo', '');
         View::share('redondeo', 4);
 
