@@ -4199,72 +4199,85 @@ class ComprasController extends Controller
             }
 
             if($indicador === 'D' and $idoctipo === 'dbo.FE_DOCUMENTO'){
-                $pedido_id = $idoc;
-                $fedocumento = FeDocumento::where('ID_DOCUMENTO', '=', $pedido_id)->where('DOCUMENTO_ITEM', '=', $linea)->first();
-                $descripcion = $request['descripcionextorno'];
+                $opcion_eliminar = $request->input('opcion_eliminar', 'extornar');
 
-                //GUARDAR LA REFENCIA ORIGINAL DEL EXTORNO
-                FeDocumento::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
-                    ->update(
-                        [
-                            'TXT_REFERENCIA' => $idoc
-                        ]
-                    );
+                if ($opcion_eliminar === 'regresar') {
+                    // SOLO CAMBIAR EL ESTADO DEL FE_DOCUMENTO Y ELIMINAR EL ASIENTO
+                    FeDocumento::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
+                        ->update(
+                            [
+                                'COD_ESTADO' => 'ETM0000000000003',
+                                'TXT_ESTADO' => 'POR APROBAR CONTABILIDAD'
+                            ]
+                        );
+                } else {
+                    $pedido_id = $idoc;
+                    $fedocumento = FeDocumento::where('ID_DOCUMENTO', '=', $pedido_id)->where('DOCUMENTO_ITEM', '=', $linea)->first();
+                    $descripcion = $request['descripcionextorno'];
 
-                if ($fedocumento) {
-                    //GUARDAR EN EL HISTORIAL QUE SE EXTORNO UN VEZ
-                    $documento = new FeDocumentoHistorial;
-                    $documento->ID_DOCUMENTO = $fedocumento->ID_DOCUMENTO;
-                    $documento->DOCUMENTO_ITEM = $fedocumento->DOCUMENTO_ITEM;
-                    $documento->FECHA = $this->fechaactual;
-                    $usuario_meta = Session::get('usuario_meta');
-                    $documento->USUARIO_ID = $usuario_meta ? $usuario_meta->id : '';
-                    $documento->USUARIO_NOMBRE = $usuario_meta ? $usuario_meta->nombre : '';
-                    $documento->TIPO = 'DOCUMENTO EXTORNADO';
-                    $documento->MENSAJE = $descripcion;
-                    $documento->save();
+                    //GUARDAR LA REFENCIA ORIGINAL DEL EXTORNO
+                    FeDocumento::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
+                        ->update(
+                            [
+                                'TXT_REFERENCIA' => $idoc
+                            ]
+                        );
 
-                    //geolocalizacion
-                    $device_info = $request['device_info'];
-                    $this->con_datos_de_la_pc($device_info, $fedocumento, 'DOCUMENTO EXTORNADO');
-                    //geolocalización
+                    if ($fedocumento) {
+                        //GUARDAR EN EL HISTORIAL QUE SE EXTORNO UN VEZ
+                        $documento = new FeDocumentoHistorial;
+                        $documento->ID_DOCUMENTO = $fedocumento->ID_DOCUMENTO;
+                        $documento->DOCUMENTO_ITEM = $fedocumento->DOCUMENTO_ITEM;
+                        $documento->FECHA = $this->fechaactual;
+                        $usuario_meta = Session::get('usuario_meta');
+                        $documento->USUARIO_ID = $usuario_meta ? $usuario_meta->id : '';
+                        $documento->USUARIO_NOMBRE = $usuario_meta ? $usuario_meta->nombre : '';
+                        $documento->TIPO = 'DOCUMENTO EXTORNADO';
+                        $documento->MENSAJE = $descripcion;
+                        $documento->save();
+
+                        //geolocalizacion
+                        $device_info = $request['device_info'];
+                        $this->con_datos_de_la_pc($device_info, $fedocumento, 'DOCUMENTO EXTORNADO');
+                        //geolocalización
+                    }
+
+                    //ANULAR TODA LA OPERACION
+                    FeDocumento::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
+                        ->update(
+                            [
+                                'ID_DOCUMENTO' => $idoc . 'X',
+                                'COD_ESTADO' => 'ETM0000000000006',
+                                'TXT_ESTADO' => 'RECHAZADO',
+                                'ind_observacion' => 0
+                            ]
+                        );
+                    FeDetalleDocumento::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
+                        ->update(
+                            [
+                                'ID_DOCUMENTO' => $idoc . 'X'
+                            ]
+                        );
+
+                    FeDocumentoHistorial::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
+                        ->update(
+                            [
+                                'ID_DOCUMENTO' => $idoc . 'X'
+                            ]
+                        );
+                    FeFormaPago::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
+                        ->update(
+                            [
+                                'ID_DOCUMENTO' => $idoc . 'X'
+                            ]
+                        );
+                    Archivo::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
+                        ->update(
+                            [
+                                'ID_DOCUMENTO' => $idoc . 'X'
+                            ]
+                        );
                 }
-
-                //ANULAR TODA LA OPERACION
-                FeDocumento::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
-                    ->update(
-                        [
-                            'ID_DOCUMENTO' => $idoc . 'X',
-                            'COD_ESTADO' => 'ETM0000000000006',
-                            'TXT_ESTADO' => 'RECHAZADO',
-                            'ind_observacion' => 0
-                        ]
-                    );
-                FeDetalleDocumento::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
-                    ->update(
-                        [
-                            'ID_DOCUMENTO' => $idoc . 'X'
-                        ]
-                    );
-
-                FeDocumentoHistorial::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
-                    ->update(
-                        [
-                            'ID_DOCUMENTO' => $idoc . 'X'
-                        ]
-                    );
-                FeFormaPago::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
-                    ->update(
-                        [
-                            'ID_DOCUMENTO' => $idoc . 'X'
-                        ]
-                    );
-                Archivo::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
-                    ->update(
-                        [
-                            'ID_DOCUMENTO' => $idoc . 'X'
-                        ]
-                    );
             }
 
             DB::commit();
