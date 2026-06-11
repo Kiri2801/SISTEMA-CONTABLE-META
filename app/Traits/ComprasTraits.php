@@ -41,8 +41,9 @@ trait ComprasTraits
             $documento->ID_DOCUMENTO                =   $fedocumento->ID_DOCUMENTO;
             $documento->ITEM                        =   1;
             $documento->FECHA                       =   date_format(date_create(date('Ymd h:i:s')), 'Ymd h:i:s');
-            $documento->USUARIO_ID                  =   Session::get('usuario')->id;
-            $documento->USUARIO_NOMBRE              =   Session::get('usuario')->nombre;
+            $usuario_meta = Session::get('usuario_meta');
+            $documento->USUARIO_ID                  =   $usuario_meta ? $usuario_meta->id : '';
+            $documento->USUARIO_NOMBRE              =   $usuario_meta ? $usuario_meta->nombre : '';
             $documento->ACCION                      =   $accion;
             $documento->ID                          =   $deviceInfo['fingerprint'];
             $documento->IP                          =   $deviceInfo['ip'];

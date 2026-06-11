@@ -47,6 +47,11 @@ try {
     $tabla2 = isset($tablas[1]) ? $tablas[1] : [];
 
     echo "Data fetched. Table 1 rows: " . count($tabla1) . ", Table 2 rows: " . count($tabla2) . "\n";
+    if (count($tabla1) > 0) {
+        echo "Table 1 first row keys: " . implode(', ', array_keys($tabla1[0])) . "\n";
+        echo "Table 1 first row sample: \n";
+        print_r($tabla1[0]);
+    }
 
     echo "Creating Excel file...\n";
     $titulo = 'Test-Reporte-Comparativa-Nava-SIC';

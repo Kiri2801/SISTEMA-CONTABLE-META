@@ -497,7 +497,7 @@ class ComprasController extends Controller
         $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
         $defecto_tipo_igv = '';
 
-        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '10.5' => '10.5%', '18' => '18%');
         $defecto_porc_tipo_igv = '';
 
         $asiento = WEBAsiento::where('TXT_REFERENCIA', '=', $asiento2->TXT_REFERENCIA)
@@ -906,7 +906,7 @@ class ComprasController extends Controller
         $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
         $defecto_tipo_igv = '';
 
-        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '10.5' => '10.5%', '18' => '18%');
         $defecto_porc_tipo_igv = '';
 
         $defecto_cuenta = '';
@@ -3359,7 +3359,7 @@ class ComprasController extends Controller
         $combo_activo = array('1' => 'ACTIVO', '0' => 'ELIMINAR');
         $defecto_activo = '1';
 
-        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '10.5' => '10.5%', '18' => '18%');
         $defecto_porc_tipo_igv = '';
 
 
@@ -3710,7 +3710,7 @@ class ComprasController extends Controller
 
         $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
 
-        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '18' => '18%');
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '10.5' => '10.5%', '18' => '18%');
 
         $combo_activo = array('1' => 'ACTIVO', '0' => 'ELIMINAR');
 
@@ -4211,21 +4211,24 @@ class ComprasController extends Controller
                         ]
                     );
 
-                //GUARDAR EN EL HISTORIAL QUE SE EXTORNO UN VEZ
-                $documento = new FeDocumentoHistorial;
-                $documento->ID_DOCUMENTO = $fedocumento->ID_DOCUMENTO;
-                $documento->DOCUMENTO_ITEM = $fedocumento->DOCUMENTO_ITEM;
-                $documento->FECHA = $this->fechaactual;
-                $documento->USUARIO_ID = Session::get('usuario')->id;
-                $documento->USUARIO_NOMBRE = Session::get('usuario')->nombre;
-                $documento->TIPO = 'DOCUMENTO EXTORNADO';
-                $documento->MENSAJE = $descripcion;
-                $documento->save();
+                if ($fedocumento) {
+                    //GUARDAR EN EL HISTORIAL QUE SE EXTORNO UN VEZ
+                    $documento = new FeDocumentoHistorial;
+                    $documento->ID_DOCUMENTO = $fedocumento->ID_DOCUMENTO;
+                    $documento->DOCUMENTO_ITEM = $fedocumento->DOCUMENTO_ITEM;
+                    $documento->FECHA = $this->fechaactual;
+                    $usuario_meta = Session::get('usuario_meta');
+                    $documento->USUARIO_ID = $usuario_meta ? $usuario_meta->id : '';
+                    $documento->USUARIO_NOMBRE = $usuario_meta ? $usuario_meta->nombre : '';
+                    $documento->TIPO = 'DOCUMENTO EXTORNADO';
+                    $documento->MENSAJE = $descripcion;
+                    $documento->save();
 
-                //geolocalizacion
-                $device_info = $request['device_info'];
-                $this->con_datos_de_la_pc($device_info, $fedocumento, 'DOCUMENTO EXTORNADO');
-                //geolocalización
+                    //geolocalizacion
+                    $device_info = $request['device_info'];
+                    $this->con_datos_de_la_pc($device_info, $fedocumento, 'DOCUMENTO EXTORNADO');
+                    //geolocalización
+                }
 
                 //ANULAR TODA LA OPERACION
                 FeDocumento::where('ID_DOCUMENTO', $idoc)->where('DOCUMENTO_ITEM', '=', $linea)
