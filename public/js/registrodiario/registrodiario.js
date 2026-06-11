@@ -761,7 +761,7 @@ $(document).ready(function () {
                             } else {
                                 base_imponible = base_imponible + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                             }
-                        } else if (item.COD_ORDEN_REF === '10') {
+                        } else if (item.COD_ORDEN_REF === '10' || item.COD_ORDEN_REF === '10.5') {
                             if (moneda_id_editar !== 'MON0000000000001') {
                                 base_imponible_10 = base_imponible_10 + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                             } else {
@@ -1121,19 +1121,19 @@ $(document).ready(function () {
                 }
                 break;
             case 'IIGV':
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18') {
                     crearNotificacion("Selecciono Inafecto no puede tener porcentaje de IGV.");
                     return false;
                 }
                 break;
             case 'EIGV':
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18') {
                     crearNotificacion("Selecciono Exonerado no puede tener porcentaje de IGV.");
                     return false;
                 }
                 break;
             default:
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
                     crearNotificacion("No se selecciono afecto IGV no puede ingresar porcentaje de IGV.");
                     return false;
                 }
@@ -1269,7 +1269,7 @@ $(document).ready(function () {
                                             } else {
                                                 base_imponible = base_imponible + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                                             }
-                                        } else if (item.COD_ORDEN_REF === '10') {
+                                        } else if (item.COD_ORDEN_REF === '10' || item.COD_ORDEN_REF === '10.5') {
                                             if (moneda_id_editar !== 'MON0000000000001') {
                                                 base_imponible_10 = base_imponible_10 + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                                             } else {
@@ -1476,19 +1476,19 @@ $(document).ready(function () {
                 }
                 break;
             case 'IIGV':
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18') {
                     crearNotificacion("Selecciono Inafecto no puede tener porcentaje de IGV.");
                     return false;
                 }
                 break;
             case 'EIGV':
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18') {
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18') {
                     crearNotificacion("Selecciono Exonerado no puede tener porcentaje de IGV.");
                     return false;
                 }
                 break;
             default:
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
                     crearNotificacion("No se selecciono afecto IGV no puede ingresar porcentaje de IGV.");
                     return false;
                 }
@@ -1599,7 +1599,7 @@ $(document).ready(function () {
                                             } else {
                                                 base_imponible = base_imponible + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                                             }
-                                        } else if (item.COD_ORDEN_REF === '10') {
+                                        } else if (item.COD_ORDEN_REF === '10' || item.COD_ORDEN_REF === '10.5') {
                                             if (moneda_id_editar !== 'MON0000000000001') {
                                                 base_imponible_10 = base_imponible_10 + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                                             } else {
@@ -1792,7 +1792,7 @@ $(document).ready(function () {
                             } else {
                                 base_imponible = base_imponible + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                             }
-                        } else if (item.COD_ORDEN_REF === '10') {
+                        } else if (item.COD_ORDEN_REF === '10' || item.COD_ORDEN_REF === '10.5') {
                             if (moneda_id_editar !== 'MON0000000000001') {
                                 base_imponible_10 = base_imponible_10 + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                             } else {
