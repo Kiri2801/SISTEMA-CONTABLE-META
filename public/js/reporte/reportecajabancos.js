@@ -90,6 +90,7 @@ $(document).ready(function () {
             return false;
         }
 
+        $('#tipo').val(tipo);
         $('#formdescargar').submit();
 
     });

@@ -141,6 +141,7 @@
                                           style="border-radius: 0;"
                                     >
                                         {{ csrf_field() }}
+                                        <input type="hidden" name="tipo" id="tipo" value="opt_caja">
                                         <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Centro

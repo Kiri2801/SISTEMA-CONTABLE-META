@@ -365,8 +365,8 @@ class ReporteController extends Controller
         return ($unixTime - $excelStart) / 86400;
         */
 
-        $date->setTimezone(new DateTimeZone('UTC'));
-        $excelStart = new DateTime('1899-12-30', new DateTimeZone('UTC'));
+        $date->setTimezone(new \DateTimeZone('UTC'));
+        $excelStart = new DateTime('1899-12-30', new \DateTimeZone('UTC'));
 
         return ($date->getTimestamp() - $excelStart->getTimestamp()) / 86400;
 
@@ -420,31 +420,228 @@ class ReporteController extends Controller
         $codempresa = Session::get('empresas_meta')->COD_EMPR;
         $fechaini = $request['startDate'];
         $fechafin = $request['endDate'];
-        $funcion = $this;
 
-        $listareportecajacontabilidad = $this->obtener_tabla_reporte_caja($tipo_operacion, $codempresa, '',
-            $fechaini, $fechafin, '', 0, 0, '');
+        $cod_centro = is_null($request['centro']) ? '' : $request['centro'];
+        $tipo = $request['tipo'];
+        $cod_caja = is_null($request['caja']) ? '' : $request['caja'];
+        $banco = 0;
+        $caja = 0;
+
+        if ($tipo === 'opt_caja') {
+            $caja = 1;
+        } else {
+            $banco = 1;
+        }
+
+        $listareportecajacontabilidad = $this->obtener_tabla_reporte_caja($tipo_operacion, $codempresa, $cod_centro,
+            $fechaini, $fechafin, '', $caja, $banco, $cod_caja);
 
         $titulo = 'REPORTE-CAJA-BANCOS-' . Session::get('empresas_meta')->NOM_EMPR;
 
-        Excel::create($titulo, function ($excel) use ($listareportecajacontabilidad, $funcion) {
-            $excel->sheet('Reporte Caja', function ($sheet) use ($listareportecajacontabilidad, $funcion) {
-                $sheet->setStyle(array(
-                    'font' => array(
-                        'name' => 'Calibri',
-                        'size' => 9
-                    )
-                ));
-                $sheet->setColumnFormat(array(
-                    'M:O' => '#,##0.00',
-                    'G:H' => NumberFormat::FORMAT_DATE_YYYYMMDD
-                ));
-                $sheet->setAutoSize(true);
-                $sheet->loadView('reporte/excel/alistareportecajabancos')
-                    ->with('funcion', $funcion)
-                    ->with('listacajabanco', $listareportecajacontabilidad);
-            });
-        })->export('xlsx');
+        if (!file_exists(storage_path('reportesdiv'))) {
+            mkdir(storage_path('reportesdiv'), 0777, true);
+        }
+
+        $nombre = $titulo . '.xlsx';
+        $path = storage_path('reportesdiv/' . $nombre);
+
+        $writer = WriterEntityFactory::createXLSXWriter();
+        $writer->openToFile($path);
+
+        $border = (new BorderBuilder())
+            ->setBorderRight(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderLeft(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderTop(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->setBorderBottom(Color::BLACK, Border::WIDTH_THIN, Border::STYLE_SOLID)
+            ->build();
+
+        $style_cabecera = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(10)
+            ->setFontColor(Color::WHITE)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::CENTER)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::DARK_BLUE)
+            ->build();
+
+        $style_general = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->build();
+
+        $style_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('#,##0.00')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $style_fecha = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFormat('yyyy-mm-dd')
+            ->setFontSize(8)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->build();
+
+        $newSheet1 = $writer->getCurrentSheet();
+        $newSheet1->setName('Reporte Caja');
+
+        $headers = [
+            WriterEntityFactory::createCell('EMPRESA'),
+            WriterEntityFactory::createCell('CENTRO'),
+            WriterEntityFactory::createCell('CATEGORIA OPERACION ORIGEN'),
+            WriterEntityFactory::createCell('TIPO CUENTA'),
+            WriterEntityFactory::createCell('CAJA / BANCO'),
+            WriterEntityFactory::createCell('NRO. CUENTA CCI'),
+            WriterEntityFactory::createCell('FECHA REGISTRO'),
+            WriterEntityFactory::createCell('FECHA MOVIMIENTO'),
+            WriterEntityFactory::createCell('COD. OPERACIÓN'),
+            WriterEntityFactory::createCell('NRO. OPERACIÓN'),
+            WriterEntityFactory::createCell('MONEDA'),
+            WriterEntityFactory::createCell('TIPO OPERACIÓN CAJA'),
+            WriterEntityFactory::createCell('CAN. INGRESO'),
+            WriterEntityFactory::createCell('CAN. EGRESO'),
+            WriterEntityFactory::createCell('CAN. SALDO'),
+            WriterEntityFactory::createCell('FLUJO CAJA'),
+            WriterEntityFactory::createCell('ITEM MOVIMIENTO'),
+            WriterEntityFactory::createCell('CONCEPTO CONCILIACIÓN'),
+            WriterEntityFactory::createCell('DESCRIPCIÓN'),
+            WriterEntityFactory::createCell('GLOSA'),
+            WriterEntityFactory::createCell('EMPRESA AFECTA'),
+            WriterEntityFactory::createCell('COD. DOCUMENTO'),
+            WriterEntityFactory::createCell('DOCUMENTOS'),
+            WriterEntityFactory::createCell('USUARIO CREACIÓN'),
+            WriterEntityFactory::createCell('COD. ASIENTO'),
+        ];
+
+        $headerRow = WriterEntityFactory::createRow($headers, $style_cabecera);
+        $writer->addRow($headerRow);
+
+        $ingreso = 0.00;
+        $egreso = 0.00;
+        $saldo = 0.00;
+
+        foreach ($listareportecajacontabilidad as $item) {
+            // Parse dates safely
+            if (!empty($item["FEC_REGISTO_CAJABANCO"])) {
+                try {
+                    $excelDateReg = $this->dateToExcelSerialNumber(new DateTime($item["FEC_REGISTO_CAJABANCO"]));
+                    $cellReg = WriterEntityFactory::createCell($excelDateReg, $style_fecha);
+                } catch (\Exception $e) {
+                    $cellReg = WriterEntityFactory::createCell($item["FEC_REGISTO_CAJABANCO"], $style_general);
+                }
+            } else {
+                $cellReg = WriterEntityFactory::createCell('', $style_general);
+            }
+
+            if (!empty($item["FEC_MOVIMIENTO_CAJABANCO"])) {
+                try {
+                    $excelDateMov = $this->dateToExcelSerialNumber(new DateTime($item["FEC_MOVIMIENTO_CAJABANCO"]));
+                    $cellMov = WriterEntityFactory::createCell($excelDateMov, $style_fecha);
+                } catch (\Exception $e) {
+                    $cellMov = WriterEntityFactory::createCell($item["FEC_MOVIMIENTO_CAJABANCO"], $style_general);
+                }
+            } else {
+                $cellMov = WriterEntityFactory::createCell('', $style_general);
+            }
+
+            $ingresoVal = (double)($item["CAN_INGRESO"] ?? 0);
+            $egresoVal = (double)($item["CAN_EGRESO"] ?? 0);
+            $saldoVal = (double)($item["CAN_SALDO"] ?? 0);
+
+            $ingreso += $ingresoVal;
+            $egreso += $egresoVal;
+            $saldo += $saldoVal;
+
+            $cells = [
+                WriterEntityFactory::createCell($item["EMPRESA_SISTEMA"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["NOM_CENTRO"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["NOM_CAT_OP_ORIGEN"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["TIPO_CUENTA"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["NOM_BANCO_CAJA"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["TXT_NRO_CCI"] ?? '', $style_general),
+                $cellReg,
+                $cellMov,
+                WriterEntityFactory::createCell($item["COD_OPERACION"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["NRO_OPERACION"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["MONEDA"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["TIPO"] ?? '', $style_general),
+                WriterEntityFactory::createCell($ingresoVal, $style_number),
+                WriterEntityFactory::createCell($egresoVal, $style_number),
+                WriterEntityFactory::createCell($saldoVal, $style_number),
+                WriterEntityFactory::createCell($item["FLUJO_CAJA"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["ITEM_MOVIMIENTO"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["CONCEPTO_CONCILIACION"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["DESCRIPCION"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["TXT_GLOSA"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["EMPR_AFECTA"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["COD_DOCUMENTO"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["DOCUMENTO"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["USUARIOCREACION"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["COD_ASIENTO_DOC"] ?? '', $style_general),
+            ];
+
+            $row = WriterEntityFactory::createRow($cells);
+            $writer->addRow($row);
+        }
+
+        // Add formatted footer totals row
+        $style_total = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::LEFT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(224, 224, 224))
+            ->build();
+
+        $style_total_number = (new StyleBuilder())
+            ->setFontName('Cambria')
+            ->setFontBold()
+            ->setFormat('#,##0.00')
+            ->setFontSize(9)
+            ->setFontColor(Color::BLACK)
+            ->setShouldWrapText(false)
+            ->setCellAlignment(CellAlignment::RIGHT)
+            ->setBorder($border)
+            ->setBackgroundColor(Color::rgb(224, 224, 224))
+            ->build();
+
+        $cells_total = [
+            WriterEntityFactory::createCell('TOTAL', $style_total),
+        ];
+        for ($i = 1; $i < 12; $i++) {
+            $cells_total[] = WriterEntityFactory::createCell('', $style_total);
+        }
+        $cells_total[] = WriterEntityFactory::createCell($ingreso, $style_total_number);
+        $cells_total[] = WriterEntityFactory::createCell($egreso, $style_total_number);
+        $cells_total[] = WriterEntityFactory::createCell($saldo, $style_total_number);
+        for ($i = 0; $i < 10; $i++) {
+            $cells_total[] = WriterEntityFactory::createCell('', $style_total);
+        }
+
+        $row_total = WriterEntityFactory::createRow($cells_total);
+        $writer->addRow($row_total);
+
+        $writer->close();
+
+        if (file_exists($path)) {
+            return Response::download($path)->deleteFileAfterSend(true);
+        }
     }
 
     public function actionAjaxPruebitaExcel(Request $request)
