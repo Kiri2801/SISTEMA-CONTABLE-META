@@ -521,6 +521,7 @@ class ReporteController extends Controller
             WriterEntityFactory::createCell('GLOSA'),
             WriterEntityFactory::createCell('EMPRESA AFECTA'),
             WriterEntityFactory::createCell('COD. DOCUMENTO'),
+            WriterEntityFactory::createCell('COD. TIPO DOCUMENTO'),
             WriterEntityFactory::createCell('DOCUMENTOS'),
             WriterEntityFactory::createCell('USUARIO CREACIÓN'),
             WriterEntityFactory::createCell('COD. ASIENTO'),
@@ -588,6 +589,7 @@ class ReporteController extends Controller
                 WriterEntityFactory::createCell($item["TXT_GLOSA"] ?? '', $style_general),
                 WriterEntityFactory::createCell($item["EMPR_AFECTA"] ?? '', $style_general),
                 WriterEntityFactory::createCell($item["COD_DOCUMENTO"] ?? '', $style_general),
+                WriterEntityFactory::createCell($item["COD_TIPO_DOCUMENTO"] ?? '', $style_general),
                 WriterEntityFactory::createCell($item["DOCUMENTO"] ?? '', $style_general),
                 WriterEntityFactory::createCell($item["USUARIOCREACION"] ?? '', $style_general),
                 WriterEntityFactory::createCell($item["COD_ASIENTO_DOC"] ?? '', $style_general),
@@ -630,7 +632,7 @@ class ReporteController extends Controller
         $cells_total[] = WriterEntityFactory::createCell($ingreso, $style_total_number);
         $cells_total[] = WriterEntityFactory::createCell($egreso, $style_total_number);
         $cells_total[] = WriterEntityFactory::createCell($saldo, $style_total_number);
-        for ($i = 0; $i < 10; $i++) {
+        for ($i = 0; $i < 11; $i++) {
             $cells_total[] = WriterEntityFactory::createCell('', $style_total);
         }
 

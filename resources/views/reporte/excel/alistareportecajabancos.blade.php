@@ -56,6 +56,7 @@
         <th class="center tablaho">GLOSA</th>
         <th class="center tablaho">EMPRESA AFECTA</th>
         <th class="center tablaho">COD. DOCUMENTO</th>
+        <th class="center tablaho">COD. TIPO DOCUMENTO</th>
         <th class="center tablaho">DOCUMENTOS</th>
         <th class="center tablaho">USUARIO CREACIÓN</th>
         <th class="center tablaho">COD. ASIENTO</th>
@@ -86,6 +87,7 @@
             <td class="border">{{ $item["TXT_GLOSA"] }}</td>
             <td class="border">{{ $item["EMPR_AFECTA"] }}</td>
             <td class="border">{{ $item["COD_DOCUMENTO"] }}</td>
+            <td class="border">{{ $item["COD_TIPO_DOCUMENTO"] }}</td>
             <td class="border">{{ $item["DOCUMENTO"] }}</td>
             <td class="border">{{ $item["USUARIOCREACION"] }}</td>
             <td class="border">{{ $item["COD_ASIENTO_DOC"] }}</td>
@@ -103,7 +105,7 @@
         <th class="footerho">{{ number_format($ingreso, 2, '.', '') }}</th>
         <th class="footerho">{{ number_format($egreso, 2, '.', '') }}</th>
         <th class="footerho">{{ number_format($saldo, 2, '.', '') }}</th>
-        <th class="footerho" colspan="10"></th>
+        <th class="footerho" colspan="11"></th>
     </tr>
     </tfoot>
 </table>
