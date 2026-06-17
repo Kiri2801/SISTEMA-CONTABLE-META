@@ -148,8 +148,19 @@ trait CostoProduccionRecalculoTraits
 
         $periodo =  $anio . $mes;
         $mat_prima              =   $this->ListarMateriaPrimaPromedio($cod_empr,$cod_centro,$fec_hora,$codProceso,$codProduccion);
-        $sevicios_cif           =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,$codProceso);
-        $mat_aux                =   $this->ListarMaterialesAuxiliares('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);                                                        
+        static $sevicios_cif_cache = [];
+        static $mat_aux_cache = [];
+        $cache_key = "{$cod_empr}_{$cod_centro}_{$fecha_ini}_{$fecha_fin}_{$codProceso}";
+
+        if (!isset($sevicios_cif_cache[$cache_key])) {
+            $sevicios_cif_cache[$cache_key] = $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        }
+        $sevicios_cif = $sevicios_cif_cache[$cache_key];
+
+        if (!isset($mat_aux_cache[$cache_key])) {
+            $mat_aux_cache[$cache_key] = $this->ListarMaterialesAuxiliares('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        }
+        $mat_aux = $mat_aux_cache[$cache_key];
         
         // Obtenemos envases dde servicos 
         $env_prdc               =   $this->ListarCostoEnvaseBobProduccion($codProduccion); // solo para zonas
@@ -381,6 +392,12 @@ trait CostoProduccionRecalculoTraits
             $factorFleEstCif = sprintf('%.10f', $factorFleEstCif);
         }
         $total_fle_est_cif = $factorFleEstCif * $total_kg_producido;
+
+        if ($codProceso === 'COMPACTADO') {
+            $total_fle_est_cif = 0;
+            $factorFleEstCif = 0;
+        }
+
         $total_cv = $total_cv + $total_fle_est_cif;
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FYE","FLETE Y ESTIBA",$nro_item,$total_fle_est_cif,$factorFleEstCif);
 

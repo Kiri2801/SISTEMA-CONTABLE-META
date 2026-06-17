@@ -243,6 +243,249 @@ class ReporteContabilidadController extends Controller
           
     }
 
+    public function actionAjaxCostoProduccion(Request $request)
+    {
+        $fecha_ini  = $request->input('fechainicio');
+        $fecha_fin  = $request->input('fechafin');
+        $cod_empr   = Session::get('empresas_meta')->COD_EMPR;
+        $cod_centro = $request->input('cod_centro');
+        $codProceso = $request->input('cod_proceso');
+        $tipo       = $request->input('tipo');
+
+        if (empty($fecha_ini) || empty($fecha_fin) || empty($cod_empr) || empty($tipo)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Faltan parámetros obligatorios para generar la consulta.'
+            ]);
+        }
+
+        try {
+            if ($cod_centro == "TOD") { $cod_centro = ""; }
+
+            $f_ini = date("Y-m-d", strtotime($fecha_ini));
+            $f_fin = date("Y-m-d", strtotime($fecha_fin));
+
+            if ($tipo == "HOC") {
+                // 1. Obtener datos de Costo de Producción (Hoja de Trabajo)
+                $dataCosto = $this->ObtenerDataHojaTrabajoCosto($f_ini, $f_fin, $cod_empr, $cod_centro, $codProceso, $tipo);
+                $htmlCosto = view('kardex/ajax/hojaCostoProduccion', $dataCosto)->render();
+
+                // 2. Obtener datos de Validación de Kardex
+                $dataValidacion = $this->ObtenerDataValidacion($f_ini, $f_fin, $cod_empr, $cod_centro, $codProceso);
+
+                $htmlValidacion = view('costoproduccion/ajax/validacionCostoProduccionAjax', $dataValidacion)->render();
+
+
+                // 3. Obtener datos de Costo Detalle
+                $costosproduccion = $this->ListarDetalleProduccion($cod_empr, $cod_centro, $f_ini, $f_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
+                $columnasDetalle = [];
+                $filasDetalle = [];
+
+                foreach ($costosproduccion as $item) {
+                    $nro_produccion = $item["NRO_PRDC_USU"] ?? '';
+                    $fecha = $item["FEC_PRDC"] ?? '';
+                    
+                    $col_key = $nro_produccion . '|' . $fecha;
+
+                    if (!isset($columnasDetalle[$col_key])) {
+                        $columnasDetalle[$col_key] = [
+                            'fecha' => $fecha,
+                            'nro_produccion' => $nro_produccion
+                        ];
+                    }
+
+                    $tipo_det = $item["tipo_det"] ?? '';
+                    
+                    if( $item["tipo"] == 'CP' ){
+                        if ($tipo_det == "MPR" || $tipo_det == "CSV") {
+                            $detalle = $item["NOM_PRODUCTO"] ?? '';
+                        } else {
+                            $detalle = $item["producto_id"] ?? '';
+                        }
+                        
+                        if (!isset($filasDetalle[$tipo_det][$detalle][$col_key])) {
+                            $filasDetalle[$tipo_det][$detalle][$col_key] = 0;
+                        }
+                        $filasDetalle[$tipo_det][$detalle][$col_key] += floatval($item["valor"] ?? 0);
+                    }
+                }
+
+                $htmlDetalle = view('costoproduccion/ajax/costoProduccionDetalladoAjax', [
+                    'columnas' => $columnasDetalle,
+                    'filas'    => $filasDetalle
+                ])->render();
+
+                // 4. Encapsular los tres reportes en una estructura de Tabs de Bootstrap
+                $htmlTabs = '
+                <div class="tab-container" style="background-color: #ffffff; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); padding: 15px;">
+                    <ul class="nav nav-tabs" role="tablist" style="margin-bottom: 20px; border-bottom: 2px solid #e2e8f0;">
+                        <li class="active" role="presentation">
+                            <a href="#tab-costo" aria-controls="tab-costo" role="tab" data-toggle="tab" style="font-weight: 600; padding: 10px 20px; border: none; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
+                                <i class="icon mdi mdi-layers" style="margin-right: 5px;"></i> Costo de Producción
+                            </a>
+                        </li>
+                        <li role="presentation">
+                            <a href="#tab-validacion" aria-controls="tab-validacion" role="tab" data-toggle="tab" style="font-weight: 600; padding: 10px 20px; border: none; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
+                                <i class="icon mdi mdi-checkbox-marked-circle-outline" style="margin-right: 5px;"></i> Validación de Kardex
+                            </a>
+                        </li>
+                        <li role="presentation">
+                            <a href="#tab-detalle" aria-controls="tab-detalle" role="tab" data-toggle="tab" style="font-weight: 600; padding: 10px 20px; border: none; border-bottom: 2px solid transparent; margin-bottom: -2px; transition: all 0.2s;">
+                                <i class="icon mdi mdi-view-list" style="margin-right: 5px;"></i> Costo Detalle
+                            </a>
+                        </li>
+                    </ul>
+                    <div class="tab-content" style="padding: 0; background: transparent; border: none;">
+                        <div class="tab-pane active" id="tab-costo" role="tabpanel">
+                            ' . $htmlCosto . '
+                        </div>
+                        <div class="tab-pane" id="tab-validacion" role="tabpanel">
+                            ' . $htmlValidacion . '
+                        </div>
+                        <div class="tab-pane" id="tab-detalle" role="tabpanel">
+                            ' . $htmlDetalle . '
+                        </div>
+                    </div>
+                </div>
+                
+                <style>
+                    .tab-container .nav-tabs > li > a {
+                        color: #64748b;
+                    }
+                    .tab-container .nav-tabs > li.active > a, 
+                    .tab-container .nav-tabs > li.active > a:focus, 
+                    .tab-container .nav-tabs > li.active > a:hover {
+                        color: #1e293b;
+                        background-color: transparent;
+                        border-bottom: 2px solid #0d6efd;
+                    }
+                    .tab-container .nav-tabs > li > a:hover {
+                        background-color: #f8fafc;
+                        border-bottom: 2px solid #cbd5e1;
+                    }
+                </style>';
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Costo de producción y validación obtenidos con éxito.',
+                    'data'    => $htmlTabs
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Tipo de reporte no soportado para visualizar en pantalla.'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al procesar el reporte: ' . $e->getMessage() . ' en la línea ' . $e->getLine()
+            ]);
+        }
+    }
+
+
+    public function actionAjaxCostoProduccionLote(Request $request)
+    {
+        $nro_produccion = $request->input('nro_produccion');
+        $cod_empr = Session::get('empresas_meta')->COD_EMPR;
+
+        if (empty($nro_produccion)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'El número de producción es obligatorio.'
+            ]);
+        }
+
+        try {
+            // 1. Obtener COD_PRODUCCION (ID de lote) y datos de la orden en ALM.REGISTRO_KARDEX
+            $loteInfo = DB::connection('sqlsrv')->select("
+                SELECT TOP 1 
+                    COD_PRODUCCION,
+                    FEC_EMISION,
+                    NRO_PROCESO AS NRO_DOCUMENTO
+                FROM ALM.REGISTRO_KARDEX
+                WHERE (NRO_PROCESO = ? OR COD_PRODUCCION = ?)
+                  AND COD_EMPR = ?
+                  AND COD_PRODUCCION <> ''
+                  AND COD_ACTIVO = 1
+            ", [$nro_produccion, $nro_produccion, $cod_empr]);
+
+            if (empty($loteInfo)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No se encontró la orden de producción en el Kardex.'
+                ]);
+            }
+
+            $lote = $loteInfo[0];
+            $produccion_id = $lote->COD_PRODUCCION;
+
+            // 2. Consultar detalles asociados en web.costo_produccion_detalle
+            $details = DB::connection('sqlsrv')->select("
+                SELECT 
+                    pd.produccion_id,
+                    pd.tipo,
+                    pd.tipo_det,
+                    pd.producto_id,
+                    pd.can_kg,
+                    pd.costo,
+                    pd.valor,
+                    pd.nro_item,
+                    p.NOM_PRODUCTO
+                FROM web.costo_produccion_detalle pd
+                LEFT JOIN ALM.PRODUCTO p ON pd.producto_id = p.COD_PRODUCTO
+                WHERE pd.produccion_id = ?
+                  AND pd.activo = 1
+                ORDER BY pd.tipo, pd.nro_item
+            ", [$produccion_id]);
+
+            if (empty($details)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'No se encontraron detalles de costo calculados para esta orden (produccion_id: ' . $produccion_id . ').'
+                ]);
+            }
+
+            $loteDetalles = array_map(function($d) { return (array)$d; }, $details);
+
+            $cpDetails = array_filter($loteDetalles, function($d) { return $d['tipo'] == 'CP'; });
+
+            $cuProducts = [];
+            foreach ($loteDetalles as $d) {
+                if ($d['tipo'] == 'CU') {
+                    $cuProducts[$d['producto_id']][$d['tipo_det']] = $d;
+                }
+            }
+
+            $factorEntry = $cuProducts['FACTOR']['FAC'] ?? null;
+            $sumVTP = $factorEntry ? floatval($factorEntry['can_kg']) : 0;
+            $totalCostoProd = $factorEntry ? floatval($factorEntry['costo']) : 0;
+            $factorProrrateo = $sumVTP > 0 ? $totalCostoProd / $sumVTP : 0;
+
+            $html = view('costoproduccion/ajax/modalDetalleLoteCostoAjax', [
+                'l' => $lote,
+                'cpDetails' => $cpDetails,
+                'cuProducts' => $cuProducts,
+                'factorProrrateo' => $factorProrrateo,
+                'sumVTP' => $sumVTP,
+                'totalCostoProd' => $totalCostoProd
+            ])->render();
+
+            return response()->json([
+                'success' => true,
+                'html' => $html
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al obtener el desglose del lote: ' . $e->getMessage()
+            ]);
+        }
+    }
+
 
     /*************************************  REPORTE CASCARA ***********************************************/
     public function GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso){
@@ -1266,17 +1509,17 @@ class ReporteContabilidadController extends Controller
          $stmt->execute();
          return $stmt;
     }
-    public function EliminarKardexCalculado($codempr, $codcentro, $mes, $anio){ 
-         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.eliminar_kardex_calculado
-                                                 @COD_EMPR = ?, @COD_CENTRO = ?, @ANIO = ?, @MES = ?');
+    // public function EliminarKardexCalculado($codempr, $codcentro, $mes, $anio){ 
+    //      $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.eliminar_kardex_calculado
+    //                                              @COD_EMPR = ?, @COD_CENTRO = ?, @ANIO = ?, @MES = ?');
 
-        $stmt->bindParam(1, $codempr  ,PDO::PARAM_STR);
-        $stmt->bindParam(2, $codcentro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $anio  ,PDO::PARAM_STR);
-        $stmt->bindParam(4, $mes  ,PDO::PARAM_STR);
-         $stmt->execute();
-         return $stmt;
-    }
+    //     $stmt->bindParam(1, $codempr  ,PDO::PARAM_STR);
+    //     $stmt->bindParam(2, $codcentro  ,PDO::PARAM_STR);
+    //     $stmt->bindParam(3, $anio  ,PDO::PARAM_STR);
+    //     $stmt->bindParam(4, $mes  ,PDO::PARAM_STR);
+    //      $stmt->execute();
+    //      return $stmt;
+    // }
 
      public function ServiciosFacturacionEmpresaSede($fec_ini){   
 
@@ -1294,15 +1537,15 @@ class ReporteContabilidadController extends Controller
         ];
 
         $aCentro = [         
-              'CEN0000000000001',
-            //   'CEN0000000000002',
-              'CEN0000000000004',
-              'CEN0000000000006' 
+            // 'CEN0000000000001',
+             'CEN0000000000002',
+            // 'CEN0000000000004',
+            // 'CEN0000000000006' 
         ];      
         
         $anio = 2026;
         
-       for ($mes = 4; $mes <=4; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+       for ($mes = 5; $mes <= 5; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
             // Crear las fechas dinámicamente
             $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes

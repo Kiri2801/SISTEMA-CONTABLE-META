@@ -98,7 +98,14 @@
                         <th style="text-align: center; color: #ffffff; font-weight: bold;">Cantidad (Kg)</th>
                         <th style="text-align: center; color: #ffffff; font-weight: bold;">Costo Unit. (S/)</th>
                         <th style="text-align: center; color: #ffffff; font-weight: bold;">Costo Total (S/)</th>
-                    @elseif(in_array($columna, ['flete', 'kardex_materia_prima', 'kardex_mano_obra', 'kardex_energia', 'kardex_depreciacion', 'kardex_cif_vinculado', 'kardex_flete']))
+                    @elseif($columna === 'flete')
+                        <th style="text-align: center; color: #ffffff; font-weight: bold;">Servicio / Descripción</th>
+                        <th style="text-align: center; color: #ffffff; font-weight: bold;">Fecha Emisión</th>
+                        <th style="text-align: center; color: #ffffff; font-weight: bold;">Total Servicio (S/)</th>
+                        <th style="text-align: center; color: #ffffff; font-weight: bold;">Kilos Proceso (Kg)</th>
+                        <th style="text-align: center; color: #ffffff; font-weight: bold;">Kilos Todos (Kg)</th>
+                        <th style="text-align: center; color: #ffffff; font-weight: bold;">Total Prorrateado (S/)</th>
+                    @elseif(in_array($columna, ['kardex_materia_prima', 'kardex_mano_obra', 'kardex_energia', 'kardex_depreciacion', 'kardex_cif_vinculado', 'kardex_flete']))
                         <th style="text-align: center; color: #ffffff; font-weight: bold;">Cód. Producción</th>
                         <th style="text-align: center; color: #ffffff; font-weight: bold;">Cód. Insumo / Concepto</th>
                         <th style="text-align: center; color: #ffffff; font-weight: bold;">Descripción</th>
@@ -210,7 +217,15 @@
                                 $total_kilos += (float)$item['KG_TOTAL']; 
                                 $total_acumulado += (float)$item['COSTO_TOTAL'];
                             @endphp
-                        @elseif(in_array($columna, ['flete', 'kardex_materia_prima', 'kardex_mano_obra', 'kardex_energia', 'kardex_depreciacion', 'kardex_cif_vinculado', 'kardex_flete']))
+                        @elseif($columna === 'flete')
+                            <td>{{ $item['TXT_NOMBRE_SERVICIO'] }}</td>
+                            <td style="text-align: center;">{{ date('d-m-Y', strtotime($item['FEC_EMISION'])) }}</td>
+                            <td style="text-align: right;">{{ number_format((float)$item['CAN_TOTAL_SERV'], 2, '.', ',') }}</td>
+                            <td style="text-align: right;">{{ number_format((float)$item['kg_producido_mes'], 2, '.', ',') }} Kg</td>
+                            <td style="text-align: right;">{{ number_format((float)$item['kg_total_todos'], 2, '.', ',') }} Kg</td>
+                            <td style="text-align: right; font-weight: bold; background-color: #f5f5f5;">{{ number_format((float)$item['monto_prorrateado'], 2, '.', ',') }}</td>
+                            @php $total_acumulado += (float)$item['monto_prorrateado']; @endphp
+                        @elseif(in_array($columna, ['kardex_materia_prima', 'kardex_mano_obra', 'kardex_energia', 'kardex_depreciacion', 'kardex_cif_vinculado', 'kardex_flete']))
                             <td style="text-align: center;">{{ $item['produccion_id'] }}</td>
                             <td style="text-align: center;">{{ $item['producto_id'] }}</td>
                             <td>{{ !empty($item['NOM_PRODUCTO']) ? $item['NOM_PRODUCTO'] : $item['producto_id'] }}</td>
@@ -235,9 +250,9 @@
                     @elseif($columna === 'mano_obra')
                         <td colspan="5" style="text-align: right; background-color: #c8e6c9;">TOTAL ACUMULADO:</td>
                         <td class="total-monto" style="text-align: right; background-color: #a5d6a7; color: #1b5e20;">S/ {{ number_format($total_acumulado, 2, '.', ',') }}</td>
-                    @elseif($columna === 'energia' || $columna === 'depreciacion' || $columna === 'cif_vinculado')
+                    @elseif($columna === 'energia' || $columna === 'flete' || $columna === 'depreciacion' || $columna === 'cif_vinculado')
                         @php 
-                            $colspan_val = ($columna === 'energia') ? 5 : (($columna === 'depreciacion') ? 6 : (($columna === 'cif_vinculado') ? 3 : 5));
+                            $colspan_val = ($columna === 'energia' || $columna === 'flete') ? 5 : (($columna === 'depreciacion') ? 6 : (($columna === 'cif_vinculado') ? 3 : 5));
                         @endphp
                         <td colspan="{{ $colspan_val }}" style="text-align: right; background-color: #c8e6c9;">TOTAL ACUMULADO:</td>
                         <td class="total-monto" style="text-align: right; background-color: #a5d6a7; color: #1b5e20;">S/ {{ number_format($total_acumulado, 2, '.', ',') }}</td>
@@ -259,7 +274,7 @@
                         <td style="text-align: right; background-color: #c8e6c9;">{{ number_format($total_kilos, 2, '.', ',') }} Kg</td>
                         <td style="background-color: #c8e6c9;"></td>
                         <td class="total-monto" style="text-align: right; background-color: #a5d6a7; color: #1b5e20;">S/ {{ number_format($total_acumulado, 2, '.', ',') }}</td>
-                    @elseif(in_array($columna, ['flete', 'kardex_materia_prima', 'kardex_mano_obra', 'kardex_energia', 'kardex_depreciacion', 'kardex_cif_vinculado', 'kardex_flete']))
+                    @elseif(in_array($columna, ['kardex_materia_prima', 'kardex_mano_obra', 'kardex_energia', 'kardex_depreciacion', 'kardex_cif_vinculado', 'kardex_flete']))
                         <td colspan="3" style="text-align: right; background-color: #c8e6c9;">TOTAL ACUMULADO:</td>
                         <td style="text-align: right; background-color: #c8e6c9;">{{ number_format($total_kilos, 2, '.', ',') }} Kg</td>
                         <td style="background-color: #c8e6c9;"></td>

@@ -357,7 +357,7 @@ $(document).ready(function(){
     });
 
     // @DPZ1
-    $(".reporte_cascara").on('click','.btn-listar-reporte-cascara', function(e) {
+    $(document).on('click','.btn-listar-reporte-cascara', function(e) {
 
         var fechaini               = $('#fechainicio').val();
         var fechafin               = $('#fechafin').val();
@@ -379,6 +379,81 @@ $(document).ready(function(){
         $(this).prop('href', href);
         return true;
 
+    });
+
+    $(document).on('click', '.generarcostoproduccion', function(e) {
+        e.preventDefault();
+
+        var fechaini               = $('#fechainicio').val();
+        var fechafin               = $('#fechafin').val();
+        var cod_centro             = $('#cod_centro').val();
+        var cod_proceso            = $('#cod_proceso').val();
+        var _token                 = $('#token').val();
+        var carpeta                = $('#carpeta').val();
+
+        console.log("Buscar button clicked!", {
+            fechainicio: fechaini,
+            fechafin: fechafin,
+            cod_centro: cod_centro,
+            cod_proceso: cod_proceso,
+            token: _token,
+            carpeta: carpeta
+        });
+
+        if(fechaini ==''){ alerterrorajax("Seleccione una fecha inicio."); return false;}
+        if(fechafin ==''){ alerterrorajax("Seleccione un fecha fin."); return false;}
+
+        // Mostrar cargando
+        $('.listajax').html(
+            '<div style="text-align:center; padding: 40px 0;">' +
+            '<i class="icon mdi mdi-spinner mdi-spin" style="font-size: 32px; color: #1b5e20;"></i>' +
+            '<p style="margin-top: 10px; font-weight: bold; color: #555;">Procesando reporte (esto puede tomar unos segundos)...</p>' +
+            '</div>'
+        );
+
+        $.ajax({
+            type: 'POST',
+            url: carpeta + '/ajax-costo-produccion',
+            data: {
+                _token: _token,
+                fechainicio: fechaini,
+                fechafin: fechafin,
+                cod_centro: cod_centro,
+                cod_proceso: cod_proceso,
+                tipo: 'HOC'
+            },
+            success: function(response) {
+                console.log("Buscar response received:", response);
+                if (response.success) {
+                    $('.listajax').html(response.data);
+                } else {
+                    $('.listajax').html(
+                        '<div class="alert alert-danger" style="margin-top: 15px;">' +
+                        '<strong>Error: </strong>' + response.message +
+                        '</div>'
+                    );
+                    if (typeof alerterrorajax === 'function') {
+                        alerterrorajax(response.message);
+                    }
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error("Buscar AJAX error:", status, error, xhr);
+                var errorMsg = "Ocurrió un error al procesar el reporte. Por favor intente de nuevo.";
+                $('.listajax').html(
+                    '<div class="alert alert-danger" style="margin-top: 15px;">' +
+                    '<strong>Error: </strong>' + errorMsg +
+                    '</div>'
+                );
+                if (typeof alerterrorajax === 'function') {
+                    alerterrorajax(errorMsg);
+                } else {
+                    alert(errorMsg);
+                }
+            }
+        });
+
+        return false;
     });
 
     $(".resumen_costo").on('click','.btn-listar-resumen-costo', function(e) {
@@ -479,6 +554,157 @@ $(document).ready(function(){
         return false;
     });
 
+    $(document).on('keyup', '#filtrar-producto-val', function() {
+        var query = $(this).val().toLowerCase().trim();
+        
+        if (query === '') {
+            $('.row-producto').show();
+            $('.row-total').show();
+            $('.panel-lote').show();
+        } else {
+            $('.row-total').hide();
+            $('.row-producto').each(function() {
+                var prodName = $(this).attr('data-producto') || '';
+                if (prodName.indexOf(query) !== -1) {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
+            });
+            $('.panel-lote').each(function() {
+                var listProducts = $(this).attr('data-productos') || '';
+                if (listProducts.indexOf(query) !== -1) {
+                    $(this).show();
+                } else {
+                    $(this).hide();
+                }
+            });
+        }
+    });
+
+    $(document).on('keyup', '#filtrar-producto-det', function() {
+        var query = $(this).val().toLowerCase().trim();
+        
+        if (query === '') {
+            // Mostrar todos los headers
+            $('.col-det-header').show();
+            $('.col-det-subheader').show();
+            $('.col-det-total-header').show();
+            
+            // Mostrar todas las celdas
+            $('.col-det-cell').show();
+            $('.col-det-total-cell').show();
+            
+            // Mostrar todas las filas de productos, subtotales y totales
+            $('.row-producto-det').show();
+            $('.grupo-subtotal-det').show();
+            $('.row-total-det').show();
+        } else {
+            // 1. Identificar las columnas coincidentes con el NRO_PRODUCCION
+            var matchingCols = {};
+            var hasMatchingCols = false;
+            $('.col-det-subheader').each(function() {
+                var nroPrdc = $(this).attr('data-nro-prdc') || '';
+                var colIdx = $(this).attr('data-col-idx');
+                if (nroPrdc.indexOf(query) !== -1) {
+                    matchingCols[colIdx] = true;
+                    hasMatchingCols = true;
+                }
+            });
+            
+            // 2. Ocultar todos los headers y celdas
+            $('.col-det-header').hide();
+            $('.col-det-subheader').hide();
+            $('.col-det-total-header').hide();
+            $('.col-det-cell').hide();
+            $('.col-det-total-cell').hide();
+            
+            if (hasMatchingCols) {
+                // 3. Mostrar solo los headers y celdas correspondientes a las columnas coincidentes
+                for (var colIdx in matchingCols) {
+                    $('.col-det-header[data-col-idx="' + colIdx + '"]').show();
+                    $('.col-det-subheader[data-col-idx="' + colIdx + '"]').show();
+                    $('.col-det-cell[data-col-idx="' + colIdx + '"]').show();
+                }
+                
+                // 4. Filtrar las filas de productos: mostrar solo las que tengan un valor mayor que 0 en alguna de las columnas visibles
+                $('.row-producto-det').each(function() {
+                    var hasValue = false;
+                    $(this).find('.col-det-cell').each(function() {
+                        var cellIdx = $(this).attr('data-col-idx');
+                        if (matchingCols[cellIdx]) {
+                            var val = Math.abs(parseFloat($(this).attr('data-val') || 0));
+                            if (val > 0.001) {
+                                hasValue = true;
+                            }
+                        }
+                    });
+                    
+                    if (hasValue) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+                
+                // 5. Mostrar las filas de subtotales y totales (solo se verán los valores de la columna coincidente)
+                $('.grupo-subtotal-det').show();
+                $('.row-total-det').show();
+            } else {
+                // Si no hay ninguna columna coincidente, ocultamos todas las filas de productos, subtotales y totales
+                $('.row-producto-det').hide();
+                $('.grupo-subtotal-det').hide();
+                $('.row-total-det').hide();
+            }
+        }
+    });
+
+    $(document).on('click', '.columna-op-clicable', function() {
+        var op = $(this).attr('data-op');
+        if (!op) return;
+
+        // Resetear el modal body a cargando
+        $('#modal-detalle-lote-body').html(
+            '<div class="text-center" style="padding: 40px 0;">' +
+            '<i class="mdi mdi-refresh mdi-spin" style="font-size: 32px; color: #0284c7;"></i>' +
+            '<p style="margin-top: 15px; color: #64748b; font-weight: 600; font-size: 12px;">Cargando desglose de cálculos matemáticos...</p>' +
+            '</div>'
+        );
+
+        // Mostrar el modal
+        $('#modal-detalle-lote').modal('show');
+
+        // Petición AJAX
+        var path = $('#carpeta').val() + '/ajax-costo-produccion-lote';
+        $.ajax({
+            type: "POST",
+            url: path,
+            data: {
+                _token: $('#token').val(),
+                nro_produccion: op
+            },
+            success: function(response) {
+                if (response.success) {
+                    $('#modal-detalle-lote-body').html(response.html);
+                    // Inicializar tooltips del modal si los hay
+                    $('#modal-detalle-lote-body [data-toggle="tooltip"]').tooltip();
+                } else {
+                    $('#modal-detalle-lote-body').html(
+                        '<div class="alert alert-danger" style="margin: 15px 0;">' +
+                        '<strong>Error: </strong>' + response.message +
+                        '</div>'
+                    );
+                }
+            },
+            error: function(xhr, status, error) {
+                $('#modal-detalle-lote-body').html(
+                    '<div class="alert alert-danger" style="margin: 15px 0;">' +
+                    '<strong>Error: </strong> No se pudo procesar la solicitud para el lote ' + op + '.' +
+                    '</div>'
+                );
+            }
+        });
+    });
 
 });
 

@@ -88,8 +88,9 @@ trait ResumenCostoProduccionTraits
         $mes = date("m", strtotime($fecha_ini));
         $periodo =  $anio . $mes;
 
+        // COMPACTADO se excluye del prorrateo de servicios globales (PERMAI, CIF).
+        // Si en el futuro se requiere reincluirlo, agregar 'COMPACTADO' a este array.
         $procesos  =   array(   'AÑEJAMIENTO',
-                                'COMPACTADO',
                                 'EMBOLSADO',
                                 'MEZCLAARTESANAL',
                                 'MEZCLAINDUSTRIAL', 
@@ -109,11 +110,15 @@ trait ResumenCostoProduccionTraits
         $mat_aux_cif        = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'CIF',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
         $fle_est_cif        = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'PERMAI',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
 
-        // Total kg de TODOS los procesos del período (para prorrateo de CIF globales)
+        // Total kg de los procesos SIN COMPACTADO (para prorrateo de CIF globales).
+        // COMPACTADO se excluye del denominador para no distorsionar el prorrateo de flete/CIF.
         $total_kg_todos_procesos = 0;
-        $prdc_mes_todos_procesos         =   $this->ListarProduccionPTSUBHora('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,'')->fetchAll(PDO::FETCH_ASSOC);        
-        foreach ($prdc_mes_todos_procesos as $item) {
-            $total_kg_todos_procesos += (float)$item['CAN_KG'];
+        $procesos_para_divisor = ['AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'PILADO', 'REPROCESO'];
+        foreach ($procesos_para_divisor as $_proc_div) {
+            $prdc_div = $this->ListarProduccionPTSUBHora('I', $cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $_proc_div)->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($prdc_div as $item) {
+                $total_kg_todos_procesos += (float)$item['CAN_KG'];
+            }
         }
         $divisor_kg_global = ($total_kg_todos_procesos > 0) ? $total_kg_todos_procesos : 1;
       

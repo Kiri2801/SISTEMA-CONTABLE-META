@@ -19,8 +19,10 @@ use PDO;
 
 trait CostoProduccionValidacionTraits
 {
-    public function GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$proceso){
-        
+    public function ObtenerDataValidacion($fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $proceso)
+    {
+        if ($cod_centro == "TOD") { $cod_centro = ""; }
+
         // Generamos el saldo inicial del año
         $fec_hora = $fecha_fin.' 23:59:59';
 
@@ -119,8 +121,6 @@ trait CostoProduccionValidacionTraits
             $d_saldofinal = array_merge($d_saldofinal, $sf);
         }
 
-        $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
-
         $productos_unicos = [];
 
         // Unir los dos arrays
@@ -175,21 +175,38 @@ trait CostoProduccionValidacionTraits
         }
         $g_SalidaDeMaquila = [];
         foreach ($d_SalidaDeMaquila as $item) {
-            $proceso = $item['PROCESO_SALIDA'];
+            $proceso_sal = $item['PROCESO_SALIDA'];
             $cod_pro = $item['COD_PRODUCTO'];
-            $g_SalidaDeMaquila[$proceso][$cod_pro][] = $item;
+            $g_SalidaDeMaquila[$proceso_sal][$cod_pro][] = $item;
   
         }
         $g_SalidaDeMaquilaOtros = [];
-        // foreach ($d_SalidaDeMaquilaOtros as $item) {
-        //     $cod_pro = $item['COD_PRODUCTO'];
-        //     $cod_cen = $item['COD_CENTRO'];
-        //     $g_SalidaDeMaquilaOtros[$cod_pro][$cod_cen][] = $item;
-        // }
-    
-        Excel::create($titulo, function($excel) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos,$g_SalidaDeMaquilaOtros,$g_OtrosIngresos,$fecha_fin,$g_IngresoTransferenciaLocal) {
+        $max_mes = (int)date('n', strtotime($fecha_fin));
 
-            $excel->sheet("Datos", function($sheet) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos,$g_SalidaDeMaquilaOtros,$g_OtrosIngresos,$fecha_fin, $g_IngresoTransferenciaLocal) {
+        return [
+            'ls_SaldoInicial'              => $d_saldoinicial,
+            'ls_Producido'                 => $g_producido,
+            'ls_Vendido'                   => $g_vendido,
+            'ls_SalidaMaquila'             => $g_SalidaDeMaquila,
+            'ls_SalidaMaquilaOtros'        => $g_SalidaDeMaquilaOtros,
+            'ls_SaldoFinal'                => $d_saldofinal,
+            'ls_Productos'                 => $ls_productos,
+            'ls_IngresoTransferenciaLocal' => $g_IngresoTransferenciaLocal,
+            'ls_OtrosIngresos'             => $g_OtrosIngresos,
+            'max_mes'                      => $max_mes,
+            'fecha_fin'                    => $fecha_fin
+        ];
+    }
+
+    public function GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$proceso){
+        if ($cod_centro == "TOD") { $cod_centro = ""; }
+        
+        $data = $this->ObtenerDataValidacion($fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $proceso);
+        $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+
+        Excel::create($titulo, function($excel) use ($titulo, $data) {
+
+            $excel->sheet("Datos", function($sheet) use ($data) {
                     
                     $sheet->setWidth('A', 40);
                     $sheet->setWidth('B', 15);
@@ -211,17 +228,7 @@ trait CostoProduccionValidacionTraits
                     $sheet->setWidth('R', 20);
                     $sheet->setWidth('S', 20);
 
-                    $max_mes = (int)date('n', strtotime($fecha_fin));
-                    $sheet->loadView('costoproduccion/validacionCostoProduccion')->with('ls_SaldoInicial',$d_saldoinicial)      
-                                                                                    ->with('ls_Producido',$g_producido)
-                                                                                    ->with('ls_Vendido',$g_vendido)
-                                                                                    ->with('ls_SalidaMaquila',$g_SalidaDeMaquila)
-                                                                                    ->with('ls_SalidaMaquilaOtros',$g_SalidaDeMaquilaOtros)
-                                                                                    ->with('ls_SaldoFinal',$d_saldofinal)
-                                                                                    ->with('ls_Productos',$ls_productos)
-                                                                                    ->with('ls_IngresoTransferenciaLocal',$g_IngresoTransferenciaLocal)
-                                                                                    ->with('ls_OtrosIngresos',$g_OtrosIngresos)
-                                                                                    ->with('max_mes',$max_mes);
+                    $sheet->loadView('costoproduccion/validacionCostoProduccion', $data);
                 });
                 
 

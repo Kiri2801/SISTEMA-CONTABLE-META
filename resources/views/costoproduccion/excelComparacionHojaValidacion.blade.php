@@ -3,13 +3,13 @@
 <body>
     <table>
         <tr>
-            <td colspan="28" style="font-family: sans-serif; font-size: 16; font-weight: bold; text-align: center;">COMPARATIVO DE HOJA DE DETERMINACIÓN DE COSTOS VS. VALIDACIÓN DE KARDEX</td>
+            <td colspan="26" style="font-family: sans-serif; font-size: 16; font-weight: bold; text-align: center;">COMPARATIVO DE HOJA DE DETERMINACIÓN DE COSTOS VS. VALIDACIÓN DE KARDEX</td>
         </tr>
         <tr>
-            <td colspan="28" style="font-family: sans-serif; font-size: 11; text-align: center; color: #555555;">Periodo: {{ date('d/m/Y', strtotime($fecha_ini)) }} al {{ date('d/m/Y', strtotime($fecha_fin)) }}</td>
+            <td colspan="26" style="font-family: sans-serif; font-size: 11; text-align: center; color: #555555;">Periodo: {{ date('d/m/Y', strtotime($fecha_ini)) }} al {{ date('d/m/Y', strtotime($fecha_fin)) }}</td>
         </tr>
         <tr>
-            <td colspan="28"></td>
+            <td colspan="26"></td>
         </tr>
         <thead>
             <tr>
@@ -18,11 +18,9 @@
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Total Hoja (S/)</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Saldo Inicial (S/)</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Saldo Final (S/)</th>
-                <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Costo Real Prod. (S/)</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" colspan="7">Validación de Kardex (S/)</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Total Kardex (S/)</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Transf. Excluidas (S/)</th>
-                <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Diferencia Ajustada (S/)</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Dif. Original (S/)</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Kilos Hoja (Kg)</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;" rowspan="2">Kilos Kardex (Kg)</th>
@@ -38,10 +36,9 @@
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">Energía</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">Depreciación</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">CIF Vinc.</th>
-                <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">Flete (PERMAI)</th>
+                <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">Flete</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">Total CIF</th>
-                <!-- Espacio para Total Hoja, Saldo Inicial, Saldo Final, Costo Real Prod (rowspan=2) -->
-                <th></th>
+                <!-- Espacio para Total Hoja, Saldo Inicial, Saldo Final (rowspan=2) -->
                 <th></th>
                 <th></th>
                 <th></th>
@@ -53,8 +50,7 @@
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">CIF Vinc.</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">Flete</th>
                 <th style="background-color: #1b5e20; color: #ffffff; font-weight: bold; text-align: center; font-family: sans-serif; font-size: 10; border: 1px solid #000000;">Total CIF</th>
-                <!-- Espacio para los últimos 8 totales/diferencias (rowspan=2) -->
-                <th></th>
+                <!-- Espacio para los últimos 7 totales/diferencias (rowspan=2) -->
                 <th></th>
                 <th></th>
                 <th></th>
@@ -136,7 +132,6 @@
                     
                     <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3; background-color: #fff8e1;">{{ number_format($row['saldo_inicial'], 2, '.', '') }}</td>
                     <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3; background-color: #fff3e0;">{{ number_format($row['saldo_final'], 2, '.', '') }}</td>
-                    <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3; font-weight: bold; background-color: #e8f5e9;">{{ number_format($row['costo_real_produccion'], 2, '.', '') }}</td>
                     
                     <!-- Validación de Kardex -->
                     <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3;">{{ number_format($row['kardex_materia_prima'] ?? 0, 2, '.', '') }}</td>
@@ -148,8 +143,6 @@
                     <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3;">{{ number_format($row['kardex_cif_total'] ?? 0, 2, '.', '') }}</td>
                     
                     <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3; font-weight: bold; background-color: #f5f5f5;">{{ number_format($row['total_kardex'], 2, '.', '') }}</td>
-                    <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3; color: #555555; background-color: #eceff1; font-style: italic;">{{ number_format($row['total_transf'], 2, '.', '') }}</td>
-                    <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3; font-weight: bold; color: {{ $row['diferencia_ajustada'] < -0.01 || $row['diferencia_ajustada'] > 0.01 ? '#b71c1c' : '#1b5e20' }}; background-color: {{ abs($row['diferencia_ajustada']) <= 0.01 ? '#e8f5e9' : '#ffebee' }};">{{ number_format($row['diferencia_ajustada'], 4, '.', '') }}</td>
                     <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3; color: #888888; font-style: italic;">{{ number_format($row['diferencia'], 4, '.', '') }}</td>
                     <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3;">{{ number_format($row['kg_hoja'], 2, '.', '') }}</td>
                     <td style="font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #d3d3d3;">{{ number_format($row['kg_kardex'], 2, '.', '') }}</td>
@@ -173,7 +166,6 @@
                 
                 <td style="background-color: #fff8e1; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000;">{{ number_format($sum_si, 2, '.', '') }}</td>
                 <td style="background-color: #fff3e0; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000;">{{ number_format($sum_sf, 2, '.', '') }}</td>
-                <td style="background-color: #a5d6a7; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000;">{{ number_format($sum_crp, 2, '.', '') }}</td>
                 
                 <!-- Validación de Kardex -->
                 <td style="background-color: #e8f5e9; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000;">{{ number_format($sum_k_mp, 2, '.', '') }}</td>
@@ -186,7 +178,6 @@
                 
                 <td style="background-color: #c8e6c9; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000;">{{ number_format($sum_kardex, 2, '.', '') }}</td>
                 <td style="background-color: #cfd8dc; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000; color: #546e7a;">{{ number_format($sum_transf, 2, '.', '') }}</td>
-                <td style="background-color: #a5d6a7; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000; color: {{ $sum_dif_aj < -0.01 || $sum_dif_aj > 0.01 ? '#b71c1c' : '#1b5e20' }};">{{ number_format($sum_dif_aj, 4, '.', '') }}</td>
                 <td style="background-color: #e8f5e9; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000; color: #888888;">{{ number_format($sum_dif_or, 4, '.', '') }}</td>
                 <td style="background-color: #e8f5e9; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000;">{{ number_format($sum_kg_h, 2, '.', '') }}</td>
                 <td style="background-color: #e8f5e9; font-weight: bold; font-family: sans-serif; font-size: 9; text-align: right; border: 1px solid #000000;">{{ number_format($sum_kg_k, 2, '.', '') }}</td>

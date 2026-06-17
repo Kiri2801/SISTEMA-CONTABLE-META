@@ -45,6 +45,25 @@
             background-color: #c8e6c9;
         }
 
+        .badgeblue {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border: 1px solid #0d6efd; /* borde azul bootstrap */
+            border-radius: 4px;
+            background-color: #e7f1ff; /* fondo azul claro */
+            color: #0d6efd;
+            font-weight: 500;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background-color 0.2s ease;
+        }
+
+        .badgeblue:hover {
+            background-color: #bbdefb;
+        }
+
         .mdi--file-excel {
             display: inline-block;
             width: 1em;
@@ -197,7 +216,7 @@
 
                                     <div class="form-group quitar-tb">
                                         <label class="col-sm-12 control-label izquierda">Centro :</label>
-                                        <div class="col-sm-12 abajocaja">
+                                        <div class="col-sm-8 abajocaja">
                                             {!! Form::select( 'cod_centro', $combo_centro, $combo_cen_sel,
                                                               [
                                                                 'class'       => 'select2 form-control control input-xs' ,
@@ -205,6 +224,16 @@
                                                                 'required'    => '',
                                                                 'data-aw'     => '1',
                                                               ]) !!}
+                                        </div>
+                                        <div class="col-sm-4" style="margin-top: -3px; padding-left: 0;">
+                                            @if ($esCostoProduccion == 'CP')
+                                                <a href="#" class="tooltipcss opciones generarcostoproduccion" style="display: inline-block; margin-top: 2px;">
+                                                    <span class="badgeblue">
+                                                        <span class="icon mdi mdi-search"></span>
+                                                        <span>Buscar</span>
+                                                    </span>
+                                                </a>
+                                            @endif
                                         </div>
                                     </div>
                                 </div>
@@ -526,6 +555,29 @@
         });
     </script>
 
-    <script src="{{ asset('public/js/asiento/asiento.js?v='.$version) }}" type="text/javascript"></script>
+    <!-- Modal de Desglose de Cálculo Costo de Lote -->
+    <div class="modal fade" id="modal-detalle-lote" tabindex="-1" role="dialog" aria-labelledby="modalDetalleLoteLabel" style="z-index: 9999;">
+        <div class="modal-dialog modal-lg" role="document" style="width: 90%; max-width: 1200px; margin: 30px auto;">
+            <div class="modal-content" style="border-radius: 8px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border: none;">
+                <div class="modal-header" style="background-color: #1e293b; color: #ffffff; padding: 15px 20px; border-bottom: none;">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: #ffffff; opacity: 0.8; font-size: 22px; font-weight: 300; margin-top: -2px;"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title" id="modalDetalleLoteLabel" style="font-weight: 700; text-transform: uppercase; font-size: 13px; display: flex; align-items: center; gap: 8px; margin: 0; letter-spacing: 0.5px;">
+                        <i class="mdi mdi-calculator" style="font-size: 18px; color: #38bdf8;"></i> Desglose del Cálculo Matemático del Costo Unitario (CU)
+                    </h4>
+                </div>
+                <div class="modal-body" id="modal-detalle-lote-body" style="background-color: #f8fafc; padding: 20px; max-height: 75vh; overflow-y: auto;">
+                    <div class="text-center" style="padding: 40px 0;">
+                        <i class="mdi mdi-refresh mdi-spin" style="font-size: 32px; color: #0284c7;"></i>
+                        <p style="margin-top: 15px; color: #64748b; font-weight: 600; font-size: 12px;">Cargando desglose de cálculos matemáticos...</p>
+                    </div>
+                </div>
+                <div class="modal-footer" style="background-color: #f1f5f9; padding: 12px 20px; border-top: 1px solid #e2e8f0; margin-top: 0; text-align: right;">
+                    <button type="button" class="btn btn-default" data-dismiss="modal" style="background-color: #ffffff; border-color: #cbd5e1; color: #475569; font-weight: 600; font-size: 12px; padding: 6px 15px; border-radius: 4px; box-shadow: 0 1px 2px rgba(0,0,0,0.05); transition: all 0.2s;">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ asset('public/js/asiento/asiento.js?v='.$version.'&t='.time()) }}" type="text/javascript"></script>
 
 @stop

@@ -19,13 +19,9 @@
                 <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Proceso</th>
                 <th colspan="7" style="text-align: center; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Hoja de Trabajo de Costos (S/)</th>
                 <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Total Hoja (S/)</th>
-                <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #f9a825; color: #ffffff; font-weight: bold;">Saldo Inicial (S/)</th>
-                <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #ef6c00; color: #ffffff; font-weight: bold;">Saldo Final (S/)</th>
-                <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #2e7d32; color: #ffffff; font-weight: bold;">Costo Real Prod. (S/)</th>
                 <th colspan="7" style="text-align: center; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Validación de Kardex (S/)</th>
                 <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Total Kardex (S/)</th>
                 <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Transf. Excluidas (S/)</th>
-                <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Diferencia Ajustada (S/)</th>
                 <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #78909c; color: #ffffff; font-weight: bold; font-style: italic;">Dif. Original (S/)</th>
                 <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Kilos Hoja (Kg)</th>
                 <th rowspan="2" style="text-align: center; vertical-align: middle; background-color: #1b5e20; color: #ffffff; font-weight: bold;">Kilos Kardex (Kg)</th>
@@ -39,7 +35,7 @@
                 <th style="text-align: center; background-color: #2e7d32; color: #ffffff;">Energía</th>
                 <th style="text-align: center; background-color: #2e7d32; color: #ffffff;">Depreciación</th>
                 <th style="text-align: center; background-color: #2e7d32; color: #ffffff;">CIF Vinc.</th>
-                <th style="text-align: center; background-color: #2e7d32; color: #ffffff;">Flete (PERMAI)</th>
+                <th style="text-align: center; background-color: #2e7d32; color: #ffffff;">Flete</th>
                 <th style="text-align: center; background-color: #2e7d32; color: #ffffff;">Total CIF</th>
                 <!-- Validación de Kardex -->
                 <th style="text-align: center; background-color: #2e7d32; color: #ffffff;">Materia Prima</th>
@@ -147,12 +143,6 @@
                     
                     <td class="text-right" style="font-weight: bold; background-color: #f5f5f5;">{{ number_format($row['total_hoja'], 2, '.', ',') }}</td>
                     
-                    <td class="text-right" style="background-color: #fff8e1;">{{ number_format($row['saldo_inicial'], 2, '.', ',') }}</td>
-                    
-                    <td class="text-right" style="background-color: #fff3e0;">{{ number_format($row['saldo_final'], 2, '.', ',') }}</td>
-                    
-                    <td class="text-right" style="font-weight: bold; background-color: #e8f5e9;">{{ number_format($row['costo_real_produccion'], 2, '.', ',') }}</td>
-                    
                     <!-- Validación de Kardex -->
                     <td class="text-right {{ ($row['kardex_materia_prima'] ?? 0) > 0.01 ? 'celda-detalle-comparacion' : '' }}"
                         data-proceso="{{ $row['proceso'] }}" data-columna="kardex_materia_prima">
@@ -198,10 +188,6 @@
                         {{ number_format($row['total_transf'], 2, '.', ',') }}
                     </td>
                     
-                    <td class="text-right" style="font-weight: bold; color: {{ abs($row['diferencia_ajustada']) > 0.01 ? '#d32f2f' : '#388e3c' }}; background-color: {{ abs($row['diferencia_ajustada']) <= 0.01 ? '#e8f5e9' : '#ffebee' }};">
-                        {{ number_format($row['diferencia_ajustada'], 4, '.', ',') }}
-                    </td>
-                    
                     <td class="text-right" style="color: #78909c; font-style: italic;">{{ number_format($row['diferencia'], 4, '.', ',') }}</td>
                     
                     <td class="text-right {{ $row['kg_hoja'] > 0.01 ? 'celda-detalle-comparacion' : '' }}"
@@ -227,41 +213,34 @@
             @endforeach
 
             <!-- Fila de Totales -->
-            <tr class="info" style="font-weight: bold; background-color: #e8f5e9;">
-                <td style="background-color: #c8e6c9;">TOTAL GENERAL</td>
+            <tr class="info" style="font-weight: bold; background-color: #e8f5e9; color: #333333 !important;">
+                <td style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">TOTAL GENERAL</td>
                 <!-- Hoja de Trabajo -->
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_mp, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_mo, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_en, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_de, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_cv, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_fl, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_cif, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #a5d6a7;">{{ number_format($sum_hoja, 2, '.', ',') }}</td>
-                
-                <td class="text-right" style="background-color: #fff8e1;">{{ number_format($sum_si, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #fff3e0;">{{ number_format($sum_sf, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #a5d6a7;">{{ number_format($sum_crp, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_mp, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_mo, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_en, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_de, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_cv, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_fl, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_cif, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #a5d6a7; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_hoja, 2, '.', ',') }}</td>
                 
                 <!-- Validación de Kardex -->
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_k_mp, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_k_mo, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_k_en, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_k_de, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_k_cv, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_k_fl, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_k_cif, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_k_mp, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_k_mo, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_k_en, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_k_de, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_k_cv, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_k_fl, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_k_cif, 2, '.', ',') }}</td>
                 
-                <td class="text-right" style="background-color: #a5d6a7;">{{ number_format($sum_kardex, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #cfd8dc; color: #546e7a;">{{ number_format($sum_transf, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #a5d6a7; color: {{ abs($sum_dif_aj) > 0.01 ? '#d32f2f' : '#388e3c' }};">
-                    {{ number_format($sum_dif_aj, 4, '.', ',') }}
-                </td>
-                <td class="text-right" style="background-color: #e8f5e9; color: #78909c; font-style: italic;">{{ number_format($sum_dif_or, 4, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_kg_h, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9;">{{ number_format($sum_kg_k, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #cfd8dc; color: #546e7a;">{{ number_format($sum_kg_transf, 2, '.', ',') }}</td>
-                <td class="text-right" style="background-color: #c8e6c9; color: {{ abs($sum_kg_h - $sum_kg_k) > 0.01 ? '#d32f2f' : '#388e3c' }};">
+                <td class="text-right" style="background-color: #a5d6a7; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_kardex, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #cfd8dc; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_transf, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #e8f5e9; color: #333333 !important; font-weight: bold !important; font-style: italic;">{{ number_format($sum_dif_or, 4, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_kg_h, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_kg_k, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #cfd8dc; color: #333333 !important; font-weight: bold !important;">{{ number_format($sum_kg_transf, 2, '.', ',') }}</td>
+                <td class="text-right" style="background-color: #c8e6c9; color: {{ abs($sum_kg_h - $sum_kg_k) > 0.01 ? '#d32f2f' : '#388e3c' }} !important; font-weight: bold !important;">
                     {{ number_format($sum_kg_h - $sum_kg_k, 2, '.', ',') }}
                 </td>
             </tr>

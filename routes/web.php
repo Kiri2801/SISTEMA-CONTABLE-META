@@ -461,6 +461,8 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/gestion-resumen-costo/{idopcion}', 'ReporteContabilidadController@actionGestionResumenCostoProduccion');
 	Route::any('/descargar-resumen-costo/{fec_ini}/{fec_fin}/{codCentro}/{tipo}', 'ReporteContabilidadController@actionDescargarResumenCostoProduccion');
 	Route::any('/ajax-resumen-costo', 'ReporteContabilidadController@actionAjaxResumenCosto');
+	Route::any('/ajax-costo-produccion', 'ReporteContabilidadController@actionAjaxCostoProduccion');
+	Route::any('/ajax-costo-produccion-lote', 'ReporteContabilidadController@actionAjaxCostoProduccionLote');
 
 	Route::any('/gestion-comparacion-hoja-validacion/{idopcion}', 'ComparacionHojaValidacionCostoController@actionGestionComparacion');
 	Route::any('/descargar-comparacion-hoja-validacion/{fec_ini}/{fec_fin}/{codCentro}', 'ComparacionHojaValidacionCostoController@actionDescargarComparacion');
