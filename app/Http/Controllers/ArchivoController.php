@@ -8,6 +8,8 @@ use Box\Spout\Common\Entity\Style\Color;
 use Box\Spout\Writer\Common\Creator\Style\BorderBuilder;
 use Box\Spout\Writer\Common\Creator\Style\StyleBuilder;
 use Box\Spout\Writer\Common\Creator\WriterEntityFactory;
+use DateTime;
+use DateTimeZone;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -93,6 +95,9 @@ class ArchivoController extends Controller
 
     public function llenarexcelcompras($path, $listaasiento)
     {
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
         $writer = WriterEntityFactory::createXLSXWriter();
 
         $writer->openToFile($path);
@@ -196,43 +201,43 @@ class ArchivoController extends Controller
 
         foreach ($listaasiento as $item) {
             $cells = [
-                WriterEntityFactory::createCell($item['periodo'], $style_general),
-                WriterEntityFactory::createCell($item['codigo_unico_operacion'], $style_general),
-                WriterEntityFactory::createCell($item['correlativo_asiento'], $style_general),
+                WriterEntityFactory::createCell($item['periodo']),
+                WriterEntityFactory::createCell($item['codigo_unico_operacion']),
+                WriterEntityFactory::createCell($item['correlativo_asiento']),
                 WriterEntityFactory::createCell($item['fecha_emision'], $style_fecha),
                 WriterEntityFactory::createCell($item['fecha_vencimiento'], $style_fecha),
-                WriterEntityFactory::createCell($item['tipo_comprobante'], $style_general),
-                WriterEntityFactory::createCell($item['nro_serie'], $style_general),
-                WriterEntityFactory::createCell($item['anio_emision_dua'], $style_general),
-                WriterEntityFactory::createCell($item['nro_documento'], $style_general),
-                WriterEntityFactory::createCell($item['campo_10'], $style_general),
-                WriterEntityFactory::createCell($item['tipo_documento_identidad'], $style_general),
-                WriterEntityFactory::createCell($item['documento_identidad'], $style_general),
-                WriterEntityFactory::createCell($item['nombre_cliente'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['valor_14'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_15'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_16'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_17'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_18'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_19'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_20'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_21'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_22'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_23'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_24'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['valor_25'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell($item['valor_26'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['valor_27'], 3, '.', ''), $style_number_3),
+                WriterEntityFactory::createCell($item['tipo_comprobante']),
+                WriterEntityFactory::createCell($item['nro_serie']),
+                WriterEntityFactory::createCell($item['anio_emision_dua']),
+                WriterEntityFactory::createCell($item['nro_documento']),
+                WriterEntityFactory::createCell($item['campo_10']),
+                WriterEntityFactory::createCell($item['tipo_documento_identidad']),
+                WriterEntityFactory::createCell($item['documento_identidad']),
+                WriterEntityFactory::createCell($item['nombre_cliente']),
+                WriterEntityFactory::createCell((float) $item['valor_14'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_15'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_16'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_17'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_18'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_19'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_20'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_21'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_22'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_23'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_24'], $style_number),
+                WriterEntityFactory::createCell((float) $item['valor_25'], $style_number),
+                WriterEntityFactory::createCell($item['valor_26']),
+                WriterEntityFactory::createCell((float) $item['valor_27'], $style_number_3),
                 WriterEntityFactory::createCell($item['valor_28'], $style_fecha),
-                WriterEntityFactory::createCell($item['valor_29'], $style_general),
-                WriterEntityFactory::createCell($item['valor_30'], $style_general),
-                WriterEntityFactory::createCell($item['valor_31'], $style_general),
-                WriterEntityFactory::createCell($item['valor_32'], $style_general),
+                WriterEntityFactory::createCell($item['valor_29']),
+                WriterEntityFactory::createCell($item['valor_30']),
+                WriterEntityFactory::createCell($item['valor_31']),
+                WriterEntityFactory::createCell($item['valor_32']),
                 WriterEntityFactory::createCell($item['valor_33'], $style_fecha),
-                WriterEntityFactory::createCell($item['valor_34'], $style_general),
-                WriterEntityFactory::createCell($item['valor_43'], $style_general),
+                WriterEntityFactory::createCell($item['valor_34']),
+                WriterEntityFactory::createCell($item['valor_43']),
             ];
-            $singleRow = WriterEntityFactory::createRow($cells);
+            $singleRow = WriterEntityFactory::createRow($cells, $style_general);
             $writer->addRow($singleRow);
         }
 
@@ -242,6 +247,9 @@ class ArchivoController extends Controller
 
     public function llenarexcelventas($path, $listaasiento)
     {
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
         $writer = WriterEntityFactory::createXLSXWriter();
 
         $writer->openToFile($path);
@@ -342,40 +350,40 @@ class ArchivoController extends Controller
 
         foreach ($listaasiento as $item) {
             $cells = [
-                WriterEntityFactory::createCell($item['periodo'], $style_general),
-                WriterEntityFactory::createCell($item['codigo_unico_operacion'], $style_general),
-                WriterEntityFactory::createCell($item['correlativo_asiento'], $style_general),
+                WriterEntityFactory::createCell($item['periodo']),
+                WriterEntityFactory::createCell($item['codigo_unico_operacion']),
+                WriterEntityFactory::createCell($item['correlativo_asiento']),
                 WriterEntityFactory::createCell($item['fecha_emision'], $style_fecha),
                 WriterEntityFactory::createCell($item['fecha_vencimiento'], $style_fecha),
-                WriterEntityFactory::createCell($item['tipo_comprobante'], $style_general),
-                WriterEntityFactory::createCell($item['nro_serie'], $style_general),
-                WriterEntityFactory::createCell($item['nro_documento'], $style_general),
-                WriterEntityFactory::createCell($item['registro_tickets'], $style_general),
-                WriterEntityFactory::createCell($item['tipo_documento_identidad'], $style_general),
-                WriterEntityFactory::createCell($item['documento_identidad'], $style_general),
-                WriterEntityFactory::createCell($item['nombre_cliente'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['valor_facturado_exportacion'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['base_imponible_gravada'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['descuento_base_imponible'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['impuesto_generl_ventas'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['descuento_impuesto_generl_ventas'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['importe_total_operacion_exonerada'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['importe_total_operacion_inafecta'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['impuesto_selectivo_consumo'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['base_imponible_operacion_gravada_impuesto_operacion_gravada'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['impuesto_venta_arroz_pilado'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['impuesto_consumo_bolsa_plastico'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['otros_conceptos'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['importe_total_comprobnte_pago'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell($item['codigo_moneda'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['tipo_cambio'], 3, '.', ''), $style_number_3),
+                WriterEntityFactory::createCell($item['tipo_comprobante']),
+                WriterEntityFactory::createCell($item['nro_serie']),
+                WriterEntityFactory::createCell($item['nro_documento']),
+                WriterEntityFactory::createCell($item['registro_tickets']),
+                WriterEntityFactory::createCell($item['tipo_documento_identidad']),
+                WriterEntityFactory::createCell($item['documento_identidad']),
+                WriterEntityFactory::createCell($item['nombre_cliente']),
+                WriterEntityFactory::createCell((float) $item['valor_facturado_exportacion'], $style_number),
+                WriterEntityFactory::createCell((float) $item['base_imponible_gravada'], $style_number),
+                WriterEntityFactory::createCell((float) $item['descuento_base_imponible'], $style_number),
+                WriterEntityFactory::createCell((float) $item['impuesto_generl_ventas'], $style_number),
+                WriterEntityFactory::createCell((float) $item['descuento_impuesto_generl_ventas'], $style_number),
+                WriterEntityFactory::createCell((float) $item['importe_total_operacion_exonerada'], $style_number),
+                WriterEntityFactory::createCell((float) $item['importe_total_operacion_inafecta'], $style_number),
+                WriterEntityFactory::createCell((float) $item['impuesto_selectivo_consumo'], $style_number),
+                WriterEntityFactory::createCell((float) $item['base_imponible_operacion_gravada_impuesto_operacion_gravada'], $style_number),
+                WriterEntityFactory::createCell((float) $item['impuesto_venta_arroz_pilado'], $style_number),
+                WriterEntityFactory::createCell((float) $item['impuesto_consumo_bolsa_plastico'], $style_number),
+                WriterEntityFactory::createCell((float) $item['otros_conceptos'], $style_number),
+                WriterEntityFactory::createCell((float) $item['importe_total_comprobnte_pago'], $style_number),
+                WriterEntityFactory::createCell($item['codigo_moneda']),
+                WriterEntityFactory::createCell((float) $item['tipo_cambio'], $style_number_3),
                 WriterEntityFactory::createCell($item['fecha_emision_comprobante_pago_modifica'], $style_fecha),
-                WriterEntityFactory::createCell($item['tipo_comprobante_pago_modifica'], $style_general),
-                WriterEntityFactory::createCell($item['nro_serie_modifica'], $style_general),
-                WriterEntityFactory::createCell($item['nro_documento_modifica'], $style_general),
-                WriterEntityFactory::createCell($item['estado_indica_oportunidad_anotacion'], $style_general),
+                WriterEntityFactory::createCell($item['tipo_comprobante_pago_modifica']),
+                WriterEntityFactory::createCell($item['nro_serie_modifica']),
+                WriterEntityFactory::createCell($item['nro_documento_modifica']),
+                WriterEntityFactory::createCell($item['estado_indica_oportunidad_anotacion']),
             ];
-            $singleRow = WriterEntityFactory::createRow($cells);
+            $singleRow = WriterEntityFactory::createRow($cells, $style_general);
             $writer->addRow($singleRow);
         }
 
@@ -385,6 +393,9 @@ class ArchivoController extends Controller
 
     public function llenarexceldiariomayor($path, $listaasiento)
     {
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
         $writer = WriterEntityFactory::createXLSXWriter();
 
         $writer->openToFile($path);
@@ -417,8 +428,8 @@ class ArchivoController extends Controller
 
         $style_number = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFormat('0.000000')
-            ->setFontSize(8)
+            ->setFormat('#,##0.00')
+            ->setFontSize(9)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
             ->setCellAlignment(CellAlignment::RIGHT)
@@ -427,7 +438,8 @@ class ArchivoController extends Controller
 
         $style_fecha = (new StyleBuilder())
             ->setFontName('Cambria')
-            ->setFontSize(8)
+            ->setFormat('yyyy-mm-dd')
+            ->setFontSize(9)
             ->setFontColor(Color::BLACK)
             ->setShouldWrapText(false)
             ->setCellAlignment(CellAlignment::RIGHT)
@@ -444,6 +456,7 @@ class ArchivoController extends Controller
             WriterEntityFactory::createCell('MONEDA'),
             WriterEntityFactory::createCell('TIPO DOCUMENTO IDENTIDAD'),
             WriterEntityFactory::createCell('RUC DOCUMENTO IDENTIDAD'),
+            WriterEntityFactory::createCell('NOMBRE IDENTIDAD'),
             WriterEntityFactory::createCell('TIPO COMPROBANTE DE PAGO'),
             WriterEntityFactory::createCell('SERIE COMPROBANTE DE PAGO'),
             WriterEntityFactory::createCell('NUMERO COMPROBANTE DE PAGO'),
@@ -461,34 +474,76 @@ class ArchivoController extends Controller
         /** AGREGAR CABECERA EXCEL */
         $singleRow = WriterEntityFactory::createRow($cells, $style_cabecera);
         $writer->addRow($singleRow);
+        $debe = 0.0000;
+        $haber = 0.0000;
 
+        $timezoneUTC = new DateTimeZone('UTC');
         foreach ($listaasiento as $item) {
+            $date = DateTime::createFromFormat('d/m/Y', $item["fecha_emision_13"], $timezoneUTC);
+            $date01 = DateTime::createFromFormat('d/m/Y', $item["fecha_vencimiento_14"], $timezoneUTC);
+            $date02 = DateTime::createFromFormat('d/m/Y', $item["fecha_emision_15"], $timezoneUTC);
+            
+            // Convertir a número de serie Excel
+            $excelDate = $this->dateToExcelSerialNumber($date);
+            $excelDate01 = $this->dateToExcelSerialNumber($date01);
+            $excelDate02 = $this->dateToExcelSerialNumber($date02);
+            $debe = $debe + (float) $item['debe_18'];
+            $haber = $haber + (float) $item['haber_19'];
             $cells = [
-                WriterEntityFactory::createCell($item['periodo_01'], $style_general),
-                WriterEntityFactory::createCell($item['correlativo_02'], $style_general),
-                WriterEntityFactory::createCell($item['codigo_03'], $style_general),
-                WriterEntityFactory::createCell($item['cuenta_04'], $style_general),
-                WriterEntityFactory::createCell($item['codigo_unidad_05'], $style_general),
-                WriterEntityFactory::createCell($item['centro_costo_06'], $style_general),
-                WriterEntityFactory::createCell($item['moneda_07'], $style_general),
-                WriterEntityFactory::createCell($item['identidad_cliente_08'], $style_general),
-                WriterEntityFactory::createCell($item['documento_cliente_09'], $style_general),
-                WriterEntityFactory::createCell($item['tipo_documento_10'], $style_general),
-                WriterEntityFactory::createCell($item['nro_serie_11'], $style_general),
-                WriterEntityFactory::createCell($item['nro_correlativo_12'], $style_general),
-                WriterEntityFactory::createCell($item['fecha_emision_13'], $style_fecha),
-                WriterEntityFactory::createCell($item['fecha_vencimiento_14'], $style_fecha),
-                WriterEntityFactory::createCell($item['fecha_emision_15'], $style_fecha),
-                WriterEntityFactory::createCell($item['glosa_16'], $style_general),
-                WriterEntityFactory::createCell($item['referencia_glosa_17'], $style_general),
-                WriterEntityFactory::createCell(number_format($item['debe_18'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell(number_format($item['haber_19'], 6, '.', ''), $style_number),
-                WriterEntityFactory::createCell($item['datoestructurado_20'], $style_general),
-                WriterEntityFactory::createCell($item['campo_21'], $style_general)
+                WriterEntityFactory::createCell($item['periodo_01']),
+                WriterEntityFactory::createCell($item['correlativo_02']),
+                WriterEntityFactory::createCell($item['codigo_03']),
+                WriterEntityFactory::createCell($item['cuenta_04']),
+                WriterEntityFactory::createCell($item['codigo_unidad_05']),
+                WriterEntityFactory::createCell($item['centro_costo_06']),
+                WriterEntityFactory::createCell($item['moneda_07']),
+                WriterEntityFactory::createCell($item['identidad_cliente_08']),
+                WriterEntityFactory::createCell($item['documento_cliente_09']),
+                WriterEntityFactory::createCell($item['NOMBRE_EMPRESA']),
+                WriterEntityFactory::createCell($item['tipo_documento_10']),
+                WriterEntityFactory::createCell($item['nro_serie_11']),
+                WriterEntityFactory::createCell($item['nro_correlativo_12']),
+                WriterEntityFactory::createCell($excelDate, $style_fecha),
+                WriterEntityFactory::createCell($excelDate01, $style_fecha),
+                WriterEntityFactory::createCell($excelDate02, $style_fecha),
+                WriterEntityFactory::createCell($item['glosa_16']),
+                WriterEntityFactory::createCell($item['referencia_glosa_17']),
+                WriterEntityFactory::createCell((float) $item['debe_18'], $style_number),
+                WriterEntityFactory::createCell((float)$item['haber_19'], $style_number),
+                WriterEntityFactory::createCell($item['datoestructurado_20']),
+                WriterEntityFactory::createCell($item['campo_21'])
             ];
-            $singleRow = WriterEntityFactory::createRow($cells);
+            $singleRow = WriterEntityFactory::createRow($cells, $style_general);
             $writer->addRow($singleRow);
         }
+
+        $cells = [
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell((float) $debe, $style_number),
+            WriterEntityFactory::createCell((float) $haber, $style_number),
+            WriterEntityFactory::createCell(''),
+            WriterEntityFactory::createCell('')
+        ];
+
+        $singleRow = WriterEntityFactory::createRow($cells, $style_general);
+        $writer->addRow($singleRow);
 
         $writer->close();
 
@@ -496,6 +551,9 @@ class ArchivoController extends Controller
 
     public function llenarexcelplancontable($path, $listaasiento)
     {
+        if (!is_dir(dirname($path))) {
+            mkdir(dirname($path), 0755, true);
+        }
         $writer = WriterEntityFactory::createXLSXWriter();
 
         $writer->openToFile($path);
@@ -543,7 +601,13 @@ class ArchivoController extends Controller
         $writer->addRow($singleRow);
 
         foreach ($listaasiento as $item) {
-            $rowFromValues = WriterEntityFactory::createRowFromArray($item, $style_general);
+            // Convierte todos los valores a string para la fila
+            $itemValues = array_values($item);
+            $cells = [];
+            foreach ($itemValues as $val) {
+                $cells[] = WriterEntityFactory::createCell($val);
+            }
+            $rowFromValues = WriterEntityFactory::createRow($cells, $style_general);
             $writer->addRow($rowFromValues);
         }
 
@@ -557,12 +621,31 @@ class ArchivoController extends Controller
         ini_set("memory_limit", -1);
         ini_set('max_execution_time', 0);
         $anio = $request['anio'];
-        $periodo_id = $request['periodo_id'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
         $tipo_asiento_id = $request['tipo_asiento_id'];
         $data_archivo = $request['data_archivo'];
         $documento = $request['documento'];
-        $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
-        $mes = str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        if (!$periodoinicio || !$periodofin) {
+            return redirect()->back()->withErrors(['error' => 'Periodo de inicio o fin no encontrado. Verifique los filtros seleccionados.']);
+        }
+
+        $mes = str_pad($periodofin->COD_MES, 2, "0", STR_PAD_LEFT);
+
+        $periodos_rango = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_MES', 'asc')
+            ->get();
+
+        if ($periodos_rango->isEmpty()) {
+            return redirect()->back()->withErrors(['error' => 'No se encontraron periodos en el rango seleccionado.']);
+        }
+
 
         //COMPRAS
         if ($tipo_asiento_id == 'LC') {
@@ -581,14 +664,18 @@ class ArchivoController extends Controller
                 //$this->archivo_ple_compras($anio, $mes, $listaasiento, $nombre, $path);
                 $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?');
-
-                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $listaasiento = [];
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?, @COD_EMPRESA = ?');
                 $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-                $stmt->execute();
-
-                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                 $this->archivo_ple_compras_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
@@ -643,14 +730,18 @@ class ArchivoController extends Controller
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?');
-
-                    $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-                    $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                    $listaasiento = [];
+                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?, @COD_EMPRESA = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
                     $stmt->execute();
-
-                    $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                     $this->llenarexcelcompras($path, $listaasiento);
 
@@ -718,16 +809,19 @@ class ArchivoController extends Controller
 
                 $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_VENTAS_PLE @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, 
-                                                                        @IND_TG = ?');
-
-                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $listaasiento = [];
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_VENTAS_PLE @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_TG = ?');
                 $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
                 $stmt->bindParam(3, $trangratuita, PDO::PARAM_STR);
-                $stmt->execute();
-
-                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                 $this->archivo_ple_ventas_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
@@ -762,16 +856,19 @@ class ArchivoController extends Controller
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_VENTAS_PLE @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, 
-                                                                        @IND_TG = ?');
-
-                    $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-                    $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-                    $stmt->bindParam(3, $trangratuita, PDO::PARAM_STR);
+                    $listaasiento = [];
+                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_VENTAS_PLE @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_TG = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $trangratuita, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
                     $stmt->execute();
-
-                    $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                     $this->llenarexcelventas($path, $listaasiento);
 
@@ -800,6 +897,7 @@ class ArchivoController extends Controller
         //LIBRO DIARIO
         if ($tipo_asiento_id == 'LD') {
 
+
             if ($data_archivo == 'ple') {
 
                 /*
@@ -818,15 +916,19 @@ class ArchivoController extends Controller
 
                 $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
-
-                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $listaasiento = [];
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_LIBRO = ?');
                 $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
                 $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
-                $stmt->execute();
-
-                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                 $this->ar_archivo_ple_diario_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
@@ -844,15 +946,19 @@ class ArchivoController extends Controller
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
-
-                    $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-                    $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-                    $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
+                    $listaasiento = [];
+                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_LIBRO = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
                     $stmt->execute();
-
-                    $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                     /*
                     Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
@@ -894,15 +1000,19 @@ class ArchivoController extends Controller
 
                 $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
-
-                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $listaasiento = [];
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_LIBRO = ?');
                 $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
                 $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
-                $stmt->execute();
-
-                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                 $this->ar_archivo_ple_mayor_nuevo($anio, $mes, $listaasiento, $nombre, $path);
 
@@ -918,15 +1028,19 @@ class ArchivoController extends Controller
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
-
-                    $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-                    $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-                    $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
+                    $listaasiento = [];
+                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_LIBRO = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
                     $stmt->execute();
-
-                    $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                     /*
                     Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
@@ -962,17 +1076,21 @@ class ArchivoController extends Controller
 
                 $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
-
-                $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
+                $listaasiento = [];
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_LIBRO = ?');
                 $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
                 $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
-                $stmt->execute();
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
-                $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-                $this->ar_archivo_ple_plan_contable_nuevo($anio, $mes, $listaasiento, $nombre, $path, $periodo);
+                $this->ar_archivo_ple_plan_contable_nuevo($anio, $mes, $listaasiento, $nombre, $path, $periodofin);
 
                 if (file_exists($path)) {
                     return Response::download($path);
@@ -986,15 +1104,19 @@ class ArchivoController extends Controller
 
                     $empresa = Session::get('empresas_meta')->COD_EMPR;
 
-                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
-
-                    $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-                    $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-                    $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
+                    $listaasiento = [];
+                    $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_LIBRO = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
                     $stmt->execute();
-
-                    $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
                     /*
                     Excel::create($titulo, function ($excel) use ($listaasiento, $periodo) {
@@ -1193,15 +1315,24 @@ class ArchivoController extends Controller
         set_time_limit(0);
         ini_set("memory_limit", -1);
         ini_set('max_execution_time', 0);
-        //$anio = $request['anio'];
+        $anio = $request['anio'];
         $tipo_asiento_id = $request['tipo_asiento_id'];
-        $periodo_id = $request['periodo_id'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
         $documento = $request['documento'];
         $empresa = Session::get('empresas_meta')->COD_EMPR;
-        //$idopcion = $request['idopcion'];
 
-        //$periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
-        //$mes = str_pad($periodo->COD_MES, 2, "0", STR_PAD_LEFT);
+        $periodo_id = $periodo_inicio_id;
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        $periodos_rango = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_MES', 'asc')
+            ->get();
 
         //compras
         if ($tipo_asiento_id == 'LC') {
@@ -1219,16 +1350,18 @@ class ArchivoController extends Controller
 
             // $lista_asiento = $this->archivo_ple_compras($anio, $mes, $listaasiento, $nombre, $path);
 
-            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?');
-
-            $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-            $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-            $stmt->execute();
-
-            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            //$lista_asiento = $this->archivo_ple_compras_nuevo($anio, $mes, $listaasiento, $nombre, $path);
+            $listaasiento = [];
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_COMPRAS_PLE @COD_PERIODO = ?, @COD_EMPRESA = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
             return Datatables::of(collect($listaasiento))->make(true);
 
@@ -1272,18 +1405,19 @@ class ArchivoController extends Controller
                 $trangratuita = 1;
             }
 
-            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_VENTAS_PLE @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?,
-                                                                        @IND_TG = ?');
-
-            $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-            $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-            $stmt->bindParam(3, $trangratuita, PDO::PARAM_STR);
-            $stmt->execute();
-
-            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-            //$lista_asiento = $this->archivo_ple_ventas_nuevo($anio, $mes, $listaasiento, $nombre, $path);
+            $listaasiento = [];
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_VENTAS_PLE @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_TG = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $trangratuita, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
 //            $collection = collect([
 //                ['id' => 1, 'name' => 'John'],
@@ -1302,29 +1436,37 @@ class ArchivoController extends Controller
 
         //DIARIO
         if ($tipo_asiento_id == 'LD') {
-            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
-
-            $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-            $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-            $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
-            $stmt->execute();
-
-            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $listaasiento = [];
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_LIBRO = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
             return Datatables::of(collect($listaasiento))->make(true);
         }
 
         if ($tipo_asiento_id == 'LM') {
-            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?,
-                                                                        @COD_EMPRESA = ?, @IND_LIBRO = ?');
-
-            $stmt->bindParam(1, $periodo_id, PDO::PARAM_STR);
-            $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
-            $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
-            $stmt->execute();
-
-            $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $listaasiento = [];
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.LISTAR_FORMATO_ASIENTOS_DIARIO_MAYOR @COD_PERIODO = ?, @COD_EMPRESA = ?, @IND_LIBRO = ?');
+                $stmt->bindParam(2, $empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $tipo_asiento_id, PDO::PARAM_STR);
+                foreach ($periodos_rango as $p) {
+                    $cod_periodo = $p->COD_PERIODO;
+                    $stmt->bindParam(1, $cod_periodo, PDO::PARAM_STR);
+                    $stmt->execute();
+                    $resultado_parcial = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($resultado_parcial as $row) {
+                        $listaasiento[] = $row;
+                    }
+                }
 
             return Datatables::of(collect($listaasiento))->make(true);
 

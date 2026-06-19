@@ -20,7 +20,7 @@ $(document).ready(function () {
             anio: anio
         };
 
-        ajax_normal_combo(data, "/ajax-combo-periodo-xanio-xempresa", "ajax_anio")
+        ajax_normal_combo(data, "/ajax-combo-periodo-xanio-titulo", "ajax_anio")
 
     });
 
@@ -42,7 +42,8 @@ $(document).ready(function () {
         event.preventDefault();
         let anio = $('#anio').val();
         let tipo_asiento_id = $('#tipo_asiento_id').val();
-        let periodo_id = $('#periodo_id').val();
+        let periodo_inicio_id = $('#periodo_inicio_id').val();
+        let periodo_fin_id = $('#periodo_fin_id').val();
         // let documento = $('#documento').val();
         let data_archivo = $(this).attr('data_archivo');
         // let idopcion = $('#idopcion').val();
@@ -54,8 +55,12 @@ $(document).ready(function () {
             alerterrorajax("Seleccione un año.");
             return false;
         }
-        if (periodo_id === '') {
-            alerterrorajax("Seleccione un periodo.");
+        if (periodo_inicio_id === '') {
+            alerterrorajax("Seleccione un periodo de inicio.");
+            return false;
+        }
+        if (periodo_fin_id === '') {
+            alerterrorajax("Seleccione un periodo de fin.");
             return false;
         }
         if (tipo_asiento_id === '') {
@@ -104,7 +109,8 @@ $(document).ready(function () {
         event.preventDefault();
         let anio = $('#anio').val();
         let tipo_asiento_id = $('#tipo_asiento_id').val();
-        let periodo_id = $('#periodo_id').val();
+        let periodo_inicio_id = $('#periodo_inicio_id').val();
+        let periodo_fin_id = $('#periodo_fin_id').val();
         let documento = $('#documento').val();
         let idopcion = $('#idopcion').val();
         let _token = $('#token').val();
@@ -114,8 +120,12 @@ $(document).ready(function () {
             alerterrorajax("Seleccione un año.");
             return false;
         }
-        if (periodo_id === '') {
-            alerterrorajax("Seleccione un periodo.");
+        if (periodo_inicio_id === '') {
+            alerterrorajax("Seleccione un periodo de inicio.");
+            return false;
+        }
+        if (periodo_fin_id === '') {
+            alerterrorajax("Seleccione un periodo de fin.");
             return false;
         }
         if (tipo_asiento_id === '') {
@@ -127,7 +137,8 @@ $(document).ready(function () {
             _token: _token,
             anio: anio,
             tipo_asiento_id: tipo_asiento_id,
-            periodo_id: periodo_id,
+            periodo_inicio_id: periodo_inicio_id,
+            periodo_fin_id: periodo_fin_id,
             documento: documento,
             idopcion: idopcion,
         };

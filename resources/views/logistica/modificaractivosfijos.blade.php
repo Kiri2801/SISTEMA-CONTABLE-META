@@ -27,7 +27,7 @@
           <div  id="activos-fijos" class="panel-body">
             @if (isset($mensaje) && $mensaje != '') 
             <div class="alert {{ isset($alerta) ? $alerta : '' }} alert-dismissible">                          
-              {{ $mensaje }} hhhh
+              {{ $mensaje }}
               <button type="button" class="close" data-dismiss="alert" aria-label="Close">
                 <span aria-hidden="true">&times;</span>
               </button>
@@ -87,6 +87,6 @@
     </script> 
 
     {{-- <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script> --}}
-    <script src="{{ asset('public/js/logistica/activofijo.js?v='.$version) }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/logistica/activofijo.js?v='.time()) }}" type="text/javascript"></script>
 
 @stop

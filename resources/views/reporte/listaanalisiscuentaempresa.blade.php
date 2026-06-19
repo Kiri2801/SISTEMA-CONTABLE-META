@@ -1,5 +1,6 @@
 @extends('template_lateral')
 @section('style')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.5.0/font/bootstrap-icons.min.css">
     <link rel="stylesheet" type="text/css"
           href="{{ asset('public/lib/datatables/css/dataTables.bootstrap.min.css') }} "/>
     <link rel="stylesheet" type="text/css"
@@ -8,6 +9,8 @@
           href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/slim-select/2.7.0/slimselect.min.css" rel="stylesheet">
     <style>
         .cajareferencia {
             border: 1px solid lightblue;
@@ -43,6 +46,69 @@
             margin-bottom: 20px
         }
 
+        .editarcuentas {
+            display: none;
+        }
+
+        .editarcuentasreparable {
+            display: none;
+        }
+
+        #asientodetalle {
+            width: 100% !important;
+        }
+
+        #asientodetallereversion {
+            width: 100% !important;
+        }
+
+        #asientodetallededuccion {
+            width: 100% !important;
+        }
+
+        #asientodetallepercepcion {
+            width: 100% !important;
+        }
+
+        #asientodetallereparable {
+            width: 100% !important;
+        }
+
+        /* Versión pequeña tipo input-sm */
+        .ss-main {
+            height: 38px; /* ajusta la altura */
+            font-size: 12px; /* tamaño de fuente */
+            padding: 2px 8px; /* espacio interno */
+        }
+
+        .selected {
+            background-color: #00ffff !important;
+            color: #000000;
+            vertical-align: middle;
+            padding: 1.5em;
+        }
+
+        .encabezado-asiento {
+            background: #1d3a6d !important;
+            color: #fff !important;
+
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+
+            width: 100%;
+        }
+
+        .acciones-panel {
+            display: flex;
+            gap: 10px;
+        }
+
+        .titulo-panel {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
         .mdi--file-excel {
             display: inline-block;
             width: 1em;
@@ -56,6 +122,23 @@
             -webkit-mask-size: 100% 100%;
             mask-size: 100% 100%;
         }
+
+        /* Color steelblue con un poco de transparencia para que el texto sea legible */
+        .bg-destino {
+            background-color: steelblue !important;
+            color: white; /* Cambiamos el texto a blanco para que resalte */
+        }
+
+        /* Opcional: Si quieres que los textos de las celdas también se vean bien */
+        .bg-destino td {
+            color: white !important;
+        }
+
+        .texto-blanco {
+            color: #ffffff !important;
+            font-weight: bold; /* Opcional, para que se lea mejor sobre el fondo azul */
+        }
+
     </style>
 @stop
 @section('section')
@@ -68,10 +151,11 @@
                         <div class="panel-heading negrita">Análisis por Referencia y Documento
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
+                                    {{--
                                     <a href="#" class="tooltipcss opciones buscaranalisiscuenta">
                                         <span class="tooltiptext">GENERAR ANALISIS CUENTA</span>
                                         <span class="icon mdi mdi-search"></span>
-                                    </a>
+                                    </a>--}}
                                     <a href="#" class="tooltipcss opciones buscaranalisiscuentaempresa">
                                         <span class="tooltiptext">DESCARGAR FORMATO</span>
                                         <span class="icon mdi mdi--file-excel"></span>
@@ -94,7 +178,7 @@
                                         {{ csrf_field() }}
                                         <div class="row cajareferencia">
                                             <div class="titulocaja">REFERENCIA</div>
-                                            <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 ">
+                                            {{--<div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 ">
                                                 <div class="form-group">
                                                     <label class="col-sm-12 control-label labelleft negrita">Tipo
                                                         Empresa:</label>
@@ -117,7 +201,26 @@
                                                         'combo_empresa_fin' => $combo_empresa_fin,
                                                         'ajax' => true
                                                         ])
+                                            </div>--}}
+
+                                            <div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+                                                <div class="form-group">
+                                                    <label class="col-sm-12 control-label izquierda negrita">Cliente / Proveedor <b>(*)</b></label>
+                                                    <div class="col-sm-12">
+                                                        {!! Form::select( 'cliente_id_inicio', [], '',
+                                                                          [
+                                                                            'id'          => 'cliente_id_inicio',
+                                                                            'data-aw'     => '6',
+                                                                            'required'    => true,
+                                                                          ]) !!}
+                                                    </div>
+                                                </div>
                                             </div>
+
+                                            <script>
+                                                let defaultId = "{{ '' }}";
+                                                let defaultText = "{{ '' }}";
+                                            </script>
                                         </div>
                                         <div class="row cajaperiodo">
                                             <div class="titulocaja">PERIODO</div>
@@ -208,9 +311,9 @@
                                     </form>
                                 </div>
                             </div>
-                            <div class='listajax'>
+                            {{--<div class='listajax'>
                                 @include('reporte.ajax.alistaanalisiscuenta')
-                            </div>
+                            </div>--}}
                         </div>
                     </div>
                 </div>
@@ -222,6 +325,26 @@
 @stop
 
 @section('script')
+    <script src="{{ asset('public/js/general/inputmask/inputmask.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/general/inputmask/inputmask.extensions.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/general/inputmask/inputmask.numeric.extensions.js') }}"
+            type="text/javascript"></script>
+    <script src="{{ asset('public/js/general/inputmask/inputmask.date.extensions.js') }}"
+            type="text/javascript"></script>
+    <script src="{{ asset('public/js/general/inputmask/jquery.inputmask.js') }}" type="text/javascript"></script>
+
+    <script src="{{ asset('public/lib/jquery-ui/jquery-ui.min.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/jquery.nestable/jquery.nestable.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/moment.js/min/moment.min.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/datetimepicker/js/bootstrap-datetimepicker.min.js') }}"
+            type="text/javascript"></script>
+    <script src="{{ asset('public/lib/select2/js/select2.min.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/bootstrap-slider/js/bootstrap-slider.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/app-form-elements.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/parsley/parsley.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/jquery.niftymodals/dist/jquery.niftymodals.js') }}"
+            type="text/javascript"></script>
+
     <script src="{{ asset('public/lib/datatables/js/jquery.dataTables.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/datatables/js/dataTables.bootstrap.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/datatables/plugins/buttons/js/dataTables.buttons.js') }}"
@@ -252,8 +375,9 @@
     <script src="{{ asset('public/lib/bootstrap-slider/js/bootstrap-slider.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/app-form-elements.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/parsley/parsley.js') }}" type="text/javascript"></script>
-    <script src="{{ asset('public/lib/jquery.niftymodals/dist/jquery.niftymodals.js') }}"
-            type="text/javascript"></script>
+    type="text/javascript"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/slim-select/2.7.0/slimselect.min.js"></script>
 
     <script type="text/javascript">
 
@@ -280,6 +404,53 @@
 
         $(".select4").select2({
             width: '100%'
+        });
+
+    </script>
+
+    <script type="text/javascript">
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            let carpeta = $("#carpeta").val();
+            let _token = $("#token").val();
+            let link = '/buscar-empresa';
+
+            let select = new TomSelect("#cliente_id_inicio", {
+                valueField: 'id',
+                labelField: 'text',
+                searchField: 'text',
+                placeholder: "Escriba para buscar...",
+                preload: true, // carga inicial
+                load: function (query, callback) {
+                    let data = {
+                        _token: _token,
+                        busqueda: query
+                    };
+                    fetch(carpeta + link, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(data)
+                    })
+                        //fetch('/buscar-tipo-documento?q=' + encodeURIComponent(query))
+                        .then(response => response.json())
+                        .then(json => {
+                            callback(json);
+                        })
+                        .catch(() => {
+                            callback();
+                        });
+                }
+            });
+
+            // ✅ Si hay valor por defecto, lo insertamos
+            if (defaultId) {
+                select.addOption({id: defaultId, text: defaultText}); // añade la opción
+                select.setValue(defaultId); // la selecciona
+            }
+
         });
 
     </script>

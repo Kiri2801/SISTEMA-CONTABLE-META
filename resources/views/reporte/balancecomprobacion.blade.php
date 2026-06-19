@@ -22,6 +22,12 @@
             -webkit-mask-size: 100% 100%;
             mask-size: 100% 100%;
         }
+        .selected {
+            background-color: #6da1fc !important;
+            color: #000000;
+            vertical-align: middle;
+            padding: 1.5em;
+        }
     </style>
 @stop
 @section('section')
@@ -37,15 +43,17 @@
                                 <div class="dropdown">
                                     <!--span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span-->
-                                    <a href="#" class="tooltipcss opciones buscarbalancecomprobacion">
-                                        <span class="tooltiptext">Buscar Balance Comprobación</span>
-                                        <span class="icon mdi mdi-search"></span>
-                                    </a>
-                                    <a href="#" class="tooltipcss opciones descargararchivo"
-                                       data_archivo="registrocompra">
-                                        <span class="tooltiptext">Descargar Archivo Excel</span>
-                                        <span class="icon mdi mdi--file-excel"></span>
-                                    </a>
+                                    <button type="button" class="btn btn-space btn-default buscarbalancecomprobacion" style="margin-right: 5px;">
+                                        <i class="icon icon-left mdi mdi-search"></i> Buscar
+                                    </button>
+
+                                    <button type="button" class="btn btn-space btn-primary descargararchivo" style="margin-right: 5px;">
+                                        <i class="icon icon-left mdi mdi--file-excel" style="color: white;"></i> Balance General
+                                    </button>
+
+                                    <button type="button" class="btn btn-space btn-success descargararchivocustom">
+                                        <i class="icon icon-left mdi mdi--file-excel" style="color: white;"></i> Balance Personalizado (6 y 9)
+                                    </button>
                                     <!--ul class="dropdown-menu" aria-labelledby="menudespacho"
                                         style="margin: 7px -169px 0px;">
                                         <li>
@@ -88,10 +96,10 @@
                                             </div>
                                         </div>
 
-
-                                        <div class='ajax_anio'>
+                                        <div class='col-xs-12 col-sm-6 col-md-6 col-lg-6 ajax_anio'>
                                             @include('general.combo.cperiodotitulo')
                                         </div>
+
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <!--label class="col-sm-12 control-label labelleft negrita">Nivel de Cuenta:</label-->
@@ -107,7 +115,8 @@
                                                        value="{{$digitos}}">
                                             </div>
                                         </div>
-                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                        <input type="hidden" name="idopcion" id="idopcion" value="{{$idopcion}}">
+                                        <input type="hidden" name="nro_cuenta" id="nro_cuenta" value="">
                                     </form>
                                 </div>
                             </div>
@@ -115,6 +124,11 @@
 
                             </div>
 
+                            <div class='listajaxasientos'>
+                            </div>
+
+                            <div class="listajaxasientodetalle">
+                            </div>
 
                         </div>
                     </div>

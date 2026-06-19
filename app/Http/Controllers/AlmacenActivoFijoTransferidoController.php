@@ -57,6 +57,37 @@ class AlmacenActivoFijoTransferidoController extends Controller
         return view('logistica/almacenactivosfijostransferidos')->with(['idopcion'=>$idopcion,'productos' => $productos, 'obras' => $obras]);
     }
 
+    public function actionListarMisTransferencias($idopcion)
+    {
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion,'Ver');
+        if($validarurl <> 'true'){return $validarurl;}
+        /******************************************************/
+
+        $COD_EMPR   =   Session::get('empresas_meta')->COD_EMPR;
+        View::share('titulo','Mis Transferencias Realizadas');
+
+		$empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $COD_TRABAJADOR = Session::get('trabajador_meta')['NRO_DOCUMENTO'];
+
+        if($this->funciones->isUsuarioAdmin()){
+            $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
+                                    ->where('modalidad_adquisicion','=','COMPRA')
+                                    ->get();
+            $obras = $this->listarObras();
+        }
+        else{
+            // Para "Mis Transferencias", buscamos donde el usuario actual fue quien ASIGNO (transfirió) el activo
+            $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
+                                    ->where('COD_ASIGNA','=',$COD_TRABAJADOR)
+                                    ->where('modalidad_adquisicion','=','COMPRA')
+                                    ->get();
+            $obras = $this->listarObrasMisTransferencias($COD_TRABAJADOR);
+        }
+       
+        return view('logistica/mistransferenciasactivos')->with(['idopcion'=>$idopcion,'productos' => $productos, 'obras' => $obras]);
+    }
+
     public function listarObras($COD_TRABAJADOR = NULL)
     {
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
@@ -66,6 +97,26 @@ class AlmacenActivoFijoTransferidoController extends Controller
                                             ->where('cod_empresa','=',$empresa_id)
                                             ->where('cod_centro','=',$centro_id)
                                             ->where('COD_RECIBE','=',$COD_TRABAJADOR)
+                                            ->get();
+        }
+        else{
+            $activos_obras = WEBActivoFijo::where('modalidad_adquisicion','=','OBRA')
+                                            ->where('cod_empresa','=',$empresa_id)
+                                            ->where('cod_centro','=',$centro_id)
+                                            ->get();
+        }
+        return $activos_obras;
+    }
+
+    public function listarObrasMisTransferencias($COD_TRABAJADOR = NULL)
+    {
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+	    $centro_id = 'CEN0000000000001';
+        if(!is_null($COD_TRABAJADOR)){
+            $activos_obras = WEBActivoFijo::where('modalidad_adquisicion','=','OBRA')
+                                            ->where('cod_empresa','=',$empresa_id)
+                                            ->where('cod_centro','=',$centro_id)
+                                            ->where('COD_ASIGNA','=',$COD_TRABAJADOR)
                                             ->get();
         }
         else{

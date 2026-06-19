@@ -14,6 +14,20 @@
     <div class="be-content bienvenido registrodiario">
         <div class="main-content container-fluid">
             <div class="container">
+                <!-- Welcome Banner Header -->
+                <div class="bienvenido-header">
+                    <div class="bienvenido-greeting">
+                        <h2>¡Bienvenido al Sistema, {{ Session::get('usuario_meta')->nombre }}!</h2>
+                        <p>SIC - Gestión y Control de Asientos Contables</p>
+                    </div>
+                    <div class="bienvenido-meta">
+                        <div class="date-badge">
+                            <i class="icon mdi mdi-calendar" style="margin-right: 6px;"></i>
+                            {{ date('d-m-Y') }}
+                        </div>
+                    </div>
+                </div>
+
                 <div class="row">
                     <div class="col-md-6">
                         <div class="panel panel-default panel-table">
@@ -48,7 +62,7 @@
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
-                                    <thead>
+                                    <thead class="background-th-azul">
                                     <tr>
                                         <th>Empresa</th>
                                         <th>Cantidad</th>
@@ -95,7 +109,7 @@
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
-                                    <thead>
+                                    <thead class="background-th-azul">
                                     <tr>
                                         <th>Documento</th>
                                         <th>Fecha</th>
@@ -124,7 +138,7 @@
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
-                                    <thead>
+                                    <thead class="background-th-azul">
                                     <tr>
                                         <th>Documento</th>
                                         <th>Fecha</th>
@@ -157,7 +171,7 @@
                             </div>
                             <div class="panel-body table-responsive">
                                 <table class="table table-striped table-borderless">
-                                    <thead>
+                                    <thead class="background-th-azul">
                                     <tr>
                                         <th>Documento</th>
                                         <th>Fecha</th>

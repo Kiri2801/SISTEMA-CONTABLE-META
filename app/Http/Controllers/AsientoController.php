@@ -793,6 +793,8 @@ class AsientoController extends Controller
         $cuenta_contable_id = $request['cuenta_contable_id'];
         $monto = $request['monto'];
         $ultimalinea = $request['ultimalinea'];
+        $cliente_id_ref = $request['cliente_id_ref'];
+        $documento_ref = $request['documento_ref'];
 
         $array_detalle_asiento_request = json_decode($request['array_detalle_asiento'], true);
         $array_detalle_asiento = array();
@@ -800,9 +802,12 @@ class AsientoController extends Controller
 
         $cuenta_contable = WEBCuentaContable::where('id', '=', $cuenta_contable_id)->first();
         $partida = CMPCategoria::where('COD_CATEGORIA', '=', $partida_id)->first();
+        $empresaref = STDEmpresa::where('COD_EMPR', '=', $cliente_id_ref)->first();
 
-        foreach ($array_detalle_asiento_request as $key => $item) {
-            array_push($array_detalle_asiento, $item);
+        if (!is_null($array_detalle_asiento_request)) {
+            foreach ($array_detalle_asiento_request as $key => $item) {
+                array_push($array_detalle_asiento, $item);
+            }
         }
 
         $montod = 0;
@@ -817,9 +822,9 @@ class AsientoController extends Controller
         }
 
         $array_nuevo_item = $this->llenar_array_detalle_asiento($nivel, $partida_id, $cuenta_contable->id,
-            $cuenta_contable->nro_cuenta, $cuenta_contable->nombre, $montod, $montoh, $partida->NOM_CATEGORIA, $ultimalinea);
-        array_push($array_detalle_asiento, $array_nuevo_item);
+            $cuenta_contable->nro_cuenta, $cuenta_contable->nombre, $montod, $montoh, $partida->NOM_CATEGORIA, $ultimalinea, $empresaref, $documento_ref);
 
+        array_push($array_detalle_asiento, $array_nuevo_item);
 
         return View::make('asiento/ajax/adetalleasiento',
             [
@@ -829,7 +834,8 @@ class AsientoController extends Controller
 
     }
 
-    public function actionAjaxInputTipoCambio(Request $request)
+    public
+    function actionAjaxInputTipoCambio(Request $request)
     {
 
         $fechadocumento = $request['fechadocumento'];
@@ -960,8 +966,8 @@ class AsientoController extends Controller
                 $COD_CATEGORIA_TIPO_DOCUMENTO = $tipodocumento->COD_TIPO_DOCUMENTO;
                 $TXT_CATEGORIA_TIPO_DOCUMENTO = $tipodocumento->TXT_TIPO_DOCUMENTO;
             } else {
-                $COD_CATEGORIA_TIPO_DOCUMENTO = '';
-                $TXT_CATEGORIA_TIPO_DOCUMENTO = 'ASIENTOS LIBRES';
+                $COD_CATEGORIA_TIPO_DOCUMENTO = 'TDO0000000000083';
+                $TXT_CATEGORIA_TIPO_DOCUMENTO = 'OTROS DOCUMENTOS';
             }
 
             $NRO_SERIE = $serie;
@@ -983,7 +989,7 @@ class AsientoController extends Controller
 
             $NRO_SERIE_REF = $seriereferencia;
             $NRO_DOC_REF = $nrocomprobantereferencia;
-            $FEC_VENCIMIENTO = $fechareferencia;
+            $FEC_VENCIMIENTO = $fechadocumento;
             $IND_AFECTO = '0';
 
             $asientocontable = $this->gn_crear_asiento_contable($IND_TIPO_OPERACION,
@@ -1061,6 +1067,9 @@ class AsientoController extends Controller
                 $COD_CUENTA_CONTABLE = $item['cuenta_contable_id'];
                 $TXT_CUENTA_CONTABLE = $item['nro_cuenta'];
                 $TXT_GLOSA = $item['nombre'];
+                $codcliente = $item['cod_empresa_ref'];
+                $txtclienteref = $item['empresa_ref'];
+                $documentoref = $item['documento_ref'];
 
 
                 $NRO_LINEA = $key + 1;
@@ -1096,18 +1105,25 @@ class AsientoController extends Controller
                     $COD_USUARIO_REGISTRO,
                     $COD_DOC_CTBLE_REF,
 
-                    $COD_ORDEN_REF);
+                    $COD_ORDEN_REF,
+                    $codcliente,
+                    $txtclienteref,
+                    $documentoref
+                );
 
             }
+            $this->generar_destinos_compras($this->anio, Session::get('empresas_meta')->COD_EMPR, $COD_ASIENTO, '', Session::get('usuario_meta')->id);
+            $this->gn_generar_total_asientos($COD_ASIENTO);
+            $this->calcular_totales_compras($COD_ASIENTO);
 
+            /*
+                        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.APLICAR_ASIENTO_DESTINO
+                                                            @COD_ASIENTO = ?,
+                                                            @anio = ?');
 
-            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.APLICAR_ASIENTO_DESTINO 
-												@COD_ASIENTO = ?,
-												@anio = ?');
-
-            $stmt->bindParam(1, $COD_ASIENTO, PDO::PARAM_STR);
-            $stmt->bindParam(2, $anio, PDO::PARAM_STR);
-            $stmt->execute();
+                        $stmt->bindParam(1, $COD_ASIENTO, PDO::PARAM_STR);
+                        $stmt->bindParam(2, $anio, PDO::PARAM_STR);
+                        $stmt->execute();*/
 
             if ($pagocobro == '1') {
 
@@ -1123,10 +1139,12 @@ class AsientoController extends Controller
 
             $combo_tipo_asiento = $this->gn_generacion_combo_categoria('TIPO_ASIENTO', 'Seleccione tipo asiento', '');
             $combo_moneda = $this->gn_generacion_combo_categoria('MONEDA', 'Seleccione moneda', '');
-            $combo_tipo_documento = $this->gn_generacion_combo_tabla_osiris('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+            //$combo_tipo_documento = $this->gn_generacion_combo_tabla_osiris('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+            $combo_tipo_documento = $this->gn_generacion_combo_tipo_documento_sunat('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
 
             //$combo_tipo_documento_re	= 	array('' => 'Seleccione tipo documento');
-            $combo_tipo_documento_re = $this->gn_generacion_combo_tabla_osiris('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+            //$combo_tipo_documento_re = $this->gn_generacion_combo_tabla_osiris('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+            $combo_tipo_documento_re = $this->gn_generacion_combo_tipo_documento_sunat('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
 
             $sel_periodo = '';
             $anio = $this->anio;
@@ -1198,7 +1216,8 @@ class AsientoController extends Controller
     }
 
 
-    public function actionAjaxModalProveedorCliente(Request $request)
+    public
+    function actionAjaxModalProveedorCliente(Request $request)
     {
 
         $funcion = $this;
@@ -1252,7 +1271,8 @@ class AsientoController extends Controller
             ]);
     }
 
-    public function actionAjaxModalDetalleAsiento(Request $request)
+    public
+    function actionAjaxModalDetalleAsiento(Request $request)
     {
 
         $funcion = $this;
@@ -1290,7 +1310,8 @@ class AsientoController extends Controller
     }
 
 
-    public function actionAjaxModalConfirmacionGuardar(Request $request)
+    public
+    function actionAjaxModalConfirmacionGuardar(Request $request)
     {
 
         $funcion = $this;

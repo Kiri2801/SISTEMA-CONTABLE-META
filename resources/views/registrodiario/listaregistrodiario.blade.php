@@ -1,5 +1,6 @@
 @extends('template_lateral')
 @section('style')
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.5.0/font/bootstrap-icons.min.css">
     <link rel="stylesheet" type="text/css"
           href="{{ asset('public/lib/datatables/css/dataTables.bootstrap.min.css') }} "/>
     <link rel="stylesheet" type="text/css"
@@ -8,7 +9,74 @@
           href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }} "/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }} "/>
+    <link href="https://cdn.jsdelivr.net/npm/tom-select/dist/css/tom-select.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/slim-select/2.7.0/slimselect.min.css" rel="stylesheet">
+
     <style>
+
+        .editarcuentas {
+            display: none;
+        }
+
+        .editarcuentasreparable {
+            display: none;
+        }
+
+        #asientodetalle {
+            width: 100% !important;
+        }
+
+        #asientodetallereversion {
+            width: 100% !important;
+        }
+
+        #asientodetallededuccion {
+            width: 100% !important;
+        }
+
+        #asientodetallepercepcion {
+            width: 100% !important;
+        }
+
+        #asientodetallereparable {
+            width: 100% !important;
+        }
+
+        /* Versión pequeña tipo input-sm */
+        .ss-main {
+            height: 38px; /* ajusta la altura */
+            font-size: 12px; /* tamaño de fuente */
+            padding: 2px 8px; /* espacio interno */
+        }
+
+        .selected {
+            background-color: #00ffff !important;
+            color: #000000;
+            vertical-align: middle;
+            padding: 1.5em;
+        }
+
+        .encabezado-asiento {
+            background: #1d3a6d !important;
+            color: #fff !important;
+
+            display: flex !important;
+            align-items: center;
+            justify-content: space-between;
+
+            width: 100%;
+        }
+
+        .acciones-panel {
+            display: flex;
+            gap: 10px;
+        }
+
+        .titulo-panel {
+            font-size: 16px;
+            font-weight: bold;
+        }
+
         .mdi--file-excel {
             display: inline-block;
             width: 1em;
@@ -23,12 +91,22 @@
             mask-size: 100% 100%;
         }
 
-        .selected {
-            background-color: #00ffff !important;
-            color: #000000;
-            vertical-align: middle;
-            padding: 1.5em;
+        /* Color steelblue con un poco de transparencia para que el texto sea legible */
+        .bg-destino {
+            background-color: steelblue !important;
+            color: white; /* Cambiamos el texto a blanco para que resalte */
         }
+
+        /* Opcional: Si quieres que los textos de las celdas también se vean bien */
+        .bg-destino td {
+            color: white !important;
+        }
+
+        .texto-blanco {
+            color: #ffffff !important;
+            font-weight: bold; /* Opcional, para que se lea mejor sobre el fondo azul */
+        }
+
     </style>
 @stop
 @section('section')
@@ -42,8 +120,6 @@
 
                             <div class="tools tooltiptop">
                                 <div class="dropdown">
-                                    <!--span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
-                                          data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span-->
                                     <a href="#" class="tooltipcss opciones buscarregistrodiario">
                                         <span class="tooltiptext">Buscar Registro Diario</span>
                                         <span class="icon mdi mdi-search"></span>
@@ -53,16 +129,8 @@
                                         <span class="tooltiptext">Descargar Archivo Excel</span>
                                         <span class="icon mdi mdi--file-excel"></span>
                                     </a>
-                                    <!--ul class="dropdown-menu" aria-labelledby="menudespacho"
-                                        style="margin: 7px -169px 0px;">
-                                        <li>
-                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>Asiento
-                                                    Contable excel</b> <span class="mdi mdi-check-circle"></span></a>
-                                        </li>
-                                    </ul-->
                                 </div>
                             </div>
-
 
                             <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}} </span>
 
@@ -70,17 +138,17 @@
 
                         <div class="panel-body">
                             <div class='filtrotabla row'>
-                                <div class="col-xs-12">
-
-                                    <form method="POST"
-                                          id="formdescargar"
-                                          target="_blank"
-                                          action="{{ url('/descargar-asientos-contable-excel-rd') }}"
-                                          style="border-radius: 0;"
-                                    >
-                                        {{ csrf_field() }}
 
 
+                                <form method="POST"
+                                      id="formdescargar"
+                                      target="_blank"
+                                      action="{{ url('/descargar-asientos-contable-excel-rd') }}"
+                                      style="border-radius: 0;"
+                                >
+                                    {{ csrf_field() }}
+
+                                    <div class="col-xs-12" style="margin-bottom:15px;">
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">AÑO :</label>
@@ -96,16 +164,30 @@
                                             </div>
                                         </div>
 
-
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte ajax_anio">
                                             @include('general.combo.cperiodo', ['sel_periodo' => $sel_periodo])
-
                                         </div>
-
 
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
-                                                <label class="col-sm-12 control-label labelleft negrita">TIPO OPERACIÓN
+                                                <label class="col-sm-12 control-label labelleft negrita">DÍA :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('dia', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'dia',
+                                                        'placeholder' => '1 - 31',
+                                                        'maxlength'   => 2,
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                    </div>
+                                    <div class="col-xs-12" style="margin-bottom:15px;">
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">LIBRO
                                                     :</label>
                                                 <div class="col-sm-12 abajocaja">
                                                     {!! Form::select( 'tipo_asiento_id', $combo_tipo_asiento, $sel_tipo_asiento,
@@ -118,14 +200,69 @@
                                                 </div>
                                             </div>
                                         </div>
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">TIPO DOCUMENTO
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('tipo_documento', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'tipo_documento',
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">
+                                                    NÚMERO DOCUMENTO :
+                                                    <span id="lbl_comprobante_error" class="text-danger"
+                                                          style="display:none;">Formato inválido (XXXX-XXXXXXXXXXX)</span>
+                                                </label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('serie_numero', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'serie_numero',
+                                                        'placeholder' => 'F001-00000001234',
+                                                        'maxlength'   => 16
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
 
+                                    <div class="col-xs-12">
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">CÓDIGO DOCUMENTO
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('codigo_documento', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'codigo_documento',
+                                                        'maxlength'   => 16
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">CUENTA
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('nro_cuenta', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'nro_cuenta',
+                                                        'maxlength'   => 6
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
 
-                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
+                                    </div>
+                                </form>
 
-
-                                    </form>
-                                </div>
-
+                                <input type="hidden" name="operacion" id='operacion' value='modificar'>
 
                                 <div class="col-xs-12 widget-chart-container">
                                     <div class="widget-chart-info">
@@ -136,30 +273,34 @@
                                     </div>
                                 </div>
 
-
                             </div>
 
-
                             <div class='listajax'>
-
+                                @include('registrodiario/ajax/alistaregistrodiario')
                             </div>
 
                             <div class="listadetalleajax">
-
+                                @include('compras.ajax.contenedorasiento')
                             </div>
-
 
                         </div>
                     </div>
                 </div>
             </div>
         </div>
-        @include('registrodiario.modal.mregistrodiario')
     </div>
 
 @stop
 
 @section('script')
+
+    <script src="{{ asset('public/js/general/inputmask/inputmask.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/general/inputmask/inputmask.extensions.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/general/inputmask/inputmask.numeric.extensions.js') }}"
+            type="text/javascript"></script>
+    <script src="{{ asset('public/js/general/inputmask/inputmask.date.extensions.js') }}"
+            type="text/javascript"></script>
+    <script src="{{ asset('public/js/general/inputmask/jquery.inputmask.js') }}" type="text/javascript"></script>
 
     <script src="{{ asset('public/lib/datatables/js/jquery.dataTables.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/datatables/js/dataTables.bootstrap.min.js') }}" type="text/javascript"></script>
@@ -191,18 +332,11 @@
     <script src="{{ asset('public/lib/bootstrap-slider/js/bootstrap-slider.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/app-form-elements.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/parsley/parsley.js') }}" type="text/javascript"></script>
-    <script src="{{ asset('public/lib/jquery.niftymodals/dist/jquery.niftymodals.js') }}"
-            type="text/javascript"></script>
+    type="text/javascript"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/slim-select/2.7.0/slimselect.min.js"></script>
 
     <script type="text/javascript">
-
-
-        $.fn.niftyModal('setDefaults', {
-            overlaySelector: '.modal-overlay',
-            closeSelector: '.modal-close',
-            classAddAfterOpen: 'modal-show',
-        });
-
         $(document).ready(function () {
             //initialize the javascript
             App.init();
@@ -210,10 +344,74 @@
             App.dataTables();
             $('[data-toggle="tooltip"]').tooltip();
             $('form').parsley();
+            $('.dinero').inputmask({
+                'alias': 'numeric',
+                'groupSeparator': ',', 'autoGroup': true, 'digits': 4,
+                'digitsOptional': false,
+                'prefix': '',
+                'placeholder': '0'
+            });
+        });
+    </script>
+
+    <script type="text/javascript">
+
+        document.addEventListener("DOMContentLoaded", function () {
+
+            let carpeta = $("#carpeta").val();
+            let _token = $("#token").val();
+            let link = '/buscar-empresa';
+
+            let select = new TomSelect("#empresa_asiento", {
+                valueField: 'id',
+                labelField: 'text',
+                searchField: 'text',
+                placeholder: "Escriba para buscar...",
+                preload: true, // carga inicial
+                load: function (query, callback) {
+                    let data = {
+                        _token: _token,
+                        busqueda: query
+                    };
+                    fetch(carpeta + link, {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify(data)
+                    })
+                        //fetch('/buscar-tipo-documento?q=' + encodeURIComponent(query))
+                        .then(response => response.json())
+                        .then(json => {
+                            callback(json);
+                        })
+                        .catch(() => {
+                            callback();
+                        });
+                }
+            });
+
+            // ✅ Si hay valor por defecto, lo insertamos
+            if (defaultId) {
+                select.addOption({id: defaultId, text: defaultText}); // añade la opción
+                select.setValue(defaultId); // la selecciona
+            }
+
+            window.selects = {};
+            document.querySelectorAll("select.slim").forEach(function (el) {
+                window.selects[el.id] = new SlimSelect({
+                    select: el,
+                    placeholder: 'Seleccione...',
+                    allowDeselect: true
+                })
+            })
+
+            $('.pnlasientos').hide();
 
         });
 
     </script>
+
     <script src="{{ asset('public/js/registrodiario/registrodiario.js?v='.$version) }}" type="text/javascript"></script>
 
 @stop

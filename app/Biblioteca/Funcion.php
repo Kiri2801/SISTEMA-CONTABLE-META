@@ -147,8 +147,9 @@ class Funcion{
 
   public function getCreateIdActivoFijo($tabla,$ceros=12) {
 	$id="";
+	$cantidad = 16 - $ceros+1;
 	$id = DB::table($tabla)
-			  ->select(DB::raw('max(SUBSTRING(id,5,'.$ceros.')) as id'))
+			  ->select(DB::raw('max(SUBSTRING(id,'.$cantidad.','.$ceros.')) as id'))
 			  ->get();
 	$idsuma = (int)$id[0]->id + 1;
 	$idopcioncompleta = str_pad($idsuma, $ceros, "0", STR_PAD_LEFT);
@@ -202,12 +203,47 @@ class Funcion{
 	return $estados;
   }
 
+  public function getItemPleAF($tabla, $cantidad=1)
+  {
+	
+  	if($cantidad==1){
+		$iditemplearr = array();
+		$id="";
+		$id = DB::table($tabla)->select(DB::raw('max(TRY_CONVERT(int,SUBSTRING(item_ple,4,7))) as item_ple'))
+				  ->first();
+		
+		$idsuma = (int)$id->item_ple + 1;
+		$iditemple = str_pad($idsuma, 7, "0", STR_PAD_LEFT);
+		$prefijo = 'IM';
+		$iditemplearr = $prefijo.$iditemple;
+		// return $iditemplearr;	
+	}
+	else{
+		$iditemplearr = array();
+		$id="";
+		$id = DB::table($tabla)
+				  ->select(DB::raw('max(TRY_CONVERT(int,SUBSTRING(item_ple,4,7))) as item_ple'))
+				  ->get();
+		// dd($id);
+		for ($i=1; $i <= $cantidad; $i++) { 
+			$idsuma = (int)$id[0]->item_ple + $i;
+			$iditemple = str_pad($idsuma, 7, "0", STR_PAD_LEFT);
+			$prefijo = 'IM';
+			$iditemplearr[] = $prefijo.$iditemple;
+		}
+		// dd($iditemplearr);
+		// return $iditemplearr;	
+	}
+	return $iditemplearr;
+	// dd($iditemplearr);
+  } 
+
   public function getCreateItemPle($tabla, $cantidad=1)
   {
 	$iditemplearr = array();
 	$id="";
 	$id = DB::table($tabla)
-			  ->select(DB::raw('max(convert(int,SUBSTRING(item_ple,3,8))) as item_ple'))
+			  ->select(DB::raw('max(TRY_CONVERT(int,SUBSTRING(item_ple,3,8))) as item_ple'))
 			  ->get();
 	// dd($id);
 	for ($i=1; $i <= $cantidad; $i++) { 
@@ -248,13 +284,13 @@ class Funcion{
 	$empresa_id = Session::get('empresas_meta')->COD_EMPR;
 	//$centro_id = Session::get('centros')->COD_CENTRO;
 
-	$obras = WEBActivoFijo::where('modalidad_adquisicion','=','OBRA')
+	$obras =[''=>'SELECCIONE OBRA']+ WEBActivoFijo::where('modalidad_adquisicion','=','OBRA')
 							->where('cod_empresa','=',$empresa_id)
 							//->where('cod_centro','=',$centro_id)
-							->pluck('nombre','id');
+							->pluck('nombre','id')->toArray();
 	if($id_obra!=''){
 		$obra_sel = WEBActivoFijo::find($id_obra);
-		$obras = array($obra_sel->id => $obra_sel->nombre) + $obras->toArray();
+		$obras = array($obra_sel->id => $obra_sel->nombre) + $obras;
 	}
 	return $obras;
   }
@@ -360,7 +396,7 @@ class Funcion{
 	  			   ->where($accion, '=',1)
 	  			   ->first();
 
-	  	if(count($opcion)<=0){
+	  	if(is_null($opcion)){
 	  		return Redirect::back()->withInput()->with('errorurl', 'No tiene autorización para '.$accion.' aquí');
 	  	}
 	  	return 'true';
@@ -447,7 +483,7 @@ class Funcion{
 							->where('activo','=','1')
 							->first();
 
-		if(count($perfiles)>0){
+		if(!is_null($perfiles)){
 			return true;
 		}else{
 			return false;

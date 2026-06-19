@@ -1,5 +1,9 @@
 $(document).ready(function () {
-    $(".balancecomprobacion").on('click', '.descargararchivo', function () {
+
+    let idopcion = $('#idopcion').val();
+    let _token = $('#token').val();
+
+    $(".balancecomprobacion").on('click', '.descargararchivo', function (event) {
 
         event.preventDefault();
         let anio = $('#anio').val();
@@ -20,11 +24,30 @@ $(document).ready(function () {
             return false;
         }
 
-
+        $('#formdescargar').attr('action', window.location.origin + '/meta/descargar-balance-comprobacion-excel');
         $('#formdescargar').submit();
 
     });
 
+    $(".balancecomprobacion").on('click', '.descargararchivocustom', function (event) {
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let digitos = $('#digitos').val();
+
+        //validacioones
+        if (anio === '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+
+        if (digitos != '6') {
+            alerterrorajax("Para el Balance Personalizado debe seleccionar obligatoriamente 6 dígitos.");
+            return false;
+        }
+
+        $('#formdescargar').attr('action', window.location.origin + '/meta/descargar-balance-comprobacion-custom-excel');
+        $('#formdescargar').submit();
+    });
 
     $(".balancecomprobacion").on('click', '.buscarbalancecomprobacion', function () {
 
@@ -39,8 +62,6 @@ $(document).ready(function () {
         } else {
             nivelg = '';
         }
-        let idopcion = $('#idopcion').val();
-        let _token = $('#token').val();
 
         //validacioones
         if (anio === '') {
@@ -73,12 +94,10 @@ $(document).ready(function () {
 
     });
 
-
     $(".balancecomprobacion").on('change', '#anio', function () {
 
         event.preventDefault();
         let anio = $('#anio').val();
-        let _token = $('#token').val();
         //validacioones
         if (anio === '') {
             alerterrorajax("Seleccione un anio.");
@@ -109,5 +128,88 @@ $(document).ready(function () {
 
     });
 
+    $(".balancecomprobacion").on('click', '#balance tbody tr', function () {
+
+        // Después de actualizar arrayDetalle
+        let tablaBalance = $('#balance').DataTable();
+
+        $('#balance tbody tr').removeClass('selected');
+        $(this).addClass('selected');
+
+        let data = tablaBalance.row(this).data();
+
+        let anio = $('#anio').val();
+        let tipo_asiento_id = $('#tipo_asiento_id').val();
+        let periodo_id = $('#periodo_inicio_id').val();
+        let dia = $('#dia').val();
+        let tipo_documento = $('#tipo_documento').val();
+        let numero_comprobante = $('#serie_numero').val();
+        let codigo_documento = $('#codigo_documento').val();
+        let cuenta = data[0];
+        let periodo_fin_id = $('#periodo_fin_id').val();
+
+        $('#nro_cuenta').val(cuenta);
+
+        if (anio === '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+        if (periodo_id === '') {
+            alerterrorajax("Seleccione un periodo.");
+            return false;
+        }
+        if (tipo_asiento_id === '') {
+            alerterrorajax("Seleccione un tipo de asiento.");
+            return false;
+        }
+        data = {
+            _token: _token,
+            tipo_asiento_id: tipo_asiento_id,
+            anio: anio,
+            periodo_id: periodo_id,
+            idopcion: idopcion,
+            dia: dia,
+            tipo_documento: tipo_documento,
+            numero_comprobante: numero_comprobante,
+            codigo_documento: codigo_documento,
+            cuenta: cuenta,
+            periodo_fin_id: periodo_fin_id
+        };
+        debugger;
+        $('#modeldetallec').remove();
+        $('#modeldetalled').remove();
+        ajax_normal_combo(data, "/ajax-registro-diario-buscar-movimiento", "listajaxasientos")
+
+    });
+
+    $(".balancecomprobacion").on('dblclick', '.dobleclickpc', function (e) {
+
+        let asiento_id = $(this).attr('data_asiento_id');
+
+        data = {
+            _token: _token,
+            asiento_id: asiento_id,
+            idopcion: idopcion,
+        };
+        ajax_modal(data, "/ajax-modal-detalle-asiento-rd",
+            "modal-detalle-asiento", "modal-detalle-asiento-container");
+
+    });
+
+    $(".balancecomprobacion").on('click', '.dobleclickpcfijo', function (e) {
+
+        let asiento_id = $(this).attr('data_asiento_id');
+
+        data = {
+            _token: _token,
+            asiento_id: asiento_id,
+            idopcion: idopcion,
+        };
+
+        //ajax_modal(data, "/ajax-modal-detalle-asiento-rd",
+        //    "modal-detalle-asiento", "modal-detalle-asiento-container");
+        ajax_normal_combo(data, "/ajax-modal-detalle-asiento-fijo", "listajaxasientodetalle")
+
+    });
 
 });

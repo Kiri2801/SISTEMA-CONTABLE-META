@@ -47,6 +47,14 @@
 										<div class="card-body">
 												<h5 class="card-title">C&oacute;digo de Producto</h5>
 												<p class="card-text">{{ isset($producto) ? $producto->COD_PRODUCTO : $activofijo->cod_producto }}</p>
+				<div class="row" style="margin-top: 20px; margin-bottom: 32px;">
+					@if (isset($producto) || (isset($activofijo) && $activofijo->modalidad_adquisicion != 'OBRA'))
+						<div class="col-xs-12 col-sm-4 col-md-3 col-lg-3">
+								<div class="card border-primary mb-3">
+										<div class="card-icon"><i class="icon mdi mdi-key info-card"></i></div>
+										<div class="card-body">
+												<h5 class="card-title">C&oacute;digo de Producto</h5>
+												<p class="card-text">{{ isset($producto) ? $producto->COD_PRODUCTO : $activofijo->cod_producto }}</p>
 												<input type="hidden" name="codproducto" value="{{ isset($producto) ? $producto->COD_PRODUCTO : $activofijo->cod_producto }}" />
 												@if (isset($producto))
 														<input type="hidden" id="canproducto"  name="canproducto" value="{{ $cantidad_productos }}" />
@@ -54,7 +62,7 @@
 										</div>
 								</div>
 						</div>
-						<div class="col-xs-12 col-sm-8 col-md-8 col-lg-6">
+						<div class="col-xs-12 col-sm-8 col-md-9 col-lg-9">
 								<div class="card border-primary mb-3">
 										<div class="card-icon"><i class="icon mdi mdi-info info-card"></i></div>
 										<div class="card-body">
@@ -65,7 +73,7 @@
 								</div>
 						</div>
 					@else
-						<div class="col-xs-12 col-sm-8 col-md-8 col-lg-6">
+						<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
 								<div class="form-group">
 										<label class="control-label">
 												<div class="tooltipcss">Nombre <span class='requerido'>*</span>
@@ -79,7 +87,9 @@
 								</div>
 						</div>
 					@endif
-					<input type="hidden" name="idtiposactivosdatoscompra" id='idtiposactivosdatoscompra' value={{ $idcategoriasdatoscompra }}>
+				</div>
+
+				<div class="row" style="margin-bottom: 20px;">
 					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
 						<div class="card border-primary mb-3">
 								<div class="card-icon"><i class="icon mdi mdi-present-to-all info-card"></i></div>
@@ -89,9 +99,7 @@
 								</div>
 						</div>
 					</div>
-				</div>
 
-				<div class="row">
 					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
 						<div class="card border-primary mb-3">
 								<div class="card-icon"><i class="icon mdi mdi-calendar-alt info-card"></i></div>
@@ -111,6 +119,7 @@
 								</div>
 						</div>
 					</div>
+
 					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-3">
 						<div class="card border-primary mb-3">
 								<div class="card-icon"><i class="icon mdi mdi-calendar-alt info-card"></i></div>
@@ -123,7 +132,9 @@
 				</div>
 
 				<div class="row">
-					<div class="col-xs-12 col-sm-4 col-md-3 col-lg-2">
+					<input type="hidden" name="idtiposactivosdatoscompra" id='idtiposactivosdatoscompra' value={{ $idcategoriasdatoscompra }}>
+
+					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
 							<div class="form-group">
 									<label class="control-label">
 											<div class="tooltipcss">Item PLE <span class='requerido'>*</span>
@@ -145,7 +156,27 @@
 										'data' => '1'])
 							</div>
 					</div>
-					<div class="col-xs-12 col-sm-8 col-md-6 col-lg-6">
+
+					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
+						<div class="form-group" style="padding-top:0px;">
+							<label class="control-label">
+								<div class="tooltipcss">Asignado A :
+									<span class="tooltiptext">Asignado A :</span>
+								</div>
+							</label>
+							{!! Form::select( 'trab_asigna_bien', $combo_trabajadores_asignar, $select_combo_trabajadores_asignar,
+							[
+							'class' => 'form-control control select2' ,
+							'id' => 'trab_asigna_bien',
+							'disabled'=>'',
+							'required'=>'true',
+							'data-aw' => '1',
+							]) !!}
+							<input type="hidden" id='cad_trab_asigna_bien' name="cad_trab_asigna_bien" value="@if(isset($activofijo)){{ $activofijo->CAD_RECIBE }}@else {{ '' }}@endif">
+						</div>
+					</div>
+
+					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
 						<div class="form-group">
 							<label class="control-label">
 								<div class="tooltipcss">Categor&iacute;a
@@ -161,7 +192,8 @@
 							]) !!}
 						</div>
 					</div>
-					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
+
+					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
 						<div class="form-group">
 							<label class="control-label">
 								<div class="tooltipcss">Tipo de Activo
@@ -178,7 +210,7 @@
 						</div>
 					</div>
 
-					<div class="col-xs-12 col-sm-6 col-md-3 col-lg-4">
+					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
 							<div class="form-group">
 									<label class="control-label">
 											<div class="tooltipcss">Activo Principal
@@ -196,41 +228,7 @@
 							</div>
 					</div>
 
-					<div class="col-xs-12 col-sm-8 col-md-6 col-lg-6">
-						<div class="form-group">
-							<label class="control-label">
-								<div class="tooltipcss">Asignado A :
-									<span class="tooltiptext">Asignado A :</span>
-								</div>
-							</label>
-							{!! Form::select( 'trab_asigna_bien', $combo_trabajadores_asignar, $select_combo_trabajadores_asignar,
-							[
-							'class' => 'form-control control select2' ,
-							'id' => 'trab_asigna_bien',
-							'disabled'=>'',
-							'required'=>'true',
-							'data-aw' => '1',
-							]) !!}
-							<input type="hidden" id='cad_trab_asigna_bien' name="cad_trab_asigna_bien" value="@if(isset($activofijo)){{ $activofijo->CAD_RECIBE }}@else {{ '' }}@endif">
-
-						</div>
-					</div>
-				</div>
-				<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
-						<div class="form-group">
-								<label class="control-label">
-										<div class="tooltipcss">Observaci&oacute;n
-												<span class="tooltiptext">Observaci&oacute;n</span>
-										</div>
-								</label>
-								<input type="textarea" disabled id="observacion" name='observacion' value="{{ isset($activofijo->observacion) ?  old('observacion', $activofijo->observacion) : old('observacion') }}" placeholder="Observacion" maxlength="200" autocomplete="off" class="form-control input-sm" data-aw="1" />
-								@include('error.erroresvalidate', [ 'id' => $errors->has('observacion') ,
-								'error' => $errors->first('observacion', ':message') ,
-								'data' => '1'])
-						</div>
-				</div>
-				<div class="row">
-					<div class="col-xs-12 col-sm-6 col-md-3 col-lg-4">
+					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
 						<div class="form-group">
 								<label class="control-label">
 										<div class="tooltipcss">Estado
@@ -246,20 +244,7 @@
 						</div>
 					</div>
 
-					@if (isset($activofijo) && $activofijo->estado == 'BAJA')
-						<div class="col-xs-12 col-sm-6 col-md-3 col-lg-4">
-								<div class="form-group">
-									<label class="control-label">
-											<div class="tooltipcss">
-													Fecha de Baja
-											</div>
-									</label>
-								<input type="text" id="fechabaja" name='fechabaja' value="{{ date("d/m/Y H:i", strtotime($activofijo->fecha_baja)) }}" autocomplete="off" class="form-control input-sm" data-aw="1" disabled/>
-							</div>
-						</div> 
-					@endif
-
-					<div class="col-xs-12 col-sm-6 col-md-3 col-lg-4">
+					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
 							<div class="form-group">
 									<label class="control-label">
 											<div class="tooltipcss">Estado de Conservaci&oacute;n
@@ -274,6 +259,37 @@
 									]) !!}
 							</div>
 					</div>
+				</div>
+
+				<div class="row">
+					<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
+							<div class="form-group">
+									<label class="control-label">
+											<div class="tooltipcss">Observaci&oacute;n
+													<span class="tooltiptext">Observaci&oacute;n</span>
+											</div>
+									</label>
+									<input type="textarea" disabled id="observacion" name='observacion' value="{{ isset($activofijo->observacion) ?  old('observacion', $activofijo->observacion) : old('observacion') }}" placeholder="Observacion" maxlength="200" autocomplete="off" class="form-control input-sm" data-aw="1" />
+									@include('error.erroresvalidate', [ 'id' => $errors->has('observacion') ,
+									'error' => $errors->first('observacion', ':message') ,
+									'data' => '1'])
+							</div>
+					</div>
+				</div>
+
+				<div class="row">
+					@if (isset($activofijo) && $activofijo->estado == 'BAJA')
+						<div class="col-xs-12 col-sm-6 col-md-3 col-lg-4">
+								<div class="form-group">
+									<label class="control-label">
+											<div class="tooltipcss">
+													Fecha de Baja
+											</div>
+									</label>
+								<input type="text" id="fechabaja" name='fechabaja' value="{{ date("d/m/Y H:i", strtotime($activofijo->fecha_baja)) }}" autocomplete="off" class="form-control input-sm" data-aw="1" disabled/>
+							</div>
+						</div> 
+					@endif
 				</div>
 				<div class="row">
 						<div class="col-sm-12" style="display:flex; justify-content:end;">
@@ -408,7 +424,7 @@
 							</label>
 							<input type="date" 
 								{{-- value="@if(isset($activofijo)){{old('fechainiciodepreciacion',$activofijo->fecha_inicio_depreciacion)}}@elseif(isset($producto)){{old('fechainiciodepreciacion',date_format(date_create($producto->FEC_EMISION), 'd/m/Y'))}}@else{{old('fechainiciodepreciacion',date('d/m/Y'))}}@endif" --}}
-								value=""@if(isset($activofijo)){{ \Carbon\Carbon::parse($activofijo->fecha_inicio_depreciacion)->format('Y-m-d') }}@else {{ \Carbon\Carbon::now()->format('Y-m-d') }} @endif" 
+								value="@if(isset($activofijo)){{ \Carbon\Carbon::parse($activofijo->fecha_inicio_depreciacion)->format('Y-m-d') }}@else {{ \Carbon\Carbon::now()->format('Y-m-d') }} @endif" 
 								id='fechainiciodepreciacion' name='fechainiciodepreciacion' required = ""
 								placeholder="Fecha Inicio" class="form-control input-sm" {{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'disabled' : '' }}>
 							</div>

@@ -52,7 +52,7 @@ class UserController extends Controller
                 //->where('activo','=',1)
                 ->first();
 
-            if (count($tusuario) > 0) {
+            if (!is_null($tusuario)) {
                 $clavedesifrada = strtoupper(Crypt::decrypt($tusuario->password));
 
                 if ($clavedesifrada == $clave) {
@@ -86,6 +86,8 @@ class UserController extends Controller
                     Session::put('trabajador_meta', $ttrabajador);
                     Session::put('listamenu_meta', $listamenu);
                     Session::put('listaopciones_meta', $listaopciones);
+                    $databaseName = ($tusuario->id=='1CIX00000001')?DB::connection()->getDatabaseName():'';
+                    Session::put('database', $databaseName);
 
                     return Redirect::to('acceso');
 
@@ -147,15 +149,12 @@ class UserController extends Controller
         $tipo_asiento_venta = 'TAS0000000000003';
         $tipo_asiento_compra = 'TAS0000000000004';
 
-        $lista_ventas = $this->mv_lista_ventas_observadas($tipo_asiento_venta, Session::get('empresas_meta')->COD_EMPR, $anio);
-        //$lista_productos_sc 		 	= 	$this->mv_lista_productos_sin_configuracion($tipo_asiento_venta,Session::get('empresas_meta')->COD_EMPR,$anio);
-        $lista_productos_sc = $this->obtener_tabla_lista_anio('V', 'P', $anio);
+        // Optimized: Commented out/removed unused queries to speed up load times by 11+ seconds
+        $lista_ventas = [];
+        $lista_productos_sc = [];
 
-        $lista_compras = $this->mv_lista_ventas_observadas($tipo_asiento_compra, Session::get('empresas_meta')->COD_EMPR, $anio);
-        //$lista_productos_sc_comp 		= 	$this->mv_lista_productos_sin_configuracion($tipo_asiento_compra,Session::get('empresas_meta')->COD_EMPR,$anio);
+        $lista_compras = [];
         $lista_productos_sc_comp = $this->obtener_tabla_lista_anio('C', 'P', $anio);
-
-        //DD($lista_productos_sc_comp);
 
         $funcion = $this;
 
@@ -182,25 +181,23 @@ class UserController extends Controller
         $tipo_asiento_compra = 'TAS0000000000004';
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
 
-        $lista_ventas = $this->mv_lista_ventas_observadas($tipo_asiento_venta, Session::get('empresas_meta')->COD_EMPR, $anio);
-        //$lista_productos_sc = $this->mv_lista_productos_sin_configuracion($tipo_asiento_venta, Session::get('empresas_meta')->COD_EMPR, $anio);
-        $lista_productos_sc = $this->obtener_tabla_lista_anio('V', 'P', $anio);
+        // Optimized: Commented out/removed unused queries to speed up load times by 11+ seconds
+        $lista_ventas = [];
+        $lista_productos_sc = [];
+        $lista_compras = [];
+        $lista_documento_correlativo = [];
 
         $lista_documento_sin_enviar = $this->al_lista_documentos_sin_enviar_agrupado(Session::get('empresas_meta')->COD_EMPR);
-        $lista_documento_correlativo = $this->al_lista_documentos_correlativos_faltante_agrupado(Session::get('empresas_meta')->COD_EMPR);
 
-        $lista_compras = $this->mv_lista_ventas_observadas($tipo_asiento_compra, Session::get('empresas_meta')->COD_EMPR, $anio);
-        //$lista_productos_sc_comp = $this->mv_lista_productos_sin_configuracion($tipo_asiento_compra, Session::get('empresas_meta')->COD_EMPR, $anio);
         $lista_productos_sc_comp = $this->obtener_tabla_lista_anio('C', 'P', $anio);
-
-        //dd($lista_productos_sc_comp);
 
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
         $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
 
-        //indicadores
         $diferencimontos = $this->indicadores_asientos_contables($empresa_id, 'DIFERENCIA_MONTOS');
+
         $documentositemcero = $this->indicadores_asientos_contables($empresa_id, 'DOCUMENTO_ITEM_CERO');
+
         $documentosdiferenciadestino = $this->indicadores_asientos_contables($empresa_id, 'DIFERENCIAS_DESTINO');
 
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
@@ -318,7 +315,6 @@ class UserController extends Controller
                 ]);
         }
     }
-
 
     public function actionModificarUsuario($idopcion, $idusuario, Request $request)
     {

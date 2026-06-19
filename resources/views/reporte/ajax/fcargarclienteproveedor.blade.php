@@ -5,7 +5,6 @@
                           [
                             'class'       => 'select4 form-control control input-xs' ,
                             'id'          => 'cliente_id_inicio',
-                            'required'    => 'true',
                             'data-aw'     => '1'
                           ]) !!}
     </div>

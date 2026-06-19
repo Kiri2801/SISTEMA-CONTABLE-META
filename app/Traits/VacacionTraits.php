@@ -75,7 +75,7 @@ trait VacacionTraits
         //dd($total);
 
         $DEBE_MN=$total;
-        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+        $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
         $IND_TIPO_OPERACION='I';
         $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -172,7 +172,7 @@ trait VacacionTraits
 
 
                 $filteredArray = array_filter($valores_planilla_va['listadata'], function ($itemf1) use ($cc){
-                    return isset($itemf1['CentroCosto']) && $itemf1['CentroCosto'] === $cc;
+                    return isset($itemf1['GrupoCentroCosto']) && $itemf1['GrupoCentroCosto'] === $cc;
                 });
 
                 // Si deseas reindexar el array
@@ -210,7 +210,7 @@ trait VacacionTraits
                 
 
                 $noEnArray02_n = array_filter($noEnArray02, function ($itemf) use ($cc){
-                    return isset($itemf->CentroCosto) && $itemf->CentroCosto === $cc;
+                    return isset($itemf->GrupoCentroCosto) && $itemf->GrupoCentroCosto === $cc;
                 });
 
                 // Si deseas reindexar el array
@@ -246,7 +246,7 @@ trait VacacionTraits
                         $fechaincioante     =   $periodo_p->anio.'-'.$mes_enterior.'-'.'01';
                         $trabajador         =   Trabajador::where('codempresa','=',$empresa_id)->where('dni','=',$itemno->C)->first();
                         $Remuneracion       =   Remuneracion::where('codempresa','=',$empresa_id)->where('trabajador_id','=',$trabajador->id)->first();
-                        $urlxml             =   'http://10.1.0.12:8080/plaindumol/api/obetener-remuneracion-computable-api/'.$trabajador->id.'/'.$Remuneracion->importe.'/'.$itemno->D.'/'.$fechaincioante.'/'.$empresa_id;
+                        $urlxml             =   'http://10.1.0.205:8080/plaindumol/api/obetener-remuneracion-computable-api/'.$trabajador->id.'/'.$Remuneracion->importe.'/'.$itemno->D.'/'.$fechaincioante.'/'.$empresa_id;
                         $remuncomputable    =   $this->buscar_planilla_curl($urlxml);
 
 
@@ -275,7 +275,7 @@ trait VacacionTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
@@ -343,7 +343,7 @@ trait VacacionTraits
 
                  //dd($valores_planilla_va);
                 $filteredArray = array_filter($valores_planilla_va['listadata'], function ($itemf1) {
-                    return isset($itemf1['CentroCosto']) && !in_array($itemf1['CentroCosto'], ['VENTAS', 'ADMINISTRATIVO']);
+                    return isset($itemf1['GrupoCentroCosto']) && !in_array($itemf1['GrupoCentroCosto'], ['VENTAS', 'ADMINISTRATIVO']);
                 });
 
                 // Si deseas reindexar el array
@@ -380,7 +380,7 @@ trait VacacionTraits
                 }
 
                 $noEnArray02_n = array_filter($noEnArray02, function ($itemf) use ($cc){
-                    return isset($itemf->CentroCosto) && !in_array($itemf->CentroCosto, ['VENTAS', 'ADMINISTRATIVO']);
+                    return isset($itemf->GrupoCentroCosto) && !in_array($itemf->GrupoCentroCosto, ['VENTAS', 'ADMINISTRATIVO']);
                 });
                 // Si deseas reindexar el array
                 $noEnArray02_n = array_values($noEnArray02_n);
@@ -410,7 +410,7 @@ trait VacacionTraits
                         $fechaincioante     =   $periodo_p->anio.'-'.$mes_enterior.'-'.'01';
                         $trabajador         =   Trabajador::where('codempresa','=',$empresa_id)->where('dni','=',$itemno->C)->first();
                         $Remuneracion       =   Remuneracion::where('codempresa','=',$empresa_id)->where('trabajador_id','=',$trabajador->id)->first();
-                        $urlxml             =   'http://10.1.0.12:8080/plaindumol/api/obetener-remuneracion-computable-api/'.$trabajador->id.'/'.$Remuneracion->importe.'/'.$itemno->D.'/'.$fechaincioante.'/'.$empresa_id;
+                        $urlxml             =   'http://10.1.0.205:8080/plaindumol/api/obetener-remuneracion-computable-api/'.$trabajador->id.'/'.$Remuneracion->importe.'/'.$itemno->D.'/'.$fechaincioante.'/'.$empresa_id;
                         $remuncomputable    =   $this->buscar_planilla_curl($urlxml);
 
                         if (isset($remuncomputable['remuncomputable'])) {
@@ -435,7 +435,7 @@ trait VacacionTraits
                 if($total>0){
 
                     $DEBE_MN=$total;
-                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA_SBS;
+                    $DEBE_ME=$total/$tipo_cambio_cp->CAN_VENTA;
 
                     $IND_TIPO_OPERACION='I';
                     $COD_EMPR=Session::get('empresas_meta')->COD_EMPR;
