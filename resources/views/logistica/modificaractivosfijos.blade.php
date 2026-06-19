@@ -87,6 +87,6 @@
     </script> 
 
     {{-- <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script> --}}
-    <script src="{{ asset('public/js/logistica/activofijo.js?v='.$version) }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/logistica/activofijo.js?v='.time()) }}" type="text/javascript"></script>
 
 @stop

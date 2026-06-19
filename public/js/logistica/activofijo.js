@@ -16,40 +16,42 @@ $(document).ready(function(){
     }
 
     // Filtro de rango de fechas para DataTables
-    $.fn.dataTable.ext.search.push(
-        function(settings, data, dataIndex) {
-            var minDate = convertDateToYMD($('#filtro_fecha_inicio').val());
-            var maxDate = convertDateToYMD($('#filtro_fecha_fin').val());
+    if ($.fn.dataTable) {
+        $.fn.dataTable.ext.search.push(
+            function(settings, data, dataIndex) {
+                var minDate = convertDateToYMD($('#filtro_fecha_inicio').val());
+                var maxDate = convertDateToYMD($('#filtro_fecha_fin').val());
 
-            if (!minDate && !maxDate) {
+                if (!minDate && !maxDate) {
+                    return true;
+                }
+
+                var dateFound = null;
+                for (var i = 0; i < data.length; i++) {
+                    var cellData = data[i];
+                    if(cellData !== null && cellData !== undefined) {
+                       var cellStr = cellData.toString().trim();
+                       var match = cellStr.match(/(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
+                       if (match) {
+                           dateFound = match[3] + '-' + match[2] + '-' + match[1];
+                           break;
+                       }
+                    }
+                }
+
+                if (!dateFound) return true;
+
+                if (minDate && dateFound < minDate) {
+                    return false;
+                }
+                if (maxDate && dateFound > maxDate) {
+                    return false;
+                }
+
                 return true;
             }
-
-            var dateFound = null;
-            for (var i = 0; i < data.length; i++) {
-                var cellData = data[i];
-                if(cellData !== null && cellData !== undefined) {
-                   var cellStr = cellData.toString().trim();
-                   var match = cellStr.match(/(\d{2})[\/\-](\d{2})[\/\-](\d{4})/);
-                   if (match) {
-                       dateFound = match[3] + '-' + match[2] + '-' + match[1];
-                       break;
-                   }
-                }
-            }
-
-            if (!dateFound) return true;
-
-            if (minDate && dateFound < minDate) {
-                return false;
-            }
-            if (maxDate && dateFound > maxDate) {
-                return false;
-            }
-
-            return true;
-        }
-    );
+        );
+    }
 
     var searchTimeout = null;
     $('#custom_search_box').on('keyup', function() {
@@ -419,8 +421,9 @@ function  ValidarCategoriaProdAF(selectedValue)
 		var validValues = $('#idtiposactivosdatoscompra').val().split(',');
 		var depaut	=$('#idtiposactivosdepaut').val().split(',');
 		// Obtener el valor seleccionado del select
+		var canproducto = $('#canproducto').val() || 0;
 		if(canproducto>0){
-			alerterrorajax('cantidad mayor a cero : '+ canproducto);
+			//alerterrorajax('cantidad mayor a cero : '+ canproducto);
 		}
 
 		// var selectedValue = $(this).val();
