@@ -734,7 +734,8 @@ trait HojaCostoTraits
                                                                         ->with('sumaTotalPorProductoCV',$sumaTotalPorProductoCV)
                                                                         ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral)
                                                                         ->with('manobra_mes',$manobra_mes)
-                                                                        ->with('manobracargo_mes',$manobracargo_mes);
+                                                                        ->with('manobracargo_mes',$manobracargo_mes)
+                                                                        ->with('exportExcel', true);
                 });
 
             } else {

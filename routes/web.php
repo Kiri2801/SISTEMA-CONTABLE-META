@@ -366,7 +366,6 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/obtener-reporte-cuentas-saldo-excel', 'ReporteCuentaSaldoController@actionAjaxListarReporteCuentasSaldoExcel');
 
     Route::any('/gestion-saldos-inicial/{idopcion}', 'KardexController@actionListarSaldoInicial');
-    Route::any('/ajax-saldo-inicial', 'KardexController@actionAjaxListarSaldoInicial');
 
     Route::any('/gestion-movimiento-kardex/{idopcion}', 'KardexController@actionListarMovimientoKardex');
     Route::any('/ajax-movimiento-kardex', 'KardexController@actionAjaxListarMovimientoKardex');
@@ -386,6 +385,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-planilla-movilidad/{idopcion}', 'MovilidadController@actionListarMovilidad');
     Route::any('/ajax-registro-movilidad', 'MovilidadController@actionAjaxRegistroMovilidad');
     Route::any('/mobilidad-guardar-data', 'MovilidadController@actionMobilidadGuardarData');
+    Route::any('/ajax-saldo-inicial', 'KardexController@actionAjaxListarSaldoInicial');
     Route::any('/ajax-modal-configuracion-movilidad-cuenta-contable', 'MovilidadController@actionAjaxModalConfiguracionMovilidadCuentaContable');
     Route::any('/mobilidad-guardar-data/{idopcion}', 'MovilidadController@actionGuardarMovilidadCuentaContable');
 
