@@ -264,6 +264,13 @@ $(document).ready(function () {
                             ejecutarEliminacion('regresar');
                         }
                     },
+                    eliminar_solo_asiento: {
+                        text: 'ELIMINAR SOLO ASIENTO',
+                        btnClass: 'btn-orange',
+                        action: function () {
+                            ejecutarEliminacion('eliminar_solo_asiento');
+                        }
+                    },
                     cancelar: {
                         text: 'Cancelar',
                         action: function () {
