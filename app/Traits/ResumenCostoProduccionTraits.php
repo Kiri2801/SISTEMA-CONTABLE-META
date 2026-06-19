@@ -88,8 +88,9 @@ trait ResumenCostoProduccionTraits
         $mes = date("m", strtotime($fecha_ini));
         $periodo =  $anio . $mes;
 
+        // COMPACTADO se excluye del prorrateo de servicios globales (PERMAI, CIF).
+        // Si en el futuro se requiere reincluirlo, agregar 'COMPACTADO' a este array.
         $procesos  =   array(   'AÑEJAMIENTO',
-                                'COMPACTADO',
                                 'EMBOLSADO',
                                 'MEZCLAARTESANAL',
                                 'MEZCLAINDUSTRIAL', 
@@ -109,11 +110,15 @@ trait ResumenCostoProduccionTraits
         $mat_aux_cif        = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'CIF',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
         $fle_est_cif        = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'PERMAI',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
 
-        // Total kg de TODOS los procesos del período (para prorrateo de CIF globales)
+        // Total kg de los procesos SIN COMPACTADO (para prorrateo de CIF globales).
+        // COMPACTADO se excluye del denominador para no distorsionar el prorrateo de flete/CIF.
         $total_kg_todos_procesos = 0;
-        $prdc_mes_todos_procesos         =   $this->ListarProduccionPTSUBHora('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,'')->fetchAll(PDO::FETCH_ASSOC);        
-        foreach ($prdc_mes_todos_procesos as $item) {
-            $total_kg_todos_procesos += (float)$item['CAN_KG'];
+        $procesos_para_divisor = ['AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'PILADO', 'REPROCESO'];
+        foreach ($procesos_para_divisor as $_proc_div) {
+            $prdc_div = $this->ListarProduccionPTSUBHora('I', $cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $_proc_div)->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($prdc_div as $item) {
+                $total_kg_todos_procesos += (float)$item['CAN_KG'];
+            }
         }
         $divisor_kg_global = ($total_kg_todos_procesos > 0) ? $total_kg_todos_procesos : 1;
       
@@ -400,4 +405,67 @@ trait ResumenCostoProduccionTraits
         return $stmt;
     }
 
+    /**
+     * Procesa y retorna el resumen de costo o ecuación de costo en formato JSON para AJAX.
+     *
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function actionAjaxResumenCosto(Request $request)
+    {
+        $fecha_ini = $request->input('fechainicio');
+        $fecha_fin = $request->input('fechafin');
+        $cod_centro = $request->input('cod_centro');
+        $tipo = $request->input('tipo');
+
+        if (empty($fecha_ini) || empty($fecha_fin) || empty($cod_centro) || empty($tipo)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Faltan parámetros requeridos para generar la consulta.'
+            ]);
+        }
+
+        try {
+            $cod_empr = Session::get('empresas_meta')->COD_EMPR;
+
+            // Formatear fechas a Y-m-d
+            $f_ini = date("Y-m-d", strtotime($fecha_ini));
+            $f_fin = date("Y-m-d", strtotime($fecha_fin));
+
+            if ($cod_centro == 'TOD') {
+                $cod_centro = '';
+            }
+
+            if ($tipo == 'EC') {
+                $data = $this->ObtenerDataEcuacionCostoVenta($f_ini, $f_fin, $cod_empr, $cod_centro);
+                $html = view('costoproduccion/ecuacionCostoVenta', [
+                    'dSaldoInicial' => $data['dSaldoInicial'],
+                    'dSaldoFinal' => $data['dSaldoFinal'],
+                    'procesos' => $data['procesos'],
+                    'total_proceso' => $data['total_proceso'],
+                    'fecha_ini' => $f_ini,
+                    'fecha_fin' => $f_fin,
+                    'g_SalidaDeMaquila' => $data['g_SalidaDeMaquila'],
+                    'g_IngresoDeMaquila' => $data['g_IngresoDeMaquila']
+                ])->render();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Ecuación de costos generada con éxito.',
+                    'data' => $html
+                ]);
+            }
+
+            return response()->json([
+                'success' => false,
+                'message' => 'Tipo de reporte no soportado para visualización en pantalla por el momento.'
+            ]);
+
+        } catch (\Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al procesar la ecuación de costos: ' . $e->getMessage()
+            ]);
+        }
+    }
 }

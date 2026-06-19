@@ -344,6 +344,12 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
     Route::any('/cargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidadPantalla');
 
+    
+    // Mat Auxiliares
+    Route::any('/gestion-kardex-materiales-auxiliares/{idopcion}', 'KardexMatAuxiliaresController@actionGestionMatAuxiliares');
+    Route::any('/ajax-listar-kardex-materiales-auxiliares', 'KardexMatAuxiliaresController@actionAjaxListarMatAuxiliares');
+    
+
     //Route::any('/gestion-kardex-cascara/{idopcion}', 'KardexCascaraController@actionListarKardexCascara');
     Route::any('/descargar-excel-kardex-cascara', 'KardexCascaraController@actionDescargarExcelKardexCascara');
     Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
@@ -612,6 +618,15 @@ Route::group(['middleware' => ['authaw']], function () {
 
 	Route::any('/gestion-resumen-costo/{idopcion}', 'ReporteContabilidadController@actionGestionResumenCostoProduccion');
 	Route::any('/descargar-resumen-costo/{fec_ini}/{fec_fin}/{codCentro}/{tipo}', 'ReporteContabilidadController@actionDescargarResumenCostoProduccion');
+	Route::any('/ajax-resumen-costo', 'ReporteContabilidadController@actionAjaxResumenCosto');
+	Route::any('/ajax-costo-produccion', 'ReporteContabilidadController@actionAjaxCostoProduccion');
+	Route::any('/ajax-costo-produccion-lote', 'ReporteContabilidadController@actionAjaxCostoProduccionLote');
+
+	Route::any('/gestion-comparacion-hoja-validacion/{idopcion}', 'ComparacionHojaValidacionCostoController@actionGestionComparacion');
+	Route::any('/descargar-comparacion-hoja-validacion/{fec_ini}/{fec_fin}/{codCentro}', 'ComparacionHojaValidacionCostoController@actionDescargarComparacion');
+	Route::any('/ajax-comparacion-hoja-validacion', 'ComparacionHojaValidacionCostoController@actionAjaxComparacion');
+	Route::any('/ajax-detalle-comparacion-hoja-validacion', 'ComparacionHojaValidacionCostoController@actionAjaxDetalleComparacion');
+	Route::any('/descargar-detalle-comparacion-hoja-validacion/{fec_ini}/{fec_fin}/{codCentro}/{proceso}/{columna}', 'ComparacionHojaValidacionCostoController@actionDescargarDetalleComparacion');
 
 	Route::any('/costo-produccion-maquila/{idProduccion}', 'ReporteContabilidadController@actionCostoProduccionMaquila');
 
@@ -621,6 +636,8 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/ProcesarKardexCascara', 'ReporteContabilidadController@ProcesarKardexCascara');
     Route::any('/descargar-kardex-cascara-ctble/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraCtble');
+
+    Route::any('/ProcesarDescuentoMatAuxiliares', 'ReporteContabilidadController@ProcesarDescuentoMatAuxiliares');
 
 
     Route::get('buscarproducto', function (Illuminate\Http\Request $request) {

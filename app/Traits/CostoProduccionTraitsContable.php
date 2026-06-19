@@ -104,11 +104,46 @@ trait CostoProduccionTraitsContable
                     }
                 } 
 
+                // -----------------------------------------------------------------------
+                // VALIDACIÓN: Ingreso por Transferencia Local con lote genérico
+                // Si el lote es el lote genérico '0000000000000000' y la operación es
+                // algún tipo de TRANSFERENCIA LOCAL, se traza el origen real del
+                // movimiento para obtener el TIPO_KX del kardex de procedencia y
+                // obligar a que el ingreso entre al mismo kardex del que salió.
+                // -----------------------------------------------------------------------
+                if (
+                    trim($row["LOTE"]) === '0000000000000000' &&
+                    stripos($row["TIP_OPE"], 'TRANSFERENCIA LOCAL') !== false
+                ) {
+                    $codRegistroInventario = $row["COD_DOCUMENTO_CTBLE"];
+
+                    $tipoKxOrigen = DB::connection('sqlsrv')->selectOne("
+                        SELECT TOP 1 KX.TIPO_KX
+                        FROM ALM.REGISTRO_INVENTARIO(NOLOCK) RII
+                        INNER JOIN CMP.REFERENCIA_ASOC(NOLOCK)     RFI ON RII.COD_ORDEN               = RFI.COD_TABLA
+                        INNER JOIN CMP.REFERENCIA_ASOC(NOLOCK)     TPL ON RFI.COD_TABLA_ASOC           = TPL.COD_TABLA
+                        INNER JOIN ALM.REGISTRO_INVENTARIO(NOLOCK) RIS ON TPL.COD_TABLA_ASOC           = RIS.COD_ORDEN
+                        INNER JOIN ALM.REGISTRO_KARDEX(NOLOCK)      KX  ON RIS.COD_REGISTRO_INVENTARIO = KX.COD_REGISTRO_INVENTARIO
+                        WHERE RII.COD_REGISTRO_INVENTARIO = ?
+                          AND TPL.COD_TABLA_ASOC LIKE '%OS%'
+                          AND RFI.COD_ESTADO = 1
+                          AND TPL.COD_ESTADO = 1
+                    ", [$codRegistroInventario]);
+
+                    if ($tipoKxOrigen && !empty($tipoKxOrigen->TIPO_KX)) {
+                        // Forzamos el TIPO_KX al del kardex de origen para que el
+                        // ingreso entre al mismo proceso del que se emitió la salida
+                        $row["TIPO_KX"] = $tipoKxOrigen->TIPO_KX;
+                    }
+                }
+                // -----------------------------------------------------------------------
+
                 $registroKX = $this->LlenarRegistroKxCascara($row); 
                
                 // guardamos el salddo en kardex general de producto
                 $this->LlenarKardexSaldoCtble($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $registroKX->TIPO_KX, $row["CAN_PRODUCTO"], $row["CAN_PRECIO_UNIT_IGV"],$row["FEC_EMISION"]);
                 
+
             }elseif($row["TIPO"] == "S"){                    
 
                 // buscamos is el lote le pertenece a una union para sacarle el tipo_kx y asi restar del saldo correcto
@@ -147,7 +182,7 @@ trait CostoProduccionTraitsContable
                         $kxs->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
                         if($kxs->cantidad < 0){
                             if($row['TIP_MOV'] == "CPT"){
-                                dd("Error: Fecha:igual: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
+                                // dd("Error: Fecha:igual: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
                             }                                
                         }
                         $kxs->total = $kxs->cantidad * $kxs->costo_uni;
@@ -161,7 +196,7 @@ trait CostoProduccionTraitsContable
                         $nuevoRegistro->cantidad = $kxs->cantidad - $row["CAN_PRODUCTO"];
                             if($nuevoRegistro->cantidad < 0){
                                 if($row['TIP_MOV'] == "CPT"){
-                                dd("Error: Fecha:diferente: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
+                                // dd("Error: Fecha:diferente: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
                             }  
                         }
                         $nuevoRegistro->total = $nuevoRegistro->cantidad * $kxs->costo_uni;

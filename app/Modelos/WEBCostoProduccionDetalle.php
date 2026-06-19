@@ -12,7 +12,7 @@ class WEBCostoProduccionDetalle extends Model
     public $incrementing = false;
     protected $keyType = 'string';
 
-    protected $primaryKey = ['produccion_id','tipo','tipo_det','producto_id','activo'];
+    protected $primaryKey = ['produccion_id','tipo','tipo_det','producto_id','nro_item','activo'];
 
     public function getKeyName()
     {

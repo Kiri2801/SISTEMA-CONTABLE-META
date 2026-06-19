@@ -593,7 +593,7 @@ class Funcion{
 			$costo->fecha = $fecha;
 			$costo->costototal = $total;
 		}
-		$costo->usuario_mod = Session::get('usuario_meta')->id;
+		$costo->usuario_mod = Session::get('usuario_meta') ? Session::get('usuario_meta')->id : 'CLI';
 		$costo->fecha_mod = date("d-m-Y H:i:s");
 		$costo->activo = 1;
 		$costo->cod_estado = 1;
@@ -616,7 +616,7 @@ class Funcion{
 			$costo->fecha = $fecha;
 			$costo->costounitario = $total;
 		}
-		$costo->usuario_mod = Session::get('usuario_meta')->id;
+		$costo->usuario_mod = Session::get('usuario_meta') ? Session::get('usuario_meta')->id : 'CLI';
 		$costo->fecha_mod = date("d-m-Y H:i:s");
 		$costo->activo = 1;		
 		$costo->cod_estado = 1;
