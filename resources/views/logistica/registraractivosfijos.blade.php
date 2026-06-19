@@ -64,7 +64,7 @@
     <script src="{{ asset('public/js/app-form-elements.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/parsley/parsley.js') }}" type="text/javascript"></script>
    
-    <script src="{{ asset('public/js/logistica/activofijo.js?v='.$version) }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/logistica/activofijo.js?v='.time()) }}" type="text/javascript"></script>
 
     <script type="text/javascript">
       $(document).ready(function(){
@@ -79,7 +79,6 @@
           'prefix': '', 
           'placeholder': '0'});
 
-        });
         $('.numentero').inputmask({ 
             'alias': 'numeric',  
             'groupSeparator': '.', 
@@ -94,6 +93,7 @@
         var selectedValue = $('#categoria').val();
         ValidarCategoriaProdAF(selectedValue);
 
+      });
     </script> 
 
 
