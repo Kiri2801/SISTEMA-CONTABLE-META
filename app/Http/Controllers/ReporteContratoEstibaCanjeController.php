@@ -86,7 +86,8 @@ class ReporteContratoEstibaCanjeController extends Controller
 
             $headers = [
                 'NOM_CORTO', 'CENTRO', 'GRUPO', 'FECHA', 'CODIGO', 'NRO_DOC', 
-                'ESTADO', 'PROVEEDOR', 'SERVICIO', 'IMPORTE', 'USUARIO', 'GLOSA'
+                'ESTADO', 'PROVEEDOR', 'SERVICIO', 'IMPORTE', 'USUARIO', 'GLOSA',
+                'INDICADOR MERGE', 'ESTADO MERGE'
             ];
             
             $header_row = WriterEntityFactory::createRowFromArray($headers, $style_header);
@@ -107,7 +108,9 @@ class ReporteContratoEstibaCanjeController extends Controller
                     $item->SERVICIO,
                     (float)$item->IMPORTE,
                     $item->USUARIO,
-                    $item->GLOSA
+                    $item->GLOSA,
+                    $item->IND_MERGE,
+                    $item->ESTADO_MERGE
                 ];
                 $row = WriterEntityFactory::createRowFromArray($data_row, $style_row);
                 $writer->addRow($row);
