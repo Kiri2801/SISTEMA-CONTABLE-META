@@ -2613,14 +2613,29 @@ class ComprasController extends Controller
                         break;
                 }
 
-                $cod_tipo_asiento = 'TAS0000000000000';
-                $des_tipo_asiento = 'APERTURA';
+                $cod_tipo_asiento = 'TAS0000000000006';
+                $des_tipo_asiento = 'PLANILLAS';
 
                 $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
                 $txt_glosa = $des_tipo_asiento . ': ' . $txt_tipo_doc . ' / ' . $tipo_moneda_conversion->NOM_CATEGORIA . ' / ' . $nrodoc . ' / ' . $nomref;
 
-                $txt_empresa_cli_cod = '';
-                $txt_empresa_cli = 'ASIENTO DE APERTURA';
+                //$txt_empresa_cli_cod = '';
+                //$txt_empresa_cli = 'ASIENTO DE APERTURA';
+
+                $valor = strtoupper(trim($rucref));
+                $numero = (substr($valor, 0, 3) === 'DNI') ? trim(substr($valor, 3)) : $valor;
+
+                $empr_proveedor = STDEmpresa::where('NRO_DOCUMENTO', '=', $numero)
+                    ->where('COD_ESTADO', '=', 1)
+                    ->first();
+
+                $txt_empresa_cli_cod = $idrefe;
+                $txt_empresa_cli = $nomref;
+
+                if (isset($empr_proveedor)) {
+                    $txt_empresa_cli_cod = $empr_proveedor->COD_EMPR;
+                    $txt_empresa_cli = $empr_proveedor->NOM_EMPR;
+                }
 
                 // Insertar Cabecera
                 $codAsiento = $this->ejecutarAsientosIUDConSalida(

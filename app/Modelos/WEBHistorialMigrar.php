@@ -29,4 +29,14 @@ class WEBHistorialMigrar extends Model
         return $this->belongsTo('App\Modelos\CMPOrden', 'COD_REFERENCIA', 'COD_ORDEN');
     }
 
+    public function operacion_caja()
+    {
+        return $this->belongsTo('App\Modelos\TESOperacionCaja', 'COD_REFERENCIA', 'COD_OPERACION_CAJA');
+    }
+
+    public function empresa()
+    {
+        return $this->belongsTo('App\Modelos\STDEmpresa', 'COD_EMPR', 'COD_EMPR');
+    }
+
 }
