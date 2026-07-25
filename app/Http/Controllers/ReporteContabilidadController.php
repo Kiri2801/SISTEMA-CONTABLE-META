@@ -104,6 +104,7 @@ class ReporteContabilidadController extends Controller
                                 'COMPACTADO' => 'COMPACTADO',
                                 'ENVASES' => 'ENVASES',
                                 'EMBOLSADO' => 'EMBOLSADO',
+                                'FERTILIZANTES' => 'FERTILIZANTES',
                                 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
                                 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL',
                                 'PILADO' => 'PILADO',
@@ -1537,35 +1538,38 @@ class ReporteContabilidadController extends Controller
         ];
 
         $aCentro = [         
-            // 'CEN0000000000001',
-             'CEN0000000000002',
-            // 'CEN0000000000004',
-            // 'CEN0000000000006' 
+           // 'CEN0000000000001',
+            'CEN0000000000006',
+            'CEN0000000000004',
+            //'CEN0000000000002'
         ];      
         
         $anio = 2026;
         
-       for ($mes = 5; $mes <= 5; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+       for ($mes = 1; $mes <= 6; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
             // Crear las fechas dinámicamente
             $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
             $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
 
-            $this->GuardarSaldoMes($mes);   
+            //$this->GuardarSaldoMes($mes);   
             //Procesamos solo las empresas y sedes que tuvieron servicios facturados
-            //$empr_sede = $this->ServiciosFacturacionEmpresaSede($fecha_ini);
+            // $empr_sede = $this->ServiciosFacturacionEmpresaSede($fecha_ini);
             
             // foreach ($empr_sede as $row) {   
-            //     $this->LlenarMateriaPrimaKardex(
-            //              $row["COD_EMPR"],
-            //              $row["COD_CENTRO"],
-            //              $fecha_ini,
-            //              $fecha_fin,
-            //              "1"
-            //             );
-            //     $this->GuardarCostoProduccion($row["COD_EMPR"], $row["COD_CENTRO"], $mes, $anio);        
+                
+            //     if($row["COD_CENTRO"] == 'CEN0000000000004') {
+            //         $this->LlenarMateriaPrimaKardex(
+            //                 $row["COD_EMPR"],
+            //                 $row["COD_CENTRO"],
+            //                 $fecha_ini,
+            //                 $fecha_fin,
+            //                 "1"
+            //                 );
+            //         $this->GuardarCostoProduccion($row["COD_EMPR"], $row["COD_CENTRO"], $mes, $anio);      
+            //     }  
             // }
 
-            //  $this->RestaurarSaldoMes($mes);
+            // $this->RestaurarSaldoMes($mes);
             for ($i = 0; $i < count($aEmpresa); $i++) {
                 for ($j = 0; $j < count($aCentro); $j++) { 
                     $this->LlenarMateriaPrimaKardex(
@@ -1573,7 +1577,7 @@ class ReporteContabilidadController extends Controller
                         $aCentro[$j],
                         $fecha_ini,
                         $fecha_fin,
-                        "1" // 2
+                        "2"
                     );
 
                 }

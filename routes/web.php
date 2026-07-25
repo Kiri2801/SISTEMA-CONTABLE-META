@@ -424,6 +424,14 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-combo-periodo-xanio-titulo', 'ReporteController@actionAjaxComboPeriodoAnioEmpresa');
     Route::any('/ajax-combo-cuentas-xanio-titulo', 'ReporteController@actionAjaxComboCuentasAnioEmpresa');
 
+    Route::any('/gestion-costo-produccion-vs-90/{idopcion}', 'CostoProduccionVs90Controller@actionGestionCostoProduccionVs90');
+    Route::any('/ajax-buscar-costo-produccion-vs-90', 'CostoProduccionVs90Controller@actionAjaxBuscarCostoProduccionVs90');
+    Route::any('/descargar-costo-produccion-vs-90-excel', 'CostoProduccionVs90Controller@actionDescargarCostoProduccionVs90Excel');
+
+    Route::any('/gestion-costo-servicio-vs-70/{idopcion}', 'CostoServicioVs70Controller@actionGestionCostoServicioVs70');
+    Route::any('/ajax-buscar-costo-servicio-vs-70', 'CostoServicioVs70Controller@actionAjaxBuscarCostoServicioVs70');
+    Route::any('/descargar-costo-servicio-vs-70-excel', 'CostoServicioVs70Controller@actionDescargarCostoServicioVs70Excel');
+
     Route::any('/gestion-situacion-financiera/{idopcion}', 'ReporteController@actionGestionSituacionFinanciera');
     Route::any('/ajax-buscar-situacion-financiera', 'ReporteController@actionAjaxBuscarSituacionFinanciera');
     Route::any('/descargar-situacion-financiera-excel', 'ReporteController@actionSituacionFinancieraExcel');

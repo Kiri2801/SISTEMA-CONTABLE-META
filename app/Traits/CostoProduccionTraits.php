@@ -408,6 +408,7 @@ trait CostoProduccionTraits
         $mat_aux_cif            =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'CIF')->fetchAll(PDO::FETCH_ASSOC);  // todo que sea CIF a PILADO, es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
         $fle_est_cif            =   $this->ListarServiciosCif('S',$cod_empr,$cod_centro,$fecha_ini,'PERMAI')->fetchAll(PDO::FETCH_ASSOC);  // se va a prorratear como geneal a otdas las maquilas al pialdo, embolsado, reproxe, mezca arte e industr
 
+
         //dd($depreciacion);
         // Alinear el denominador de flete y estiba con la producción procesada real del mes
         // (Se calculará a partir de $produccion_real_procesos más abajo)
@@ -472,6 +473,17 @@ trait CostoProduccionTraits
             // }
             
             $fecha_operar = (new DateTime($row["FEC_EMISION"]))->format('Y-m-d');
+
+            // Asignación por defecto de procesos según el tipo de contenido si viene vacío
+            if (empty($row["PROCESO"]) || trim($row["PROCESO"]) == '') {
+                if ($row["TIP_CON"] == 'FER') {
+                    $row["PROCESO"] = 'FERTILIZANTES';
+                } elseif ($row["TIP_CON"] == 'ENV') {
+                    $row["PROCESO"] = 'ENVASES';
+                } elseif ($row["TIP_CON"] == 'BOB') {
+                    $row["PROCESO"] = 'BOBINAS';
+                }
+            }
 
             // if ($row["TIPO"] == "E" && $row['TIP_CON'] == "CPT") { // si entra envases o bobinas no buscar costo
             //     $imi_temp     = 	ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
@@ -638,7 +650,10 @@ trait CostoProduccionTraits
                         }             
                         if($esRecalculo=="1"){
                             $this->RecalcularCostoProduccion_Unitario($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION'], $total_kg_producido_todo_mes,$total_kg_producido_mes,$totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames);
+                        }elseif($esRecalculo=="2"){
+                            $this->RecalcularCostoProduccion_Servicios($row['COD_EMPR'],$row['COD_CENTRO'],$fecha_ini,$fecha_fin,$fec_hor,$row['PROCESO'],$row['COD_PRODUCCION'],$row['FEC_EMISION'], $total_kg_producido_todo_mes,$total_kg_producido_mes,$totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames);
                         }
+
                         
                         // Registrar orden como procesada en esta corrida
                         $ordenes_procesadas[] = $row['COD_PRODUCCION'];
