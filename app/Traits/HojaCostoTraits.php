@@ -70,42 +70,37 @@ trait HojaCostoTraits
         return $stmt;
     }
 
-    public function GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo)
-    {   
-        $titulo                 =   '';//'HOJA TRABAJO COSTOS - '. $codProceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+    public function ObtenerDataHojaTrabajoCosto($fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $codProceso, $tipo)
+    {
         if($cod_centro == 'TOD'){
             $cod_centro = '';
         }
 
+        $fecha_ini = date("Y-m-d", strtotime($fecha_ini));
+        $fecha_fin = date("Y-m-d", strtotime($fecha_fin));
         $fec_hora = $fecha_fin.' 23:59:59';
         $anio = date("Y", strtotime($fecha_ini));
         $mes = date("m", strtotime($fecha_ini));
         $periodo = $anio . $mes;
 
         $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
-        //$cos_vincu              =   $this->ListarCostosVinculados($cod_empr,$cod_centro,$fecha_ini, $fecha_fin ,$codProceso);   
-        //$energia                =   $this->ListarEnergiaMes('',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
-        //$energia                =   $this->ListarEnergiaPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);   
         $energia                =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); ;  
-        //$man_obra               =   $this->ListarManoObraHC($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
         $man_obra               =   $this->ListarManoObraProcesoPromedio('F',$cod_empr,$cod_centro,$codProceso,$periodo,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
         $prdc_mes_todos_procesos         =   $this->ListarProduccionPTSUBHora('M',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);        
         $prdc_mes               =   $this->ListarProduccionPTSUBHora('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);        
               
         $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
        
-        $mat_aux_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'CIF',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);  // es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
-        $fle_est_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'PERMAI',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);  // se va a prorratear como geneal a otdas las maquilas al pialdo, embolsado, reproxe, mezca arte e industr
+        $mat_aux_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'CIF',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);  
+        $fle_est_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'PERMAI',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); 
         $sevicios_cif           =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,$codProceso,$fecha_ini, $fecha_fin);
         $mat_aux                =   $this->ListarMaterialesAuxiliares('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);                                                        
         $porcenjateEnergia      =   $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
         $envases                =   $this->ListarEnvaseBobina('ENVASES',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);  
         $bobinas                =   $this->ListarEnvaseBobina('BOBINAS',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);  
        
-        // Agrupar productos por categoría
         $g_producto = [];
         $g_productoCV = [];
-        $g_venta = [];
         $g_ptsub = [];
         $d_energia= [];
 
@@ -114,8 +109,6 @@ trait HojaCostoTraits
         $g_depreciacion_mes= [];
         $gc_manobra_mes= [];
         $kg_producido_mes= [];
-
-        $total_kg_producido_mes = 0;
 
         $kg_producido_todos_procesos_mes= [];
 
@@ -126,7 +119,9 @@ trait HojaCostoTraits
         } 
         foreach ($prdc_mes as $item) {
 
+
            //$total_kg_producido_mes += $item['CAN_KG'];
+
             $nro_mes = $item["NRO_MES"];
             if (!isset($kg_producido_mes[$nro_mes])) { $kg_producido_mes[$nro_mes] = 0; }  
             $kg_producido_mes[$nro_mes] += $item['CAN_KG'];   
@@ -139,19 +134,9 @@ trait HojaCostoTraits
             $g_producto[$cod_pro][$cod_cen][] = $item;
         }    
  
-        // foreach ($energia as $item) {          
-        //     $nro_mes = $item["NRO_MES"];
-        //     if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }  
-        //     //$g_energia_mes[$nro_mes] += $item['PROPORCION'];  
-        //     $g_energia_mes[$nro_mes] += $item['PORC_ENERGIA'];  
-            
-        //     $d_energia[] = $item;
-        // }    
-
         $porcentajeenergia_proceso_actual = 0;
         $porcentajeenergia_proceso_todo = 0;
 
-        // Normalizamos $codProceso para comparación case-insensitive y sin espacios
         $codProcesoNorm = strtoupper(trim($codProceso));
 
         foreach ($porcenjateEnergia as $item) {
@@ -163,89 +148,32 @@ trait HojaCostoTraits
      
         foreach ($energia as $item) {    
             $nro_mes = (int) $item["NRO_MES"];
-                
-            // $kg_total_mes = $kg_producido_todos_procesos_mes[$nro_mes] ?? 0;
-            // $kg_mes       = $kg_producido_mes[$nro_mes] ?? 0;
-
-            // if ($kg_total_mes > 0) {
-            //     $factor = $item['CAN_TOTAL_SERV'] / $kg_total_mes;
-            //     $total = $factor * $kg_mes;
-            //     $item['CAN_TOTAL_SERV'] = $total;
-            // }
-            
-            // $totalenergiames = 0; 
-            // $totprocentajeproceso = $match['CAN_PORCENTAJE'];   
-            // $totalenergiames = $total_energia_cif_todo_mes * ($totprocentajeproceso / $totalPorcentajeEnergia);
-              
-            // $kg_total_mes = $kg_producido_todos_procesos_mes[$nro_mes] ?? 0;
-            // $kg_mes       = $kg_producido_mes[$nro_mes] ?? 0;
-            // if ($kg_total_mes > 0) {
-            //     $factor = $item['CAN_TOTAL_SERV'] / $kg_total_mes;
-            //     $total = $factor * $kg_mes;
-            //     $item['CAN_TOTAL_SERV'] = $total;
-            // }            
             if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }
             $g_energia_mes[$nro_mes] += $item['CAN_TOTAL_SERV'];  
             $d_energia[] = $item;
         }   
 
         foreach ($g_energia_mes as $mes => $valor) {
-            $g_energia_mes[$mes] = $valor * ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo); // Ajustamos el valor de energía por la cantidad producida en ese mes
+            $g_energia_mes[$mes] = $valor * ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo); 
         }
             $total_energia_prod = array_sum($g_energia_mes);
-
-            //    foreach ($d_energia as $index => $item) {
-    //         $nro_mes = $item["NRO_MES"];
-    //         $d_energia[$index]['CAN_TOTAL'] = $item['PROPORCION'] * ($kg_producido_mes[$nro_mes] ?? 0);
-    //         $d_energia[$index]['CAN_TOTAL_SOLES'] = $item['PROPORCION'];
-    //         $d_energia[$index]['CAN_TOTAL_SOLES_6'] = ($kg_producido_mes[$nro_mes] ?? 0);
-    //     }
    
-        // foreach ($man_obra as $item) {  
-        //     $nro_mes = $item["NRO_MES"];
-        //     $cargo = $item["CARGO"];
-        //     if (!isset($g_manobra_mes[$nro_mes])) { $g_manobra_mes[$nro_mes] = 0; }  
-        //     //$g_manobra_mes[$nro_mes] += $item['PROPORCION'];          
-        //     $g_manobra_mes[$nro_mes] += $item['IMPORTE'];              
-            
-        //     //if (!isset($gc_manobra_mes[$nro_mes][$cargo])) { $gc_manobra_mes[$nro_mes][$cargo] = 0; }    
-        //     $gc_manobra_mes[$cargo][] = $item;  
-        // }     
         foreach ($man_obra as $item) {  
             $nro_mes = $item["NRO_MES"];
             $cargo = $item["CARGO"];
             if (!isset($g_manobra_mes[$nro_mes])) { $g_manobra_mes[$nro_mes] = 0; }  
-            //$g_manobra_mes[$nro_mes] += $item['PROPORCION'];          
             $g_manobra_mes[$nro_mes] += $item['IMPORTE'];              
             
-            //if (!isset($gc_manobra_mes[$nro_mes][$cargo])) { $gc_manobra_mes[$nro_mes][$cargo] = 0; }    
             $gc_manobra_mes[$cargo][] = $item;  
         }   
 
-        //dd($g_manobra_mes);
-        // Procesamos depreciacion
-        foreach ($depreciacion as $item) {
-            $nro_mes = $item["NRO_MES"];
-            if (!isset($g_depreciacion_mes[$nro_mes])) { $g_depreciacion_mes[$nro_mes] = 0; }
-            $g_depreciacion_mes[$nro_mes] += $item['CAN_TOTAL'];
-        }
 
-        // foreach ($cos_vincu as $item) {
-        //     $cod_pro = $item['COD_SERVICIO'];
-        //     $cod_cen = $item['COD_CENTRO'];
-        //     $g_productoCV[$cod_pro][$cod_cen][] = $item;
-        // }  
-        // foreach ($mat_aux_cif as $item) {
-        //     $cod_pro = $item['COD_SERVICIO'];
-        //     $cod_cen = $item['COD_CENTRO'];
-        //     $g_productoCV[$cod_pro][$cod_cen][] = $item;
-        // }  
-        // foreach ($fle_est_cif as $item) {
-        //     dd($fle_est_cif);
-        //     $cod_pro = $item['COD_SERVICIO'];
-        //     $cod_cen = $item['COD_CENTRO'];
-        //     $g_productoCV[$cod_pro][$cod_cen][] = $item;
-        // }   
+        foreach ($depreciacion as $item) { 
+            $nro_mes = $item["NRO_MES"];   
+            if (!isset($g_depreciacion_mes[$nro_mes])) { $g_depreciacion_mes[$nro_mes] = 0; }  
+            $g_depreciacion_mes[$nro_mes] += $item['CAN_TOTAL']; 
+        }                        
+
         foreach ($sevicios_cif as $item) {
             $cod_pro = $item['COD_SERVICIO'];
             $cod_cen = $item['COD_CENTRO'];
@@ -257,7 +185,6 @@ trait HojaCostoTraits
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         } 
 
-        // Agregamos los envases
         foreach ($envases as $item) {
             $cod_pro = $item['TIPO_KX'];
             $cod_cen = $item['COD_CENTRO'];
@@ -268,8 +195,7 @@ trait HojaCostoTraits
             $cod_cen = $item['COD_CENTRO'];
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         } 
-
-        // Determinacion Costos Produccion X KG de 50 - Salidas de PT y SUB PT        
+      
         $data_PT              =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
 
         $sumaPorMesOut = [];
@@ -278,28 +204,21 @@ trait HojaCostoTraits
             $cod_cen = $item['COD_CENTRO'];
             $g_ptsub[$cod_pro][$cod_cen][] = $item;
 
-            // Guardamos la cantidad mensual por kilos
-            $nro_mes = $item["NRO_MES"];
-            if (!isset($sumaPorMesOut[$nro_mes])) {
-                $sumaPorMesOut[$nro_mes] = 0;
-            }
+            $nro_mes      = $item["NRO_MES"];
+            if (!isset($sumaPorMesOut[$nro_mes])) { $sumaPorMesOut[$nro_mes] = 0; }                            
             $sumaPorMesOut[$nro_mes] += $item['CAN_KG'];
-        }
+        }    
+        
 
-        // guardamos el consumo de energia mensual
         $energia_mes = [];
         for ($i = 1; $i <= 12; $i++){ 
-            $energia_mes[$i] = ($g_energia_mes[$i] ?? 0); // * ($sumaPorMesOut[$i] ?? 0);
+            $energia_mes[$i] = ($g_energia_mes[$i] ?? 0); 
         }
-        // guardamos la mano de obra mensual
         $manobra_mes = [];
         $manobracargo_mes = [];
 
         for ($i = 1; $i <= 12; $i++){             
-            // $factorManoObra =  ($g_manobra_mes[$i] ?? 0) /  ($kg_producido_mes[$i] ?? 0.0000001); //$total_kg_producido_mes;
-            // $total_manoobra_prod = $factorManoObra * ($sumaPorMesOut[$i] ?? 0);
-
-            $manobra_mes[$i] = ($g_manobra_mes[$i] ?? 0); // $total_manoobra_prod;
+            $manobra_mes[$i] = ($g_manobra_mes[$i] ?? 0); 
 
            foreach ($gc_manobra_mes as $cargo => $items) {
                 $total_cargo = 0;
@@ -308,25 +227,18 @@ trait HojaCostoTraits
                         $total_cargo += $item['IMPORTE'];
                     }
                 }
-                // $factorManoObraCargo =  ($total_cargo ?? 0) /  ($kg_producido_mes[$i] ?? 0.0000001); //$total_kg_producido_mes;
-                // $total_manoobra_cargo_prod = $factorManoObraCargo * ($sumaPorMesOut[$i] ?? 0);
                 if (!isset($manobracargo_mes[$i])) { $manobracargo_mes[$i] = []; }
-                $manobracargo_mes[$i][$cargo] =  $total_cargo; //$total_manoobra_cargo_prod;
+                $manobracargo_mes[$i][$cargo] =  $total_cargo; 
             }
 
         }
-        //DD($g_manobra_mes, $manobracargo_mes);
 
-        // guardamos la depreciacion mensual
         $depreciacion_mes = [];
 
         for ($i = 1; $i <= 12; $i++){             
-            // $factorDepre =  ($g_depreciacion_mes[$i] ?? 0) / ($kg_producido_mes[$i] ?? 0.000001); //$total_kg_producido_mes;
-            // $total_depre = $factorDepre * ($sumaPorMesOut[$i] ?? 0);
-            $depreciacion_mes[$i] =  ($g_depreciacion_mes[$i] ?? 0); //$total_depre;
+            $depreciacion_mes[$i] =  ($g_depreciacion_mes[$i] ?? 0); 
         }
 
-        //$sumaPorMesOut[$nro_mes]
         if($codProceso == 'PILADO'){
             foreach ($mat_aux_cif as $item) {
                 $cod_pro = $item['COD_SERVICIO'];
@@ -353,7 +265,6 @@ trait HojaCostoTraits
             $cod_cen = $item['COD_CENTRO'];          
             $mes     = (int)$item['NRO_MES'];
          
-            
             $kg_total_mes = $kg_producido_todos_procesos_mes[$mes] ?? 0;
             $kg_mes       = $kg_producido_mes[$mes] ?? 0;
 
@@ -367,20 +278,192 @@ trait HojaCostoTraits
             }
 
         }   
-        // if ($codProceso == 'PILADO') {
-        //         dd($kg_total_mes , $kg_producido_mes[1] ,$fle_est_cif,  $g_productoCV);
-        //     }
 
-    
-
-        // Determinacion Precio de Venta X KG 
         $g_venta = [];
-        // $data_Venta              =   $this->ListarVentasPTSUBPrdc($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso);
-        // foreach ($data_Venta as $item) {
-        //     $cod_pro = $item['COD_PRODUCTO'];
-        //     $cod_cen = $item['COD_CENTRO'];
-        //     $g_venta[$cod_pro][$cod_cen][] = $item;
-        // }    
+
+        $sumaProductoMes = [];
+        $sumaTotalPorMes = [];
+        $sumaTotalPorProducto = [];
+
+        $mp_ind = [];
+        $mp_uni = [];
+        $mp_pt = [];
+
+        foreach($g_producto as $index => $item){
+            $can_producto = 0;
+            $total_mes = 0;
+
+            foreach ($item as $centros) {            
+                foreach ($centros as $det) {
+
+                    $cod_pro = $det['COD_PRODUCTO'];
+                    $cod_cen = $det['COD_CENTRO'];
+
+                    $nombre       = $det['NOM_PRODUCTO'];
+                    $precio_total = $det['CAN_PRECIO_TOTAL'];
+
+                    $nro_mes      = $det["NRO_MES"];
+                    $total_mes     += $precio_total;
+
+                    if (!isset($sumaProductoMes[$nombre][$nro_mes])) {
+                        $sumaProductoMes[$nombre][$nro_mes] = 0;
+                    }
+                    $sumaProductoMes[$nombre][$nro_mes] += $precio_total;
+
+                    if (!isset($sumaTotalPorMes[$nro_mes])) { $sumaTotalPorMes[$nro_mes] = 0; }
+                    $sumaTotalPorMes[$nro_mes] += $precio_total;
+
+                    $idx = array_search($nombre, array_column($sumaTotalPorProducto, 'producto'));
+                    if ($idx !== false) {
+                        $sumaTotalPorProducto[$idx]['total'] += $precio_total;
+                    } else {
+                        $sumaTotalPorProducto[] = ["producto" => $nombre, "total" => $precio_total];
+                    }
+                    
+                    
+                    if(trim($det['TIPO_KX']) == "CASCARA"){
+                        if (!isset($mp_ind[$nombre][$nro_mes])) {
+                            $mp_ind[$nombre][$nro_mes] = 0;
+                        }
+                        $mp_ind[$nombre][$nro_mes] += $precio_total;
+
+                    }elseif(trim($det['TIPO_KX']) == "CASCARA_UNION"){
+                        if (!isset($mp_uni[$nombre][$nro_mes])) {
+                            $mp_uni[$nombre][$nro_mes] = 0;
+                        }
+                        $mp_uni[$nombre][$nro_mes] += $precio_total;
+
+                    }else{
+                         if (!isset($mp_pt[$nombre][$nro_mes])) {
+                            $mp_pt[$nombre][$nro_mes] = 0;
+                        }
+                        $mp_pt[$nombre][$nro_mes] += $precio_total;                         
+                    }
+
+
+                }
+            }   
+        }    
+        
+        $sumaProductoMesCV = [];
+        $sumaTotalPorMesCV = [];
+        $sumaTotalPorProductoCV = [];
+
+        foreach($g_productoCV as $index => $item){                   
+                $sumaPorMes = [];
+                $can_producto = 0;
+                $total_mes = 0;
+
+                foreach ($item as $centros) {            
+                    foreach ($centros as $det) {
+                        $nombre       =  mb_strtoupper($det['TXT_NOMBRE_SERVICIO'], 'UTF-8');
+                        $precio_total = $det['CAN_TOTAL_SERV'];
+
+                        if(trim($nombre) != ""){
+                            $nro_mes      = $det["NRO_MES"];
+                            $total_mes     += $precio_total;
+                    
+                            if (!isset($sumaProductoMesCV[$nombre][$nro_mes])) {
+                                $sumaProductoMesCV[$nombre][$nro_mes] = 0;
+                            }
+                            $sumaProductoMesCV[$nombre][$nro_mes] += $precio_total;
+
+                            if (!isset($sumaTotalPorMesCV[$nro_mes])) { $sumaTotalPorMesCV[$nro_mes] = 0; }
+                            $sumaTotalPorMesCV[$nro_mes] += $precio_total;
+
+                            $idx = array_search($nombre, array_column($sumaTotalPorProductoCV, 'producto'));
+                            if ($idx !== false) {
+                                $sumaTotalPorProductoCV[$idx]['total'] += $precio_total;
+                            } else {
+                                $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $precio_total];
+                            }
+                        }                            
+                    }
+                }    
+        }
+
+         for ($i = 1; $i <= 12; $i++){ 
+            if (isset($sumaTotalPorMesCV[$i])) {
+                $nombre = "SERVICIO DE ELECTRICIDAD";
+                $monto = ($energia_mes[$i] ?? 0);
+
+                if($monto <> 0){
+                    $sumaTotalPorMesCV[$i] += $monto;     
+
+                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                        $sumaProductoMesCV[$nombre][$i] = 0;
+                    }
+                    $sumaProductoMesCV[$nombre][$i] += $monto;
+
+                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+                }                    
+            }
+        }
+
+         for ($i = 1; $i <= 12; $i++){ 
+            if (isset($sumaTotalPorMesCV[$i])) {
+                $nombre = "DEPRECIACIÓN";
+                $monto = ($depreciacion_mes[$i] ?? 0);
+
+                if($monto <> 0){
+                    $sumaTotalPorMesCV[$i] += $monto;     
+
+                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                        $sumaProductoMesCV[$nombre][$i] = 0;
+                    }
+                    $sumaProductoMesCV[$nombre][$i] += $monto;
+
+                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+                }                    
+            }
+        }
+
+        $sumaTotalPorMesGeneral = [];
+        for ($i = 1; $i <= 12; $i++) {
+            $cv  = isset($sumaTotalPorMesCV[$i]) ? $sumaTotalPorMesCV[$i] : 0;
+            $mo  = isset($manobra_mes[$i]) ? $manobra_mes[$i] : 0;
+            $pt  = isset($sumaTotalPorMes[$i]) ? $sumaTotalPorMes[$i] : 0;                            
+            $sumaTotalPorMesGeneral[$i] = $cv + $mo + $pt;
+        }      
+
+        return [
+            'g_producto' => $g_producto,
+            'g_productoCV' => $g_productoCV,
+            'g_ptsub' => $g_ptsub,
+            'g_venta' => $g_venta,
+            'data_PT' => $data_PT,
+            'energia_mes' => $energia_mes,
+            'd_energia' => $d_energia,
+            'manobra_mes' => $manobra_mes,
+            'man_obra' => $man_obra,
+            'depreciacion_mes' => $depreciacion_mes,
+            'depreciacion' => $depreciacion,
+            'manobracargo_mes' => $manobracargo_mes,
+            'mp_ind' => $mp_ind,
+            'mp_uni' => $mp_uni,
+            'mp_pt' => $mp_pt,
+            'sumaProductoMes' => $sumaProductoMes,
+            'sumaTotalPorMes' => $sumaTotalPorMes,
+            'sumaTotalPorProducto' => $sumaTotalPorProducto,
+            'sumaProductoMesCV' => $sumaProductoMesCV,
+            'sumaTotalPorMesCV' => $sumaTotalPorMesCV,
+            'sumaTotalPorProductoCV' => $sumaTotalPorProductoCV,
+            'sumaTotalPorMesGeneral' => $sumaTotalPorMesGeneral,
+        ];
+    }
+
+    public function GenerarHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo)
+    {   
+        $titulo                 =   '';
+        if($cod_centro == 'TOD'){
+            $cod_centro = '';
+        }
+
+        $fecha_ini = date("Y-m-d", strtotime($fecha_ini));
+        $fecha_fin = date("Y-m-d", strtotime($fecha_fin));
+
+        $data = $this->ObtenerDataHojaTrabajoCosto($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo);
+        extract($data);
 
         if ($tipo == "HOC") {
             $titulo = 'DETERMINACIÓN COSTO PRODUCCIÓN - ' . $codProceso . ' - ' . $this->ObtenerNombreEmpCen($cod_empr, $cod_centro) . ' (' . $fecha_ini . ' al ' . $fecha_fin . ')';
@@ -388,9 +471,14 @@ trait HojaCostoTraits
             $titulo = 'DETERMINACIÓN COSTO UNITARIO - ' . $codProceso . ' - ' . $this->ObtenerNombreEmpCen($cod_empr, $cod_centro) . ' (' . $fecha_ini . ' al ' . $fecha_fin . ')';
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$d_energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion, $manobracargo_mes)  {
+        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$d_energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion, $manobracargo_mes, $mp_ind, $mp_uni, $mp_pt, $sumaProductoMes, $sumaTotalPorMes, $sumaTotalPorProducto, $sumaProductoMesCV, $sumaTotalPorMesCV, $sumaTotalPorProductoCV, $sumaTotalPorMesGeneral)  {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
+
+            $mes = $fecha->format('m');
+            $anio = $fecha->format('Y');
+            $funcion = $this;
+
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
 
             //Costo de Produccion - Resumen
@@ -569,14 +657,9 @@ trait HojaCostoTraits
                 $sumaTotalPorMesGeneral[$i] = $cv + $mo + $pt;
             }      
 		    $funcion 				= 	$this;
+
             
             if ($tipo == "HOC"){    
-                // $this->AgregarHojaExcelMP($excel, "Materia Prima - Consumo Maquila", $g_producto);
-                // $this->AgregarHojaExcel($excel, "Costos Vinculados", $g_productoCV);
-                // $this->AgregarHojaExcelPlano($excel, "Energia", $energia);
-                // $this->AgregarHojaExcelPlano($excel, "Mano Obra", $man_obra);
-                // $this->AgregarHojaExcelPlano($excel, "Depreciacion", $depreciacion);
-          
                 $excel->sheet('Materia Prima - Consumo Maquila', function($sheet) use ($g_producto) {                    
                     $sheet->setWidth('A', 30);
                     $sheet->setWidth('B', 15);
@@ -651,15 +734,20 @@ trait HojaCostoTraits
                                                                         ->with('sumaTotalPorProductoCV',$sumaTotalPorProductoCV)
                                                                         ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral)
                                                                         ->with('manobra_mes',$manobra_mes)
-                                                                        ->with('manobracargo_mes',$manobracargo_mes);
+                                                                        ->with('manobracargo_mes',$manobracargo_mes)
+                                                                        ->with('exportExcel', true);
                 });
 
             } else {
                 $this->AgregarHojaExcel($excel, "Detalle Ingreso Produccion", $g_ptsub);
                 $this->AgregarHojaExcel($excel, "Detalle Ventas de Producciones", $g_venta);
 
+            //    $excel->sheet('Determiación CU', function($sheet) use ($g_ptsub,$mes,$stck_ini,$g_venta,$sumaTotalPorMesGeneral, $cod_empr,$cod_centro,$codProceso,$fecha_ini,$funcion,$anio){                    
+
+
                 // Produccion y ventas en KG
                 $excel->sheet('Determiación CU', function ($sheet) use ($g_ptsub, $mes, $stck_ini, $g_venta, $sumaTotalPorMesGeneral, $cod_empr, $cod_centro, $codProceso, $fecha_ini, $funcion) {
+
                     $sheet->setWidth('A', 10);
                     $sheet->setWidth('B', 60);
                     $sheet->setWidth('C', 15);
@@ -675,17 +763,30 @@ trait HojaCostoTraits
                     $sheet->setWidth('M', 15);
                     $sheet->setWidth('N', 15);
                     $sheet->setWidth('O', 20);
-                    $sheet->loadView('kardex/ajax/hojaCostoPTSub')->with('lsData', $g_ptsub)
-                        ->with('lsDataVenta', $g_venta)
-                        ->with('lsDataProdMes', $sumaTotalPorMesGeneral)
-                        ->with('funcion', $funcion)
-                        ->with('mes', $mes)
-                        ->with('empresa_id', $cod_empr)
-                        ->with('centro_id', $cod_centro)
-                        ->with('proceso', $codProceso)
-                        ->with('anio', date("Y", strtotime($fecha_ini)));
-                });
-            }
+
+                    $sheet->loadView('kardex/ajax/hojaCostoPTSub')->with('lsData',$g_ptsub)
+                                                                    ->with('lsDataVenta',$g_venta)
+                                                                    ->with('lsDataProdMes',$sumaTotalPorMesGeneral)     
+                                                                    ->with('funcion',$funcion)                                                 
+                                                                    ->with('mes',$mes)
+                                                                    ->with('empresa_id',$cod_empr)
+                                                                    ->with('centro_id',$cod_centro)
+                                                                    ->with('proceso',$codProceso)
+                                                                    ->with('anio',$anio); 
+                });                 
+            }      
+
+            //         $sheet->loadView('kardex/ajax/hojaCostoPTSub')->with('lsData', $g_ptsub)
+            //             ->with('lsDataVenta', $g_venta)
+            //             ->with('lsDataProdMes', $sumaTotalPorMesGeneral)
+            //             ->with('funcion', $funcion)
+            //             ->with('mes', $mes)
+            //             ->with('empresa_id', $cod_empr)
+            //             ->with('centro_id', $cod_centro)
+            //             ->with('proceso', $codProceso)
+            //             ->with('anio', date("Y", strtotime($fecha_ini)));
+            //     });
+            // }
 
         })->export('xls');
     }

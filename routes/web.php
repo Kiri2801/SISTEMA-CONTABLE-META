@@ -349,6 +349,12 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/descargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidad');
     Route::any('/cargar-kardex-cascara/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraContabilidadPantalla');
 
+    
+    // Mat Auxiliares
+    Route::any('/gestion-kardex-materiales-auxiliares/{idopcion}', 'KardexMatAuxiliaresController@actionGestionMatAuxiliares');
+    Route::any('/ajax-listar-kardex-materiales-auxiliares', 'KardexMatAuxiliaresController@actionAjaxListarMatAuxiliares');
+    
+
     //Route::any('/gestion-kardex-cascara/{idopcion}', 'KardexCascaraController@actionListarKardexCascara');
     Route::any('/descargar-excel-kardex-cascara', 'KardexCascaraController@actionDescargarExcelKardexCascara');
     Route::any('/ajax-movimiento-kardex-cascara', 'KardexCascaraController@actionAjaxListarMovimientoKardex');
@@ -365,7 +371,6 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/obtener-reporte-cuentas-saldo-excel', 'ReporteCuentaSaldoController@actionAjaxListarReporteCuentasSaldoExcel');
 
     Route::any('/gestion-saldos-inicial/{idopcion}', 'KardexController@actionListarSaldoInicial');
-    Route::any('/ajax-saldo-inicial', 'KardexController@actionAjaxListarSaldoInicial');
 
     Route::any('/gestion-movimiento-kardex/{idopcion}', 'KardexController@actionListarMovimientoKardex');
     Route::any('/ajax-movimiento-kardex', 'KardexController@actionAjaxListarMovimientoKardex');
@@ -385,6 +390,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-planilla-movilidad/{idopcion}', 'MovilidadController@actionListarMovilidad');
     Route::any('/ajax-registro-movilidad', 'MovilidadController@actionAjaxRegistroMovilidad');
     Route::any('/mobilidad-guardar-data', 'MovilidadController@actionMobilidadGuardarData');
+    Route::any('/ajax-saldo-inicial', 'KardexController@actionAjaxListarSaldoInicial');
     Route::any('/ajax-modal-configuracion-movilidad-cuenta-contable', 'MovilidadController@actionAjaxModalConfiguracionMovilidadCuentaContable');
     Route::any('/mobilidad-guardar-data/{idopcion}', 'MovilidadController@actionGuardarMovilidadCuentaContable');
 
@@ -464,6 +470,7 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/gestion-almacen-activos/{idopcion}', 'AlmacenActivoFijoController@actionListarActivosFijos');
 	Route::any('/registrar-activo-fijo/{idopcion}/{idproducto}/{iddocumento}/{cantidad}', 'ActivoFijoController@registrarActivoFijo');
 	Route::any('/gestion-almacen-activos-transferidos/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarActivosFijosTransferidos');
+	Route::any('/mis-transferencias-activos/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarMisTransferencias');
 	Route::any('/modificar-activo-fijo/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarActivoFijo');
 	Route::any('/modificar-obra/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarObra');
 	Route::any('/depreciacion-activo-fijo/{idopcion}', 'DepreciacionActivoFijoController@DepreciarActivosFijos');
@@ -616,6 +623,15 @@ Route::group(['middleware' => ['authaw']], function () {
 
 	Route::any('/gestion-resumen-costo/{idopcion}', 'ReporteContabilidadController@actionGestionResumenCostoProduccion');
 	Route::any('/descargar-resumen-costo/{fec_ini}/{fec_fin}/{codCentro}/{tipo}', 'ReporteContabilidadController@actionDescargarResumenCostoProduccion');
+	Route::any('/ajax-resumen-costo', 'ReporteContabilidadController@actionAjaxResumenCosto');
+	Route::any('/ajax-costo-produccion', 'ReporteContabilidadController@actionAjaxCostoProduccion');
+	Route::any('/ajax-costo-produccion-lote', 'ReporteContabilidadController@actionAjaxCostoProduccionLote');
+
+	Route::any('/gestion-comparacion-hoja-validacion/{idopcion}', 'ComparacionHojaValidacionCostoController@actionGestionComparacion');
+	Route::any('/descargar-comparacion-hoja-validacion/{fec_ini}/{fec_fin}/{codCentro}', 'ComparacionHojaValidacionCostoController@actionDescargarComparacion');
+	Route::any('/ajax-comparacion-hoja-validacion', 'ComparacionHojaValidacionCostoController@actionAjaxComparacion');
+	Route::any('/ajax-detalle-comparacion-hoja-validacion', 'ComparacionHojaValidacionCostoController@actionAjaxDetalleComparacion');
+	Route::any('/descargar-detalle-comparacion-hoja-validacion/{fec_ini}/{fec_fin}/{codCentro}/{proceso}/{columna}', 'ComparacionHojaValidacionCostoController@actionDescargarDetalleComparacion');
 
 	Route::any('/costo-produccion-maquila/{idProduccion}', 'ReporteContabilidadController@actionCostoProduccionMaquila');
 
@@ -625,6 +641,8 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/ProcesarKardexCascara', 'ReporteContabilidadController@ProcesarKardexCascara');
     Route::any('/descargar-kardex-cascara-ctble/{fec_ini}/{fec_fin}/{codEmp}/{codCentro}/{tipo}/{codProceso}', 'ReporteContabilidadController@actionDescargarKardexCascaraCtble');
+
+    Route::any('/ProcesarDescuentoMatAuxiliares', 'ReporteContabilidadController@ProcesarDescuentoMatAuxiliares');
 
 
     Route::get('buscarproducto', function (Illuminate\Http\Request $request) {
@@ -665,6 +683,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/gestion-situacion-financiera-cuenta-saldo/{idopcion}', 'SituacionFinancieraCuentaSaldoController@actionSituacionFinancieraCuentaSaldo');
     Route::post('/ajax-buscar-situacion-financiera-cuenta-saldo', 'SituacionFinancieraCuentaSaldoController@actionAjaxBuscarSituacionFinancieraCuentaSaldo');
+    Route::post('/ajax-preload-situacion-financiera-cuenta-saldo', 'SituacionFinancieraCuentaSaldoController@actionAjaxPreloadReporteAdmin');
     Route::post('/descargar-situacion-financiera-cuenta-saldo-excel', 'SituacionFinancieraCuentaSaldoController@actionDescargarSituacionFinancieraCuentaSaldoExcel');
     Route::post('/descargar-detalle-comparativo-empresa-excel', 'SituacionFinancieraCuentaSaldoController@actionDescargarDetalleComparativoEmpresaExcel');
     Route::any('/gestion-validar-bancos-cajas/{idopcion}', 'CajaBancoCuadreController@actionValidarBancosCajas');
@@ -680,5 +699,21 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-compensaciones-cuentas/{idopcion}', 'CompensacionCuentaController@actionListarCompensaciones');
     Route::any('/ajax-gestion-compensaciones-cuentas', 'CompensacionCuentaController@actionAjaxListarCompensaciones');
     Route::post('/excel-gestion-compensaciones-cuentas', 'CompensacionCuentaController@actionExcelCompensaciones');
+    Route::any('/gestion-de-terceros-titulares/{idopcion}', 'TercerosTitularesController@actionListarTercerosTitulares');
+    Route::post('/ajax-reporte-terceros-titulares', 'TercerosTitularesController@actionAjaxReporteTercerosTitulares');
+    Route::post('/descargar-excel-terceros-titulares', 'TercerosTitularesController@actionDescargarExcelTercerosTitulares');
+
+    Route::any('/gestion-de-nci-ndi/{idopcion}', 'NciNdiController@actionListarNciNdi');
+    Route::post('/ajax-reporte-nci-ndi', 'NciNdiController@actionAjaxReporteNciNdi');
+    Route::post('/descargar-excel-nci-ndi', 'NciNdiController@actionDescargarExcelNciNdi');
+
+    Route::any('/gestion-de-verificacion-compra-venta/{idopcion}', 'VerificacionCompraVentaController@actionListarVerificacion');
+    Route::post('/ajax-reporte-verificacion-compra-venta', 'VerificacionCompraVentaController@actionAjaxReporteVerificacion');
+    Route::post('/descargar-excel-verificacion-compra-venta', 'VerificacionCompraVentaController@actionDescargarExcelVerificacion');
+
+    Route::any('/gestion-de-compras-sin-cpe/{idopcion}', 'ComprasSinCpeController@actionListarComprasSinCpe');
+    Route::post('/ajax-reporte-compras-sin-cpe', 'ComprasSinCpeController@actionAjaxReporteComprasSinCpe');
+    Route::post('/descargar-excel-compras-sin-cpe', 'ComprasSinCpeController@actionDescargarExcelComprasSinCpe');
 
 });
+

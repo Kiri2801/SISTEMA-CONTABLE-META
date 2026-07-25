@@ -35,17 +35,23 @@
                     @endphp
                     @foreach ($ls_Productos as $producto) 
                         @php
-                            $item = collect(array_filter($ls_SaldoInicial, function($i) use ($producto) {
+                            $items = array_filter($ls_SaldoInicial, function($i) use ($producto) {
                                 return $i['COD_PRODUCTO'] == $producto['COD_PRODUCTO'];
-                            }))->first();
+                            });
+                            $can_kg = 0;
+                            $can_saldo = 0;
+                            foreach($items as $i) {
+                                $can_kg += $i['CAN_KG'];
+                                $can_saldo += $i['CAN_SALDO'];
+                            }
                         @endphp
                         <tr>
                             <td style="background-color: #44546A; color:#FFFFFF">{{ $producto['NOM_PRODUCTO'] ?? '-' }}</td>    
-                            <td style="text-align: right;">{{ isset($item) ? $item['CAN_KG'] : 0 }}</td>
-                            <td style="text-align: right;">{{ isset($item) ? $item['CAN_SALDO'] : 0 }}</td>                   
+                            <td style="text-align: right;">{{ $can_kg }}</td>
+                            <td style="text-align: right;">{{ $can_saldo }}</td>                   
                         </tr>
                         @php
-                            $total += isset($item) ? $item['CAN_SALDO']  : 0;
+                            $total += $can_saldo;
                         @endphp
                     @endforeach                     
                     <tr>
@@ -107,15 +113,15 @@
                                         if (!isset($ProducidoPorMesCosto[$nro_mes])) { $ProducidoPorMesCosto[$nro_mes] = 0; }                            
                                         $ProducidoPorMesCosto[$nro_mes] += $costo;
                                         
-                                        if (!isset($ProducidoPorMesProducto[$nom][$nro_mes])) {
-                                            $ProducidoPorMesProducto[$nom][$nro_mes]['can_kg'] = 0;
+                                        if (!isset($ProducidoPorMesProducto[$producto_id][$nro_mes])) {
+                                            $ProducidoPorMesProducto[$producto_id][$nro_mes]['can_kg'] = 0;
                                         }
-                                        $ProducidoPorMesProducto[$nom][$nro_mes]['can_kg'] += $can_kg;
+                                        $ProducidoPorMesProducto[$producto_id][$nro_mes]['can_kg'] += $can_kg;
 
-                                        if (!isset($ProducidoPorMesProductoCosto[$nom][$nro_mes])) {
-                                            $ProducidoPorMesProductoCosto[$nom][$nro_mes]['costo'] = 0;
+                                        if (!isset($ProducidoPorMesProductoCosto[$producto_id][$nro_mes])) {
+                                            $ProducidoPorMesProductoCosto[$producto_id][$nro_mes]['costo'] = 0;
                                         }
-                                        $ProducidoPorMesProductoCosto[$nom][$nro_mes]['costo'] += $costo;
+                                        $ProducidoPorMesProductoCosto[$producto_id][$nro_mes]['costo'] += $costo;
                                     }
                                 }    
                             }      
@@ -124,8 +130,8 @@
                             <tr>
                                 <td style="background-color: #44546A; color:#FFFFFF;">{{$nombre}}</td>  
                                 @for ($i = 1; $i <= 12; $i++)                
-                                    <td style="text-align: right">{{ isset($ProducidoPorMesProducto[$nombre][$i]['can_kg']) ? $ProducidoPorMesProducto[$nombre][$i]['can_kg'] : 0 }}</td>
-                                    <td style="text-align: right">{{ isset($ProducidoPorMesProductoCosto[$nombre][$i]['costo']) ? $ProducidoPorMesProductoCosto[$nombre][$i]['costo'] : 0 }}</td>
+                                    <td style="text-align: right">{{ isset($ProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg']) ? $ProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg'] : 0 }}</td>
+                                    <td style="text-align: right">{{ isset($ProducidoPorMesProductoCosto[$producto['COD_PRODUCTO']][$i]['costo']) ? $ProducidoPorMesProductoCosto[$producto['COD_PRODUCTO']][$i]['costo'] : 0 }}</td>
                                 @endfor          
                             </tr>
                     @endforeach  
@@ -147,6 +153,84 @@
                 <tbody>  
                     <tr>
                         <th colspan=2 style="text-align: left">Ingreso Transferencia Local</th>                            
+                    </tr>
+
+                    <tr>
+                        <th></th>
+                        @for ($i = 1; $i <= 12; $i++)
+                        <th colspan=2 style="text-align:center; background-color: #44546A; color:#FFFFFF;">
+                            {{ ucfirst((new IntlDateFormatter('es_ES', IntlDateFormatter::NONE, IntlDateFormatter::NONE, null, null, 'MMMM'))->format(DateTime::createFromFormat('!m', $i)))}}
+                        </th>
+                        @endfor 
+                    </tr>                    
+                    <tr>
+                        <th></th>
+                        @for ($i = 1; $i <= 12; $i++)
+                            <th style="text-align:center; background-color: #44546A; color:#FFFFFF;">Kg</th>
+                            <th style="text-align:center; background-color: #44546A; color:#FFFFFF;">Soles</th>
+                        @endfor 
+                    </tr>
+                    @php 
+                        $IngresoTransferenciaLocalMes = [];
+                        $IngresoTransferenciaLocalMesProducto = [];
+                    @endphp                    
+
+                    @foreach ($ls_Productos as $producto)                     
+                        @php  $nombre = $producto['NOM_PRODUCTO']; @endphp
+
+                        @foreach($ls_IngresoTransferenciaLocal as $nom => $item)    
+                            @php     
+                            if ($nom == $producto['COD_PRODUCTO']) {
+                                foreach ($item as $centros) {            
+                                    foreach ($centros as $det) {
+
+                                        $nom         = $det['NOM_PRODUCTO'];
+                                        $producto_id    = $det['COD_PRODUCTO'];
+                                        $can_kg         = $det['CAN_KG'];
+                                        $costoingreso   = $det['CAN_PRECIO_TOTAL'];
+
+                                        $nro_mes      = $det["NRO_MES"];
+
+                                        if (!isset($IngresoTransferenciaLocalMes[$nro_mes])) { $IngresoTransferenciaLocalMes[$nro_mes] = 0; }                            
+                                        //$IngresoTransferenciaLocalMes[$nro_mes] += $can_kg;
+                                        $IngresoTransferenciaLocalMes[$nro_mes] += $costoingreso;
+                                        
+                                        if (!isset($IngresoTransferenciaLocalMesProducto[$producto_id][$nro_mes])) {
+                                            $IngresoTransferenciaLocalMesProducto[$producto_id][$nro_mes]['can_kg'] = 0;
+                                            $IngresoTransferenciaLocalMesProducto[$producto_id][$nro_mes]['costo_ingreso'] = 0;
+                                        }
+                                        $IngresoTransferenciaLocalMesProducto[$producto_id][$nro_mes]['can_kg'] += $can_kg;
+                                        $IngresoTransferenciaLocalMesProducto[$producto_id][$nro_mes]['costo_ingreso'] += $costoingreso;
+                                    }
+                                }    
+                            }      
+                            @endphp  
+                        @endforeach  
+                            <tr>
+                                <td style="background-color: #44546A; color:#FFFFFF;">{{$nombre}}</td>  
+                                @for ($i = 1; $i <= 12; $i++)                
+                                    <td style="text-align: right">{{ isset($IngresoTransferenciaLocalMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg']) ? $IngresoTransferenciaLocalMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg'] : 0 }}</td>
+                                    <td>{{ isset($IngresoTransferenciaLocalMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']) ? $IngresoTransferenciaLocalMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso'] : 0 }}</td>
+                                @endfor          
+                            </tr>
+                    @endforeach  
+      
+                        <tr>
+                            <td></td>  
+                            @for ($i = 1; $i <= 12; $i++)  
+                                <td></td>              
+                                <td style="text-align: right; font-weight:bold"">{{ isset($IngresoTransferenciaLocalMes[$i]) ? $IngresoTransferenciaLocalMes[$i] : 0 }}</td>
+                            @endfor          
+                        </tr>   
+                    
+                </tbody>
+            </table>
+             <br>
+
+            <table id="t3" class="table table-striped table-hover table-fw-widget">         
+                <tbody>  
+                    <tr>
+                        <th colspan=2 style="text-align: left">Otros Ingresos (Ajustes, etc)</th>                            
                     </tr>
 
                     <tr>
@@ -189,12 +273,12 @@
                                         //$OtrosIngresosMes[$nro_mes] += $can_kg;
                                         $OtrosIngresosMes[$nro_mes] += $costoingreso;
                                         
-                                        if (!isset($OtrosIngresosMesProducto[$nom][$nro_mes])) {
-                                            $OtrosIngresosMesProducto[$nom][$nro_mes]['can_kg'] = 0;
-                                            $OtrosIngresosMesProducto[$nom][$nro_mes]['costo_ingreso'] = 0;
+                                        if (!isset($OtrosIngresosMesProducto[$producto_id][$nro_mes])) {
+                                            $OtrosIngresosMesProducto[$producto_id][$nro_mes]['can_kg'] = 0;
+                                            $OtrosIngresosMesProducto[$producto_id][$nro_mes]['costo_ingreso'] = 0;
                                         }
-                                        $OtrosIngresosMesProducto[$nom][$nro_mes]['can_kg'] += $can_kg;
-                                        $OtrosIngresosMesProducto[$nom][$nro_mes]['costo_ingreso'] += $costoingreso;
+                                        $OtrosIngresosMesProducto[$producto_id][$nro_mes]['can_kg'] += $can_kg;
+                                        $OtrosIngresosMesProducto[$producto_id][$nro_mes]['costo_ingreso'] += $costoingreso;
                                     }
                                 }    
                             }      
@@ -203,8 +287,8 @@
                             <tr>
                                 <td style="background-color: #44546A; color:#FFFFFF;">{{$nombre}}</td>  
                                 @for ($i = 1; $i <= 12; $i++)                
-                                    <td style="text-align: right">{{ isset($OtrosIngresosMesProducto[$nombre][$i]['can_kg']) ? $OtrosIngresosMesProducto[$nombre][$i]['can_kg'] : 0 }}</td>
-                                    <td>{{ isset($OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso']) ? $OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso'] : 0 }}</td>
+                                    <td style="text-align: right">{{ isset($OtrosIngresosMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg']) ? $OtrosIngresosMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg'] : 0 }}</td>
+                                    <td>{{ isset($OtrosIngresosMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']) ? $OtrosIngresosMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso'] : 0 }}</td>
                                 @endfor          
                             </tr>
                     @endforeach  
@@ -262,7 +346,7 @@
                                     foreach ($item as $centros) {            
                                         foreach ($centros as $det) {
 
-                                            $nombre         = $det['NOM_PRODUCTO'];
+                                            $det_nombre     = $det['NOM_PRODUCTO'];
                                             $producto_id    = $det['COD_PRODUCTO'];
                                             $can_kg         = $det['CAN_PRODUCTO'];
                                             $costoventa     = $det['CAN_PRECIO_TOTAL'];
@@ -272,12 +356,12 @@
                                             if (!isset($vendidoPorMes[$nro_mes])) { $vendidoPorMes[$nro_mes] = 0; }                            
                                             $vendidoPorMes[$nro_mes] += $costoventa;
 
-                                            if (!isset($VendidoPorMesProducto[$nombre][$nro_mes])) {
-                                                $VendidoPorMesProducto[$nombre][$nro_mes]['can_kg'] = 0;
-                                                $VendidoPorMesProducto[$nombre][$nro_mes]['costoventa'] = 0;
+                                            if (!isset($VendidoPorMesProducto[$producto_id][$nro_mes])) {
+                                                $VendidoPorMesProducto[$producto_id][$nro_mes]['can_kg'] = 0;
+                                                $VendidoPorMesProducto[$producto_id][$nro_mes]['costoventa'] = 0;
                                             }
-                                            $VendidoPorMesProducto[$nombre][$nro_mes]['can_kg'] += $can_kg;
-                                            $VendidoPorMesProducto[$nombre][$nro_mes]['costoventa'] += $costoventa;
+                                            $VendidoPorMesProducto[$producto_id][$nro_mes]['can_kg'] += $can_kg;
+                                            $VendidoPorMesProducto[$producto_id][$nro_mes]['costoventa'] += $costoventa;
                                         }
                                     }    
                                 }   
@@ -286,8 +370,8 @@
                             <tr>
                                 <td style="background-color: #44546A; color:#FFFFFF;">{{$nombre}}</td>  
                                 @for ($i = 1; $i <= 12; $i++)                
-                                    <td style="text-align: right">{{ isset($VendidoPorMesProducto[$nombre][$i]['can_kg']) ? $VendidoPorMesProducto[$nombre][$i]['can_kg'] : 0 }}</td>
-                                    <td style="text-align: right">{{ isset($VendidoPorMesProducto[$nombre][$i]['costoventa']) ? $VendidoPorMesProducto[$nombre][$i]['costoventa'] : 0 }}</td>
+                                    <td style="text-align: right">{{ isset($VendidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg']) ? $VendidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg'] : 0 }}</td>
+                                    <td style="text-align: right">{{ isset($VendidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']) ? $VendidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa'] : 0 }}</td>
                                 @endfor          
                             </tr>       
                     @endforeach  
@@ -334,7 +418,8 @@
                                 @if($index == $producto['COD_PRODUCTO']) 
                                     @foreach($prod as $det)       
                                         @php   
-                                            $nom         = $det['NOM_PRODUCTO'];
+                                            $nom            = $det['NOM_PRODUCTO'];
+                                            $producto_id    = $det['COD_PRODUCTO'];
                                             $can_kg         = $det['CAN_PRODUCTO'];
                                             $costoventa     = $det['CAN_PRECIO_TOTAL'];
 
@@ -343,21 +428,21 @@
                                             if (!isset($salidaPorMesProceso[$nro_mes])) { $salidaPorMesProceso[$nro_mes] = 0; }                            
                                             $salidaPorMesProceso[$nro_mes] += $costoventa;
                                             
-                                            if (!isset($SalidaPorMesProductoProceso[$nom][$nro_mes])) {
-                                                $SalidaPorMesProductoProceso[$nom][$nro_mes]['costoventa'] = 0;
+                                            if (!isset($SalidaPorMesProductoProceso[$producto_id][$nro_mes])) {
+                                                $SalidaPorMesProductoProceso[$producto_id][$nro_mes]['costoventa'] = 0;
                                             }
-                                            $SalidaPorMesProductoProceso[$nom][$nro_mes]['costoventa'] += $costoventa;
+                                            $SalidaPorMesProductoProceso[$producto_id][$nro_mes]['costoventa'] += $costoventa;
 
 
                                             if (!isset($salidaPorMes[$nro_mes])) { $salidaPorMes[$nro_mes] = 0; }                            
                                             $salidaPorMes[$nro_mes] += $costoventa;
 
-                                            if (!isset($SalidaPorMesProducto[$nom][$nro_mes])) {
-                                                $SalidaPorMesProducto[$nom][$nro_mes]['can_kg'] = 0;
-                                                $SalidaPorMesProducto[$nom][$nro_mes]['costoventa'] = 0;
+                                            if (!isset($SalidaPorMesProducto[$producto_id][$nro_mes])) {
+                                                $SalidaPorMesProducto[$producto_id][$nro_mes]['can_kg'] = 0;
+                                                $SalidaPorMesProducto[$producto_id][$nro_mes]['costoventa'] = 0;
                                             }
-                                            $SalidaPorMesProducto[$nom][$nro_mes]['can_kg'] += $can_kg;
-                                            $SalidaPorMesProducto[$nom][$nro_mes]['costoventa'] += $costoventa;
+                                            $SalidaPorMesProducto[$producto_id][$nro_mes]['can_kg'] += $can_kg;
+                                            $SalidaPorMesProducto[$producto_id][$nro_mes]['costoventa'] += $costoventa;
                                                 
                                         @endphp  
                                     @endforeach  
@@ -366,7 +451,7 @@
                             <tr>
                                 <td style="background-color: #44546A; color:#FFFFFF;">{{$nombre}}</td>  
                                 @for ($i = 1; $i <= 12; $i++)                
-                                    <td style="text-align: right">{{ isset($SalidaPorMesProductoProceso[$nombre][$i]['costoventa']) ? $SalidaPorMesProductoProceso[$nombre][$i]['costoventa'] : 0 }}</td>
+                                    <td style="text-align: right">{{ isset($SalidaPorMesProductoProceso[$producto['COD_PRODUCTO']][$i]['costoventa']) ? $SalidaPorMesProductoProceso[$producto['COD_PRODUCTO']][$i]['costoventa'] : 0 }}</td>
                                 @endfor          
                             </tr>
                         @endforeach 
@@ -479,7 +564,8 @@
                         @foreach($ls_SaldoFinal as $item)     
                             @if($item['COD_PRODUCTO'] == $producto['COD_PRODUCTO']) 
                                 @php   
-                                    $nombre    = $item['NOM_PRODUCTO'];
+                                    $det_nombre = $item['NOM_PRODUCTO'];
+                                    $producto_id = $item['COD_PRODUCTO'];
                                     $can_kg    = $item['CAN_KG'];
                                     $costo     = $item['CAN_SALDO'];
                                     $nro_mes   = $item["NRO_MES"];
@@ -489,20 +575,20 @@
                                     if (!isset($saldoFinalPorMesSo[$nro_mes])) { $saldoFinalPorMesSo[$nro_mes] = 0; }                            
                                     $saldoFinalPorMesSo[$nro_mes] += $costo;
 
-                                    if (!isset($saldoFinalPorMesProducto[$nombre][$nro_mes])) {
-                                        $saldoFinalPorMesProducto[$nombre][$nro_mes]['can_kg'] = 0;
-                                        $saldoFinalPorMesProducto[$nombre][$nro_mes]['costo'] = 0;
+                                    if (!isset($saldoFinalPorMesProducto[$producto_id][$nro_mes])) {
+                                        $saldoFinalPorMesProducto[$producto_id][$nro_mes]['can_kg'] = 0;
+                                        $saldoFinalPorMesProducto[$producto_id][$nro_mes]['costo'] = 0;
                                     }
-                                    $saldoFinalPorMesProducto[$nombre][$nro_mes]['can_kg'] += $can_kg;
-                                    $saldoFinalPorMesProducto[$nombre][$nro_mes]['costo'] += $costo;                              
+                                    $saldoFinalPorMesProducto[$producto_id][$nro_mes]['can_kg'] += $can_kg;
+                                    $saldoFinalPorMesProducto[$producto_id][$nro_mes]['costo'] += $costo;                              
                                 @endphp   
                             @endif                              
                         @endforeach    
                         <tr>
                             <td style="background-color: #44546A; color:#FFFFFF;">{{$nombre}}</td>  
                             @for ($i = 1; $i <= 12; $i++)                
-                                <td style="text-align: right">{{ isset($saldoFinalPorMesProducto[$nombre][$i]['can_kg']) ? $saldoFinalPorMesProducto[$nombre][$i]['can_kg'] : 0 }}</td>
-                                <td style="text-align: right">{{ isset($saldoFinalPorMesProducto[$nombre][$i]['costo']) ? $saldoFinalPorMesProducto[$nombre][$i]['costo'] : 0 }}</td>
+                                <td style="text-align: right">{{ isset($saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg']) ? $saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i]['can_kg'] : 0 }}</td>
+                                <td style="text-align: right">{{ isset($saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo']) ? $saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo'] : 0 }}</td>
                             @endfor          
                         </tr>   
 
@@ -538,9 +624,7 @@
                     @php 
                         $CostoProducidoPorMes = [];
                         $CostoProducidoPorMesProducto = [];
-                    @endphp
-
-                    @foreach ($ls_Productos as $producto)                     
+                    @endphp                    @foreach ($ls_Productos as $producto)                     
                         @php  $nombre = $producto['NOM_PRODUCTO']; @endphp
 
                         @foreach($ls_Producido as $index => $item)       
@@ -548,8 +632,8 @@
                                 if ($index == $producto['COD_PRODUCTO']) {
                                     foreach ($item as $centros) {            
                                         foreach ($centros as $det) {
-
-                                            $nombre         = $det['NOM_PRODUCTO'];
+ 
+                                            $det_nombre     = $det['NOM_PRODUCTO'];
                                             $producto_id    = $det['COD_PRODUCTO'];
                                             $costo          = $det['CAN_PRECIO_TOTAL'];
 
@@ -558,10 +642,10 @@
                                             if (!isset($CostoProducidoPorMes[$nro_mes])) { $CostoProducidoPorMes[$nro_mes] = 0; }                            
                                             $CostoProducidoPorMes[$nro_mes] += $costo;
                                             
-                                            if (!isset($CostoProducidoPorMesProducto[$nombre][$nro_mes])) {
-                                                $CostoProducidoPorMesProducto[$nombre][$nro_mes]['costo'] = 0;
+                                            if (!isset($CostoProducidoPorMesProducto[$producto_id][$nro_mes])) {
+                                                $CostoProducidoPorMesProducto[$producto_id][$nro_mes]['costo'] = 0;
                                             }
-                                            $CostoProducidoPorMesProducto[$nombre][$nro_mes]['costo'] += $costo;
+                                            $CostoProducidoPorMesProducto[$producto_id][$nro_mes]['costo'] += $costo;
                                         }
                                     }   
                                 } 
@@ -570,7 +654,7 @@
                         <tr>
                             <td style="background-color: #00B050; color:#FFFFFF;">{{$nombre}}</td>  
                             @for ($i = 1; $i <= 12; $i++)                
-                                <td style="text-align: right">{{ isset($CostoProducidoPorMesProducto[$nombre][$i]['costo']) ? $CostoProducidoPorMesProducto[$nombre][$i]['costo'] : 0 }}</td>
+                                <td style="text-align: right">{{ isset($CostoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo']) ? $CostoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo'] : 0 }}</td>
                               
                             @endfor          
                         </tr>
@@ -608,54 +692,51 @@
                     @foreach ($ls_Productos as $producto)                     
                         @php  $nom = $producto['NOM_PRODUCTO']; @endphp
                         
+                        @for ($i = 1; $i <= 12; $i++)      
+                                @php 
+                                    if ($i <= $max_mes) {
+                                        $sal_fin = isset($saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo']) ? $saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo']  : 0;
+                                        $sal_fin_mes_ant = isset($saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i-1]['costo']) ? $saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i-1]['costo']  : 0;
+                                        $cos_ven = isset($VendidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']) ? $VendidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']  : 0;
+                                        $cos_sal = isset($SalidaOtrosPorMesProducto[$producto['COD_PRODUCTO']][$i]['costosalida']) ? $SalidaOtrosPorMesProducto[$producto['COD_PRODUCTO']][$i]['costosalida']  : 0;
+                                        $cos_ing_transf = isset($IngresoTransferenciaLocalMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']) ? $IngresoTransferenciaLocalMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']  : 0;
+                                        $cos_ing_otros = isset($OtrosIngresosMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']) ? $OtrosIngresosMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']  : 0;
 
-                        @foreach($CostoProducidoPorMesProducto as $nombre => $item)  
-                        
-                            @if ($nombre == $producto['NOM_PRODUCTO']) 
-                                @for ($i = 1; $i <= 12; $i++)      
-                                        @php 
-                                            $sal_fin = isset($saldoFinalPorMesProducto[$nombre][$i]['costo']) ? $saldoFinalPorMesProducto[$nombre][$i]['costo']  : 0;
-                                            $sal_fin_mes_ant = isset($saldoFinalPorMesProducto[$nombre][$i-1]['costo']) ? $saldoFinalPorMesProducto[$nombre][$i-1]['costo']  : 0;
-                                            $cos_ven = isset($VendidoPorMesProducto[$nombre][$i]['costoventa']) ? $VendidoPorMesProducto[$nombre][$i]['costoventa']  : 0;
-                                            $cos_sal = isset($SalidaOtrosPorMesProducto[$nombre][$i]['costosalida']) ? $SalidaOtrosPorMesProducto[$nombre][$i]['costosalida']  : 0;
-                                            $cos_ing = isset($OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso']) ? $OtrosIngresosMesProducto[$nombre][$i]['costo_ingreso']  : 0;
-
-                                            $sal_maq = isset($SalidaPorMesProducto[$nombre][$i]['costoventa']) ? $SalidaPorMesProducto[$nombre][$i]['costoventa']  : 0;
+                                        $sal_maq = isset($SalidaPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']) ? $SalidaPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']  : 0;
+                                    
+                                        $costo = ($sal_fin + $cos_ven + $sal_maq + $cos_sal - $cos_ing_transf - $cos_ing_otros); 
                                         
-                                            $costo = ($sal_fin + $cos_ven + $sal_maq + $cos_sal - $cos_ing); 
-                                            
-                                            if ($costo > 0) {
-                                                $costo = $costo - $sal_fin_mes_ant;
-                                                
-                                                $salini = collect(array_filter($ls_SaldoInicial, function($i) use ($producto) {
-                                                    return $i['NOM_PRODUCTO'] == $producto['NOM_PRODUCTO'];
-                                                }))->first();
-                                                
-                                                if($i == 1 && $salini){
-                                                    $costo -= $salini['CAN_SALDO'];
-                                                }
-                                            }
-                                            
-                                            if (stripos((string)$costo, 'e') !== false) {
-                                                $costo = sprintf('%.10f', $costo);
-                                            }    
-                                            
-                                            if (!isset($CostoCalculoProducidoPorMes[$i])) { $CostoCalculoProducidoPorMes[$i] = 0; }                            
-                                            $CostoCalculoProducidoPorMes[$i] += $costo;
+                                        $costo = $costo - $sal_fin_mes_ant;
+                                        
+                                        $salini_sum = collect(array_filter($ls_SaldoInicial, function($item) use ($producto) {
+                                            return $item['COD_PRODUCTO'] == $producto['COD_PRODUCTO'];
+                                        }))->sum('CAN_SALDO');
+                                        
+                                        if($i == 1){
+                                            $costo -= $salini_sum;
+                                        }
+                                        
+                                        if (stripos((string)$costo, 'e') !== false) {
+                                            $costo = sprintf('%.10f', $costo);
+                                        }
+                                    } else {
+                                        $costo = 0;
+                                    }
+                                    
+                                    if (!isset($CostoCalculoProducidoPorMes[$i])) { $CostoCalculoProducidoPorMes[$i] = 0; }                            
+                                    $CostoCalculoProducidoPorMes[$i] += $costo;
 
-                                            if (!isset($CostoCalculoProducidoPorMesProducto[$nombre][$i])) {
-                                                $CostoCalculoProducidoPorMesProducto[$nombre][$i]['costo'] = 0;
-                                            }
-                                            $CostoCalculoProducidoPorMesProducto[$nombre][$i]['costo'] += $costo;
-                                        @endphp
-                                @endfor  
-                            @endif
-                        @endforeach     
+                                    if (!isset($CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i])) {
+                                        $CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo'] = 0;
+                                    }
+                                    $CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo'] += $costo;
+                                @endphp
+                        @endfor  
                             <tr>
                                 <td style="background-color: #00B050; color:#FFFFFF;">{{$nom}}</td>                            
                                 @for ($i = 1; $i <= 12; $i++)                
                                     <td style="text-align: right"> 
-                                        {{ isset($CostoCalculoProducidoPorMesProducto[$nom][$i]['costo']) ? $CostoCalculoProducidoPorMesProducto[$nom][$i]['costo'] : 0 }}
+                                        {{ isset($CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo']) ? $CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo'] : 0 }}
                                     </td>
 
                                 @endfor                             

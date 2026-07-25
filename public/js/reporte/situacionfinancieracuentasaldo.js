@@ -4,12 +4,14 @@ $(document).ready(function () {
     let idopcion = $('#idopcion').val();
     let _token = $('#token').val();
 
-    $(".sfcuentasaldo").on('click', '.descargararchivo', function () {
+    $(".sfcuentasaldo").on('click', '.descargararchivo', function (event) {
 
         event.preventDefault();
         let anio = $('#anio').val();
         let periodo_inicio_id = $('#periodo_inicio_id').val();
         let periodo_fin_id = $('#periodo_fin_id').val();
+        let tipo_excel = $(this).attr('data-tipo');
+        $('#tipo_excel').val(tipo_excel);
 
         //VALIDACIONES
         if (anio === '') {
@@ -88,5 +90,23 @@ $(document).ready(function () {
 
     });
 
+
+    // PRECARGA EN SEGUNDO PLANO: Cuando el usuario cambia el periodo, vamos calculando el SP pesado
+    $(".sfcuentasaldo").on('change', '#periodo_fin_id', function () {
+        let periodo_fin_id = $(this).val();
+        if(periodo_fin_id === '') return;
+
+        $.ajax({
+            type: 'POST',
+            url: carpeta + '/ajax-preload-situacion-financiera-cuenta-saldo',
+            data: {
+                _token: _token,
+                periodo_fin_id: periodo_fin_id
+            },
+            success: function(response) {
+                console.log("Precarga de SP completada en background.");
+            }
+        });
+    });
 
 });

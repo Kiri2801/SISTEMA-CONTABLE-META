@@ -65,6 +65,24 @@ class AlmacenActivoFijoController extends Controller
 											  ->where('NOM_ALMACEN','LIKE','%FIJO%')
 											  ->first();
 		$productos = DB::select('EXEC WEB.LISTAR_ACTIVOS_FIJOS_NEWPRC " "," "');
+		
+		// Modificado andres
+		// Filtrar por empresa: obtenemos los COD_DOCUMENTO_CTBLE únicos del PA,
+		// consultamos CMP.DOCUMENTO_CTBLE para saber a qué empresa pertenece cada uno,
+		// y filtramos solo los que correspondan a la empresa en sesión.
+		$codigos_doc = collect($productos)->pluck('COD_DOCUMENTO_CTBLE')->unique()->values()->all();
+
+		$docs_empresa = DB::table('CMP.DOCUMENTO_CTBLE')
+			->whereIn('COD_DOCUMENTO_CTBLE', $codigos_doc)
+			->where('COD_EMPR', $empresa_id)
+			->pluck('COD_DOCUMENTO_CTBLE')
+			->toArray();
+
+		$productos = collect($productos)->filter(function ($item) use ($docs_empresa) {
+			return in_array($item->COD_DOCUMENTO_CTBLE, $docs_empresa);
+		})->values()->all();
+
+
 		return view('logistica/almacenactivosfijos')
 					->with([
 							'productos' => $productos,

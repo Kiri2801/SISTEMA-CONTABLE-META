@@ -19,25 +19,107 @@ use PDO;
 
 trait CostoProduccionValidacionTraits
 {
-    public function GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$proceso){
-        
+    public function ObtenerDataValidacion($fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $proceso)
+    {
+        if ($cod_centro == "TOD") { $cod_centro = ""; }
+
         // Generamos el saldo inicial del año
         $fec_hora = $fecha_fin.' 23:59:59';
 
         $d_saldoinicial       =   $this->ObtenerSaldoIni('S',$cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
         $d_producido          =   $this->ListarProduccionPTSUB($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
-        $d_OtrosIngresos      =   $this->ListarProduccionPTIngreso("S",$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
-        $d_vendido            =   $this->ProcesoVentaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
-        $d_SalidaDeMaquila    =   $this->ProcesoSalidaMaquila('S',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,1)->fetchAll(PDO::FETCH_ASSOC); 
-        //$d_SalidaDeMaquilaOtros   =   $this->ProcesoSalidaMaquila($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$proceso,0)->fetchAll(PDO::FETCH_ASSOC); 
+        // Filtrar para que solo sume los ingresos por transferencia local, de modo que coincida con las salidas de transferencia local
+        $d_IngresoTransferenciaLocal_raw = DB::connection('sqlsrv')->select("
+            SELECT 
+                t1.COD_PRODUCTO, 
+                MONTH(FEC_EMISION) AS NRO_MES, 
+                COD_CENTRO, 
+                SUM(CASE WHEN COD_LOTE LIKE '%_SRV%' THEN 1.0 ELSE CAN_PRODUCTO END * CAN_PRECIO_COSTO) AS CAN_PRECIO_TOTAL,
+                SUM(CAN_PRODUCTO) AS CAN_KG, 
+                t2.NOM_PRODUCTO
+            FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
+            INNER JOIN ALM.PRODUCTO t2 ON t1.COD_PRODUCTO = t2.COD_PRODUCTO
+            WHERE TIPO_KX = ?
+              AND TIPO = 'E'
+              AND OPERACION LIKE '%TRANSFERENCIA LOCAL%'
+              AND FEC_EMISION BETWEEN ? AND ?
+              AND t1.COD_EMPR = ?
+              AND COD_CENTRO = IIF(?<>'', ?, COD_CENTRO)
+              AND COD_ACTIVO = 1
+            GROUP BY t1.COD_PRODUCTO, MONTH(FEC_EMISION), COD_CENTRO, t2.NOM_PRODUCTO
+        ", [$proceso, $fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $cod_centro]);
 
-        // Agregamos un dia para obtener el saldo final
-        // $fecha_fin_dt = new DateTime($fecha_fin);
-        // $fecha_fin_dt->modify('+1 day');
-        // $fecha_sal_fin = $fecha_fin_dt->format('d-m-Y');    
-        $d_saldofinal       =   $this->ObtenerSaldoFin($cod_empr,$cod_centro,$fecha_fin,$proceso)->fetchAll(PDO::FETCH_ASSOC); 
+        $d_IngresoTransferenciaLocal = array_map(function($item) {
+            return (array)$item;
+        }, $d_IngresoTransferenciaLocal_raw);
 
-        $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+        $d_OtrosIngresos_raw = DB::connection('sqlsrv')->select("
+            SELECT 
+                t1.COD_PRODUCTO, 
+                MONTH(FEC_EMISION) AS NRO_MES, 
+                COD_CENTRO, 
+                SUM(CASE WHEN COD_LOTE LIKE '%_SRV%' THEN 1.0 ELSE CAN_PRODUCTO END * CAN_PRECIO_COSTO) AS CAN_PRECIO_TOTAL,
+                SUM(CAN_PRODUCTO) AS CAN_KG, 
+                t2.NOM_PRODUCTO
+            FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
+            INNER JOIN ALM.PRODUCTO t2 ON t1.COD_PRODUCTO = t2.COD_PRODUCTO
+            WHERE TIPO_KX = ?
+              AND TIPO = 'E'
+              AND OPERACION NOT LIKE '%TRANSFERENCIA LOCAL%'
+              AND FEC_EMISION BETWEEN ? AND ?
+              AND t1.COD_EMPR = ?
+              AND COD_CENTRO = IIF(?<>'', ?, COD_CENTRO)
+              AND COD_ACTIVO = 1
+            GROUP BY t1.COD_PRODUCTO, MONTH(FEC_EMISION), COD_CENTRO, t2.NOM_PRODUCTO
+        ", [$proceso, $fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $cod_centro]);
+
+        $d_OtrosIngresos = array_map(function($item) {
+            return (array)$item;
+        }, $d_OtrosIngresos_raw);
+
+        // Subtract Producido from OtrosIngresos to get actual OtrosIngresos
+        foreach ($d_OtrosIngresos as $key => &$oi) {
+            foreach ($d_producido as $prod) {
+                if ($oi['COD_PRODUCTO'] == $prod['COD_PRODUCTO'] && $oi['COD_CENTRO'] == $prod['COD_CENTRO'] && $oi['NRO_MES'] == $prod['NRO_MES']) {
+                    $oi['CAN_PRECIO_TOTAL'] = round($oi['CAN_PRECIO_TOTAL'] - $prod['CAN_PRECIO_TOTAL'], 2);
+                    
+                    $prod_kg = $prod['CAN_PRODUCTO'] ?? $prod['CAN_KG'] ?? 0;
+                    $oi['CAN_KG'] = round($oi['CAN_KG'] - $prod_kg, 4);
+                }
+            }
+            if (abs($oi['CAN_PRECIO_TOTAL']) < 0.01 && abs($oi['CAN_KG']) < 0.01) {
+                unset($d_OtrosIngresos[$key]);
+            }
+        }
+        unset($oi);
+
+        $centros_activos = [];
+        if ($cod_centro == '') {
+            foreach ($d_producido as $item) {
+                if (isset($item['COD_CENTRO'])) $centros_activos[$item['COD_CENTRO']] = true;
+            }
+            foreach ($d_OtrosIngresos as $item) {
+                if (isset($item['COD_CENTRO'])) $centros_activos[$item['COD_CENTRO']] = true;
+            }
+            $centros_a_consultar = array_keys($centros_activos);
+        } else {
+            $centros_a_consultar = [$cod_centro];
+        }
+
+        $d_vendido = [];
+        $d_SalidaDeMaquila = [];
+        $d_saldofinal = [];
+
+        foreach ($centros_a_consultar as $cen) {
+            if ($cen == '') continue;
+            $v = $this->ProcesoVentaMaquila($cod_empr, $cen, $fecha_ini, $fecha_fin, $proceso)->fetchAll(PDO::FETCH_ASSOC);
+            $sm = $this->ProcesoSalidaMaquila('S', $cod_empr, $cen, $fecha_ini, $fecha_fin, $proceso, 1)->fetchAll(PDO::FETCH_ASSOC);
+            $sf = $this->ObtenerSaldoFin($cod_empr, $cen, $fecha_fin, $proceso)->fetchAll(PDO::FETCH_ASSOC);
+            
+            $d_vendido = array_merge($d_vendido, $v);
+            $d_SalidaDeMaquila = array_merge($d_SalidaDeMaquila, $sm);
+            $d_saldofinal = array_merge($d_saldofinal, $sf);
+        }
 
         $productos_unicos = [];
 
@@ -70,6 +152,13 @@ trait CostoProduccionValidacionTraits
             $g_producido[$cod_pro][$cod_cen][] = $item;
         }
 
+        $g_IngresoTransferenciaLocal = [];
+        foreach ($d_IngresoTransferenciaLocal as $item) {
+            $cod_pro = $item['COD_PRODUCTO'];
+            $cod_cen = $item['COD_CENTRO'];
+            $g_IngresoTransferenciaLocal[$cod_pro][$cod_cen][] = $item;
+        }
+
         $g_OtrosIngresos = [];
         foreach ($d_OtrosIngresos as $item) {
             $cod_pro = $item['COD_PRODUCTO'];
@@ -86,21 +175,38 @@ trait CostoProduccionValidacionTraits
         }
         $g_SalidaDeMaquila = [];
         foreach ($d_SalidaDeMaquila as $item) {
-            $proceso = $item['PROCESO_SALIDA'];
+            $proceso_sal = $item['PROCESO_SALIDA'];
             $cod_pro = $item['COD_PRODUCTO'];
-            $g_SalidaDeMaquila[$proceso][$cod_pro][] = $item;
+            $g_SalidaDeMaquila[$proceso_sal][$cod_pro][] = $item;
   
         }
         $g_SalidaDeMaquilaOtros = [];
-        // foreach ($d_SalidaDeMaquilaOtros as $item) {
-        //     $cod_pro = $item['COD_PRODUCTO'];
-        //     $cod_cen = $item['COD_CENTRO'];
-        //     $g_SalidaDeMaquilaOtros[$cod_pro][$cod_cen][] = $item;
-        // }
-    
-        Excel::create($titulo, function($excel) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos,$g_SalidaDeMaquilaOtros,$g_OtrosIngresos) {
+        $max_mes = (int)date('n', strtotime($fecha_fin));
 
-            $excel->sheet("Datos", function($sheet) use ($d_saldoinicial, $g_producido,$g_vendido,$g_SalidaDeMaquila,$d_saldofinal, $ls_productos,$g_SalidaDeMaquilaOtros,$g_OtrosIngresos) {
+        return [
+            'ls_SaldoInicial'              => $d_saldoinicial,
+            'ls_Producido'                 => $g_producido,
+            'ls_Vendido'                   => $g_vendido,
+            'ls_SalidaMaquila'             => $g_SalidaDeMaquila,
+            'ls_SalidaMaquilaOtros'        => $g_SalidaDeMaquilaOtros,
+            'ls_SaldoFinal'                => $d_saldofinal,
+            'ls_Productos'                 => $ls_productos,
+            'ls_IngresoTransferenciaLocal' => $g_IngresoTransferenciaLocal,
+            'ls_OtrosIngresos'             => $g_OtrosIngresos,
+            'max_mes'                      => $max_mes,
+            'fecha_fin'                    => $fecha_fin
+        ];
+    }
+
+    public function GenerarArchivoValidacion($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$proceso){
+        if ($cod_centro == "TOD") { $cod_centro = ""; }
+        
+        $data = $this->ObtenerDataValidacion($fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $proceso);
+        $titulo = 'VALIDACIONES DE COSTO - '. $proceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')'; 
+
+        Excel::create($titulo, function($excel) use ($titulo, $data) {
+
+            $excel->sheet("Datos", function($sheet) use ($data) {
                     
                     $sheet->setWidth('A', 40);
                     $sheet->setWidth('B', 15);
@@ -122,14 +228,7 @@ trait CostoProduccionValidacionTraits
                     $sheet->setWidth('R', 20);
                     $sheet->setWidth('S', 20);
 
-                    $sheet->loadView('costoproduccion/validacionCostoProduccion')->with('ls_SaldoInicial',$d_saldoinicial)      
-                                                                                    ->with('ls_Producido',$g_producido)
-                                                                                    ->with('ls_Vendido',$g_vendido)
-                                                                                    ->with('ls_SalidaMaquila',$g_SalidaDeMaquila)
-                                                                                    ->with('ls_SalidaMaquilaOtros',$g_SalidaDeMaquilaOtros)
-                                                                                    ->with('ls_SaldoFinal',$d_saldofinal)
-                                                                                    ->with('ls_Productos',$ls_productos)
-                                                                                    ->with('ls_OtrosIngresos',$g_OtrosIngresos);
+                    $sheet->loadView('costoproduccion/validacionCostoProduccion', $data);
                 });
                 
 

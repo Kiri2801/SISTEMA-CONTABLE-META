@@ -34,7 +34,8 @@
         $(document).ready(function () {
             let anio = $('#anio').val();
             let tipo_asiento_id = $('#tipo_asiento_id').val();
-            let periodo_id = $('#periodo_id').val();
+            let periodo_inicio_id = $('#periodo_inicio_id').val();
+            let periodo_fin_id = $('#periodo_fin_id').val();
             let documento = $('#documento').val();
             let idopcion = $('#idopcion').val();
             let _token = $('#token').val();
@@ -43,7 +44,8 @@
                 _token: _token,
                 anio: anio,
                 tipo_asiento_id: tipo_asiento_id,
-                periodo_id: periodo_id,
+                periodo_inicio_id: periodo_inicio_id,
+                periodo_fin_id: periodo_fin_id,
                 documento: documento,
                 idopcion: idopcion,
             };
@@ -55,7 +57,8 @@
                 serverSide: true,
                 responsive: true,
                 //"scrollX": true,
-                "lengthMenu": [[5000, 7500, 10000], [5000, 7500, 10000]],
+                "lengthMenu": [[100, 500, 1000, 5000], [100, 500, 1000, 5000]],
+                "pageLength": 100,
                 "autoWidth": true,
                 scrollX: "400px",
                 scrollY: "450px",

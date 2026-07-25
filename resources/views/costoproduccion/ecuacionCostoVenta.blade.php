@@ -10,7 +10,7 @@
         <article>
             <table id="tablereporte" class="table table-striped table-hover table-fw-widget">     
                 <tr>
-                    <th colspan=7 style="text-align: center;font-size: 58px;">ECUACIONES DE COSTO DE VENTA</th>
+                    <th colspan=7 style="text-align: center;font-size: 28px;">ECUACIONES DE COSTO DE VENTA</th>
                 </tr>
             </table>
 
@@ -37,7 +37,7 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">Io</td>
                         @for ($mes = 1; $mes <= 12; $mes++)                
-                            <td style="text-align:right;">{{ isset($dSaldoInicial[$codProceso][$mes]) ? $dSaldoInicial[$codProceso][$mes] : 0.00 }}</td>
+                            <td style="text-align:right;">{{ number_format(isset($dSaldoInicial[$codProceso][$mes]) ? $dSaldoInicial[$codProceso][$mes] : 0, 4) }}</td>
                         @endfor  
                     </tr>  
 
@@ -45,7 +45,7 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">CP</td>
                             @for($mes = 1; $mes <= 12; $mes++)           
-                                <td style="text-align:right;">{{ isset($total_proceso[$codProceso][$mes]) ? $total_proceso[$codProceso][$mes] : 0.00 }}</td>
+                                <td style="text-align:right;">{{ number_format(isset($total_proceso[$codProceso][$mes]) ? $total_proceso[$codProceso][$mes] : 0, 4) }}</td>
                             @endfor  
                     </tr> 
 
@@ -53,7 +53,7 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">Incorporaciones</td>
                             @for($mes = 1; $mes <= 12; $mes++)           
-                                <td style="text-align:right;">{{ 0.00 }}</td>
+                                <td style="text-align:right;">{{ number_format(0, 4) }}</td>
                             @endfor  
                     </tr>
 
@@ -101,7 +101,7 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">Devolucion Recibida</td>
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="text-align:right;">{{ 0.00 }}</td>
+                            <td style="text-align:right;">{{ number_format(0, 4) }}</td>
                         @endfor  
                     </tr>  
                     
@@ -147,7 +147,13 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">Inventario Final</td>
                         @for ($mes = 1; $mes <= 12; $mes++)                
-                            <td style="text-align:right;">{{ number_format($inv_final_proceso[$mes] ?? 0, 4) }}</td>
+                            @php
+                                $val1 = round($inv_final_proceso[$mes] ?? 0, 4);
+                                $val2 = round(isset($dSaldoFinal[$codProceso][$mes]) ? $dSaldoFinal[$codProceso][$mes] : 0, 4);
+                                $bgColor = ($val1 === $val2) ? '#C6EFCE' : '#FFC7CE';
+                                $textColor = ($val1 === $val2) ? '#006100' : '#9C0006';
+                            @endphp
+                            <td style="text-align:right; background-color: {{ $bgColor }}; color: {{ $textColor }}; font-weight: bold;">{{ number_format($val1, 4) }}</td>
                         @endfor  
                     </tr>  
 
@@ -155,7 +161,13 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">Inv. Final Hoja Costos</td>
                         @for ($mes = 1; $mes <= 12; $mes++)                
-                            <td style="text-align:right;">{{ isset($dSaldoFinal[$codProceso][$mes]) ? $dSaldoFinal[$codProceso][$mes] : 0.00 }}</td>
+                            @php
+                                $val1 = round($inv_final_proceso[$mes] ?? 0, 4);
+                                $val2 = round(isset($dSaldoFinal[$codProceso][$mes]) ? $dSaldoFinal[$codProceso][$mes] : 0, 4);
+                                $bgColor = ($val1 === $val2) ? '#C6EFCE' : '#FFC7CE';
+                                $textColor = ($val1 === $val2) ? '#006100' : '#9C0006';
+                            @endphp
+                            <td style="text-align:right; background-color: {{ $bgColor }}; color: {{ $textColor }}; font-weight: bold;">{{ number_format($val2, 4) }}</td>
                         @endfor  
                     </tr>  
                 </tbody>
@@ -332,7 +344,7 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">Incorporaciones</td>
                         @for($mes = 1; $mes <= 12; $mes++)
-                            <td style="text-align:right;">{{ 0.00 }}</td>
+                            <td style="text-align:right;">{{ number_format(0, 4) }}</td>
                         @endfor  
                     </tr>
 
@@ -363,7 +375,7 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">Compras</td>
                         @for ($i = 1; $i <= 12; $i++)
-                            <td style="text-align:right;">{{ 0.00 }}</td>
+                            <td style="text-align:right;">{{ number_format(0, 4) }}</td>
                         @endfor  
                     </tr>
 
@@ -372,7 +384,7 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;">Devolucion Recibida</td>
                         @for ($i = 1; $i <= 12; $i++)
-                            <td style="text-align:right;">{{ 0.00 }}</td>
+                            <td style="text-align:right;">{{ number_format(0, 4) }}</td>
                         @endfor  
                     </tr>
 
