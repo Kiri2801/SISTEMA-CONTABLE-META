@@ -825,6 +825,9 @@ class MovimientoCuentaController extends Controller
         } else {
             $tipo_busqueda = 'P';
         }
+        //DD($anio, $mes, $ind_del_al, $nro_cuentas, $tipo_busqueda,
+        //    $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
+        //    $orden_reporte, $ind_analisis);
         $lista_analisis = $this->obtener_tabla_analisis_cuenta($anio, $mes, $ind_del_al, $nro_cuentas, $tipo_busqueda,
             $cod_empresa_ini, $cod_empresa_fin, $cod_moneda,
             $orden_reporte, $ind_analisis);

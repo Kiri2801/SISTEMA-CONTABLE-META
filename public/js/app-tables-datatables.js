@@ -855,6 +855,39 @@ var App = (function () {
             }]
         });
 
+        $("#tbl_historial_opcaja").dataTable({
+            dom:
+                "<'row be-datatable-header'<'col-sm-6'l><'col-sm-6'f>>" +
+                "<'row be-datatable-body'<'col-sm-12'tr>>" +
+                "<'row be-datatable-footer'<'col-sm-5'i><'col-sm-7'p>>",
+            pageLength: 100,
+            iDisplayLength: 100,
+            displayLength: 100,
+            lengthMenu: [[10, 25, 50, 100, 250, 500, -1], [10, 25, 50, 100, 250, 500, "Todos"]],
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            language: {
+                emptyTable: "No hay datos disponibles en la tabla",
+                info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+                infoEmpty: "Mostrando 0 a 0 de 0 registros",
+                infoFiltered: "(filtrado de _MAX_ registros totales)",
+                lengthMenu: "Mostrar _MENU_ registros",
+                loadingRecords: "Cargando...",
+                processing: "Procesando...",
+                search: "Buscar:",
+                zeroRecords: "No se encontraron resultados",
+                paginate: {
+                    first: "Primero",
+                    last: "Último",
+                    next: "Siguiente",
+                    previous: "Anterior"
+                }
+            }
+        });
+
     };
 
     return App;

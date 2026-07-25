@@ -494,9 +494,9 @@ $(document).ready(function () {
     });
 
 
-    $(document).on('click', '.btn-listar-reporte-cascara', function (e) {
+    // $(document).on('click', '.btn-listar-reporte-cascara', function (e) {
 
-        //$(".reporte_cascara").on('click', '.generarcostoproduccion', function (e) {
+    $(".reporte_cascara").on('click', '.generarcostoproduccion_OBSOLETE_DISABLED', function (e) {
 
 
         let fechaini = $('#fechainicio').val();

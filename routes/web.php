@@ -206,6 +206,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/generar-asiento-contables-xdocumentos', 'MigrarVentaController@actionGenerarAsientoContablesXDocumentos');
     Route::any('/ajax-observacion-documentos-ventas', 'MigrarVentaController@actionAjaxObeservacionDocumentosVentas');
 
+    Route::any('/gestion-historial-migrar-operacion-caja/{idopcion?}', 'HistorialMigrarOperacionCajaController@actionListarHistorialMigrarOperacionCaja');
+    Route::any('/ajax-listar-historial-migrar-operacion-caja', 'HistorialMigrarOperacionCajaController@actionAjaxListarHistorialMigrarOperacionCaja');
+    Route::any('/exportar-excel-historial-migrar-operacion-caja', 'HistorialMigrarOperacionCajaController@actionExportarExcelHistorialMigrarOperacionCaja');
+    Route::any('/ajax-modal-detalle-historial-migrar-operacion-caja', 'HistorialMigrarOperacionCajaController@actionAjaxModalDetalleHistorialMigrarOperacionCaja');
+
     Route::any('/gestion-libros-electronico-ple/{idopcion}', 'ArchivoController@actionGestionLibrosElectronicoPle');
     Route::any('/descargar-archivo-ple', 'ArchivoController@actionDescargarArchivoPle');
     Route::any('/registro-ventas-txt', 'ArchivoController@actionRegistroVentasTxt');
@@ -366,7 +371,6 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/obtener-reporte-cuentas-saldo-excel', 'ReporteCuentaSaldoController@actionAjaxListarReporteCuentasSaldoExcel');
 
     Route::any('/gestion-saldos-inicial/{idopcion}', 'KardexController@actionListarSaldoInicial');
-    Route::any('/ajax-saldo-inicial', 'KardexController@actionAjaxListarSaldoInicial');
 
     Route::any('/gestion-movimiento-kardex/{idopcion}', 'KardexController@actionListarMovimientoKardex');
     Route::any('/ajax-movimiento-kardex', 'KardexController@actionAjaxListarMovimientoKardex');
@@ -386,6 +390,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-planilla-movilidad/{idopcion}', 'MovilidadController@actionListarMovilidad');
     Route::any('/ajax-registro-movilidad', 'MovilidadController@actionAjaxRegistroMovilidad');
     Route::any('/mobilidad-guardar-data', 'MovilidadController@actionMobilidadGuardarData');
+    Route::any('/ajax-saldo-inicial', 'KardexController@actionAjaxListarSaldoInicial');
     Route::any('/ajax-modal-configuracion-movilidad-cuenta-contable', 'MovilidadController@actionAjaxModalConfiguracionMovilidadCuentaContable');
     Route::any('/mobilidad-guardar-data/{idopcion}', 'MovilidadController@actionGuardarMovilidadCuentaContable');
 

@@ -13,6 +13,8 @@
         <th class="negrita">IMPORTE</th>
         <th class="negrita">USUARIO</th>
         <th class="negrita">GLOSA</th>
+        <th class="negrita">INDICADOR MERGE</th>
+        <th class="negrita">ESTADO MERGE</th>
     </tr>
     </thead>
     <tbody>
@@ -38,6 +40,8 @@
             <td class="text-right">{{number_format($item->IMPORTE, 2, '.', ',')}}</td>
             <td>{{$item->USUARIO}}</td>
             <td>{{$item->GLOSA}}</td>
+            <td>{{$item->IND_MERGE}}</td>
+            <td>{{$item->ESTADO_MERGE}}</td>
         </tr>
     @endforeach
     </tbody>

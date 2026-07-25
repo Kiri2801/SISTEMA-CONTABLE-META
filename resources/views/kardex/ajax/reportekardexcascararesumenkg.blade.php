@@ -75,6 +75,15 @@
                                     $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
 
                                     $tot_saldo = $tot_ant + $tot_ent;
+
+                                    if (abs($can_saldo) < 0.00001) {
+                                        $can_saldo = 0;
+                                        $tot_saldo = 0;
+                                    }
+                                    if (abs($tot_saldo) < 0.00001) {
+                                        $tot_saldo = 0;
+                                    }
+
                                     $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
 
                                     $can_producto = $tot_ent;
@@ -84,7 +93,17 @@
                                     $cos_sal = $item["CAN_PRECIO_COSTO"]; //$cos_ant;
                                     $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
                                     
+                                    if (abs($can_saldo) < 0.00001) {
+                                        $can_saldo = 0;
+                                        $tot_sal = $tot_ant;
+                                    }
+
                                     $tot_saldo = $tot_ant - $tot_sal;
+
+                                    if (abs($tot_saldo) < 0.00001) {
+                                        $tot_saldo = 0;
+                                    }
+
                                     $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;            
 
                                     $can_producto = $tot_sal;
