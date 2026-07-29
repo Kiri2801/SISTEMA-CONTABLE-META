@@ -28,9 +28,44 @@
                     $fec_op = !empty($op->FEC_OPERACION) ? date_format(date_create($op->FEC_OPERACION), 'd-m-Y') : '-';
                     $voucher = !empty($op->NRO_VOUCHER) ? $op->NRO_VOUCHER : '-';
                     $glosa = !empty($op->TXT_GLOSA) ? $op->TXT_GLOSA : (!empty($op->TXT_CATEGORIA_OPERACION_CAJA) ? $op->TXT_CATEGORIA_OPERACION_CAJA : '-');
-                    $cajabanco = !empty($op->COD_CAJA_BANCO) ? $op->COD_CAJA_BANCO : '-';
+                    $cajabanco = is_object($op) && isset($op->cajabanco) && !empty($op->cajabanco->TXT_CAJA_BANCO) ? $op->cajabanco->TXT_CAJA_BANCO : (!empty($op->TXT_CAJA_BANCO) ? $op->TXT_CAJA_BANCO : (!empty($op->COD_CAJA_BANCO) ? $op->COD_CAJA_BANCO : '-'));
                     $moneda = !empty($op->TXT_CATEGORIA_MONEDA) ? $op->TXT_CATEGORIA_MONEDA : '-';
-                    $empresa_afecta = !empty($op->TXT_EMPR_AFECTA) ? $op->TXT_EMPR_AFECTA : (!empty($op->COD_EMPR_AFECTA) ? $op->COD_EMPR_AFECTA : '-');
+                    
+                    $cajabanco_afecta = (is_object($op) && !empty($op->COD_EMPR_AFECTA)) ? \App\Modelos\TESCajaBanco::where('COD_CAJA_BANCO', '=', $op->COD_EMPR_AFECTA)->first() : null;
+                    $flujo_caja_obj = (is_object($op) && !empty($op->COD_ITEM_MOVIMIENTO)) ? \App\Modelos\CONFlujoCaja::where('COD_FLUJO_CAJA', '=', $op->COD_ITEM_MOVIMIENTO)->first() : null;
+                    $fcim_obj = (is_object($op) && !empty($op->COD_ITEM_MOVIMIENTO)) ? \Illuminate\Support\Facades\DB::table('CON.FLUJO_CAJA_ITEM_MOV')->where('COD_FLUJO_CAJA_ITEM_MOV', '=', $op->COD_ITEM_MOVIMIENTO)->first() : null;
+                    $item_mov_obj = (is_object($op) && !empty($op->COD_FLUJO_CAJA)) ? \App\Modelos\CONItemMovimiento::where('COD_ITEM_MOVIMIENTO', '=', $op->COD_FLUJO_CAJA)->first() : null;
+
+                    $empresa_afecta = is_object($op) && isset($op->empresaafecta) && !empty($op->empresaafecta->NOM_EMPR) 
+                        ? $op->empresaafecta->NOM_EMPR 
+                        : (!is_null($cajabanco_afecta) && !empty($cajabanco_afecta->TXT_CAJA_BANCO) 
+                            ? $cajabanco_afecta->TXT_CAJA_BANCO 
+                            : (!empty($op->TXT_EMPR_AFECTA) 
+                                ? $op->TXT_EMPR_AFECTA 
+                                : (!empty($op->COD_EMPR_AFECTA) 
+                                    ? $op->COD_EMPR_AFECTA 
+                                    : '-')));
+
+                    $flujo_caja = is_object($op) && isset($op->flujocaja) && !empty($op->flujocaja->TXT_NOMBRE) 
+                        ? $op->flujocaja->TXT_NOMBRE 
+                        : (!is_null($fcim_obj) && !empty($fcim_obj->TXT_FLUJO_CAJA) 
+                            ? $fcim_obj->TXT_FLUJO_CAJA 
+                            : (!empty($op->TXT_FLUJO_CAJA) 
+                                ? $op->TXT_FLUJO_CAJA 
+                                : (!is_null($item_mov_obj) && !empty($item_mov_obj->TXT_NOMBRE) 
+                                    ? $item_mov_obj->TXT_NOMBRE 
+                                    : '-')));
+
+                    $item_movimiento = is_object($op) && isset($op->itemmovimiento) && !empty($op->itemmovimiento->TXT_NOMBRE) 
+                        ? $op->itemmovimiento->TXT_NOMBRE 
+                        : (!is_null($fcim_obj) && !empty($fcim_obj->TXT_ITEM_MOV) 
+                            ? $fcim_obj->TXT_ITEM_MOV 
+                            : (!empty($op->TXT_ITEM_MOVIMIENTO) 
+                                ? $op->TXT_ITEM_MOVIMIENTO 
+                                : (!is_null($flujo_caja_obj) && !empty($flujo_caja_obj->TXT_NOMBRE) 
+                                    ? $flujo_caja_obj->TXT_NOMBRE 
+                                    : '-')));
+
                     $debe_mn = isset($op->CAN_DEBE_MN) ? (float)$op->CAN_DEBE_MN : 0;
                     $haber_mn = isset($op->CAN_HABER_MN) ? (float)$op->CAN_HABER_MN : 0;
                     $debe_me = isset($op->CAN_DEBE_ME) ? (float)$op->CAN_DEBE_ME : 0;
@@ -55,17 +90,49 @@
                     </div>
                 </div>
                 <div class="row" style="margin-top: 10px;">
-                    <div class="col-xs-12 col-sm-6 col-md-6">
-                        <span class="text-muted negrita">Categoría / Glosa:</span><br>
-                        <span>{{ $glosa }}</span>
+                    <div class="col-xs-12 col-sm-3 col-md-3">
+                        <span class="text-muted negrita">Empresa Afecta:</span><br>
+                        <span>{{ $empresa_afecta }}</span>
                     </div>
                     <div class="col-xs-12 col-sm-3 col-md-3">
                         <span class="text-muted negrita">Caja / Banco:</span><br>
                         <span>{{ $cajabanco }}</span>
                     </div>
                     <div class="col-xs-12 col-sm-3 col-md-3">
-                        <span class="text-muted negrita">Empresa Afecta:</span><br>
-                        <span>{{ $empresa_afecta }}</span>
+                        <span class="text-muted negrita">Flujo:</span><br>
+                        <span>{{ $flujo_caja }}</span>
+                    </div>
+                    <div class="col-xs-12 col-sm-3 col-md-3">
+                        <span class="text-muted negrita">Item Movimiento:</span><br>
+                        <span>{{ $item_movimiento }}</span>
+                    </div>
+                </div>
+                <div class="row" style="margin-top: 10px;">
+                    <div class="col-xs-12 col-sm-6 col-md-6">
+                        <span class="text-muted negrita">Categoría / Glosa:</span><br>
+                        <span>{{ $glosa }}</span>
+                    </div>
+                    <div class="col-xs-12 col-sm-6 col-md-6">
+                        <span class="text-muted negrita">Tipo Documento:</span><br>
+                        <span>@if(!empty($op->COD_TIPO_DOC)) [{{ $op->COD_TIPO_DOC }}] @endif {{ $op->NOM_TIPO_DOC ?? '-' }}</span>
+                    </div>
+                </div>
+                <div class="row" style="margin-top: 10px;">
+                    <div class="col-xs-12 col-sm-3 col-md-3">
+                        <span class="text-muted negrita">Cod. Producto:</span><br>
+                        <span>{{ $op->COD_PRODUCTO ?? '-' }}</span>
+                    </div>
+                    <div class="col-xs-12 col-sm-3 col-md-3">
+                        <span class="text-muted negrita">Producto / Servicio:</span><br>
+                        <span>{{ $op->NOM_PRODUCTO_SERVICIO ?? '-' }}</span>
+                    </div>
+                    <div class="col-xs-12 col-sm-3 col-md-3">
+                        <span class="text-muted negrita">Familia:</span><br>
+                        <span>{{ $op->NOM_FAMILIA ?? '-' }}</span>
+                    </div>
+                    <div class="col-xs-12 col-sm-3 col-md-3">
+                        <span class="text-muted negrita">Subfamilia / Cat. Servicio:</span><br>
+                        <span>{{ $op->NOM_SUBFAMILIA_SERVICIO ?? '-' }}</span>
                     </div>
                 </div>
                 <div class="row" style="margin-top: 10px; background-color: #f9f9f9; padding: 8px 0; border-radius: 4px;">
