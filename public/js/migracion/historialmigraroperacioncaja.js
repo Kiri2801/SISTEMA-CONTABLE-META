@@ -37,8 +37,8 @@ $(document).ready(function () {
         $('#formexportarexcel').submit();
     });
 
-    // Abrir Modal de Detalle al hacer clic en la fila o en el botón de ver detalle
-    $(".migracion").on('click', '.btn-detalle-opcaja, .dobleclick-historial-opcaja', function (e) {
+    // Abrir Modal de Detalle únicamente al hacer clic en el botón de ver detalle
+    $(".migracion").on('click', '.btn-detalle-opcaja', function (e) {
         e.preventDefault();
         var cod_referencia = $(this).attr('data-id');
         var _token = $('#token').val();

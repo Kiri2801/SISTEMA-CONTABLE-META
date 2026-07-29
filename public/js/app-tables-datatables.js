@@ -856,6 +856,10 @@ var App = (function () {
         });
 
         $("#tbl_historial_opcaja").dataTable({
+            scrollY: "400px",
+            scrollX: true,
+            scrollCollapse: true,
+            autoWidth: false,
             dom:
                 "<'row be-datatable-header'<'col-sm-6'l><'col-sm-6'f>>" +
                 "<'row be-datatable-body'<'col-sm-12'tr>>" +

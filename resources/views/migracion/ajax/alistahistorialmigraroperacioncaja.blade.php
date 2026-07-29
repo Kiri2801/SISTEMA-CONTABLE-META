@@ -1,8 +1,23 @@
-<table id="tbl_historial_opcaja" class="table table-striped table-borderless table-hover td-color-borde td-padding-7 listatabla">
+<style type="text/css">
+    #tbl_historial_opcaja thead th, #tbl_historial_opcaja tbody td {
+        white-space: nowrap !important;
+    }
+</style>
+<div style="width: 100%;">
+<table id="tbl_historial_opcaja" class="table table-striped table-borderless table-hover td-color-borde td-padding-7 listatabla" style="width: 100%;">
     <thead>
     <tr>
         <th>#</th>
-        <th>Empresa</th>
+        <th>Empresa Afecta</th>
+        <th>Caja / Banco</th>
+        <th>Flujo</th>
+        <th>Item Movimiento</th>
+        <th>Cod. Tipo Doc.</th>
+        <th>Tipo Documento</th>
+        <th>Cod. Producto</th>
+        <th>Producto / Servicio</th>
+        <th>Familia</th>
+        <th>Subfamilia / Cat. Servicio</th>
         <th>Periodo</th>
         <th>Cod. Operación Caja</th>
         <th>Fecha Operación</th>
@@ -16,17 +31,24 @@
     </thead>
     <tbody>
     @foreach($lista_historial as $index => $item)
-        <tr class="dobleclick-historial-opcaja" data-id="{{ $item->COD_REFERENCIA }}" style="cursor: pointer;">
+        <tr>
             <td>{{ $index + 1 }}</td>
-            <td>
-                @if(!empty($item->NOM_EMPR))
-                    {{ $item->NOM_EMPR }}
-                @elseif(!is_null($item->empresa))
-                    {{ $item->empresa->NOM_EMPR }}
-                @else
-                    {{ $item->COD_EMPR }}
-                @endif
-            </td>
+            @php
+                $empresa_afecta_nom = !empty($item->NOM_EMPR_AFECTA) ? $item->NOM_EMPR_AFECTA : (!empty($item->NOM_EMPR_AFECTA_CB) ? $item->NOM_EMPR_AFECTA_CB : (!empty($item->NOM_EMPR_AFECTA_BANCO) ? $item->NOM_EMPR_AFECTA_BANCO : (!empty($item->TXT_EMPR_AFECTA) ? $item->TXT_EMPR_AFECTA : (!is_null($item->operacion_caja) && !is_null($item->operacion_caja->empresaafecta) ? $item->operacion_caja->empresaafecta->NOM_EMPR : '-'))));
+                $cajabanco_nom = !empty($item->TXT_CAJA_BANCO) ? $item->TXT_CAJA_BANCO : (!empty($item->TXT_BANCO) ? $item->TXT_BANCO : (!is_null($item->operacion_caja) && !is_null($item->operacion_caja->cajabanco) ? ($item->operacion_caja->cajabanco->TXT_CAJA_BANCO ?? $item->operacion_caja->cajabanco->TXT_BANCO) : '-'));
+                $flujo_nom = !empty($item->NOM_FLUJO_CAJA) ? $item->NOM_FLUJO_CAJA : (!empty($item->NOM_FCIM_FLUJO) ? $item->NOM_FCIM_FLUJO : (!empty($item->TXT_FLUJO_CAJA) ? $item->TXT_FLUJO_CAJA : (!empty($item->NOM_ITEM_MOV_FLUJO) ? $item->NOM_ITEM_MOV_FLUJO : (!is_null($item->operacion_caja) && !is_null($item->operacion_caja->flujocaja) ? $item->operacion_caja->flujocaja->TXT_NOMBRE : '-'))));
+                $item_mov_nom = !empty($item->NOM_ITEM_MOVIMIENTO) ? $item->NOM_ITEM_MOVIMIENTO : (!empty($item->NOM_FCIM_ITEM) ? $item->NOM_FCIM_ITEM : (!empty($item->TXT_ITEM_MOVIMIENTO) ? $item->TXT_ITEM_MOVIMIENTO : (!empty($item->NOM_FLUJO_ITEM_MOV) ? $item->NOM_FLUJO_ITEM_MOV : (!is_null($item->operacion_caja) && !is_null($item->operacion_caja->itemmovimiento) ? $item->operacion_caja->itemmovimiento->TXT_NOMBRE : '-'))));
+            @endphp
+            <td>{{ $empresa_afecta_nom }}</td>
+            <td>{{ $cajabanco_nom }}</td>
+            <td>{{ $flujo_nom }}</td>
+            <td>{{ $item_mov_nom }}</td>
+            <td>{{ !empty($item->COD_TIPO_DOC) ? $item->COD_TIPO_DOC : '-' }}</td>
+            <td>{{ !empty($item->NOM_TIPO_DOC) ? $item->NOM_TIPO_DOC : '-' }}</td>
+            <td>{{ !empty($item->COD_PRODUCTO) ? $item->COD_PRODUCTO : '-' }}</td>
+            <td>{{ !empty($item->NOM_PRODUCTO_SERVICIO) ? $item->NOM_PRODUCTO_SERVICIO : '-' }}</td>
+            <td>{{ !empty($item->NOM_FAMILIA) ? $item->NOM_FAMILIA : '-' }}</td>
+            <td>{{ !empty($item->NOM_SUBFAMILIA_SERVICIO) ? $item->NOM_SUBFAMILIA_SERVICIO : '-' }}</td>
             <td>
                 @if(!empty($item->NOM_PERIODO))
                     {{ $item->NOM_PERIODO }}
@@ -88,13 +110,18 @@
     @endforeach
     </tbody>
 </table>
+</div>
 
 <script type="text/javascript">
     (function initTable() {
         if ($.fn.DataTable.isDataTable('#tbl_historial_opcaja')) {
             $('#tbl_historial_opcaja').DataTable().destroy();
         }
-        $('#tbl_historial_opcaja').DataTable({
+        var table = $('#tbl_historial_opcaja').DataTable({
+            scrollY: "400px",
+            scrollX: true,
+            scrollCollapse: true,
+            autoWidth: false,
             dom:
                 "<'row be-datatable-header'<'col-sm-6'l><'col-sm-6'f>>" +
                 "<'row be-datatable-body'<'col-sm-12'tr>>" +
@@ -121,5 +148,8 @@
                 }
             }
         });
+        setTimeout(function() {
+            table.columns.adjust();
+        }, 150);
     })();
 </script>

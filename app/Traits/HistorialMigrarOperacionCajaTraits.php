@@ -19,10 +19,26 @@ trait HistorialMigrarOperacionCajaTraits
      */
     public function hmoc_lista_historial_operacion_caja($periodo_id = '', $empresa_id = '', $anio = '')
     {
-        $query = WEBHistorialMigrar::with(['periodo', 'operacion_caja', 'empresa'])
+        $query = WEBHistorialMigrar::with([
+                'periodo',
+                'operacion_caja',
+                'operacion_caja.cajabanco',
+                'operacion_caja.empresaafecta',
+                'operacion_caja.flujocaja',
+                'operacion_caja.itemmovimiento',
+                'empresa'
+            ])
             ->leftJoin('TES.OPERACION_CAJA', 'TES.OPERACION_CAJA.COD_OPERACION_CAJA', '=', 'WEB.historialmigrar.COD_REFERENCIA')
             ->leftJoin('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.historialmigrar.COD_PERIODO')
             ->leftJoin('STD.EMPRESA', 'STD.EMPRESA.COD_EMPR', '=', 'WEB.historialmigrar.COD_EMPR')
+            ->leftJoin('STD.EMPRESA as EMPR_AFECTA', 'EMPR_AFECTA.COD_EMPR', '=', 'TES.OPERACION_CAJA.COD_EMPR_AFECTA')
+            ->leftJoin('TES.CAJA_BANCO as CAJA_BANCO_AFECTA', 'CAJA_BANCO_AFECTA.COD_CAJA_BANCO', '=', 'TES.OPERACION_CAJA.COD_EMPR_AFECTA')
+            ->leftJoin('TES.CAJA_BANCO', 'TES.CAJA_BANCO.COD_CAJA_BANCO', '=', 'TES.OPERACION_CAJA.COD_CAJA_BANCO')
+            ->leftJoin('CON.FLUJO_CAJA', 'CON.FLUJO_CAJA.COD_FLUJO_CAJA', '=', 'TES.OPERACION_CAJA.COD_FLUJO_CAJA')
+            ->leftJoin('CON.ITEM_MOVIMIENTO', 'CON.ITEM_MOVIMIENTO.COD_ITEM_MOVIMIENTO', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
+            ->leftJoin('CON.FLUJO_CAJA_ITEM_MOV', 'CON.FLUJO_CAJA_ITEM_MOV.COD_FLUJO_CAJA_ITEM_MOV', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
+            ->leftJoin('CON.FLUJO_CAJA as FLUJO_ITEM_MOV', 'FLUJO_ITEM_MOV.COD_FLUJO_CAJA', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
+            ->leftJoin('CON.ITEM_MOVIMIENTO as ITEM_MOV_FLUJO', 'ITEM_MOV_FLUJO.COD_ITEM_MOVIMIENTO', '=', 'TES.OPERACION_CAJA.COD_FLUJO_CAJA')
             ->where(function ($q) {
                 $q->where('WEB.historialmigrar.TXT_TIPO_REFERENCIA', '=', 'tes.operacion_caja')
                   ->orWhere('WEB.historialmigrar.TXT_TIPO_REFERENCIA', '=', 'TES.OPERACION_CAJA');
@@ -48,7 +64,92 @@ trait HistorialMigrarOperacionCajaTraits
         $lista = $query->select(
                 'WEB.historialmigrar.*',
                 'CON.PERIODO.TXT_NOMBRE as NOM_PERIODO',
-                'STD.EMPRESA.NOM_EMPR'
+                'STD.EMPRESA.NOM_EMPR',
+                'EMPR_AFECTA.NOM_EMPR as NOM_EMPR_AFECTA',
+                'CAJA_BANCO_AFECTA.TXT_CAJA_BANCO as NOM_EMPR_AFECTA_CB',
+                'CAJA_BANCO_AFECTA.TXT_BANCO as NOM_EMPR_AFECTA_BANCO',
+                'TES.OPERACION_CAJA.TXT_EMPR_AFECTA',
+                'TES.CAJA_BANCO.TXT_CAJA_BANCO',
+                'TES.CAJA_BANCO.TXT_BANCO',
+                'TES.OPERACION_CAJA.TXT_FLUJO_CAJA',
+                'TES.OPERACION_CAJA.TXT_ITEM_MOVIMIENTO',
+                'CON.FLUJO_CAJA.TXT_NOMBRE as NOM_FLUJO_CAJA',
+                'CON.ITEM_MOVIMIENTO.TXT_NOMBRE as NOM_ITEM_MOVIMIENTO',
+                'CON.FLUJO_CAJA_ITEM_MOV.TXT_ITEM_MOV as NOM_FCIM_ITEM',
+                'CON.FLUJO_CAJA_ITEM_MOV.TXT_FLUJO_CAJA as NOM_FCIM_FLUJO',
+                'FLUJO_ITEM_MOV.TXT_NOMBRE as NOM_FLUJO_ITEM_MOV',
+                'ITEM_MOV_FLUJO.TXT_NOMBRE as NOM_ITEM_MOV_FLUJO',
+                DB::raw("(
+                    SELECT STUFF((
+                        SELECT DISTINCT ', ' + COALESCE(NULLIF(DOC.COD_CATEGORIA_TIPO_DOC, ''), '-')
+                        FROM CON.ASIENTO_MOVIMIENTO AM
+                        INNER JOIN CMP.DOCUMENTO_CTBLE DOC ON DOC.COD_DOCUMENTO_CTBLE = AM.TXT_REFERENCIA
+                        WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
+                          AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
+                        FOR XML PATH(''), TYPE
+                    ).value('.', 'NVARCHAR(MAX)'), 1, 2, '')
+                ) as COD_TIPO_DOC"),
+                DB::raw("(
+                    SELECT STUFF((
+                        SELECT DISTINCT ', ' + COALESCE(NULLIF(DOC.TXT_CATEGORIA_TIPO_DOC, ''), '-')
+                        FROM CON.ASIENTO_MOVIMIENTO AM
+                        INNER JOIN CMP.DOCUMENTO_CTBLE DOC ON DOC.COD_DOCUMENTO_CTBLE = AM.TXT_REFERENCIA
+                        WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
+                          AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
+                        FOR XML PATH(''), TYPE
+                    ).value('.', 'NVARCHAR(MAX)'), 1, 2, '')
+                ) as NOM_TIPO_DOC"),
+                DB::raw("(
+                    SELECT STUFF((
+                        SELECT DISTINCT ', ' + COALESCE(NULLIF(DP.COD_PRODUCTO, ''), '-')
+                        FROM CON.ASIENTO_MOVIMIENTO AM
+                        INNER JOIN CMP.DETALLE_PRODUCTO DP ON DP.COD_TABLA = AM.TXT_REFERENCIA
+                        WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
+                          AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
+                        FOR XML PATH(''), TYPE
+                    ).value('.', 'NVARCHAR(MAX)'), 1, 2, '')
+                ) as COD_PRODUCTO"),
+                DB::raw("(
+                    SELECT STUFF((
+                        SELECT DISTINCT ', ' + COALESCE(NULLIF(DP.TXT_NOMBRE_PRODUCTO, ''), NULLIF(DP.TXT_DETALLE_PRODUCTO, ''), P.NOM_PRODUCTO, DP.TXT_DESCRIPCION, '-')
+                        FROM CON.ASIENTO_MOVIMIENTO AM
+                        INNER JOIN CMP.DETALLE_PRODUCTO DP ON DP.COD_TABLA = AM.TXT_REFERENCIA
+                        LEFT JOIN ALM.PRODUCTO P ON P.COD_PRODUCTO = DP.COD_PRODUCTO
+                        WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
+                          AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
+                        FOR XML PATH(''), TYPE
+                    ).value('.', 'NVARCHAR(MAX)'), 1, 2, '')
+                ) as NOM_PRODUCTO_SERVICIO"),
+                DB::raw("(
+                    SELECT STUFF((
+                        SELECT DISTINCT ', ' + COALESCE(NULLIF(FAM.NOM_CATEGORIA, ''), '-')
+                        FROM CON.ASIENTO_MOVIMIENTO AM
+                        INNER JOIN CMP.DETALLE_PRODUCTO DP ON DP.COD_TABLA = AM.TXT_REFERENCIA
+                        LEFT JOIN ALM.PRODUCTO P ON P.COD_PRODUCTO = DP.COD_PRODUCTO
+                        LEFT JOIN CMP.CATEGORIA FAM ON FAM.COD_CATEGORIA = P.COD_CATEGORIA_FAMILIA
+                        WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
+                          AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
+                        FOR XML PATH(''), TYPE
+                    ).value('.', 'NVARCHAR(MAX)'), 1, 2, '')
+                ) as NOM_FAMILIA"),
+                DB::raw("(
+                    SELECT STUFF((
+                        SELECT DISTINCT ', ' + COALESCE(
+                            NULLIF(CASE 
+                                WHEN P.IND_MATERIAL_SERVICIO = 'S' OR (P.COD_CATEGORIA_SERVICIO IS NOT NULL AND P.COD_CATEGORIA_SERVICIO != '') THEN SERV.NOM_CATEGORIA 
+                                ELSE SUBFAM.NOM_CATEGORIA 
+                            END, ''), '-'
+                        )
+                        FROM CON.ASIENTO_MOVIMIENTO AM
+                        INNER JOIN CMP.DETALLE_PRODUCTO DP ON DP.COD_TABLA = AM.TXT_REFERENCIA
+                        LEFT JOIN ALM.PRODUCTO P ON P.COD_PRODUCTO = DP.COD_PRODUCTO
+                        LEFT JOIN CMP.CATEGORIA SUBFAM ON SUBFAM.COD_CATEGORIA = P.COD_CATEGORIA_SUB_FAMILIA
+                        LEFT JOIN CMP.CATEGORIA SERV ON SERV.COD_CATEGORIA = P.COD_CATEGORIA_SERVICIO
+                        WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
+                          AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
+                        FOR XML PATH(''), TYPE
+                    ).value('.', 'NVARCHAR(MAX)'), 1, 2, '')
+                ) as NOM_SUBFAMILIA_SERVICIO")
             )
             ->orderBy('WEB.historialmigrar.COD_REFERENCIA', 'desc')
             ->get();
@@ -69,7 +170,8 @@ trait HistorialMigrarOperacionCajaTraits
             })
             ->first();
 
-        $operacion_caja = TESOperacionCaja::where('COD_OPERACION_CAJA', '=', $cod_referencia)->first();
+        $operacion_caja = TESOperacionCaja::with(['cajabanco', 'empresaafecta', 'flujocaja', 'itemmovimiento'])
+            ->where('COD_OPERACION_CAJA', '=', $cod_referencia)->first();
         if (!$operacion_caja) {
             $operacion_caja = DB::table('TES.OPERACION_CAJA')->where('COD_OPERACION_CAJA', '=', $cod_referencia)->first();
         }
