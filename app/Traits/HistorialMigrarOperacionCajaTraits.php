@@ -28,17 +28,17 @@ trait HistorialMigrarOperacionCajaTraits
                 'operacion_caja.itemmovimiento',
                 'empresa'
             ])
-            ->leftJoin('TES.OPERACION_CAJA', 'TES.OPERACION_CAJA.COD_OPERACION_CAJA', '=', 'WEB.historialmigrar.COD_REFERENCIA')
-            ->leftJoin('CON.PERIODO', 'CON.PERIODO.COD_PERIODO', '=', 'WEB.historialmigrar.COD_PERIODO')
-            ->leftJoin('STD.EMPRESA', 'STD.EMPRESA.COD_EMPR', '=', 'WEB.historialmigrar.COD_EMPR')
-            ->leftJoin('STD.EMPRESA as EMPR_AFECTA', 'EMPR_AFECTA.COD_EMPR', '=', 'TES.OPERACION_CAJA.COD_EMPR_AFECTA')
-            ->leftJoin('TES.CAJA_BANCO as CAJA_BANCO_AFECTA', 'CAJA_BANCO_AFECTA.COD_CAJA_BANCO', '=', 'TES.OPERACION_CAJA.COD_EMPR_AFECTA')
-            ->leftJoin('TES.CAJA_BANCO', 'TES.CAJA_BANCO.COD_CAJA_BANCO', '=', 'TES.OPERACION_CAJA.COD_CAJA_BANCO')
-            ->leftJoin('CON.FLUJO_CAJA', 'CON.FLUJO_CAJA.COD_FLUJO_CAJA', '=', 'TES.OPERACION_CAJA.COD_FLUJO_CAJA')
-            ->leftJoin('CON.ITEM_MOVIMIENTO', 'CON.ITEM_MOVIMIENTO.COD_ITEM_MOVIMIENTO', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
-            ->leftJoin('CON.FLUJO_CAJA_ITEM_MOV', 'CON.FLUJO_CAJA_ITEM_MOV.COD_FLUJO_CAJA_ITEM_MOV', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
-            ->leftJoin('CON.FLUJO_CAJA as FLUJO_ITEM_MOV', 'FLUJO_ITEM_MOV.COD_FLUJO_CAJA', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
-            ->leftJoin('CON.ITEM_MOVIMIENTO as ITEM_MOV_FLUJO', 'ITEM_MOV_FLUJO.COD_ITEM_MOVIMIENTO', '=', 'TES.OPERACION_CAJA.COD_FLUJO_CAJA')
+            ->leftJoin(DB::raw('TES.OPERACION_CAJA WITH (NOLOCK)'), 'TES.OPERACION_CAJA.COD_OPERACION_CAJA', '=', 'WEB.historialmigrar.COD_REFERENCIA')
+            ->leftJoin(DB::raw('CON.PERIODO WITH (NOLOCK)'), 'CON.PERIODO.COD_PERIODO', '=', 'WEB.historialmigrar.COD_PERIODO')
+            ->leftJoin(DB::raw('STD.EMPRESA WITH (NOLOCK)'), 'STD.EMPRESA.COD_EMPR', '=', 'WEB.historialmigrar.COD_EMPR')
+            ->leftJoin(DB::raw('STD.EMPRESA as EMPR_AFECTA WITH (NOLOCK)'), 'EMPR_AFECTA.COD_EMPR', '=', 'TES.OPERACION_CAJA.COD_EMPR_AFECTA')
+            ->leftJoin(DB::raw('TES.CAJA_BANCO as CAJA_BANCO_AFECTA WITH (NOLOCK)'), 'CAJA_BANCO_AFECTA.COD_CAJA_BANCO', '=', 'TES.OPERACION_CAJA.COD_EMPR_AFECTA')
+            ->leftJoin(DB::raw('TES.CAJA_BANCO WITH (NOLOCK)'), 'TES.CAJA_BANCO.COD_CAJA_BANCO', '=', 'TES.OPERACION_CAJA.COD_CAJA_BANCO')
+            ->leftJoin(DB::raw('CON.FLUJO_CAJA WITH (NOLOCK)'), 'CON.FLUJO_CAJA.COD_FLUJO_CAJA', '=', 'TES.OPERACION_CAJA.COD_FLUJO_CAJA')
+            ->leftJoin(DB::raw('CON.ITEM_MOVIMIENTO WITH (NOLOCK)'), 'CON.ITEM_MOVIMIENTO.COD_ITEM_MOVIMIENTO', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
+            ->leftJoin(DB::raw('CON.FLUJO_CAJA_ITEM_MOV WITH (NOLOCK)'), 'CON.FLUJO_CAJA_ITEM_MOV.COD_FLUJO_CAJA_ITEM_MOV', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
+            ->leftJoin(DB::raw('CON.FLUJO_CAJA as FLUJO_ITEM_MOV WITH (NOLOCK)'), 'FLUJO_ITEM_MOV.COD_FLUJO_CAJA', '=', 'TES.OPERACION_CAJA.COD_ITEM_MOVIMIENTO')
+            ->leftJoin(DB::raw('CON.ITEM_MOVIMIENTO as ITEM_MOV_FLUJO WITH (NOLOCK)'), 'ITEM_MOV_FLUJO.COD_ITEM_MOVIMIENTO', '=', 'TES.OPERACION_CAJA.COD_FLUJO_CAJA')
             ->where(function ($q) {
                 $q->where('WEB.historialmigrar.TXT_TIPO_REFERENCIA', '=', 'tes.operacion_caja')
                   ->orWhere('WEB.historialmigrar.TXT_TIPO_REFERENCIA', '=', 'TES.OPERACION_CAJA');
@@ -46,7 +46,7 @@ trait HistorialMigrarOperacionCajaTraits
             ->where('WEB.historialmigrar.IND_ERROR', '=', 1)
             ->whereNotExists(function ($sub) {
                 $sub->select(DB::raw(1))
-                    ->from('WEB.historialmigrar as HM_SUCCESS')
+                    ->from(DB::raw('WEB.historialmigrar as HM_SUCCESS WITH (NOLOCK)'))
                     ->whereColumn('HM_SUCCESS.COD_REFERENCIA', 'WEB.historialmigrar.COD_REFERENCIA')
                     ->whereRaw("COALESCE(HM_SUCCESS.TXT_REFERENCIA, '') = COALESCE(WEB.historialmigrar.TXT_REFERENCIA, '')")
                     ->where('HM_SUCCESS.IND_ERROR', '!=', 1);
@@ -89,8 +89,8 @@ trait HistorialMigrarOperacionCajaTraits
                 DB::raw("(
                     SELECT STUFF((
                         SELECT DISTINCT ', ' + COALESCE(NULLIF(DOC.COD_CATEGORIA_TIPO_DOC, ''), '-')
-                        FROM CON.ASIENTO_MOVIMIENTO AM
-                        INNER JOIN CMP.DOCUMENTO_CTBLE DOC ON DOC.COD_DOCUMENTO_CTBLE = AM.TXT_REFERENCIA
+                        FROM CON.ASIENTO_MOVIMIENTO AM WITH (NOLOCK)
+                        INNER JOIN CMP.DOCUMENTO_CTBLE DOC WITH (NOLOCK) ON DOC.COD_DOCUMENTO_CTBLE = AM.TXT_REFERENCIA
                         WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
                           AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
                         FOR XML PATH(''), TYPE
@@ -99,8 +99,8 @@ trait HistorialMigrarOperacionCajaTraits
                 DB::raw("(
                     SELECT STUFF((
                         SELECT DISTINCT ', ' + COALESCE(NULLIF(DOC.TXT_CATEGORIA_TIPO_DOC, ''), '-')
-                        FROM CON.ASIENTO_MOVIMIENTO AM
-                        INNER JOIN CMP.DOCUMENTO_CTBLE DOC ON DOC.COD_DOCUMENTO_CTBLE = AM.TXT_REFERENCIA
+                        FROM CON.ASIENTO_MOVIMIENTO AM WITH (NOLOCK)
+                        INNER JOIN CMP.DOCUMENTO_CTBLE DOC WITH (NOLOCK) ON DOC.COD_DOCUMENTO_CTBLE = AM.TXT_REFERENCIA
                         WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
                           AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
                         FOR XML PATH(''), TYPE
@@ -109,8 +109,8 @@ trait HistorialMigrarOperacionCajaTraits
                 DB::raw("(
                     SELECT STUFF((
                         SELECT DISTINCT ', ' + COALESCE(NULLIF(DP.COD_PRODUCTO, ''), '-')
-                        FROM CON.ASIENTO_MOVIMIENTO AM
-                        INNER JOIN CMP.DETALLE_PRODUCTO DP ON DP.COD_TABLA = AM.TXT_REFERENCIA
+                        FROM CON.ASIENTO_MOVIMIENTO AM WITH (NOLOCK)
+                        INNER JOIN CMP.DETALLE_PRODUCTO DP WITH (NOLOCK) ON DP.COD_TABLA = AM.TXT_REFERENCIA
                         WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
                           AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
                         FOR XML PATH(''), TYPE
@@ -119,9 +119,9 @@ trait HistorialMigrarOperacionCajaTraits
                 DB::raw("(
                     SELECT STUFF((
                         SELECT DISTINCT ', ' + COALESCE(NULLIF(DP.TXT_NOMBRE_PRODUCTO, ''), NULLIF(DP.TXT_DETALLE_PRODUCTO, ''), P.NOM_PRODUCTO, DP.TXT_DESCRIPCION, '-')
-                        FROM CON.ASIENTO_MOVIMIENTO AM
-                        INNER JOIN CMP.DETALLE_PRODUCTO DP ON DP.COD_TABLA = AM.TXT_REFERENCIA
-                        LEFT JOIN ALM.PRODUCTO P ON P.COD_PRODUCTO = DP.COD_PRODUCTO
+                        FROM CON.ASIENTO_MOVIMIENTO AM WITH (NOLOCK)
+                        INNER JOIN CMP.DETALLE_PRODUCTO DP WITH (NOLOCK) ON DP.COD_TABLA = AM.TXT_REFERENCIA
+                        LEFT JOIN ALM.PRODUCTO P WITH (NOLOCK) ON P.COD_PRODUCTO = DP.COD_PRODUCTO
                         WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
                           AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
                         FOR XML PATH(''), TYPE
@@ -130,10 +130,10 @@ trait HistorialMigrarOperacionCajaTraits
                 DB::raw("(
                     SELECT STUFF((
                         SELECT DISTINCT ', ' + COALESCE(NULLIF(FAM.NOM_CATEGORIA, ''), '-')
-                        FROM CON.ASIENTO_MOVIMIENTO AM
-                        INNER JOIN CMP.DETALLE_PRODUCTO DP ON DP.COD_TABLA = AM.TXT_REFERENCIA
-                        LEFT JOIN ALM.PRODUCTO P ON P.COD_PRODUCTO = DP.COD_PRODUCTO
-                        LEFT JOIN CMP.CATEGORIA FAM ON FAM.COD_CATEGORIA = P.COD_CATEGORIA_FAMILIA
+                        FROM CON.ASIENTO_MOVIMIENTO AM WITH (NOLOCK)
+                        INNER JOIN CMP.DETALLE_PRODUCTO DP WITH (NOLOCK) ON DP.COD_TABLA = AM.TXT_REFERENCIA
+                        LEFT JOIN ALM.PRODUCTO P WITH (NOLOCK) ON P.COD_PRODUCTO = DP.COD_PRODUCTO
+                        LEFT JOIN CMP.CATEGORIA FAM WITH (NOLOCK) ON FAM.COD_CATEGORIA = P.COD_CATEGORIA_FAMILIA
                         WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
                           AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
                         FOR XML PATH(''), TYPE
@@ -147,11 +147,11 @@ trait HistorialMigrarOperacionCajaTraits
                                 ELSE SUBFAM.NOM_CATEGORIA 
                             END, ''), '-'
                         )
-                        FROM CON.ASIENTO_MOVIMIENTO AM
-                        INNER JOIN CMP.DETALLE_PRODUCTO DP ON DP.COD_TABLA = AM.TXT_REFERENCIA
-                        LEFT JOIN ALM.PRODUCTO P ON P.COD_PRODUCTO = DP.COD_PRODUCTO
-                        LEFT JOIN CMP.CATEGORIA SUBFAM ON SUBFAM.COD_CATEGORIA = P.COD_CATEGORIA_SUB_FAMILIA
-                        LEFT JOIN CMP.CATEGORIA SERV ON SERV.COD_CATEGORIA = P.COD_CATEGORIA_SERVICIO
+                        FROM CON.ASIENTO_MOVIMIENTO AM WITH (NOLOCK)
+                        INNER JOIN CMP.DETALLE_PRODUCTO DP WITH (NOLOCK) ON DP.COD_TABLA = AM.TXT_REFERENCIA
+                        LEFT JOIN ALM.PRODUCTO P WITH (NOLOCK) ON P.COD_PRODUCTO = DP.COD_PRODUCTO
+                        LEFT JOIN CMP.CATEGORIA SUBFAM WITH (NOLOCK) ON SUBFAM.COD_CATEGORIA = P.COD_CATEGORIA_SUB_FAMILIA
+                        LEFT JOIN CMP.CATEGORIA SERV WITH (NOLOCK) ON SERV.COD_CATEGORIA = P.COD_CATEGORIA_SERVICIO
                         WHERE AM.COD_ASIENTO = TES.OPERACION_CAJA.COD_ASIENTO
                           AND (AM.TXT_TIPO_REFERENCIA = 'cmp.documento_ctble' OR AM.TXT_TIPO_REFERENCIA = 'CMP.DOCUMENTO_CTBLE')
                         FOR XML PATH(''), TYPE
@@ -180,7 +180,7 @@ trait HistorialMigrarOperacionCajaTraits
         $operacion_caja = TESOperacionCaja::with(['cajabanco', 'empresaafecta', 'flujocaja', 'itemmovimiento'])
             ->where('COD_OPERACION_CAJA', '=', $cod_referencia)->first();
         if (!$operacion_caja) {
-            $operacion_caja = DB::table('TES.OPERACION_CAJA')->where('COD_OPERACION_CAJA', '=', $cod_referencia)->first();
+            $operacion_caja = DB::table(DB::raw('TES.OPERACION_CAJA WITH (NOLOCK)'))->where('COD_OPERACION_CAJA', '=', $cod_referencia)->first();
         }
 
         $cod_asiento = '';
@@ -190,14 +190,14 @@ trait HistorialMigrarOperacionCajaTraits
 
         $asiento = null;
         if (!empty($cod_asiento)) {
-            $asiento = DB::table('CON.ASIENTO')->where('COD_ASIENTO', '=', $cod_asiento)->first();
+            $asiento = DB::table(DB::raw('CON.ASIENTO WITH (NOLOCK)'))->where('COD_ASIENTO', '=', $cod_asiento)->first();
             if (!$asiento) {
-                $asiento = DB::table('WEB.asientos')->where('COD_ASIENTO', '=', $cod_asiento)->first();
+                $asiento = DB::table(DB::raw('WEB.asientos WITH (NOLOCK)'))->where('COD_ASIENTO', '=', $cod_asiento)->first();
             }
         } else {
-            $asiento = DB::table('CON.ASIENTO')->where('TXT_REFERENCIA', '=', $cod_referencia)->orWhere('COD_ASIENTO', '=', $cod_referencia)->first();
+            $asiento = DB::table(DB::raw('CON.ASIENTO WITH (NOLOCK)'))->where('TXT_REFERENCIA', '=', $cod_referencia)->orWhere('COD_ASIENTO', '=', $cod_referencia)->first();
             if (!$asiento) {
-                $asiento = DB::table('WEB.asientos')->where('TXT_REFERENCIA', '=', $cod_referencia)->orWhere('COD_ASIENTO', '=', $cod_referencia)->first();
+                $asiento = DB::table(DB::raw('WEB.asientos WITH (NOLOCK)'))->where('TXT_REFERENCIA', '=', $cod_referencia)->orWhere('COD_ASIENTO', '=', $cod_referencia)->first();
             }
             if ($asiento && isset($asiento->COD_ASIENTO)) {
                 $cod_asiento = trim($asiento->COD_ASIENTO);
@@ -206,13 +206,13 @@ trait HistorialMigrarOperacionCajaTraits
 
         $movimientos = collect();
         if (!empty($cod_asiento)) {
-            $movimientos = DB::table('CON.ASIENTO_MOVIMIENTO')
+            $movimientos = DB::table(DB::raw('CON.ASIENTO_MOVIMIENTO WITH (NOLOCK)'))
                 ->where('COD_ASIENTO', '=', $cod_asiento)
                 ->orderBy('NRO_LINEA', 'asc')
                 ->get();
 
             if ($movimientos->isEmpty()) {
-                $movimientos = DB::table('WEB.asientomovimientos')
+                $movimientos = DB::table(DB::raw('WEB.asientomovimientos WITH (NOLOCK)'))
                     ->where('COD_ASIENTO', '=', $cod_asiento)
                     ->orderBy('NRO_LINEA', 'asc')
                     ->get();
