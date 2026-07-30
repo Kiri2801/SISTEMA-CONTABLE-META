@@ -43,7 +43,14 @@ trait HistorialMigrarOperacionCajaTraits
                 $q->where('WEB.historialmigrar.TXT_TIPO_REFERENCIA', '=', 'tes.operacion_caja')
                   ->orWhere('WEB.historialmigrar.TXT_TIPO_REFERENCIA', '=', 'TES.OPERACION_CAJA');
             })
-            ->where('WEB.historialmigrar.IND_ERROR', '=', 1);
+            ->where('WEB.historialmigrar.IND_ERROR', '=', 1)
+            ->whereNotExists(function ($sub) {
+                $sub->select(DB::raw(1))
+                    ->from('WEB.historialmigrar as HM_SUCCESS')
+                    ->whereColumn('HM_SUCCESS.COD_REFERENCIA', 'WEB.historialmigrar.COD_REFERENCIA')
+                    ->whereRaw("COALESCE(HM_SUCCESS.TXT_REFERENCIA, '') = COALESCE(WEB.historialmigrar.TXT_REFERENCIA, '')")
+                    ->where('HM_SUCCESS.IND_ERROR', '!=', 1);
+            });
 
         if (!empty($empresa_id) && $empresa_id != 'TODOS') {
             $query->where(function ($q) use ($empresa_id) {
