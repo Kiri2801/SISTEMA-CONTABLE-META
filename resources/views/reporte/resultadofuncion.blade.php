@@ -39,6 +39,10 @@
                                     <span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span>
                                           --}}
+                                    <a href="#" class="tooltipcss opciones generarestadoresultado">
+                                        <span class="tooltiptext">GENERAR ESTADO DE RESULTADOS</span>
+                                        <span class="icon mdi mdi-refresh-sync"></span>
+                                    </a>
                                     <a href="#" class="tooltipcss opciones buscarrf">
                                         <span class="tooltiptext">BUSCAR ESTADO DE RESULTADOS POR FUNCIÓN</span>
                                         <span class="icon mdi mdi-search"></span>
@@ -48,17 +52,6 @@
                                         <span class="tooltiptext">DESCARGAR ARCHIVO EXCEL</span>
                                         <span class="icon mdi mdi--file-excel"></span>
                                     </a>
-                                    {{--
-                                    <ul class="dropdown-menu" aria-labelledby="menudespacho"
-                                        style="margin: 7px -169px 0px;">
-
-                                        <li>
-                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>ARCHIVO
-                                                    ESTADO DE RESULTADOS POR FUNCIÓN EXCEL</b> <span
-                                                        class="mdi mdi-check-circle"></span></a>
-                                        </li>
-                                    </ul>
-                                    --}}
                                 </div>
 
                             </div>
@@ -97,6 +90,12 @@
 
                                         <div class='ajax_anio'>
                                             @include('general.combo.cperiodotitulo')
+                                        </div>
+
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte" style="margin-top: 22px;">
+                                            <button class="btn btn-space btn-primary generarestadoresultado" type="button">
+                                                <i class="icon mdi mdi-refresh-sync"></i> Generar Estado de Resultados
+                                            </button>
                                         </div>
 
                                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>

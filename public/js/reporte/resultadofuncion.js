@@ -52,6 +52,47 @@ $(document).ready(function(){
     });
 
 
+    $(".resultadofuncion").on('click', '.generarestadoresultado', function(event) {
+        event.preventDefault();
+        var anio = $('#anio').val();
+        var periodo_inicio_id = $('#periodo_inicio_id').val();
+        var periodo_fin_id = $('#periodo_fin_id').val();
+        var _token = $('#token').val();
+
+        if (anio == '') { alerterrorajax("Seleccione un año."); return false; }
+        if (periodo_inicio_id == '') { alerterrorajax("Seleccione un periodo inicio."); return false; }
+        if (periodo_fin_id == '') { alerterrorajax("Seleccione un periodo fin."); return false; }
+
+        var data = {
+            _token: _token,
+            anio: anio,
+            periodo_inicio_id: periodo_inicio_id,
+            periodo_fin_id: periodo_fin_id
+        };
+
+        if (typeof opencargando === 'function') { opencargando(); }
+        $.ajax({
+            type: 'POST',
+            url: carpeta + '/ajax-generar-estado-resultados',
+            data: data,
+            dataType: 'json',
+            success: function(response) {
+                if (typeof closecargando === 'function') { closecargando(); }
+                if (response.error) {
+                    alerterrorajax(response.mensaje);
+                } else {
+                    alertsuccessajax(response.mensaje);
+                    $(".buscarrf").trigger('click');
+                }
+            },
+            error: function(xhr, status, error) {
+                if (typeof closecargando === 'function') { closecargando(); }
+                alerterrorajax("Ocurrió un error al generar el Estado de Resultados.");
+            }
+        });
+    });
+
+
     $(".resultadofuncion").on('change','#anio', function() {
 
         event.preventDefault();

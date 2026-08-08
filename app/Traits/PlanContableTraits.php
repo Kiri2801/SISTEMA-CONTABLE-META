@@ -541,8 +541,9 @@ trait PlanContableTraits
     {
         $lista_balance = array();
 
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_BALANCE_GENERAL 
-											@COD_ANIO = ?,
+        //$stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_BALANCE_GENERAL 
+		$stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.CONSULTAR_BALANCE_GENERAL_PRUEBA 
+                                            @COD_ANIO = ?,
 											@COD_EMPRESA = ?,
 											@COD_PERIODO_INI = ?,
 											@COD_PERIODO_FIN = ?,

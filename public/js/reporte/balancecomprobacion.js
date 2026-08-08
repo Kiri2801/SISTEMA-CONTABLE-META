@@ -49,6 +49,56 @@ $(document).ready(function () {
         $('#formdescargar').submit();
     });
 
+    $(".balancecomprobacion").on('click', '.generarbalancecomprobacion', function (event) {
+
+        event.preventDefault();
+        let anio = $('#anio').val();
+        let periodo_inicio_id = $('#periodo_inicio_id').val();
+        let periodo_fin_id = $('#periodo_fin_id').val();
+
+        //validaciones
+        if (anio === '') {
+            alerterrorajax("Seleccione un año.");
+            return false;
+        }
+        if (periodo_inicio_id === '') {
+            alerterrorajax("Seleccione un periodo inicio.");
+            return false;
+        }
+        if (periodo_fin_id === '') {
+            alerterrorajax("Seleccione un periodo fin.");
+            return false;
+        }
+
+        abrircargando();
+        let url_ajax = window.location.origin + window.location.pathname.replace(/\/gestion-.*$/, '/ajax-generar-balance-comprobacion');
+
+        $.ajax({
+            type: "POST",
+            url: url_ajax,
+            data: {
+                _token: _token,
+                anio: anio,
+                periodo_inicio_id: periodo_inicio_id,
+                periodo_fin_id: periodo_fin_id
+            },
+            success: function (data) {
+                cerrarcargando();
+                if (data.error) {
+                    alerterrorajax(data.mensaje);
+                } else {
+                    alertsf(data.mensaje);
+                    $(".buscarbalancecomprobacion").trigger('click');
+                }
+            },
+            error: function (data) {
+                cerrarcargando();
+                alerterrorajax("Error al generar el Balance de Comprobación.");
+            }
+        });
+
+    });
+
     $(".balancecomprobacion").on('click', '.buscarbalancecomprobacion', function () {
 
         event.preventDefault();

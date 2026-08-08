@@ -440,6 +440,16 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-situacion-financiera/{idopcion}', 'ReporteController@actionGestionSituacionFinanciera');
     Route::any('/ajax-buscar-situacion-financiera', 'ReporteController@actionAjaxBuscarSituacionFinanciera');
     Route::any('/descargar-situacion-financiera-excel', 'ReporteController@actionSituacionFinancieraExcel');
+    Route::any('/ajax-generar-situacion-financiera', 'ReporteController@actionAjaxGenerarSituacionFinanciera');
+    Route::any('/ajax-generar-balance-comprobacion', 'ReporteController@actionAjaxGenerarBalanceComprobacion');
+
+    Route::any('/gestion-conciliacion-operacion-caja-banco/{idopcion}', 'ReporteController@actionGestionConciliacionOperacionCajaBanco');
+    Route::any('/ajax-buscar-conciliacion-operacion-caja-banco', 'ReporteController@actionAjaxBuscarConciliacionOperacionCajaBanco');
+    Route::any('/descargar-conciliacion-operacion-caja-banco-excel', 'ReporteController@actionDescargarConciliacionOperacionCajaBancoExcel');
+    Route::any('/ajax-combo-caja-banco-xreferencia', 'ReporteController@actionAjaxComboCajaBancoXReferencia');
+    Route::any('/ajax-detalle-operacion-caja-banco', 'ReporteController@actionAjaxDetalleOperacionCajaBanco');
+    Route::any('/ajax-formulario-editar-asiento-contable', 'ReporteController@actionAjaxFormularioEditarAsientoContable');
+    Route::any('/ajax-guardar-asiento-contable', 'ReporteController@actionAjaxGuardarAsientoContable');
 
     Route::any('/gestion-de-estado-situacion-financiera-nuevo/{idopcion}', 'ReporteController@actionGestionSituacionFinancieraNuevo');
     Route::any('/ajax-buscar-situacion-financiera-nuevo', 'ReporteController@actionAjaxBuscarSituacionFinancieraNuevo');
@@ -465,6 +475,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-resultado-funcion/{idopcion}', 'ReporteController@actionGestionResultadoFuncion');
     Route::any('/ajax-buscar-resultado-funcion', 'ReporteController@actionAjaxBuscarResultadoFuncion');
     Route::any('/descargar-resultado-funcion-excel', 'ReporteController@actionResutadoFuncionExcel');
+    Route::any('/ajax-generar-estado-resultados', 'ReporteController@actionAjaxGenerarEstadoResultados');
 
     Route::any('/consulta-ingresos-mensuales/{idopcion}', 'ReporteController@actionGestionIngresosMensuales');
     Route::any('/ajax-buscar-ingresos-mensuales', 'ReporteController@actionAjaxBuscarIngresosMensuales');
@@ -722,6 +733,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-de-compras-sin-cpe/{idopcion}', 'ComprasSinCpeController@actionListarComprasSinCpe');
     Route::post('/ajax-reporte-compras-sin-cpe', 'ComprasSinCpeController@actionAjaxReporteComprasSinCpe');
     Route::post('/descargar-excel-compras-sin-cpe', 'ComprasSinCpeController@actionDescargarExcelComprasSinCpe');
+
+    Route::any('/ajax-cargar-asiento-conciliacion', 'ReporteController@actionAjaxCargarAsientoConciliacion');
+    Route::any('/ajax-guardar-asiento-conciliacion', 'ReporteController@actionAjaxGuardarAsientoConciliacion');
+    Route::any('/ajax-obtener-tipo-cambio-fecha', 'ReporteController@actionAjaxObtenerTipoCambioFecha');
 
 });
 

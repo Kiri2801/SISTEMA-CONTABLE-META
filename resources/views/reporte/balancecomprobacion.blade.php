@@ -43,6 +43,10 @@
                                 <div class="dropdown">
                                     <!--span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span-->
+                                    <button type="button" class="btn btn-space btn-danger generarbalancecomprobacion" style="margin-right: 5px;" data-toggle="tooltip" data-placement="top" title="Generar Balance de Comprobación en Base de Datos">
+                                        <i class="icon icon-left mdi mdi-refresh-sync" style="color: white;"></i> Generar Balance Comprobación
+                                    </button>
+
                                     <button type="button" class="btn btn-space btn-default buscarbalancecomprobacion" style="margin-right: 5px;">
                                         <i class="icon icon-left mdi mdi-search"></i> Buscar
                                     </button>

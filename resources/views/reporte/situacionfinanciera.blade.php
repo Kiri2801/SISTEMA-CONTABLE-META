@@ -38,8 +38,12 @@
                                     <span class="icon mdi mdi-more-vert dropdown-toggle" id="menudespacho"
                                           data-toggle="dropdown" aria-haspopup="true" aria-expanded="true"></span>
                                           --}}
+                                    <a href="#" class="tooltipcss opciones generarsituacionfinanciera">
+                                        <span class="tooltiptext">GENERAR ESTADO DE SITUACIÓN FINANCIERA</span>
+                                        <span class="icon mdi mdi-refresh-sync"></span>
+                                    </a>
                                     <a href="#" class="tooltipcss opciones buscarsf">
-                                        <span class="tooltiptext">ESTADO DE SITUACIÓN FINANCIERA GENERAR</span>
+                                        <span class="tooltiptext">ESTADO DE SITUACIÓN FINANCIERA BUSCAR</span>
                                         <span class="icon mdi mdi-search"></span>
                                     </a>
                                     <a href="#" class="tooltipcss opciones descargararchivo"
@@ -47,15 +51,6 @@
                                         <span class="tooltiptext">DESCARGAR ARCHIVO EXCEL</span>
                                         <span class="icon mdi mdi--file-excel"></span>
                                     </a>
-                                    {{--
-                                    <ul class="dropdown-menu" aria-labelledby="menudespacho"
-                                        style="margin: 7px -169px 0px;">
-                                        <li>
-                                            <a href="#" class='descargararchivo' data_archivo='registrocompra'><b>ARCHIVO ESTADO DE SITUACIÓN FINANCIERA EXCEL</b> <span
-                                                        class="mdi mdi-check-circle"></span></a>
-                                        </li>
-                                    </ul>
-                                    --}}
                                 </div>
 
                             </div>
@@ -74,6 +69,7 @@
                                           style="border-radius: 0px;"
                                     >
                                         {{ csrf_field() }}
+                                        <input type="hidden" id="token" name="_token_id" value="{{ csrf_token() }}">
 
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
@@ -108,6 +104,13 @@
                                                 </div>
                                             </div>
                                         </div>
+
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte" style="margin-top: 25px;">
+                                            <button type="button" class="btn btn-space btn-danger btn-social btn-color generarsituacionfinanciera" style="margin-bottom: 0px;">
+                                                <i class="icon mdi mdi-refresh-sync"></i> Generar Situación Financiera
+                                            </button>
+                                        </div>
+
                                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
                                     </form>
                                 </div>

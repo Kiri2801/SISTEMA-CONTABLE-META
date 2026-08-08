@@ -28,6 +28,7 @@ use App\Modelos\WEBAsiento;
 use App\Modelos\WEBAsientoMovimiento;
 use App\Modelos\CMPDocumentoCtble;
 use App\Modelos\CONPeriodo;
+use App\Modelos\TESCajaBanco;
 
 use App\Traits\GeneralesTraits;
 use App\Traits\AsientoModeloTraits;
@@ -1443,7 +1444,136 @@ class ReporteController extends Controller
                 'ajax' => true
             ]);
 
+    }
 
+    public function actionAjaxGenerarEstadoResultados(Request $request)
+    {
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+
+        if (empty($anio) || empty($periodo_inicio_id) || empty($periodo_fin_id)) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Por favor seleccione el Año, Periodo Inicio y Periodo Fin.'
+            ]);
+        }
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        if (!$periodoinicio || !$periodofin) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Periodos seleccionados no válidos.'
+            ]);
+        }
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        if (empty($periodo_array)) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'No se encontraron periodos en el rango seleccionado.'
+            ]);
+        }
+
+        $cadena_periodo = implode(',', $periodo_array);
+        $cod_empresa = Session::get('empresas_meta')->COD_EMPR;
+
+        try {
+            DB::statement("EXEC WEB.CREAR_ESTADO_DE_RESULTADOS_V2 
+                @CADENA_PERIODO = ?,
+                @COD_EMPRESA = ?,
+                @CLASE_REPORTE = 'ALL',
+                @TIPO_REPORTE = 'ALL',
+                @COD_ANIO = ?", [
+                $cadena_periodo,
+                $cod_empresa,
+                (int)$anio
+            ]);
+
+            return response()->json([
+                'error' => false,
+                'mensaje' => 'Estado de Resultados generado correctamente.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Error al generar el Estado de Resultados: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function actionAjaxGenerarSituacionFinanciera(Request $request)
+    {
+        set_time_limit(0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+
+        if (empty($anio) || empty($periodo_inicio_id) || empty($periodo_fin_id)) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Por favor seleccione el Año, Periodo Inicio y Periodo Fin.'
+            ]);
+        }
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        if (!$periodoinicio || !$periodofin) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Periodos seleccionados no válidos.'
+            ]);
+        }
+
+        $periodo_array = CONPeriodo::where('COD_ANIO', '=', $anio)
+            ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+            ->where('CON.PERIODO.COD_MES', '>=', $periodoinicio->COD_MES)
+            ->where('CON.PERIODO.COD_MES', '<=', $periodofin->COD_MES)
+            ->orderBy('COD_PERIODO', 'ASC')
+            ->pluck('COD_PERIODO')->toArray();
+
+        if (empty($periodo_array)) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'No se encontraron periodos en el rango seleccionado.'
+            ]);
+        }
+
+        $cadena_periodo = implode(',', $periodo_array);
+        $cod_empresa = Session::get('empresas_meta')->COD_EMPR;
+
+        try {
+            DB::statement("EXEC WEB.CREAR_ESTADO_FINANCIERO_AUXILIAR_V2 
+                @CADENA_PERIODO = ?,
+                @COD_EMPRESA = ?,
+                @COD_ANIO = ?", [
+                $cadena_periodo,
+                $cod_empresa,
+                (int)$anio
+            ]);
+
+            return response()->json([
+                'error' => false,
+                'mensaje' => 'Estado de Situación Financiera generado correctamente.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Error al generar el Estado de Situación Financiera: ' . $e->getMessage()
+            ]);
+        }
     }
 
 
@@ -7195,7 +7325,7 @@ class ReporteController extends Controller
         $listabalancecomprobaciondetail = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'D', $nivel);
         $listabalancecomprobacionfooter = $this->generar_balance_general($anio, Session::get('empresas_meta')->COD_EMPR, $periodoinicio->COD_MES, $periodofin->COD_MES, 'F', $nivel);
 
-        if ($nivel != '1') {
+        /*if ($nivel != '1') {
 
             $sum_01 = 0.0000;
             $sum_02 = 0.0000;
@@ -7358,7 +7488,7 @@ class ReporteController extends Controller
 
             $listabalancecomprobacionfooter = $listafooteraux;
 
-        }
+        }*/
 
         $titulo = 'BALANCE_COMPROBACIÓN(' . $textoempresa .')('.$textoalal.')';
 
@@ -7684,6 +7814,716 @@ class ReporteController extends Controller
                 'funcion' => $funcion,
                 'ajax' => true
             ]);
+    }
+
+    public function actionAjaxGenerarBalanceComprobacion(Request $request)
+    {
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $anio = $request['anio'];
+        $periodo_inicio_id = $request['periodo_inicio_id'];
+        $periodo_fin_id = $request['periodo_fin_id'];
+
+        if (empty($anio) || empty($periodo_inicio_id) || empty($periodo_fin_id)) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Seleccione el año y el rango de periodos requeridos.'
+            ]);
+        }
+
+        $periodoinicio = CONPeriodo::where('COD_PERIODO', '=', $periodo_inicio_id)->first();
+        $periodofin = CONPeriodo::where('COD_PERIODO', '=', $periodo_fin_id)->first();
+
+        if (!$periodoinicio || !$periodofin) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Los periodos seleccionados no son válidos.'
+            ]);
+        }
+
+        try {
+            DB::statement("EXEC WEB.GENERAR_BALANCE_GENERAL_V2 
+                @COD_ANIO = ?, 
+                @COD_EMPRESA = ?, 
+                @COD_PERIODO_INI = ?, 
+                @COD_PERIODO_FIN = ?, 
+                @ENVIO = 'ALL'", [
+                (string)$anio,
+                Session::get('empresas_meta')->COD_EMPR,
+                (string)$periodoinicio->COD_MES,
+                (string)$periodofin->COD_MES
+            ]);
+
+            return response()->json([
+                'error' => false,
+                'mensaje' => 'Balance de Comprobación generado correctamente.'
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => true,
+                'mensaje' => 'Error al generar el Balance de Comprobación: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function actionGestionConciliacionOperacionCajaBanco($idopcion)
+    {
+        $fechainicio = date('Y-01-01');
+        $fechafin = date('Y-m-d');
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        $combo_centro = $this->gn_array_centro();
+
+        $array_caja_banco = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
+            ->where('COD_ESTADO', '=', 1)
+            ->pluck('TXT_CAJA_BANCO', 'COD_CAJA_BANCO')
+            ->toArray();
+        $combo_caja_banco = ['' => 'TODOS'] + $array_caja_banco;
+
+        $array_cuenta_contable = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
+            ->where('COD_ESTADO', '=', 1)
+            ->whereNotNull('TXT_REFERENCIA')
+            ->where('TXT_REFERENCIA', '<>', '')
+            ->select('TXT_REFERENCIA')
+            ->distinct()
+            ->orderBy('TXT_REFERENCIA', 'ASC')
+            ->get()
+            ->pluck('TXT_REFERENCIA', 'TXT_REFERENCIA')
+            ->toArray();
+        $combo_cuenta_contable = ['' => 'TODOS'] + $array_cuenta_contable;
+
+        $anio_defecto = date('Y');
+        $array_anio = $this->pc_array_anio_cuentas_contable($empresa_id);
+        $array_periodo = $this->gn_combo_periodo_xanio_xempresa($anio_defecto, $empresa_id, '', 'Seleccione periodo');
+        $combo_moneda_asiento = $this->gn_generacion_combo_categoria('MONEDA', 'Seleccione moneda', '');
+        $combo_tipo_asiento = $this->gn_generacion_combo_categoria('TIPO_ASIENTO', 'Seleccione tipo asiento', '');
+        $combo_tipo_documento = $this->gn_generacion_combo_tipo_documento_sunat('STD.TIPO_DOCUMENTO', 'COD_TIPO_DOCUMENTO', 'TXT_TIPO_DOCUMENTO', 'Seleccione tipo documento', '');
+        $combo_tipo_descuento = $this->co_generacion_combo_detraccion('DESCUENTO', 'Seleccione tipo descuento', '');
+
+        $array_nivel_pc = $this->pc_array_nivel_cuentas_contable($empresa_id, $anio_defecto);
+        $combo_nivel_pc = $this->gn_generacion_combo_array('Seleccione nivel', '', $array_nivel_pc);
+
+        $array_cuenta = $this->pc_array_nro_cuentas_nombre_xnivel($empresa_id, '6', $anio_defecto);
+        $combo_cuenta = $this->gn_generacion_combo_array('Seleccione cuenta contable', '', $array_cuenta);
+
+        $combo_partida = $this->gn_generacion_combo_categoria('CONTABILIDAD_PARTIDA', 'Seleccione partida', '');
+        $combo_tipo_igv = $this->gn_generacion_combo_categoria('CONTABILIDAD_IGV', 'Seleccione tipo igv', '');
+        $combo_porc_tipo_igv = array('' => 'Seleccione porcentaje', '0' => '0%', '10' => '10%', '10.5' => '10.5%', '18' => '18%');
+        $combo_tipo_ivap = $this->gn_generacion_combo_categoria('CONTABILIDAD_IVAP', 'Seleccione tipo ivap', '');
+        $combo_porc_tipo_ivap = array('' => 'Seleccione porcentaje', '0' => '0%', '4' => '4%');
+        $combo_activo = array('1' => 'ACTIVO', '0' => 'ELIMINAR');
+
+        $funcion = $this;
+
+        View::share('titulo', 'Conciliación Operaciones Caja Banco');
+
+        return View::make('reporte/conciliacionoperacioncajabanco', [
+            'fechainicio' => $fechainicio,
+            'fechafin' => $fechafin,
+            'combo_centro' => $combo_centro,
+            'combo_caja_banco' => $combo_caja_banco,
+            'combo_cuenta_contable' => $combo_cuenta_contable,
+            'idopcion' => $idopcion,
+            'funcion' => $funcion,
+            'array_anio' => $array_anio,
+            'array_periodo' => $array_periodo,
+            'combo_moneda_asiento' => $combo_moneda_asiento,
+            'combo_tipo_asiento' => $combo_tipo_asiento,
+            'combo_tipo_documento' => $combo_tipo_documento,
+            'combo_tipo_documento_ref' => $combo_tipo_documento,
+            'combo_tipo_descuento' => $combo_tipo_descuento,
+            'combo_descuento' => $combo_tipo_descuento,
+            'combo_nivel_pc' => $combo_nivel_pc,
+            'combo_cuenta' => $combo_cuenta,
+            'combo_partida' => $combo_partida,
+            'combo_tipo_igv' => $combo_tipo_igv,
+            'combo_porc_tipo_igv' => $combo_porc_tipo_igv,
+            'combo_tipo_ivap' => $combo_tipo_ivap,
+            'combo_porc_tipo_ivap' => $combo_porc_tipo_ivap,
+            'combo_activo' => $combo_activo,
+        ]);
+    }
+
+    public function actionAjaxBuscarConciliacionOperacionCajaBanco(Request $request)
+    {
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $empresa = Session::get('empresas_meta')->COD_EMPR;
+        $periodo_ini = $request['fechainicio'];
+        $periodo_fin = $request['fechafin'];
+        $cod_centro = $request['cod_centro'] ?? '';
+        $cod_concepto_cuenta = $request['cod_caja_banco'] ?? '';
+        $txt_referencia = $request['txt_referencia'] ?? '';
+        $idopcion = $request['idopcion'];
+
+        $sql = "
+        DECLARE @COD_EMPR VARCHAR(16) = '$empresa'
+        DECLARE @PERIODO_INI DATE = '$periodo_ini'
+        DECLARE @PERIODO_FIN DATE = '$periodo_fin'
+        DECLARE @COD_CENTRO VARCHAR(16) = '$cod_centro'
+        DECLARE @COD_CONCEPTO_CUENTA VARCHAR(16) = '$cod_concepto_cuenta'
+        DECLARE @TXT_REFERENCIA VARCHAR(50) = '$txt_referencia'
+
+        SELECT CC.TXT_CATEGORIA_MONEDA,
+               CC.COD_CAJA_BANCO,
+               CC.TXT_BANCO,
+               CC.COD_CATEGORIA_MONEDA,
+               CC.TXT_REFERENCIA,
+               RTRIM(CC.TXT_CAJA_BANCO) AS COD_CONCEPTO_CUENTA,
+               OC.COD_OPERACION_CAJA AS COD_OPERACION,
+               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_DEBE_MN, OC.CAN_DEBE_ME) AS CAN_INGRESO,
+               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_HABER_MN, OC.CAN_HABER_ME) AS CAN_EGRESO,
+               ISNULL(e.ingreso, 0.00) AS ingreso,
+               ISNULL(e.egreso, 0.00) AS egreso, 
+               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_DEBE_MN, OC.CAN_DEBE_ME) - ISNULL(e.ingreso, 0.00) as saldo_i, 
+               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_HABER_MN, OC.CAN_HABER_ME) - ISNULL(e.egreso, 0.00) as saldo_e
+        FROM TES.OPERACION_CAJA (NOLOCK) OC
+        LEFT OUTER JOIN TES.CAJA_BANCO (NOLOCK) CC ON CC.COD_EMPR = OC.COD_EMPR AND CC.COD_CAJA_BANCO = OC.COD_CAJA_BANCO
+        LEFT JOIN CMP.CATEGORIA (NOLOCK) CA ON OC.COD_CATEGORIA_OPERACION_ORIGEN = CA.COD_CATEGORIA
+        OUTER APPLY (
+            select sum(iif(ast.COD_CATEGORIA_MONEDA = 'MON0000000000001' ,astmov.can_debe_mn, astmov.CAN_DEBE_ME)) as ingreso,
+                   sum(iif(ast.COD_CATEGORIA_MONEDA = 'MON0000000000001' ,astmov.can_haber_mn, astmov.CAN_HABER_ME)) as egreso
+            from web.asientos as ast 
+            inner join web.asientomovimientos as astmov on astmov.COD_ASIENTO = ast.COD_ASIENTO and astmov.COD_ESTADO = 1 and astmov.TXT_CUENTA_CONTABLE like '10%'
+            where ast.TXT_REFERENCIA = oc.COD_OPERACION_CAJA and ast.COD_ESTADO = 1
+            group by ast.TXT_REFERENCIA
+        ) e
+        WHERE OC.COD_ESTADO = 1
+          AND OC.COD_CATEGORIA_ESTADO NOT IN ('EOC0000000000004')
+          AND OC.COD_EMPR = IIF(@COD_EMPR <> '', @COD_EMPR, OC.COD_EMPR)
+          AND OC.FEC_MOVIMIENTO_CAJABANCO BETWEEN @PERIODO_INI AND @PERIODO_FIN
+          AND OC.COD_CENTRO = IIF(@COD_CENTRO <> '', @COD_CENTRO, OC.COD_CENTRO)
+          AND RTRIM(OC.COD_CAJA_BANCO) LIKE IIF(@COD_CONCEPTO_CUENTA <> '', @COD_CONCEPTO_CUENTA, RTRIM(OC.COD_CAJA_BANCO))
+          AND ISNULL(CC.TXT_REFERENCIA, '') LIKE IIF(@TXT_REFERENCIA <> '', '%' + @TXT_REFERENCIA + '%', ISNULL(CC.TXT_REFERENCIA, ''))
+        ORDER BY OC.FEC_MOVIMIENTO_CAJABANCO ASC, OC.COD_OPERACION_CAJA ASC
+        ";
+
+        $listadatos = DB::connection('sqlsrv')->select($sql);
+
+        return View::make('reporte/ajax/alinstaconciliacionoperacioncajabanco', [
+            'listadatos' => $listadatos,
+            'idopcion' => $idopcion,
+            'ajax' => true
+        ]);
+    }
+
+    public function actionDescargarConciliacionOperacionCajaBancoExcel(Request $request)
+    {
+        set_time_limit(0);
+        ini_set("memory_limit", -1);
+        ini_set('max_execution_time', 0);
+
+        $empresa = Session::get('empresas_meta')->COD_EMPR;
+        $periodo_ini = $request['fechainicio'];
+        $periodo_fin = $request['fechafin'];
+        $cod_centro = $request['cod_centro'] ?? '';
+        $cod_concepto_cuenta = $request['cod_caja_banco'] ?? '';
+        $txt_referencia = $request['txt_referencia'] ?? '';
+
+        $sql = "
+        DECLARE @COD_EMPR VARCHAR(16) = '$empresa'
+        DECLARE @PERIODO_INI DATE = '$periodo_ini'
+        DECLARE @PERIODO_FIN DATE = '$periodo_fin'
+        DECLARE @COD_CENTRO VARCHAR(16) = '$cod_centro'
+        DECLARE @COD_CONCEPTO_CUENTA VARCHAR(16) = '$cod_concepto_cuenta'
+        DECLARE @TXT_REFERENCIA VARCHAR(50) = '$txt_referencia'
+
+        SELECT CC.TXT_CATEGORIA_MONEDA,
+               CC.COD_CAJA_BANCO,
+               CC.TXT_BANCO,
+               CC.COD_CATEGORIA_MONEDA,
+               CC.TXT_REFERENCIA,
+               RTRIM(CC.TXT_CAJA_BANCO) AS COD_CONCEPTO_CUENTA,
+               OC.COD_OPERACION_CAJA AS COD_OPERACION,
+               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_DEBE_MN, OC.CAN_DEBE_ME) AS CAN_INGRESO,
+               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_HABER_MN, OC.CAN_HABER_ME) AS CAN_EGRESO,
+               ISNULL(e.ingreso, 0.00) AS ingreso,
+               ISNULL(e.egreso, 0.00) AS egreso, 
+               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_DEBE_MN, OC.CAN_DEBE_ME) - ISNULL(e.ingreso, 0.00) as saldo_i, 
+               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_HABER_MN, OC.CAN_HABER_ME) - ISNULL(e.egreso, 0.00) as saldo_e
+        FROM TES.OPERACION_CAJA (NOLOCK) OC
+        LEFT OUTER JOIN TES.CAJA_BANCO (NOLOCK) CC ON CC.COD_EMPR = OC.COD_EMPR AND CC.COD_CAJA_BANCO = OC.COD_CAJA_BANCO
+        LEFT JOIN CMP.CATEGORIA (NOLOCK) CA ON OC.COD_CATEGORIA_OPERACION_ORIGEN = CA.COD_CATEGORIA
+        OUTER APPLY (
+            select sum(iif(ast.COD_CATEGORIA_MONEDA = 'MON0000000000001' ,astmov.can_debe_mn, astmov.CAN_DEBE_ME)) as ingreso,
+                   sum(iif(ast.COD_CATEGORIA_MONEDA = 'MON0000000000001' ,astmov.can_haber_mn, astmov.CAN_HABER_ME)) as egreso
+            from web.asientos as ast 
+            inner join web.asientomovimientos as astmov on astmov.COD_ASIENTO = ast.COD_ASIENTO and astmov.COD_ESTADO = 1 and astmov.TXT_CUENTA_CONTABLE like '10%'
+            where ast.TXT_REFERENCIA = oc.COD_OPERACION_CAJA and ast.COD_ESTADO = 1
+            group by ast.TXT_REFERENCIA
+        ) e
+        WHERE OC.COD_ESTADO = 1
+          AND OC.COD_CATEGORIA_ESTADO NOT IN ('EOC0000000000004')
+          AND OC.COD_EMPR = IIF(@COD_EMPR <> '', @COD_EMPR, OC.COD_EMPR)
+          AND OC.FEC_MOVIMIENTO_CAJABANCO BETWEEN @PERIODO_INI AND @PERIODO_FIN
+          AND OC.COD_CENTRO = IIF(@COD_CENTRO <> '', @COD_CENTRO, OC.COD_CENTRO)
+          AND RTRIM(OC.COD_CAJA_BANCO) LIKE IIF(@COD_CONCEPTO_CUENTA <> '', @COD_CONCEPTO_CUENTA, RTRIM(OC.COD_CAJA_BANCO))
+          AND ISNULL(CC.TXT_REFERENCIA, '') LIKE IIF(@TXT_REFERENCIA <> '', '%' + @TXT_REFERENCIA + '%', ISNULL(CC.TXT_REFERENCIA, ''))
+        ORDER BY OC.FEC_MOVIMIENTO_CAJABANCO ASC, OC.COD_OPERACION_CAJA ASC
+        ";
+
+        $listadatos = DB::connection('sqlsrv')->select($sql);
+
+        $lista_sin_saldo = [];
+        $lista_no_concuerda = [];
+        $lista_con_saldo = [];
+
+        foreach ($listadatos as $item) {
+            $can_ingreso = (float)$item->CAN_INGRESO;
+            $can_egreso  = (float)$item->CAN_EGRESO;
+            $ingreso     = (float)$item->ingreso;
+            $egreso      = (float)$item->egreso;
+            $saldo_i     = (float)$item->saldo_i;
+            $saldo_e     = (float)$item->saldo_e;
+
+            if (abs($saldo_i) < 0.0001 && abs($saldo_e) < 0.0001) {
+                $lista_sin_saldo[] = $item;
+            }
+            if (abs($can_ingreso - $ingreso) > 0.0001 || abs($can_egreso - $egreso) > 0.0001) {
+                $lista_no_concuerda[] = $item;
+            }
+            if (abs($saldo_i) > 0.0001 || abs($saldo_e) > 0.0001) {
+                $lista_con_saldo[] = $item;
+            }
+        }
+
+        $titulo = 'CONCILIACION_OPERACIONES_CAJA_BANCO_' . Session::get('empresas_meta')->NOM_EMPR;
+
+        return Excel::create($titulo, function ($excel) use ($listadatos, $lista_sin_saldo, $lista_no_concuerda, $lista_con_saldo, $titulo) {
+            $excel->sheet('Todos', function ($sheet) use ($listadatos, $titulo) {
+                $sheet->loadView('reporte/excel/listaconciliacionoperacioncajabanco')
+                    ->with('listadatos', $listadatos)
+                    ->with('titulo', $titulo . ' - TODOS');
+            });
+
+            $excel->sheet('Saldo en Cero', function ($sheet) use ($lista_sin_saldo, $titulo) {
+                $sheet->loadView('reporte/excel/listaconciliacionoperacioncajabanco')
+                    ->with('listadatos', $lista_sin_saldo)
+                    ->with('titulo', $titulo . ' - SALDO EN CERO');
+            });
+
+            $excel->sheet('No Concuerda', function ($sheet) use ($lista_no_concuerda, $titulo) {
+                $sheet->loadView('reporte/excel/listaconciliacionoperacioncajabanco')
+                    ->with('listadatos', $lista_no_concuerda)
+                    ->with('titulo', $titulo . ' - OP VS ASIENTO NO CONCUERDA');
+            });
+
+            $excel->sheet('Con Saldo', function ($sheet) use ($lista_con_saldo, $titulo) {
+                $sheet->loadView('reporte/excel/listaconciliacionoperacioncajabanco')
+                    ->with('listadatos', $lista_con_saldo)
+                    ->with('titulo', $titulo . ' - CON SALDO PENDIENTE');
+            });
+        })->export('xls');
+    }
+
+    public function actionAjaxComboCajaBancoXReferencia(Request $request)
+    {
+        $txt_referencia = $request['txt_referencia'] ?? '';
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        $query = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
+            ->where('COD_ESTADO', '=', 1);
+
+        if (!empty($txt_referencia)) {
+            $query->where('TXT_REFERENCIA', '=', $txt_referencia);
+        }
+
+        $array_caja_banco = $query->pluck('TXT_CAJA_BANCO', 'COD_CAJA_BANCO')->toArray();
+        $combo_caja_banco = ['' => 'TODOS'] + $array_caja_banco;
+
+        return View::make('general/combo/cajabancoreferencia', [
+            'combo_caja_banco' => $combo_caja_banco,
+            'ajax' => true
+        ]);
+    }
+
+    public function actionAjaxDetalleOperacionCajaBanco(Request $request)
+    {
+        $cod_operacion = $request['cod_operacion'] ?? '';
+
+        // 1. Operativo: TES.OPERACION_CAJA
+        $operativo = DB::table('TES.OPERACION_CAJA as OC')
+            ->leftJoin('TES.CAJA_BANCO as CC', function($join) {
+                $join->on('CC.COD_EMPR', '=', 'OC.COD_EMPR')
+                     ->on('CC.COD_CAJA_BANCO', '=', 'OC.COD_CAJA_BANCO');
+            })
+            ->leftJoin('CMP.CATEGORIA as CA', 'CA.COD_CATEGORIA', '=', 'OC.COD_CATEGORIA_OPERACION_ORIGEN')
+            ->where('OC.COD_OPERACION_CAJA', $cod_operacion)
+            ->select(
+                'OC.*',
+                'CC.TXT_BANCO',
+                'CC.TXT_CAJA_BANCO',
+                'CC.TXT_REFERENCIA as CUENTA_CONTABLE',
+                'CA.NOM_CATEGORIA as OPERACION_ORIGEN'
+            )
+            ->first();
+
+        // 1b. CON.ASIENTO (if linked)
+        $con_asientos = [];
+        if ($operativo && !empty($operativo->COD_ASIENTO)) {
+            $con_asientos = DB::table('CON.ASIENTO as CA')
+                ->leftJoin('CON.ASIENTO_MOVIMIENTO as CAM', 'CAM.COD_ASIENTO', '=', 'CA.COD_ASIENTO')
+                ->where('CA.COD_ASIENTO', $operativo->COD_ASIENTO)
+                ->select(
+                    'CA.NRO_ASIENTO',
+                    'CA.TXT_GLOSA as GLOSA_ASIENTO',
+                    'CAM.TXT_TIPO_REFERENCIA',
+                    'CAM.TXT_REFERENCIA',
+                    'CAM.TXT_CUENTA_CONTABLE',
+                    'CAM.TXT_GLOSA as GLOSA_MOV',
+                    'CAM.CAN_DEBE_MN',
+                    'CAM.CAN_HABER_MN',
+                    'CAM.CAN_DEBE_ME',
+                    'CAM.CAN_HABER_ME'
+                )
+                ->get();
+        }
+
+        // 2. Contable: WEB.asientos & WEB.asientomovimientos
+        $web_asientos = DB::table('WEB.asientos as ast')
+            ->where('ast.TXT_REFERENCIA', $cod_operacion)
+            ->where('ast.COD_ESTADO', 1)
+            ->select('ast.COD_ASIENTO', 'ast.NRO_ASIENTO', 'ast.FEC_ASIENTO', 'ast.TXT_GLOSA', 'ast.CAN_TOTAL_DEBE', 'ast.CAN_TOTAL_HABER')
+            ->get();
+
+        $web_asientos_detalle = [];
+        foreach ($web_asientos as $ast) {
+            $movimientos = DB::table('WEB.asientomovimientos as astmov')
+                ->where('astmov.COD_ASIENTO', $ast->COD_ASIENTO)
+                ->where('astmov.COD_ESTADO', 1)
+                ->select('astmov.*')
+                ->get();
+
+            $web_asientos_detalle[] = (object)[
+                'cabecera' => $ast,
+                'movimientos' => $movimientos
+            ];
+        }
+
+        return View::make('reporte/modal/detalleoperacioncajabanco', [
+            'cod_operacion' => $cod_operacion,
+            'operativo' => $operativo,
+            'con_asientos' => $con_asientos,
+            'web_asientos_detalle' => $web_asientos_detalle,
+            'ajax' => true
+        ]);
+    }
+
+    public function actionAjaxFormularioEditarAsientoContable(Request $request)
+    {
+        $cod_asiento = $request['cod_asiento'] ?? '';
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        $asiento = DB::table('WEB.asientos')
+            ->where('COD_ASIENTO', $cod_asiento)
+            ->first();
+
+        $movimientos = DB::table('WEB.asientomovimientos')
+            ->where('COD_ASIENTO', $cod_asiento)
+            ->where('COD_ESTADO', 1)
+            ->orderBy('NRO_LINEA', 'asc')
+            ->get();
+
+        $anio = $asiento ? date('Y', strtotime($asiento->FEC_ASIENTO)) : date('Y');
+
+        $cuentas = DB::table('WEB.cuentacontables')
+            ->where('empresa_id', $empresa_id)
+            ->where('anio', $anio)
+            ->where('activo', 1)
+            ->select('id', 'nro_cuenta', 'nombre')
+            ->orderBy('nro_cuenta', 'asc')
+            ->get();
+
+        if (count($cuentas) == 0) {
+            $cuentas = DB::table('WEB.cuentacontables')
+                ->where('empresa_id', $empresa_id)
+                ->where('activo', 1)
+                ->select('id', 'nro_cuenta', 'nombre')
+                ->orderBy('nro_cuenta', 'asc')
+                ->get();
+        }
+
+        $empresas = DB::table('STD.EMPRESA')
+            ->where(function($q) {
+                $q->where('IND_CLIENTE', 1)
+                  ->orWhere('IND_PROVEEDOR', 1);
+            })
+            ->where('COD_ESTADO', 1)
+            ->select('COD_EMPR', 'NOM_EMPR', 'NRO_DOCUMENTO')
+            ->orderBy('NOM_EMPR', 'asc')
+            ->take(500)
+            ->get();
+
+        $periodos = DB::table('CON.PERIODO')
+            ->where('COD_EMPR', $empresa_id)
+            ->where('COD_ESTADO', 1)
+            ->select('COD_PERIODO', 'TXT_NOMBRE')
+            ->orderBy('COD_PERIODO', 'desc')
+            ->get();
+
+        $tipos_asiento = DB::table('CMP.CATEGORIA')
+            ->where('TXT_GRUPO', 'TIPO_ASIENTO')
+            ->where('COD_ESTADO', 1)
+            ->select('COD_CATEGORIA', 'NOM_CATEGORIA')
+            ->orderBy('NOM_CATEGORIA', 'asc')
+            ->get();
+
+        $tipos_documento = DB::table('CMP.CATEGORIA')
+            ->where('TXT_GRUPO', 'TIPO_DOCUMENTO')
+            ->where('COD_ESTADO', 1)
+            ->select('COD_CATEGORIA', 'NOM_CATEGORIA')
+            ->orderBy('NOM_CATEGORIA', 'asc')
+            ->get();
+
+        if (count($tipos_documento) == 0) {
+            $tipos_documento = DB::table('STD.TIPO_DOCUMENTO')
+                ->where('COD_ESTADO', 1)
+                ->select('COD_TIPO_DOCUMENTO as COD_CATEGORIA', 'TXT_TIPO_DOCUMENTO as NOM_CATEGORIA')
+                ->get();
+        }
+
+        $anios = range(date('Y') + 1, 2018);
+
+        $monedas = [
+            'MON0000000000001' => 'SOLES',
+            'MON0000000000002' => 'DÓLARES'
+        ];
+
+        return View::make('reporte/modal/modal_editar_asiento', [
+            'asiento' => $asiento,
+            'movimientos' => $movimientos,
+            'cuentas' => $cuentas,
+            'empresas' => $empresas,
+            'periodos' => $periodos,
+            'tipos_asiento' => $tipos_asiento,
+            'tipos_documento' => $tipos_documento,
+            'monedas' => $monedas,
+            'anios' => $anios,
+            'ajax' => true
+        ]);
+    }
+
+    public function actionAjaxGuardarAsientoContable(Request $request)
+    {
+        $cod_asiento = $request['cod_asiento'] ?? '';
+        $fec_asiento = $request['fec_asiento'] ?? date('Y-m-d');
+        $txt_glosa = $request['txt_glosa'] ?? '';
+        $cod_periodo = $request['cod_periodo'] ?? '';
+        $cod_tipo_asiento = $request['cod_tipo_asiento'] ?? '';
+        $cod_moneda = $request['cod_moneda'] ?? 'MON0000000000001';
+        $tipo_cambio = (float)($request['tipo_cambio'] ?? 1.0);
+
+        $cod_tipo_documento = $request['cod_tipo_documento'] ?? '';
+        $nro_serie = $request['nro_serie'] ?? '';
+        $nro_doc = $request['nro_doc'] ?? '';
+
+        $cod_tipo_documento_ref = $request['cod_tipo_documento_ref'] ?? '';
+        $nro_serie_ref = $request['nro_serie_ref'] ?? '';
+        $nro_doc_ref = $request['nro_doc_ref'] ?? '';
+
+        $movs = $request['movimientos'] ?? [];
+
+        if (empty($cod_asiento)) {
+            return response()->json(['valid' => false, 'mensaje' => 'Código de asiento no proporcionado.']);
+        }
+
+        $sum_debe_mn = 0; $sum_haber_mn = 0;
+        $sum_debe_me = 0; $sum_haber_me = 0;
+
+        foreach ($movs as $m) {
+            $sum_debe_mn += (float)($m['can_debe_mn'] ?? 0);
+            $sum_haber_mn += (float)($m['can_haber_mn'] ?? 0);
+            $sum_debe_me += (float)($m['can_debe_me'] ?? 0);
+            $sum_haber_me += (float)($m['can_haber_me'] ?? 0);
+        }
+
+        if (abs($sum_debe_mn - $sum_haber_mn) > 0.01) {
+            return response()->json([
+                'valid' => false,
+                'mensaje' => 'El asiento se encuentra descuadrado en Soles. Total Debe: S/. ' . number_format($sum_debe_mn, 2) . ' vs Total Haber: S/. ' . number_format($sum_haber_mn, 2)
+            ]);
+        }
+
+        $usuario_id = Session::get('usuario')->id ?? 'ADMIN';
+        $fecha_actual = date('Y-m-d H:i:s');
+
+        try {
+            DB::beginTransaction();
+
+            $update_data = [
+                'FEC_ASIENTO' => $fec_asiento,
+                'TXT_GLOSA' => $txt_glosa,
+                'CAN_TOTAL_DEBE' => $sum_debe_mn,
+                'CAN_TOTAL_HABER' => $sum_haber_mn,
+                'CAN_TIPO_CAMBIO' => $tipo_cambio,
+                'NRO_SERIE' => $nro_serie,
+                'NRO_DOC' => $nro_doc,
+                'NRO_SERIE_REF' => $nro_serie_ref,
+                'NRO_DOC_REF' => $nro_doc_ref,
+                'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                'FEC_USUARIO_MODIF_AUD' => $fecha_actual
+            ];
+
+            if (!empty($cod_periodo)) {
+                $update_data['COD_PERIODO'] = $cod_periodo;
+            }
+            if (!empty($cod_tipo_asiento)) {
+                $update_data['COD_CATEGORIA_TIPO_ASIENTO'] = $cod_tipo_asiento;
+            }
+            if (!empty($cod_moneda)) {
+                $update_data['COD_CATEGORIA_MONEDA'] = $cod_moneda;
+            }
+            if (!empty($cod_tipo_documento)) {
+                $update_data['COD_CATEGORIA_TIPO_DOCUMENTO'] = $cod_tipo_documento;
+            }
+            if (!empty($cod_tipo_documento_ref)) {
+                $update_data['COD_CATEGORIA_TIPO_DOCUMENTO_REF'] = $cod_tipo_documento_ref;
+            }
+
+            DB::table('WEB.asientos')
+                ->where('COD_ASIENTO', $cod_asiento)
+                ->update($update_data);
+
+            $original_ast = DB::table('WEB.asientos')->where('COD_ASIENTO', $cod_asiento)->first();
+
+            DB::table('WEB.asientomovimientos')
+                ->where('COD_ASIENTO', $cod_asiento)
+                ->delete();
+
+            $linea = 1;
+            foreach ($movs as $m) {
+                $cuenta_txt = trim($m['txt_cuenta_contable'] ?? '');
+                if (empty($cuenta_txt)) continue;
+
+                $cuenta_obj = DB::table('WEB.cuentacontables')
+                    ->where('nro_cuenta', $cuenta_txt)
+                    ->where('empresa_id', $original_ast->COD_EMPR ?? '')
+                    ->first();
+                $cuenta_id = $cuenta_obj->id ?? $cuenta_txt;
+
+                $cod_mov_id = $cod_asiento . sprintf('%04d', $linea);
+
+                DB::table('WEB.asientomovimientos')->insert([
+                    'COD_ASIENTO_MOVIMIENTO' => $cod_mov_id,
+                    'COD_EMPR' => $original_ast->COD_EMPR ?? '',
+                    'COD_CENTRO' => $original_ast->COD_CENTRO ?? '',
+                    'COD_ASIENTO' => $cod_asiento,
+                    'COD_CUENTA_CONTABLE' => $cuenta_id,
+                    'TXT_CUENTA_CONTABLE' => $cuenta_txt,
+                    'TXT_GLOSA' => $m['txt_glosa'] ?? $txt_glosa,
+                    'CAN_DEBE_MN' => (float)($m['can_debe_mn'] ?? 0),
+                    'CAN_HABER_MN' => (float)($m['can_haber_mn'] ?? 0),
+                    'CAN_DEBE_ME' => (float)($m['can_debe_me'] ?? 0),
+                    'CAN_HABER_ME' => (float)($m['can_haber_me'] ?? 0),
+                    'NRO_LINEA' => $linea,
+                    'COD_EMPR_CLI_REF' => $m['cod_empr_cli_ref'] ?? '',
+                    'TXT_EMPR_CLI_REF' => $m['txt_empr_cli_ref'] ?? '',
+                    'DOCUMENTO_REF' => $m['documento_ref'] ?? '',
+                    'TXT_REFERENCIA' => $m['txt_referencia'] ?? '',
+                    'COD_USUARIO_CREA_AUD' => $usuario_id,
+                    'FEC_USUARIO_CREA_AUD' => $fecha_actual,
+                    'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                    'FEC_USUARIO_MODIF_AUD' => $fecha_actual,
+                    'COD_ESTADO' => 1
+                ]);
+                $linea++;
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'valid' => true,
+                'mensaje' => 'Asiento contable ' . ($original_ast->NRO_ASIENTO ?? $cod_asiento) . ' actualizado correctamente.',
+                'cod_operacion' => $original_ast->TXT_REFERENCIA ?? ''
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'valid' => false,
+                'mensaje' => 'Error al actualizar el asiento contable: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+
+
+    public function actionAjaxObtenerTipoCambioFecha(Request $request)
+    {
+        $fecha = $request['fecha'] ?? date('Y-m-d');
+        $tc = DB::table('CMP.TIPO_CAMBIO')
+            ->where('FEC_CAMBIO', $fecha)
+            ->value('CAN_COMPRA');
+
+        if (!$tc) {
+            $tc = DB::table('CMP.TIPO_CAMBIO')
+                ->where('FEC_CAMBIO', $fecha)
+                ->value('CAN_VENTA');
+        }
+
+        if (!$tc) {
+            $tc = 3.750;
+        }
+
+        return response()->json([
+            'valid' => true,
+            'tc' => (float)$tc
+        ]);
+    }
+
+    public function actionAjaxCargarAsientoConciliacion(Request $request)
+    {
+        $cod_asiento = $request['cod_asiento'] ?? '';
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        $asiento = DB::table('WEB.asientos')
+            ->where('COD_ASIENTO', $cod_asiento)
+            ->first();
+
+        if (!$asiento) {
+            return response()->json(['ok' => false, 'mensaje' => 'Asiento contable no encontrado.']);
+        }
+
+        $movimientos = DB::table('WEB.asientomovimientos')
+            ->where('COD_ASIENTO', $cod_asiento)
+            ->where('COD_ESTADO', 1)
+            ->orderBy('NRO_LINEA', 'asc')
+            ->get();
+
+        $anio = date('Y', strtotime($asiento->FEC_ASIENTO));
+
+        $cuentas = DB::table('WEB.cuentacontables')
+            ->where('empresa_id', $empresa_id)
+            ->where('anio', $anio)
+            ->where('activo', 1)
+            ->select('id', 'nro_cuenta', 'nombre')
+            ->orderBy('nro_cuenta', 'asc')
+            ->get();
+
+        if (count($cuentas) == 0) {
+            $cuentas = DB::table('WEB.cuentacontables')
+                ->where('empresa_id', $empresa_id)
+                ->where('activo', 1)
+                ->select('id', 'nro_cuenta', 'nombre')
+                ->orderBy('nro_cuenta', 'asc')
+                ->get();
+        }
+
+        return response()->json([
+            'ok' => true,
+            'asiento' => $asiento,
+            'asientomovimiento' => $movimientos,
+            'cuentas' => $cuentas
+        ]);
+    }
+
+    public function actionAjaxGuardarAsientoConciliacion(Request $request)
+    {
+        return $this->actionAjaxGuardarAsientoContable($request);
     }
 
     public function actionGestionReportesContabilidadOperativo($idopcion)
