@@ -266,19 +266,66 @@ trait PlanContableTraits
         $stmt->bindParam(4, $indicador, PDO::PARAM_STR);
         $stmt->execute();
 
+        $rows = [];
         do {
             if ($stmt->columnCount() > 0) {
-                // Aquí ya es un resultset de tabla
-                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
-                if ($rows) {
-                    return $rows; // Devuelve los datos de la tabla
+                $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                if ($res) {
+                    $rows = $res;
+                    break;
                 }
             }
         } while ($stmt->nextRowset());
 
-        // Si llega aquí, no encontró datos
-        return [];
-        //return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        if (empty($rows)) {
+            try {
+                $raw_periodos = str_replace("'", "", $periodos);
+                $arr_periodos = array_filter(explode(',', $raw_periodos));
+                if (!empty($arr_periodos)) {
+                    $first_p = \App\Modelos\CONPeriodo::whereIn('COD_PERIODO', $arr_periodos)->first();
+                    if ($first_p) {
+                        $cod_anio = (int)$first_p->COD_ANIO;
+                        $cadena_clean = implode(',', $arr_periodos);
+
+                        DB::statement("EXEC WEB.CREAR_ESTADO_DE_RESULTADOS_V2 
+                            @CADENA_PERIODO = ?,
+                            @COD_EMPRESA = ?,
+                            @CLASE_REPORTE = 'ALL',
+                            @TIPO_REPORTE = 'ALL',
+                            @COD_ANIO = ?", [
+                            $cadena_clean,
+                            $codempresa,
+                            $cod_anio
+                        ]);
+
+                        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ESTADO_DE_RESULTADOS
+                                                                            @CADENA_PERIODO = ?,
+                                                                            @COD_EMPRESA = ?,
+                                                                            @CLASE_REPORTE = ?,
+                                                                            @TIPO_REPORTE = ?');
+                        $stmt->bindParam(1, $periodos, PDO::PARAM_STR);
+                        $stmt->bindParam(2, $codempresa, PDO::PARAM_STR);
+                        $stmt->bindParam(3, $clase, PDO::PARAM_STR);
+                        $stmt->bindParam(4, $indicador, PDO::PARAM_STR);
+                        $stmt->execute();
+
+                        do {
+                            if ($stmt->columnCount() > 0) {
+                                $res = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                                if ($res) {
+                                    $rows = $res;
+                                    break;
+                                }
+                            }
+                        } while ($stmt->nextRowset());
+                    }
+                }
+            } catch (\Exception $e) {
+                // Fallback silencioso si ocurre excepción
+            }
+        }
+
+        return $rows;
     }
 
     private function obtener_tabla_compras_arroz_blanco($fechaini, $fechafin, $codempresa)
@@ -541,8 +588,7 @@ trait PlanContableTraits
     {
         $lista_balance = array();
 
-        //$stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.GENERAR_BALANCE_GENERAL 
-		$stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.CONSULTAR_BALANCE_GENERAL_PRUEBA 
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.CONSULTAR_BALANCE_GENERAL_PRUEBA 
                                             @COD_ANIO = ?,
 											@COD_EMPRESA = ?,
 											@COD_PERIODO_INI = ?,
@@ -556,18 +602,53 @@ trait PlanContableTraits
         $stmt->bindParam(5, $envio, PDO::PARAM_STR);
         $stmt->execute();
 
+        $data = $stmt->fetchAll();
+
+        // Si no existen datos previamente generados para este rango de periodos, generarlos automáticamente
+        if (empty($data)) {
+            try {
+                DB::statement("EXEC WEB.GENERAR_BALANCE_GENERAL_V2 
+                    @COD_ANIO = ?, 
+                    @COD_EMPRESA = ?, 
+                    @COD_PERIODO_INI = ?, 
+                    @COD_PERIODO_FIN = ?, 
+                    @ENVIO = 'ALL'", [
+                    (string)$cod_anio,
+                    (string)$cod_empresa,
+                    (string)$cod_periodo_ini,
+                    (string)$cod_periodo_fin
+                ]);
+
+                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.CONSULTAR_BALANCE_GENERAL_PRUEBA 
+                                                    @COD_ANIO = ?,
+                                                    @COD_EMPRESA = ?,
+                                                    @COD_PERIODO_INI = ?,
+                                                    @COD_PERIODO_FIN = ?,
+                                                    @ENVIO = ?');
+                $stmt->bindParam(1, $cod_anio, PDO::PARAM_STR);
+                $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
+                $stmt->bindParam(3, $cod_periodo_ini, PDO::PARAM_STR);
+                $stmt->bindParam(4, $cod_periodo_fin, PDO::PARAM_STR);
+                $stmt->bindParam(5, $envio, PDO::PARAM_STR);
+                $stmt->execute();
+                $data = $stmt->fetchAll();
+            } catch (\Exception $e) {
+                // Si ocurre una excepción, continuar con data vacía
+            }
+        }
+
         if ($envio === 'F') {
-            return $stmt->fetchAll();
+            return $data;
         } else {
             if ($nivel != 1) {
-                while ($row = $stmt->fetch()) {
+                foreach ($data as $row) {
                     if (strlen(trim($row[0])) == intval($nivel)) {
                         array_push($lista_balance, $row);
                     }
                 }
                 return $lista_balance;
             } else {
-                return $stmt->fetchAll();
+                return $data;
             }
         }
     }

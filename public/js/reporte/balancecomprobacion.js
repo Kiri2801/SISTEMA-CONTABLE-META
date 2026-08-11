@@ -1,7 +1,7 @@
 $(document).ready(function () {
 
     let idopcion = $('#idopcion').val();
-    let _token = $('#token').val();
+    let _token = $('#token').val() || $('input[name="_token"]').val();
 
     $(".balancecomprobacion").on('click', '.descargararchivo', function (event) {
 
@@ -24,7 +24,8 @@ $(document).ready(function () {
             return false;
         }
 
-        $('#formdescargar').attr('action', window.location.origin + '/meta/descargar-balance-comprobacion-excel');
+        let carpeta_val = $('#carpeta').val() || '';
+        $('#formdescargar').attr('action', carpeta_val + '/descargar-balance-comprobacion-excel');
         $('#formdescargar').submit();
 
     });
@@ -45,7 +46,8 @@ $(document).ready(function () {
             return false;
         }
 
-        $('#formdescargar').attr('action', window.location.origin + '/meta/descargar-balance-comprobacion-custom-excel');
+        let carpeta_val = $('#carpeta').val() || '';
+        $('#formdescargar').attr('action', carpeta_val + '/descargar-balance-comprobacion-custom-excel');
         $('#formdescargar').submit();
     });
 
@@ -70,14 +72,16 @@ $(document).ready(function () {
             return false;
         }
 
+        let _token_curr = $('#token').val() || $('input[name="_token"]').val();
+        let carpeta_val = $('#carpeta').val() || '';
         abrircargando();
-        let url_ajax = window.location.origin + window.location.pathname.replace(/\/gestion-.*$/, '/ajax-generar-balance-comprobacion');
+        let url_ajax = carpeta_val + '/ajax-generar-balance-comprobacion';
 
         $.ajax({
             type: "POST",
             url: url_ajax,
             data: {
-                _token: _token,
+                _token: _token_curr,
                 anio: anio,
                 periodo_inicio_id: periodo_inicio_id,
                 periodo_fin_id: periodo_fin_id
