@@ -96,6 +96,17 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/agregar-asiento-modelo/{idopcion}', 'AsientoModeloController@actionAgregarAsientoModelo');
     Route::any('/modificar-asiento-modelo/{idopcion}/{idasientomodelo}', 'AsientoModeloController@actionModificarAsientoModelo');
     Route::any('/configurar-asiento-modelo/{idopcion}/{idasientomodelo}', 'AsientoModeloController@actionConfigurarAsientoModelo');
+
+    // Modelo Registro
+    Route::any('/modelo-registro/{idopcion}', 'ModeloRegistroController@actionListarModeloRegistro');
+    Route::any('/agregar-modelo-registro/{idopcion}', 'ModeloRegistroController@actionAgregarModeloRegistro');
+    Route::any('/modificar-modelo-registro/{idopcion}/{idmodeloregistro}', 'ModeloRegistroController@actionModificarModeloRegistro');
+    Route::any('/ajax-combo-flujo-xoperacion', 'ModeloRegistroController@actionAjaxFiltroFlujo');
+    Route::any('/ajax-combo-item-xflujo', 'ModeloRegistroController@actionAjaxFiltroItem');
+    Route::any('/ajax-combo-flujo-xtipoop', 'ModeloRegistroController@actionAjaxFiltroFlujo');
+    Route::any('/ajax-estado-modelo-registro', 'ModeloRegistroController@actionAjaxEstadoModeloRegistro');
+    Route::any('/guardar-estado-modelo-registro', 'ModeloRegistroController@actionGuardarEstadoModeloRegistro');
+    Route::any('/eliminar-modelo-registro', 'ModeloRegistroController@actionEliminarModeloRegistro');
     Route::any('/ajax-modal-configuracion-asiento-modelo-detalle', 'AsientoModeloController@actionAjaxModalConfiguracionAsientoModelo');
     Route::any('/ajax-modal-modificar-configuracion-asiento-modelo-detalle', 'AsientoModeloController@actionAjaxModalModificarConfiguracionAsientoModelo');
 

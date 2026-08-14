@@ -124,6 +124,12 @@ class AsientoModeloController extends Controller
 			$tipo_documento 	= $request['tipo_documento'];
 			$this->am_agregar_modificar_asiento_modelo_referencia($tipo_documento,'TIPO_DOCUMENTO',$idasientomodelo,$this->fechaactual);
 
+            if (\Session::has('estado_modelo_registro')) {
+                $estado = \Session::get('estado_modelo_registro');
+                // We keep the state in session so ModeloRegistroController can pick it up when loading
+                return Redirect::to('/modelo-registro/'.$estado['idopcion_origen'])->with('bienhecho', 'Asiento Modelo '.$nombre.' registrado con éxito. Puede continuar con su registro.');
+            }
+
  		 	return Redirect::to('/gestion-asiento-modelo/'.$idopcion)->with('bienhecho', 'Asiento Modelo '.$nombre.' registrado con exito');
 
 		}else{
