@@ -127,4 +127,34 @@ class AlmacenActivoFijoTransferidoController extends Controller
         }
         return $activos_obras;
     }
+
+    public function actionListarActivosAsignados($idopcion)
+    {
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion,'Ver');
+        if($validarurl <> 'true'){return $validarurl;}
+        /******************************************************/
+
+        $COD_EMPR   =   Session::get('empresas_meta')->COD_EMPR;
+        View::share('titulo','Reporte General de Activos Fijos Asignados');
+
+		$empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        // Obtener todos los activos fijos comprados de la empresa actual
+        $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
+                                ->where('modalidad_adquisicion','=','COMPRA')
+                                ->get();
+
+        // Obtener todas las obras de la empresa actual
+        $obras = WEBActivoFijo::where('modalidad_adquisicion','=','OBRA')
+                                ->where('cod_empresa','=',$empresa_id)
+                                ->get();
+       
+        return view('logistica/activosasignados')->with([
+            'idopcion' => $idopcion,
+            'productos' => $productos,
+            'obras' => $obras
+        ]);
+    }
 }
+

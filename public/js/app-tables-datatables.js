@@ -780,7 +780,74 @@ var App = (function () {
         $("#tableactivo").dataTable({
             dom: 'Bfrtip',
             buttons: [
-                'csv', 'excel', 'pdf'
+                'csv',
+                {
+                    extend: 'excelHtml5',
+                    title: null,
+                    customize: function (xlsx) {
+                        var sheet = xlsx.xl.worksheets['sheet1.xml'];
+                        var styles = xlsx.xl['styles.xml'];
+                        
+                        // 1. Remove title/message rows above the header row
+                        var headerRow = $('row:has(t:contains("ITEM PLE"))', sheet);
+                        headerRow.prevAll('row').remove();
+                        
+                        // 2. Remove mergeCells section since there are no more merged title rows
+                        $('mergeCells', sheet).remove();
+
+                        // 3. Re-index rows and cells to start at 1
+                        $('row', sheet).each(function (rIndex) {
+                            var rowNum = rIndex + 1;
+                            $(this).attr('r', rowNum);
+                            $('c', this).each(function () {
+                                var cellRef = $(this).attr('r');
+                                if (cellRef) {
+                                    var colLetter = cellRef.replace(/[0-9]/g, '');
+                                    $(this).attr('r', colLetter + rowNum);
+                                }
+                            });
+                        });
+
+                        // 4. Apply thin border (borderId="1") to all existing styles except style index 0 (which is default grid background)
+                        $('cellXfs xf', styles).each(function(index) {
+                            if (index > 0) {
+                                $(this).attr('borderId', '1');
+                                $(this).attr('applyBorder', '1');
+                            }
+                        });
+
+                        // 5. Apply style 25 (default text with borders) to any table data cell that has no custom style or defaults to style 0
+                        $('row:not(:first) c', sheet).each(function() {
+                            var s = $(this).attr('s');
+                            if (!s || s === '0') {
+                                $(this).attr('s', '25');
+                            }
+                        });
+
+                        // 6. Add custom font (bold + white text)
+                        var fonts = styles.getElementsByTagName('fonts')[0];
+                        $(fonts).append('<font><sz val="11"/><name val="Calibri"/><b/><color rgb="FFFFFFFF"/></font>');
+                        var newFontIndex = parseInt($(fonts).attr('count'));
+                        $(fonts).attr('count', newFontIndex + 1);
+
+                        // 7. Add custom fill (corporate dark blue #1a3a5c)
+                        var fills = styles.getElementsByTagName('fills')[0];
+                        $(fills).append('<fill><patternFill patternType="solid"><fgColor rgb="FF1A3A5C"/><bgColor indexed="64"/></patternFill></fill>');
+                        var newFillIndex = parseInt($(fills).attr('count'));
+                        $(fills).attr('count', newFillIndex + 1);
+
+                        // 8. Add custom style (xf) for headers
+                        var cellXfs = styles.getElementsByTagName('cellXfs')[0];
+                        var customHeaderStyle = '<xf numFmtId="0" fontId="' + newFontIndex + '" fillId="' + newFillIndex + '" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>';
+                        $(cellXfs).append(customHeaderStyle);
+                        var headerStyleIndex = parseInt($(cellXfs).attr('count'));
+                        $(cellXfs).attr('count', headerStyleIndex + 1);
+
+                        // 9. Apply custom header style to row 1 (headers)
+                        $('row:first c', sheet).attr('s', headerStyleIndex);
+                    }
+                },
+                'pdf'
             ],
             lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
             columnDefs: [{

@@ -501,6 +501,7 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/registrar-activo-fijo/{idopcion}/{idproducto}/{iddocumento}/{cantidad}', 'ActivoFijoController@registrarActivoFijo');
 	Route::any('/gestion-almacen-activos-transferidos/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarActivosFijosTransferidos');
 	Route::any('/mis-transferencias-activos/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarMisTransferencias');
+	Route::any('/activos-asignados/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarActivosAsignados');
 	Route::any('/modificar-activo-fijo/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarActivoFijo');
 	Route::any('/modificar-obra/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarObra');
 	Route::any('/depreciacion-activo-fijo/{idopcion}', 'DepreciacionActivoFijoController@DepreciarActivosFijos');
