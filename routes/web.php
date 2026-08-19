@@ -133,6 +133,9 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-reporte-div-saldos', 'ReporteDIVSaldosController@actionAjaxListarDivSaldos');
     Route::any('/descargar-archivo-reporte-div-saldos', 'ReporteDIVSaldosController@actionAjaxListarDivSaldosExcel');
 
+    Route::any('/reporte-rh/{idopcion}', 'ReporteRHController@actionReporteRH');
+    Route::get('/reporte-rh-excel', 'ReporteRHController@actionExportarExcelRH');
+
     Route::any('/gestion-movimiento-cuentas/{idopcion}', 'MovimientoCuentaController@actionListarMovimientoCuenta');
     Route::any('/ajax-movimiento-cuenta', 'MovimientoCuentaController@actionAjaxListarMovimientoCuenta');
     Route::any('/descargar-archivo-movimiento-cuenta', 'MovimientoCuentaController@actionAjaxListarMovimientoCuentaExcel');
