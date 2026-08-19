@@ -764,7 +764,15 @@ var App = (function () {
         $("#table1").dataTable({
             dom: 'Bfrtip',
             buttons: [
-                'csv', 'excel', 'pdf'
+                'csv',
+                {
+                    text: '<span>Excel</span>',
+                    className: 'buttons-excel',
+                    action: function (e, dt, node, config) {
+                        window.location.href = window.reporte_rh_excel_url || '/reporte-rh-excel';
+                    }
+                },
+                'pdf'
             ],
             lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
             scrollY: "400px",
@@ -774,7 +782,6 @@ var App = (function () {
             }],
             ordering: false,
             autoWidth: true,
-
         });
 
         $("#tableactivo").dataTable({
