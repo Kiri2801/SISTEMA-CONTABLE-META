@@ -7960,49 +7960,16 @@ class ReporteController extends Controller
         $txt_referencia = $request['txt_referencia'] ?? '';
         $idopcion = $request['idopcion'];
 
-        $sql = "
-        DECLARE @COD_EMPR VARCHAR(16) = '$empresa'
-        DECLARE @PERIODO_INI DATE = '$periodo_ini'
-        DECLARE @PERIODO_FIN DATE = '$periodo_fin'
-        DECLARE @COD_CENTRO VARCHAR(16) = '$cod_centro'
-        DECLARE @COD_CONCEPTO_CUENTA VARCHAR(16) = '$cod_concepto_cuenta'
-        DECLARE @TXT_REFERENCIA VARCHAR(50) = '$txt_referencia'
-
-        SELECT CC.TXT_CATEGORIA_MONEDA,
-               CC.COD_CAJA_BANCO,
-               CC.TXT_BANCO,
-               CC.COD_CATEGORIA_MONEDA,
-               CC.TXT_REFERENCIA,
-               RTRIM(CC.TXT_CAJA_BANCO) AS COD_CONCEPTO_CUENTA,
-               OC.COD_OPERACION_CAJA AS COD_OPERACION,
-               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_DEBE_MN, OC.CAN_DEBE_ME) AS CAN_INGRESO,
-               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_HABER_MN, OC.CAN_HABER_ME) AS CAN_EGRESO,
-               ISNULL(e.ingreso, 0.00) AS ingreso,
-               ISNULL(e.egreso, 0.00) AS egreso, 
-               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_DEBE_MN, OC.CAN_DEBE_ME) - ISNULL(e.ingreso, 0.00) as saldo_i, 
-               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_HABER_MN, OC.CAN_HABER_ME) - ISNULL(e.egreso, 0.00) as saldo_e
-        FROM TES.OPERACION_CAJA (NOLOCK) OC
-        LEFT OUTER JOIN TES.CAJA_BANCO (NOLOCK) CC ON CC.COD_EMPR = OC.COD_EMPR AND CC.COD_CAJA_BANCO = OC.COD_CAJA_BANCO
-        LEFT JOIN CMP.CATEGORIA (NOLOCK) CA ON OC.COD_CATEGORIA_OPERACION_ORIGEN = CA.COD_CATEGORIA
-        OUTER APPLY (
-            select sum(iif(ast.COD_CATEGORIA_MONEDA = 'MON0000000000001' ,astmov.can_debe_mn, astmov.CAN_DEBE_ME)) as ingreso,
-                   sum(iif(ast.COD_CATEGORIA_MONEDA = 'MON0000000000001' ,astmov.can_haber_mn, astmov.CAN_HABER_ME)) as egreso
-            from web.asientos as ast 
-            inner join web.asientomovimientos as astmov on astmov.COD_ASIENTO = ast.COD_ASIENTO and astmov.COD_ESTADO = 1 and astmov.TXT_CUENTA_CONTABLE like '10%'
-            where ast.TXT_REFERENCIA = oc.COD_OPERACION_CAJA and ast.COD_ESTADO = 1
-            group by ast.TXT_REFERENCIA
-        ) e
-        WHERE OC.COD_ESTADO = 1
-          AND OC.COD_CATEGORIA_ESTADO NOT IN ('EOC0000000000004')
-          AND OC.COD_EMPR = IIF(@COD_EMPR <> '', @COD_EMPR, OC.COD_EMPR)
-          AND OC.FEC_MOVIMIENTO_CAJABANCO BETWEEN @PERIODO_INI AND @PERIODO_FIN
-          AND OC.COD_CENTRO = IIF(@COD_CENTRO <> '', @COD_CENTRO, OC.COD_CENTRO)
-          AND RTRIM(OC.COD_CAJA_BANCO) LIKE IIF(@COD_CONCEPTO_CUENTA <> '', @COD_CONCEPTO_CUENTA, RTRIM(OC.COD_CAJA_BANCO))
-          AND ISNULL(CC.TXT_REFERENCIA, '') LIKE IIF(@TXT_REFERENCIA <> '', '%' + @TXT_REFERENCIA + '%', ISNULL(CC.TXT_REFERENCIA, ''))
-        ORDER BY OC.FEC_MOVIMIENTO_CAJABANCO ASC, OC.COD_OPERACION_CAJA ASC
-        ";
-
-        $listadatos = DB::connection('sqlsrv')->select($sql);
+        $listadatos = DB::connection('sqlsrv')->select(
+            "SET NOCOUNT ON; EXEC WEB.SP_GESTION_CONCILIACION_OPERACION_CAJA_BANCO 
+                @COD_EMPR = ?, 
+                @PERIODO_INI = ?, 
+                @PERIODO_FIN = ?, 
+                @COD_CENTRO = ?, 
+                @COD_CONCEPTO_CUENTA = ?, 
+                @TXT_REFERENCIA = ?",
+            [$empresa, $periodo_ini, $periodo_fin, $cod_centro, $cod_concepto_cuenta, $txt_referencia]
+        );
 
         return View::make('reporte/ajax/alinstaconciliacionoperacioncajabanco', [
             'listadatos' => $listadatos,
@@ -8024,49 +7991,16 @@ class ReporteController extends Controller
         $cod_concepto_cuenta = $request['cod_caja_banco'] ?? '';
         $txt_referencia = $request['txt_referencia'] ?? '';
 
-        $sql = "
-        DECLARE @COD_EMPR VARCHAR(16) = '$empresa'
-        DECLARE @PERIODO_INI DATE = '$periodo_ini'
-        DECLARE @PERIODO_FIN DATE = '$periodo_fin'
-        DECLARE @COD_CENTRO VARCHAR(16) = '$cod_centro'
-        DECLARE @COD_CONCEPTO_CUENTA VARCHAR(16) = '$cod_concepto_cuenta'
-        DECLARE @TXT_REFERENCIA VARCHAR(50) = '$txt_referencia'
-
-        SELECT CC.TXT_CATEGORIA_MONEDA,
-               CC.COD_CAJA_BANCO,
-               CC.TXT_BANCO,
-               CC.COD_CATEGORIA_MONEDA,
-               CC.TXT_REFERENCIA,
-               RTRIM(CC.TXT_CAJA_BANCO) AS COD_CONCEPTO_CUENTA,
-               OC.COD_OPERACION_CAJA AS COD_OPERACION,
-               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_DEBE_MN, OC.CAN_DEBE_ME) AS CAN_INGRESO,
-               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_HABER_MN, OC.CAN_HABER_ME) AS CAN_EGRESO,
-               ISNULL(e.ingreso, 0.00) AS ingreso,
-               ISNULL(e.egreso, 0.00) AS egreso, 
-               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_DEBE_MN, OC.CAN_DEBE_ME) - ISNULL(e.ingreso, 0.00) as saldo_i, 
-               IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', OC.CAN_HABER_MN, OC.CAN_HABER_ME) - ISNULL(e.egreso, 0.00) as saldo_e
-        FROM TES.OPERACION_CAJA (NOLOCK) OC
-        LEFT OUTER JOIN TES.CAJA_BANCO (NOLOCK) CC ON CC.COD_EMPR = OC.COD_EMPR AND CC.COD_CAJA_BANCO = OC.COD_CAJA_BANCO
-        LEFT JOIN CMP.CATEGORIA (NOLOCK) CA ON OC.COD_CATEGORIA_OPERACION_ORIGEN = CA.COD_CATEGORIA
-        OUTER APPLY (
-            select sum(iif(ast.COD_CATEGORIA_MONEDA = 'MON0000000000001' ,astmov.can_debe_mn, astmov.CAN_DEBE_ME)) as ingreso,
-                   sum(iif(ast.COD_CATEGORIA_MONEDA = 'MON0000000000001' ,astmov.can_haber_mn, astmov.CAN_HABER_ME)) as egreso
-            from web.asientos as ast 
-            inner join web.asientomovimientos as astmov on astmov.COD_ASIENTO = ast.COD_ASIENTO and astmov.COD_ESTADO = 1 and astmov.TXT_CUENTA_CONTABLE like '10%'
-            where ast.TXT_REFERENCIA = oc.COD_OPERACION_CAJA and ast.COD_ESTADO = 1
-            group by ast.TXT_REFERENCIA
-        ) e
-        WHERE OC.COD_ESTADO = 1
-          AND OC.COD_CATEGORIA_ESTADO NOT IN ('EOC0000000000004')
-          AND OC.COD_EMPR = IIF(@COD_EMPR <> '', @COD_EMPR, OC.COD_EMPR)
-          AND OC.FEC_MOVIMIENTO_CAJABANCO BETWEEN @PERIODO_INI AND @PERIODO_FIN
-          AND OC.COD_CENTRO = IIF(@COD_CENTRO <> '', @COD_CENTRO, OC.COD_CENTRO)
-          AND RTRIM(OC.COD_CAJA_BANCO) LIKE IIF(@COD_CONCEPTO_CUENTA <> '', @COD_CONCEPTO_CUENTA, RTRIM(OC.COD_CAJA_BANCO))
-          AND ISNULL(CC.TXT_REFERENCIA, '') LIKE IIF(@TXT_REFERENCIA <> '', '%' + @TXT_REFERENCIA + '%', ISNULL(CC.TXT_REFERENCIA, ''))
-        ORDER BY OC.FEC_MOVIMIENTO_CAJABANCO ASC, OC.COD_OPERACION_CAJA ASC
-        ";
-
-        $listadatos = DB::connection('sqlsrv')->select($sql);
+        $listadatos = DB::connection('sqlsrv')->select(
+            "SET NOCOUNT ON; EXEC WEB.SP_GESTION_CONCILIACION_OPERACION_CAJA_BANCO 
+                @COD_EMPR = ?, 
+                @PERIODO_INI = ?, 
+                @PERIODO_FIN = ?, 
+                @COD_CENTRO = ?, 
+                @COD_CONCEPTO_CUENTA = ?, 
+                @TXT_REFERENCIA = ?",
+            [$empresa, $periodo_ini, $periodo_fin, $cod_centro, $cod_concepto_cuenta, $txt_referencia]
+        );
 
         $lista_sin_saldo = [];
         $lista_no_concuerda = [];
@@ -8446,6 +8380,402 @@ class ReporteController extends Controller
             return response()->json([
                 'valid' => false,
                 'mensaje' => 'Error al actualizar el asiento contable: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function actionAjaxInvertirDebeHaberAsiento(Request $request)
+    {
+        $cod_asiento = $request['cod_asiento'] ?? '';
+
+        if (empty($cod_asiento)) {
+            return response()->json(['valid' => false, 'mensaje' => 'Código de asiento no proporcionado.']);
+        }
+
+        $usuario_id = Session::get('usuario')->id ?? 'ADMIN';
+        $fecha_actual = date('Ymd H:i:s');
+
+        try {
+            DB::beginTransaction();
+
+            $asiento = DB::table('WEB.asientos')
+                ->where('COD_ASIENTO', $cod_asiento)
+                ->first();
+
+            if (!$asiento) {
+                DB::rollBack();
+                return response()->json(['valid' => false, 'mensaje' => 'No se encontró el asiento contable solicitado.']);
+            }
+
+            $movimientos = DB::table('WEB.asientomovimientos')
+                ->where('COD_ASIENTO', $cod_asiento)
+                ->where('COD_ESTADO', 1)
+                ->get();
+
+            if (count($movimientos) === 0) {
+                DB::rollBack();
+                return response()->json(['valid' => false, 'mensaje' => 'El asiento no tiene movimientos activos para invertir.']);
+            }
+
+            foreach ($movimientos as $mov) {
+                $debe_mn  = (float)$mov->CAN_DEBE_MN;
+                $haber_mn = (float)$mov->CAN_HABER_MN;
+                $debe_me  = (float)$mov->CAN_DEBE_ME;
+                $haber_me = (float)$mov->CAN_HABER_ME;
+
+                DB::table('WEB.asientomovimientos')
+                    ->where('COD_ASIENTO_MOVIMIENTO', $mov->COD_ASIENTO_MOVIMIENTO)
+                    ->update([
+                        'CAN_DEBE_MN' => $haber_mn,
+                        'CAN_HABER_MN' => $debe_mn,
+                        'CAN_DEBE_ME' => $haber_me,
+                        'CAN_HABER_ME' => $debe_me,
+                        'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                        'FEC_USUARIO_MODIF_AUD' => $fecha_actual
+                    ]);
+            }
+
+            $new_total_debe  = (float)$asiento->CAN_TOTAL_HABER;
+            $new_total_haber = (float)$asiento->CAN_TOTAL_DEBE;
+
+            DB::table('WEB.asientos')
+                ->where('COD_ASIENTO', $cod_asiento)
+                ->update([
+                    'CAN_TOTAL_DEBE' => $new_total_debe,
+                    'CAN_TOTAL_HABER' => $new_total_haber,
+                    'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                    'FEC_USUARIO_MODIF_AUD' => $fecha_actual
+                ]);
+
+            DB::commit();
+
+            return response()->json([
+                'valid' => true,
+                'mensaje' => 'Se invirtieron exitosamente las posiciones del Debe y Haber para el asiento Nro. ' . ($asiento->NRO_ASIENTO ?? $cod_asiento) . '.',
+                'cod_operacion' => $asiento->TXT_REFERENCIA ?? ''
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'valid' => false,
+                'mensaje' => 'Error al invertir posiciones del asiento: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function actionAjaxSincronizarCuentaAsientoOperativo(Request $request)
+    {
+        $cod_operacion = $request['cod_operacion'] ?? '';
+        $cod_asiento_movimiento = $request['cod_asiento_movimiento'] ?? '';
+
+        if (empty($cod_operacion)) {
+            return response()->json(['valid' => false, 'mensaje' => 'Código de operación no proporcionado.']);
+        }
+
+        $operativo = DB::table('TES.OPERACION_CAJA as OC')
+            ->leftJoin('TES.CAJA_BANCO as CC', function($join) {
+                $join->on('CC.COD_EMPR', '=', 'OC.COD_EMPR')
+                     ->on('CC.COD_CAJA_BANCO', '=', 'OC.COD_CAJA_BANCO');
+            })
+            ->where('OC.COD_OPERACION_CAJA', $cod_operacion)
+            ->select('OC.*', 'CC.TXT_REFERENCIA as CUENTA_OBJETIVO')
+            ->first();
+
+        if (!$operativo || empty($operativo->CUENTA_OBJETIVO)) {
+            return response()->json(['valid' => false, 'mensaje' => 'No se encontró la cuenta contable de referencia para la operación seleccionada.']);
+        }
+
+        $cuenta_objetivo = trim($operativo->CUENTA_OBJETIVO);
+        $empresa_id = $operativo->COD_EMPR;
+
+        $asientos = DB::table('WEB.asientos')
+            ->where('TXT_REFERENCIA', $cod_operacion)
+            ->where('COD_ESTADO', 1)
+            ->get();
+
+        if (count($asientos) === 0) {
+            return response()->json(['valid' => false, 'mensaje' => 'No se encontraron asientos contables en WEB.asientos para esta operación.']);
+        }
+
+        $usuario_id = Session::get('usuario')->id ?? 'ADMIN';
+        $fecha_actual = date('Ymd H:i:s');
+
+        try {
+            DB::beginTransaction();
+            $actualizados = 0;
+
+            foreach ($asientos as $ast) {
+                $anio = date('Y', strtotime($ast->FEC_ASIENTO));
+
+                $cuenta_db = DB::table('WEB.cuentacontables')
+                    ->where('nro_cuenta', $cuenta_objetivo)
+                    ->where('empresa_id', $empresa_id)
+                    ->where('anio', $anio)
+                    ->where('activo', 1)
+                    ->first();
+
+                if (!$cuenta_db) {
+                    $cuenta_db = DB::table('WEB.cuentacontables')
+                        ->where('nro_cuenta', $cuenta_objetivo)
+                        ->where('empresa_id', $empresa_id)
+                        ->where('activo', 1)
+                        ->first();
+                }
+
+                $cuenta_id = $cuenta_db ? $cuenta_db->id : $cuenta_objetivo;
+
+                $query = DB::table('WEB.asientomovimientos')
+                    ->where('COD_ASIENTO', $ast->COD_ASIENTO)
+                    ->where('COD_ESTADO', 1)
+                    ->where('TXT_CUENTA_CONTABLE', 'LIKE', '10%');
+
+                if (!empty($cod_asiento_movimiento)) {
+                    $query->where('COD_ASIENTO_MOVIMIENTO', $cod_asiento_movimiento);
+                }
+
+                $movs = $query->get();
+
+                foreach ($movs as $m) {
+                    if ($m->TXT_CUENTA_CONTABLE !== $cuenta_objetivo || $m->COD_CUENTA_CONTABLE !== $cuenta_id) {
+                        DB::table('WEB.asientomovimientos')
+                            ->where('COD_ASIENTO_MOVIMIENTO', $m->COD_ASIENTO_MOVIMIENTO)
+                            ->update([
+                                'COD_CUENTA_CONTABLE' => $cuenta_id,
+                                'TXT_CUENTA_CONTABLE' => $cuenta_objetivo,
+                                'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                                'FEC_USUARIO_MODIF_AUD' => $fecha_actual
+                            ]);
+                        $actualizados++;
+                    }
+                }
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'valid' => true,
+                'mensaje' => "Se actualizó la cuenta contable a '{$cuenta_objetivo}' en {$actualizados} movimiento(s).",
+                'cod_operacion' => $cod_operacion
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'valid' => false,
+                'mensaje' => 'Error al sincronizar la cuenta contable: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function actionAjaxCambiarCuentaMovimientoAsiento(Request $request)
+    {
+        $cod_asiento_movimiento = $request['cod_asiento_movimiento'] ?? '';
+        $nueva_cuenta = trim($request['nro_cuenta'] ?? '');
+
+        if (empty($cod_asiento_movimiento) || empty($nueva_cuenta)) {
+            return response()->json(['valid' => false, 'mensaje' => 'Datos incompletos para actualizar la cuenta.']);
+        }
+
+        $mov = DB::table('WEB.asientomovimientos')
+            ->where('COD_ASIENTO_MOVIMIENTO', $cod_asiento_movimiento)
+            ->first();
+
+        if (!$mov) {
+            return response()->json(['valid' => false, 'mensaje' => 'No se encontró el movimiento contable solicitado.']);
+        }
+
+        $ast = DB::table('WEB.asientos')
+            ->where('COD_ASIENTO', $mov->COD_ASIENTO)
+            ->first();
+
+        $empresa_id = $mov->COD_EMPR ?: ($ast->COD_EMPR ?? '');
+        $anio = $ast ? date('Y', strtotime($ast->FEC_ASIENTO)) : date('Y');
+
+        $cuenta_db = DB::table('WEB.cuentacontables')
+            ->where('nro_cuenta', $nueva_cuenta)
+            ->where('empresa_id', $empresa_id)
+            ->where('anio', $anio)
+            ->where('activo', 1)
+            ->first();
+
+        if (!$cuenta_db) {
+            $cuenta_db = DB::table('WEB.cuentacontables')
+                ->where('nro_cuenta', $nueva_cuenta)
+                ->where('empresa_id', $empresa_id)
+                ->where('activo', 1)
+                ->first();
+        }
+
+        $cuenta_id = $cuenta_db ? $cuenta_db->id : $nueva_cuenta;
+        $usuario_id = Session::get('usuario')->id ?? 'ADMIN';
+        $fecha_actual = date('Ymd H:i:s');
+
+        try {
+            DB::table('WEB.asientomovimientos')
+                ->where('COD_ASIENTO_MOVIMIENTO', $cod_asiento_movimiento)
+                ->update([
+                    'COD_CUENTA_CONTABLE' => $cuenta_id,
+                    'TXT_CUENTA_CONTABLE' => $nueva_cuenta,
+                    'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                    'FEC_USUARIO_MODIF_AUD' => $fecha_actual
+                ]);
+
+            return response()->json([
+                'valid' => true,
+                'mensaje' => "Cuenta cambiada exitosamente a '{$nueva_cuenta}'.",
+                'cod_operacion' => $ast->TXT_REFERENCIA ?? ''
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'valid' => false,
+                'mensaje' => 'Error al cambiar la cuenta contable: ' . $e->getMessage()
+            ]);
+        }
+    }
+
+    public function actionAjaxRecalcularAsientoDolaresOperacion(Request $request)
+    {
+        $cod_operacion = $request['cod_operacion'] ?? '';
+
+        if (empty($cod_operacion)) {
+            return response()->json(['valid' => false, 'mensaje' => 'Código de operación no proporcionado.']);
+        }
+
+        $operativo = DB::table('TES.OPERACION_CAJA')
+            ->where('COD_OPERACION_CAJA', $cod_operacion)
+            ->first();
+
+        if (!$operativo) {
+            return response()->json(['valid' => false, 'mensaje' => 'No se encontró la operación de caja/banco seleccionada.']);
+        }
+
+        $op_debe_mn = (float)($operativo->CAN_DEBE_MN ?? 0);
+        $op_haber_mn = (float)($operativo->CAN_HABER_MN ?? 0);
+        $op_debe_me = (float)($operativo->CAN_DEBE_ME ?? 0);
+        $op_haber_me = (float)($operativo->CAN_HABER_ME ?? 0);
+        $op_tc = (float)($operativo->CAN_TIPO_CAMBIO ?? 0);
+
+        if ($op_debe_me <= 0 && $op_haber_me <= 0) {
+            return response()->json(['valid' => false, 'mensaje' => 'La operación no tiene un monto en dólares (ME) válido registrado.']);
+        }
+
+        if ($op_tc <= 0) {
+            if ($op_debe_me > 0 && $op_debe_mn > 0) {
+                $op_tc = $op_debe_mn / $op_debe_me;
+            } else if ($op_haber_me > 0 && $op_haber_mn > 0) {
+                $op_tc = $op_haber_mn / $op_haber_me;
+            } else {
+                $op_tc = 1.0;
+            }
+        }
+
+        $asientos = DB::table('WEB.asientos')
+            ->where('TXT_REFERENCIA', $cod_operacion)
+            ->where('COD_ESTADO', 1)
+            ->get();
+
+        if (count($asientos) === 0) {
+            return response()->json(['valid' => false, 'mensaje' => 'No se encontraron asientos contables vinculados a esta operación.']);
+        }
+
+        $usuario_id = Session::get('usuario')->id ?? 'ADMIN';
+        $fecha_actual = date('Ymd H:i:s');
+
+        try {
+            DB::beginTransaction();
+
+            $asientos_actualizados = 0;
+
+            foreach ($asientos as $ast) {
+                $movimientos = DB::table('WEB.asientomovimientos')
+                    ->where('COD_ASIENTO', $ast->COD_ASIENTO)
+                    ->where('COD_ESTADO', 1)
+                    ->get();
+
+                if (count($movimientos) === 0) continue;
+
+                $mov_10 = null;
+                foreach ($movimientos as $m) {
+                    if (strpos(trim($m->TXT_CUENTA_CONTABLE), '10') === 0) {
+                        $mov_10 = $m;
+                        break;
+                    }
+                }
+
+                $wrong_me = 0;
+                if ($mov_10) {
+                    $wrong_me = (float)$mov_10->CAN_DEBE_ME > 0 ? (float)$mov_10->CAN_DEBE_ME : (float)$mov_10->CAN_HABER_ME;
+                } else {
+                    $m_first = $movimientos[0];
+                    $wrong_me = (float)$m_first->CAN_DEBE_ME > 0 ? (float)$m_first->CAN_DEBE_ME : (float)$m_first->CAN_HABER_ME;
+                }
+
+                $real_me = $op_debe_me > 0 ? $op_debe_me : $op_haber_me;
+                $factor = ($wrong_me > 0 && $real_me > 0) ? ($real_me / $wrong_me) : 1.0;
+
+                $new_tot_debe = 0;
+                $new_tot_haber = 0;
+
+                foreach ($movimientos as $m) {
+                    $is_10 = (strpos(trim($m->TXT_CUENTA_CONTABLE), '10') === 0);
+
+                    if ($is_10) {
+                        $new_debe_me  = $op_debe_me;
+                        $new_haber_me = $op_haber_me;
+                        $new_debe_mn  = $op_debe_mn;
+                        $new_haber_mn = $op_haber_mn;
+                    } else {
+                        $old_debe_me  = (float)$m->CAN_DEBE_ME;
+                        $old_haber_me = (float)$m->CAN_HABER_ME;
+
+                        $new_debe_me  = round($old_debe_me * $factor, 4);
+                        $new_haber_me = round($old_haber_me * $factor, 4);
+
+                        $new_debe_mn  = round($new_debe_me * $op_tc, 4);
+                        $new_haber_mn = round($new_haber_me * $op_tc, 4);
+                    }
+
+                    DB::table('WEB.asientomovimientos')
+                        ->where('COD_ASIENTO_MOVIMIENTO', $m->COD_ASIENTO_MOVIMIENTO)
+                        ->update([
+                            'CAN_DEBE_ME'  => $new_debe_me,
+                            'CAN_HABER_ME' => $new_haber_me,
+                            'CAN_DEBE_MN'  => $new_debe_mn,
+                            'CAN_HABER_MN' => $new_haber_mn,
+                            'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                            'FEC_USUARIO_MODIF_AUD' => $fecha_actual
+                        ]);
+
+                    $new_tot_debe  += $new_debe_mn;
+                    $new_tot_haber += $new_haber_mn;
+                }
+
+                DB::table('WEB.asientos')
+                    ->where('COD_ASIENTO', $ast->COD_ASIENTO)
+                    ->update([
+                        'CAN_TOTAL_DEBE'  => $new_tot_debe,
+                        'CAN_TOTAL_HABER' => $new_tot_haber,
+                        'COD_USUARIO_MODIF_AUD' => $usuario_id,
+                        'FEC_USUARIO_MODIF_AUD' => $fecha_actual
+                    ]);
+
+                $asientos_actualizados++;
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'valid' => true,
+                'mensaje' => "Se recalculó exitosamente el asiento contable con el monto dólares real de la operación.",
+                'cod_operacion' => $cod_operacion
+            ]);
+
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'valid' => false,
+                'mensaje' => 'Error al recalcular el asiento en dólares: ' . $e->getMessage()
             ]);
         }
     }

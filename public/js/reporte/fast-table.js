@@ -4,7 +4,36 @@
 function FastTable(config) {
     this.wrapperId = config.wrapperId;
     this.tableId = config.tableId;
-    this.data = config.data || [];
+    this.filterType = config.filterType || null;
+
+    if (this.filterType && window.conciliacionData) {
+        if (this.filterType === 'sin_saldo') {
+            this.data = window.conciliacionData.filter(function (row) {
+                let s_i = Math.abs(parseFloat(row.saldo_i || 0));
+                let s_e = Math.abs(parseFloat(row.saldo_e || 0));
+                return s_i < 0.0001 && s_e < 0.0001;
+            });
+        } else if (this.filterType === 'no_concuerda') {
+            this.data = window.conciliacionData.filter(function (row) {
+                let c_i = parseFloat(row.CAN_INGRESO || 0);
+                let c_e = parseFloat(row.CAN_EGRESO || 0);
+                let i   = parseFloat(row.ingreso || 0);
+                let e   = parseFloat(row.egreso || 0);
+                return Math.abs(c_i - i) > 0.0001 || Math.abs(c_e - e) > 0.0001;
+            });
+        } else if (this.filterType === 'con_saldo') {
+            this.data = window.conciliacionData.filter(function (row) {
+                let s_i = Math.abs(parseFloat(row.saldo_i || 0));
+                let s_e = Math.abs(parseFloat(row.saldo_e || 0));
+                return s_i > 0.0001 || s_e > 0.0001;
+            });
+        } else {
+            this.data = window.conciliacionData;
+        }
+    } else {
+        this.data = config.data || [];
+    }
+
     this.pageSize = config.pageSize || 100;
     this.currentPage = 1;
     this.filteredData = this.data;
@@ -69,14 +98,18 @@ FastTable.prototype.render = function () {
         let cls_i = Math.abs(saldo_i) > 0.0001 ? 'negrita text-danger' : '';
         let cls_e = Math.abs(saldo_e) > 0.0001 ? 'negrita text-danger' : '';
 
-        html += '<tr class="fila-operacion-clickable" data-cod-operacion="' + (item.COD_OPERACION || '') + '" style="cursor: pointer;">' +
+        let isApertura = (item.COD_OPERACION === 'SINICIAL');
+        let rowAttr = isApertura ? 'style="background-color: #fcf8e3; font-weight: bold;"' : 'class="fila-operacion-clickable" data-cod-operacion="' + (item.COD_OPERACION || '') + '" style="cursor: pointer;"';
+        let codOpHtml = isApertura ? '<span class="label label-warning" style="font-size: 11px;">SINICIAL</span>' : (item.COD_OPERACION || '');
+
+        html += '<tr ' + rowAttr + '>' +
             '<td class="text-center">' + (i + 1) + '</td>' +
             '<td class="text-center">' + (item.TXT_CATEGORIA_MONEDA || '') + '</td>' +
             '<td class="text-center">' + (item.COD_CAJA_BANCO || '') + '</td>' +
             '<td>' + (item.TXT_BANCO || '') + '</td>' +
             '<td class="text-center">' + (item.TXT_REFERENCIA || '') + '</td>' +
-            '<td>' + (item.COD_CONCEPTO_CUENTA || '') + '</td>' +
-            '<td class="text-center">' + (item.COD_OPERACION || '') + '</td>' +
+            '<td>' + (item.TXT_GLOSA || item.COD_CONCEPTO_CUENTA || '') + '</td>' +
+            '<td class="text-center">' + codOpHtml + '</td>' +
             '<td class="text-right">' + self.formatNumber(item.CAN_INGRESO) + '</td>' +
             '<td class="text-right">' + self.formatNumber(item.CAN_EGRESO) + '</td>' +
             '<td class="text-right">' + self.formatNumber(item.ingreso) + '</td>' +
@@ -103,6 +136,50 @@ FastTable.prototype.render = function () {
     $wrapper.find('.info-paginacion-custom').text(infoStr);
 
     self.renderPagination(totalRecords);
+    self.renderFooter();
+};
+
+FastTable.prototype.renderFooter = function () {
+    let self = this;
+    let $wrapper = $('#' + self.wrapperId);
+    let $tfoot = $wrapper.find('tfoot');
+    if ($tfoot.length === 0) return;
+
+    let tot_can_ingreso = 0, tot_can_egreso = 0;
+    let tot_ingreso = 0, tot_egreso = 0;
+    let tot_saldo_i = 0, tot_saldo_e = 0;
+
+    for (let i = 0; i < self.filteredData.length; i++) {
+        let item = self.filteredData[i];
+        tot_can_ingreso += parseFloat(item.CAN_INGRESO || 0);
+        tot_can_egreso  += parseFloat(item.CAN_EGRESO || 0);
+        tot_ingreso     += parseFloat(item.ingreso || 0);
+        tot_egreso      += parseFloat(item.egreso || 0);
+        tot_saldo_i     += parseFloat(item.saldo_i || 0);
+        tot_saldo_e     += parseFloat(item.saldo_e || 0);
+    }
+
+    let tot_resta_op = tot_can_ingreso - tot_can_egreso;
+    let tot_resta_asiento = tot_ingreso - tot_egreso;
+    let tot_dif_netos = tot_resta_op - tot_resta_asiento;
+
+    let fHtml = '<tr class="negrita" style="background-color: #f5f5f5;">' +
+        '<td colspan="7" class="text-right" style="position: sticky; bottom: 30px; background: #f5f5f5; z-index: 5;">TOTALES:</td>' +
+        '<td class="text-right" style="position: sticky; bottom: 30px; background: #f5f5f5; z-index: 5;">' + self.formatNumber(tot_can_ingreso) + '</td>' +
+        '<td class="text-right" style="position: sticky; bottom: 30px; background: #f5f5f5; z-index: 5;">' + self.formatNumber(tot_can_egreso) + '</td>' +
+        '<td class="text-right" style="position: sticky; bottom: 30px; background: #f5f5f5; z-index: 5;">' + self.formatNumber(tot_ingreso) + '</td>' +
+        '<td class="text-right" style="position: sticky; bottom: 30px; background: #f5f5f5; z-index: 5;">' + self.formatNumber(tot_egreso) + '</td>' +
+        '<td class="text-right" style="position: sticky; bottom: 30px; background: #f5f5f5; z-index: 5;">' + self.formatNumber(tot_saldo_i) + '</td>' +
+        '<td class="text-right" style="position: sticky; bottom: 30px; background: #f5f5f5; z-index: 5;">' + self.formatNumber(tot_saldo_e) + '</td>' +
+        '</tr>' +
+        '<tr style="background-color: #ebf5fb; font-size: 11px;">' +
+        '<td colspan="7" class="text-right" style="position: sticky; bottom: 0; background: #ebf5fb; z-index: 10; font-weight: bold;">RESTAS Y DIFERENCIA NETOS:</td>' +
+        '<td colspan="2" class="text-center" style="position: sticky; bottom: 0; background: #ebf5fb; z-index: 10; font-weight: bold;">Neto Op: ' + self.formatNumber(tot_resta_op) + '</td>' +
+        '<td colspan="2" class="text-center" style="position: sticky; bottom: 0; background: #ebf5fb; z-index: 10; font-weight: bold;">Neto Asiento: ' + self.formatNumber(tot_resta_asiento) + '</td>' +
+        '<td colspan="2" class="text-center" style="position: sticky; bottom: 0; background: #ebf5fb; z-index: 10; font-weight: bold; color: ' + (Math.abs(tot_dif_netos) < 0.0001 ? '#27ae60' : '#c0392b') + ';">Dif: ' + self.formatNumber(tot_dif_netos) + '</td>' +
+        '</tr>';
+
+    $tfoot.html(fHtml);
 };
 
 FastTable.prototype.renderPagination = function (totalRecords) {

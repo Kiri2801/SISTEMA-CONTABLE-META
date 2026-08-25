@@ -464,6 +464,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-detalle-operacion-caja-banco', 'ReporteController@actionAjaxDetalleOperacionCajaBanco');
     Route::any('/ajax-formulario-editar-asiento-contable', 'ReporteController@actionAjaxFormularioEditarAsientoContable');
     Route::any('/ajax-guardar-asiento-contable', 'ReporteController@actionAjaxGuardarAsientoContable');
+    Route::any('/ajax-invertir-debe-haber-asiento', 'ReporteController@actionAjaxInvertirDebeHaberAsiento');
+    Route::any('/ajax-sincronizar-cuenta-asiento-operativo', 'ReporteController@actionAjaxSincronizarCuentaAsientoOperativo');
+    Route::any('/ajax-cambiar-cuenta-movimiento-asiento', 'ReporteController@actionAjaxCambiarCuentaMovimientoAsiento');
+    Route::any('/ajax-recalcular-asiento-dolares-operacion', 'ReporteController@actionAjaxRecalcularAsientoDolaresOperacion');
 
     Route::any('/gestion-de-estado-situacion-financiera-nuevo/{idopcion}', 'ReporteController@actionGestionSituacionFinancieraNuevo');
     Route::any('/ajax-buscar-situacion-financiera-nuevo', 'ReporteController@actionAjaxBuscarSituacionFinancieraNuevo');

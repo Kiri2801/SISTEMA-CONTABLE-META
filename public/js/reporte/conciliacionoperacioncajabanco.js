@@ -110,4 +110,150 @@ $(document).ready(function () {
         $("#seccion-detalle-operacion").slideUp(200);
         $(".tabla-conciliacion-custom tbody tr").removeClass('info');
     });
+
+    // Invert Debe / Haber action
+    $(document).on('click', '.btn-invertir-debe-haber', function (e) {
+        e.preventDefault();
+        let $btn = $(this);
+        let cod_asiento = $btn.attr('data-cod-asiento');
+        let _token = $('#token').val();
+
+        if (!cod_asiento) {
+            alerterrorajax("No se pudo obtener el código del asiento.");
+            return;
+        }
+
+        if (!confirm("¿Está seguro de que desea intercambiar las posiciones del Debe y Haber en todas las líneas de este asiento contable?")) {
+            return;
+        }
+
+        let url_ajax = typeof url_invertir_debe_haber !== 'undefined' ? url_invertir_debe_haber : '/ajax-invertir-debe-haber-asiento';
+
+        abrircargando();
+        $.ajax({
+            type: "POST",
+            url: url_ajax,
+            data: {
+                _token: _token,
+                cod_asiento: cod_asiento
+            },
+            success: function (response) {
+                cerrarcargando();
+                if (response.valid) {
+                    if (typeof alerttitulo !== 'undefined') {
+                        alerttitulo("Éxito", response.mensaje, "success");
+                    } else {
+                        alert(response.mensaje);
+                    }
+
+                    // Refresh main search table to update reconciliation status immediately
+                    $('#buscar_conciliacion').trigger('click');
+                } else {
+                    alerterrorajax(response.mensaje || "Error al invertir las posiciones del asiento.");
+                }
+            },
+            error: function (response) {
+                cerrarcargando();
+                alerterrorajax("Error al procesar la inversión del asiento.");
+            }
+        });
+    });
+
+    // Account Synchronization Action
+    $(document).on('click', '.btn-sincronizar-cuenta, .btn-sincronizar-cuenta-mov', function (e) {
+        e.preventDefault();
+        let $btn = $(this);
+        let cod_operacion = $btn.attr('data-cod-operacion');
+        let cod_asiento_movimiento = $btn.attr('data-cod-mov') || '';
+        let _token = $('#token').val();
+
+        if (!cod_operacion) {
+            alerterrorajax("No se pudo obtener el código de la operación.");
+            return;
+        }
+
+        if (!confirm("¿Está seguro de que desea sincronizar la cuenta contable de este movimiento con la cuenta configurada en la operación?")) {
+            return;
+        }
+
+        let url_ajax = typeof url_sincronizar_cuenta !== 'undefined' ? url_sincronizar_cuenta : '/ajax-sincronizar-cuenta-asiento-operativo';
+
+        abrircargando();
+        $.ajax({
+            type: "POST",
+            url: url_ajax,
+            data: {
+                _token: _token,
+                cod_operacion: cod_operacion,
+                cod_asiento_movimiento: cod_asiento_movimiento
+            },
+            success: function (response) {
+                cerrarcargando();
+                if (response.valid) {
+                    if (typeof alerttitulo !== 'undefined') {
+                        alerttitulo("Éxito", response.mensaje, "success");
+                    } else {
+                        alert(response.mensaje);
+                    }
+
+                    // Refresh main search table to update reconciliation status
+                    $('#buscar_conciliacion').trigger('click');
+                } else {
+                    alerterrorajax(response.mensaje || "Error al sincronizar la cuenta contable.");
+                }
+            },
+            error: function (response) {
+                cerrarcargando();
+                alerterrorajax("Error al procesar la sincronización de la cuenta.");
+            }
+        });
+    });
+
+    // Recalculate US$ Dollars Action
+    $(document).on('click', '.btn-recalcular-dolares', function (e) {
+        e.preventDefault();
+        let $btn = $(this);
+        let cod_operacion = $btn.attr('data-cod-operacion');
+        let _token = $('#token').val();
+
+        if (!cod_operacion) {
+            alerterrorajax("No se pudo obtener el código de la operación.");
+            return;
+        }
+
+        if (!confirm("¿Está seguro de que desea recalcular los importes del asiento contable utilizando el monto en Dólares real de la operación y su tipo de cambio?")) {
+            return;
+        }
+
+        let url_ajax = typeof url_recalcular_dolares !== 'undefined' ? url_recalcular_dolares : '/ajax-recalcular-asiento-dolares-operacion';
+
+        abrircargando();
+        $.ajax({
+            type: "POST",
+            url: url_ajax,
+            data: {
+                _token: _token,
+                cod_operacion: cod_operacion
+            },
+            success: function (response) {
+                cerrarcargando();
+                if (response.valid) {
+                    if (typeof alerttitulo !== 'undefined') {
+                        alerttitulo("Éxito", response.mensaje, "success");
+                    } else {
+                        alert(response.mensaje);
+                    }
+
+                    // Refresh main search table
+                    $('#buscar_conciliacion').trigger('click');
+                } else {
+                    alerterrorajax(response.mensaje || "Error al recalcular el asiento en dólares.");
+                }
+            },
+            error: function (response) {
+                cerrarcargando();
+                alerterrorajax("Error al procesar el recálculo en dólares.");
+            }
+        });
+    });
 });

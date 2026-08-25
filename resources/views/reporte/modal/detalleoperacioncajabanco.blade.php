@@ -5,6 +5,112 @@
     </h4>
 </div>
 <div class="modal-body" style="padding: 15px;">
+    @php
+        $es_invertido = false;
+        $asiento_invertido_id = '';
+        $cuenta_desalineada = false;
+        $cuenta_objetivo_op = '';
+        $cuenta_actual_ast = '';
+        $error_dolares = false;
+        $op_debe_me_real = 0;
+        $op_haber_me_real = 0;
+
+        if ($operativo && count($web_asientos_detalle) > 0) {
+            $op_ingreso = (float)($operativo->CAN_DEBE_MN ?? 0);
+            $op_egreso  = (float)($operativo->CAN_HABER_MN ?? 0);
+            $op_debe_me_real  = (float)($operativo->CAN_DEBE_ME ?? 0);
+            $op_haber_me_real = (float)($operativo->CAN_HABER_ME ?? 0);
+            $cuenta_objetivo_op = trim($operativo->CUENTA_CONTABLE ?? '');
+            
+            foreach ($web_asientos_detalle as $item_ast) {
+                $cab_check = $item_ast->cabecera;
+                $movs_check = $item_ast->movimientos;
+                
+                $ast_ingreso_10 = 0;
+                $ast_egreso_10 = 0;
+                $ast_debe_me_sum = 0;
+                $ast_haber_me_sum = 0;
+
+                foreach ($movs_check as $m_ch) {
+                    $acc_num = trim($m_ch->TXT_CUENTA_CONTABLE ?? '');
+                    if (strpos($acc_num, '10') === 0) {
+                        $ast_ingreso_10 += (float)$m_ch->CAN_DEBE_MN;
+                        $ast_egreso_10  += (float)$m_ch->CAN_HABER_MN;
+                        $ast_debe_me_sum += (float)$m_ch->CAN_DEBE_ME;
+                        $ast_haber_me_sum += (float)$m_ch->CAN_HABER_ME;
+                        
+                        if (!empty($cuenta_objetivo_op) && $acc_num !== $cuenta_objetivo_op) {
+                            $cuenta_desalineada = true;
+                            $cuenta_actual_ast = $acc_num;
+                        }
+                    }
+                }
+
+                if (($op_debe_me_real > 0 || $op_haber_me_real > 0)) {
+                    $match_debe_mn_as_me = ($op_ingreso > 0 && abs($ast_debe_me_sum - $op_ingreso) < 0.01 && abs($ast_debe_me_sum - $op_debe_me_real) > 0.01);
+                    $match_haber_mn_as_me = ($op_egreso > 0 && abs($ast_haber_me_sum - $op_egreso) < 0.01 && abs($ast_haber_me_sum - $op_haber_me_real) > 0.01);
+
+                    if ($match_debe_mn_as_me || $match_haber_mn_as_me) {
+                        $error_dolares = true;
+                    }
+                }
+                
+                if (abs($op_ingreso - $ast_egreso_10) < 0.01 && abs($op_egreso - $ast_ingreso_10) < 0.01 && (abs($op_ingreso - $ast_ingreso_10) > 0.01 || abs($op_egreso - $ast_ingreso_10) > 0.01)) {
+                    $es_invertido = true;
+                    $asiento_invertido_id = $cab_check->COD_ASIENTO;
+                    break;
+                }
+            }
+        }
+    @endphp
+
+    @if($es_invertido)
+        <div class="alert alert-warning" role="alert" style="border-left: 5px solid #f39c12; background-color: #fef9e7; color: #7f8c8d; margin-bottom: 15px; padding: 12px 15px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                <div>
+                    <strong style="color: #d35400; font-size: 13px;"><i class="icon mdi mdi-alert-triangle" style="font-size: 16px; margin-right: 5px;"></i> Inversión Detectada en Asiento Contable:</strong><br>
+                    <span>El monto de la operación coincide pero los valores del <strong>Debe</strong> y <strong>Haber</strong> están invertidos.</span>
+                </div>
+                <div style="margin-top: 5px;">
+                    <button type="button" class="btn btn-sm btn-warning btn-invertir-debe-haber negrita" data-cod-asiento="{{ $asiento_invertido_id }}">
+                        <i class="icon mdi mdi-swap-vertical"></i> Invertir Automáticamente Debe / Haber
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if($cuenta_desalineada)
+        <div class="alert alert-info" role="alert" style="border-left: 5px solid #2980b9; background-color: #ebf5fb; color: #2c3e50; margin-bottom: 15px; padding: 12px 15px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                <div>
+                    <strong style="color: #1f4e78; font-size: 13px;"><i class="icon mdi mdi-swap" style="font-size: 16px; margin-right: 5px;"></i> Cuenta Contable Desalineada Detectada:</strong><br>
+                    <span>La operación solicita la cuenta <code>{{ $cuenta_objetivo_op }}</code>, pero el asiento registra la cuenta <code>{{ $cuenta_actual_ast }}</code>.</span>
+                </div>
+                <div style="margin-top: 5px;">
+                    <button type="button" class="btn btn-sm btn-primary btn-sincronizar-cuenta negrita" data-cod-operacion="{{ $cod_operacion }}">
+                        <i class="icon mdi mdi-refresh"></i> Sincronizar Cuenta con Operativo
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    @if($error_dolares)
+        <div class="alert alert-danger" role="alert" style="border-left: 5px solid #c0392b; background-color: #fadbd8; color: #78281f; margin-bottom: 15px; padding: 12px 15px;">
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;">
+                <div>
+                    <strong style="color: #922b21; font-size: 13px;"><i class="icon mdi mdi-alert-circle" style="font-size: 16px; margin-right: 5px;"></i> Error de Conversión en Dólares Detectado:</strong><br>
+                    <span>El asiento tomó el monto Soles (S/. {{ number_format($op_ingreso ?: $op_egreso, 2, '.', ',') }}) como si fuera el monto Dólares, en lugar del monto Dólares real de la operación ($ {{ number_format($op_debe_me_real ?: $op_haber_me_real, 2, '.', ',') }}).</span>
+                </div>
+                <div style="margin-top: 5px;">
+                    <button type="button" class="btn btn-sm btn-danger btn-recalcular-dolares negrita" data-cod-operacion="{{ $cod_operacion }}">
+                        <i class="icon mdi mdi-refresh"></i> Recalcular Asiento con Monto Dólares Real
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
 
     <div class="tab-container">
         <ul class="nav nav-tabs">
@@ -164,6 +270,9 @@
                                             <button type="button" class="btn btn-xs btn-primary">
                                                 <i class="icon mdi mdi-eye"></i> Ver Movimientos ({{ count($movs) }})
                                             </button>
+                                            <button type="button" class="btn btn-xs btn-warning btn-invertir-debe-haber" data-cod-asiento="{{ $cab->COD_ASIENTO }}" title="Intercambiar las posiciones del Debe y Haber para todas las líneas de este asiento">
+                                                <i class="icon mdi mdi-swap-vertical"></i> Invertir Debe/Haber
+                                            </button>
                                         </td>
                                     </tr>
 
@@ -201,7 +310,14 @@
                                                                     @endphp
                                                                     <tr style="font-size: 12px;">
                                                                         <td class="text-center">{{ $m_idx + 1 }}</td>
-                                                                        <td class="text-center"><span class="label label-default" style="font-size: 11px;">{{ $m->TXT_CUENTA_CONTABLE }}</span></td>
+                                                                        <td class="text-center">
+                                                                            <span class="label label-default" style="font-size: 11px;">{{ $m->TXT_CUENTA_CONTABLE }}</span>
+                                                                            @if(!empty($cuenta_objetivo_op) && strpos(trim($m->TXT_CUENTA_CONTABLE), '10') === 0 && trim($m->TXT_CUENTA_CONTABLE) !== $cuenta_objetivo_op)
+                                                                                <button type="button" class="btn btn-xs btn-primary btn-sincronizar-cuenta-mov" data-cod-operacion="{{ $cod_operacion }}" data-cod-mov="{{ $m->COD_ASIENTO_MOVIMIENTO }}" title="Sincronizar a la cuenta del operativo: {{ $cuenta_objetivo_op }}">
+                                                                                    <i class="icon mdi mdi-refresh"></i> Cambiar a {{ $cuenta_objetivo_op }}
+                                                                                </button>
+                                                                            @endif
+                                                                        </td>
                                                                         <td>{{ $m->TXT_GLOSA }}</td>
                                                                         <td class="text-center"><code>{{ $m->COD_EMPR_CLI_REF ?: '-' }}</code></td>
                                                                         <td>{{ $m->TXT_EMPR_CLI_REF ?: '-' }}</td>

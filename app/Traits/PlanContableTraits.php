@@ -604,38 +604,8 @@ trait PlanContableTraits
 
         $data = $stmt->fetchAll();
 
-        // Si no existen datos previamente generados para este rango de periodos, generarlos automáticamente
-        if (empty($data)) {
-            try {
-                DB::statement("EXEC WEB.GENERAR_BALANCE_GENERAL_V2 
-                    @COD_ANIO = ?, 
-                    @COD_EMPRESA = ?, 
-                    @COD_PERIODO_INI = ?, 
-                    @COD_PERIODO_FIN = ?, 
-                    @ENVIO = 'ALL'", [
-                    (string)$cod_anio,
-                    (string)$cod_empresa,
-                    (string)$cod_periodo_ini,
-                    (string)$cod_periodo_fin
-                ]);
+        // WEB.CONSULTAR_BALANCE_GENERAL_PRUEBA calcula dinámicamente al vuelo para el rango exacto solicitado
 
-                $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.CONSULTAR_BALANCE_GENERAL_PRUEBA 
-                                                    @COD_ANIO = ?,
-                                                    @COD_EMPRESA = ?,
-                                                    @COD_PERIODO_INI = ?,
-                                                    @COD_PERIODO_FIN = ?,
-                                                    @ENVIO = ?');
-                $stmt->bindParam(1, $cod_anio, PDO::PARAM_STR);
-                $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
-                $stmt->bindParam(3, $cod_periodo_ini, PDO::PARAM_STR);
-                $stmt->bindParam(4, $cod_periodo_fin, PDO::PARAM_STR);
-                $stmt->bindParam(5, $envio, PDO::PARAM_STR);
-                $stmt->execute();
-                $data = $stmt->fetchAll();
-            } catch (\Exception $e) {
-                // Si ocurre una excepción, continuar con data vacía
-            }
-        }
 
         if ($envio === 'F') {
             return $data;

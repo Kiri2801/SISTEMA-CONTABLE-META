@@ -187,6 +187,10 @@
         var url_detalle_operacion = "{{ url('/ajax-detalle-operacion-caja-banco') }}";
         var url_form_editar_asiento = "{{ url('/ajax-formulario-editar-asiento-contable') }}";
         var url_guardar_asiento = "{{ url('/ajax-guardar-asiento-contable') }}";
+        var url_invertir_debe_haber = "{{ url('/ajax-invertir-debe-haber-asiento') }}";
+        var url_sincronizar_cuenta = "{{ url('/ajax-sincronizar-cuenta-asiento-operativo') }}";
+        var url_cambiar_cuenta = "{{ url('/ajax-cambiar-cuenta-movimiento-asiento') }}";
+        var url_recalcular_dolares = "{{ url('/ajax-recalcular-asiento-dolares-operacion') }}";
 
         $(document).ready(function () {
             App.init();

@@ -1,21 +1,3 @@
-@php
-    $tot_can_ingreso = 0;
-    $tot_can_egreso = 0;
-    $tot_ingreso = 0;
-    $tot_egreso = 0;
-    $tot_saldo_i = 0;
-    $tot_saldo_e = 0;
-
-    foreach($rows as $item) {
-        $tot_can_ingreso += (float)$item->CAN_INGRESO;
-        $tot_can_egreso += (float)$item->CAN_EGRESO;
-        $tot_ingreso += (float)$item->ingreso;
-        $tot_egreso += (float)$item->egreso;
-        $tot_saldo_i += (float)$item->saldo_i;
-        $tot_saldo_e += (float)$item->saldo_e;
-    }
-@endphp
-
 <div class="panel-tabla-custom" id="wrapper_{{ $id_tabla }}">
     <div class="row" style="margin-bottom: 10px;">
         <div class="col-xs-12 col-sm-6">
@@ -40,37 +22,28 @@
         </div>
     </div>
 
-    <div class="contenedor-tabla-scroll" style="max-height: 450px; overflow: auto; border: 1px solid #e6e6e6; position: relative;">
-        <table id="{{ $id_tabla }}" class="table table-striped table-hover tabla-conciliacion-custom" style="width:100%; margin-bottom: 0; white-space: nowrap;">
+    <div class="table-responsive" style="max-height: 520px; overflow-y: auto;">
+        <table class="table table-striped table-hover table-bordered tabla-conciliacion-custom" id="{{ $id_tabla }}" style="margin-bottom: 0; font-size: 12px;">
             <thead>
-                <tr style="background-color: #1f4e78; color: #ffffff;">
-                    <th class="text-center" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">#</th>
-                    <th class="text-center" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Moneda</th>
-                    <th class="text-center" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Caja/Banco ID</th>
-                    <th class="text-center" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Banco</th>
-                    <th class="text-center" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Referencia</th>
-                    <th class="text-center" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Concepto / Cuenta</th>
-                    <th class="text-center" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Cod. Operación</th>
-                    <th class="text-right" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Ingreso (Op)</th>
-                    <th class="text-right" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Egreso (Op)</th>
-                    <th class="text-right" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Ingreso (Asiento)</th>
-                    <th class="text-right" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Egreso (Asiento)</th>
-                    <th class="text-right" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Saldo Ingreso</th>
-                    <th class="text-right" style="position: sticky; top: 0; background: #1f4e78; color: #ffffff; z-index: 10; border-bottom: 2px solid #0f2e48;">Saldo Egreso</th>
+                <tr style="background-color: #1f4e78; color: white;">
+                    <th class="text-center" style="width: 40px;">#</th>
+                    <th class="text-center">Moneda</th>
+                    <th class="text-center">Cód. Banco</th>
+                    <th>Nombre Banco / Caja</th>
+                    <th class="text-center">Cuenta / Ref.</th>
+                    <th>Glosa / Concepto</th>
+                    <th class="text-center">Cod. Operación</th>
+                    <th class="text-right" style="color: #a3e4d7;">Ingreso Op (S/.$)</th>
+                    <th class="text-right" style="color: #f9e79f;">Egreso Op (S/.$)</th>
+                    <th class="text-right" style="color: #a3e4d7;">Ingreso Ast (S/.$)</th>
+                    <th class="text-right" style="color: #f9e79f;">Egreso Ast (S/.$)</th>
+                    <th class="text-right" style="color: #f5b7b1;">Saldo Ingreso</th>
+                    <th class="text-right" style="color: #f5b7b1;">Saldo Egreso</th>
                 </tr>
             </thead>
             <tbody>
             </tbody>
             <tfoot>
-                <tr class="negrita" style="background-color: #f5f5f5;">
-                    <td colspan="7" class="text-right" style="position: sticky; bottom: 0; background: #f5f5f5; z-index: 10; border-top: 2px solid #d9d9d9;">TOTALES:</td>
-                    <td class="text-right" style="position: sticky; bottom: 0; background: #f5f5f5; z-index: 10; border-top: 2px solid #d9d9d9;">{{ number_format($tot_can_ingreso, 4, '.', ',') }}</td>
-                    <td class="text-right" style="position: sticky; bottom: 0; background: #f5f5f5; z-index: 10; border-top: 2px solid #d9d9d9;">{{ number_format($tot_can_egreso, 4, '.', ',') }}</td>
-                    <td class="text-right" style="position: sticky; bottom: 0; background: #f5f5f5; z-index: 10; border-top: 2px solid #d9d9d9;">{{ number_format($tot_ingreso, 4, '.', ',') }}</td>
-                    <td class="text-right" style="position: sticky; bottom: 0; background: #f5f5f5; z-index: 10; border-top: 2px solid #d9d9d9;">{{ number_format($tot_egreso, 4, '.', ',') }}</td>
-                    <td class="text-right" style="position: sticky; bottom: 0; background: #f5f5f5; z-index: 10; border-top: 2px solid #d9d9d9;">{{ number_format($tot_saldo_i, 4, '.', ',') }}</td>
-                    <td class="text-right" style="position: sticky; bottom: 0; background: #f5f5f5; z-index: 10; border-top: 2px solid #d9d9d9;">{{ number_format($tot_saldo_e, 4, '.', ',') }}</td>
-                </tr>
             </tfoot>
         </table>
     </div>
@@ -87,11 +60,10 @@
 
 <script type="text/javascript">
     $(document).ready(function () {
-        var data_{{ $id_tabla }} = {!! json_encode($rows) !!};
         new FastTable({
             wrapperId: 'wrapper_{{ $id_tabla }}',
             tableId: '{{ $id_tabla }}',
-            data: data_{{ $id_tabla }},
+            filterType: '{{ $filter_type ?? "todos" }}',
             pageSize: 100
         });
     });
