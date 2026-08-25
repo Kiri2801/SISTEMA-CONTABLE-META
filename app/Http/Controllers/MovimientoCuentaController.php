@@ -382,8 +382,11 @@ class MovimientoCuentaController extends Controller
     }
 
     // Convierte un DateTime a número de serie compatible con Excel
-    private function dateToExcelSerialNumber(DateTime $date)
+    private function dateToExcelSerialNumber($date)
     {
+        if (!($date instanceof DateTime)) {
+            return '';
+        }
         /*
         $unixTime = $date->getTimestamp();
         $excelStart = (new DateTime('1899-12-30'))->getTimestamp(); // Excel base
