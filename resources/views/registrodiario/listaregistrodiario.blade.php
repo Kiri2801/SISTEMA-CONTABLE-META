@@ -229,9 +229,22 @@
                                                 </div>
                                             </div>
                                         </div>
-                                    </div>
 
                                     <div class="col-xs-12">
+                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">CÓDIGO ASIENTO
+                                                    :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::text('codigo_asiento', null, [
+                                                        'class'       => 'form-control control input-sm',
+                                                        'id'          => 'codigo_asiento',
+                                                        'placeholder' => 'Ej: ASCPVE0000105540',
+                                                        'maxlength'   => 16
+                                                    ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
                                         <div class="col-xs-12 col-sm-4 col-md-4 col-lg-4 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">CÓDIGO DOCUMENTO
@@ -258,7 +271,6 @@
                                                 </div>
                                             </div>
                                         </div>
-
                                     </div>
                                 </form>
 

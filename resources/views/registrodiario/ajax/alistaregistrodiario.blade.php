@@ -53,6 +53,7 @@
             let codigo_documento = $('#codigo_documento').val();
             let cuenta = $('#nro_cuenta').val();
             let periodo_fin_id = $('#periodo_fin_id').val();
+            let codigo_asiento = $('#codigo_asiento').val();
 
             if(periodo_id === undefined || periodo_id === null){
                 periodo_id = $('#periodo_inicio_id').val();
@@ -73,7 +74,8 @@
                 numero_comprobante: numero_comprobante,
                 codigo_documento: codigo_documento,
                 cuenta: cuenta,
-                periodo_fin_id: periodo_fin_id
+                periodo_fin_id: periodo_fin_id,
+                codigo_asiento: codigo_asiento
             };
             console.log(data);
             let table = $("#asientoslistanuevo").DataTable({

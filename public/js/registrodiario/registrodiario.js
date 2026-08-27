@@ -17,19 +17,22 @@ $(document).ready(function () {
         let anio = $('#anio').val();
         let tipo_asiento_id = $('#tipo_asiento_id').val();
         let periodo_id = $('#periodo_id').val();
+        let codigo_asiento = $('#codigo_asiento').val();
 
-        //validacioones
-        if (anio === '') {
-            alerterrorajax("Seleccione un año.");
-            return false;
-        }
-        if (periodo_id === '') {
-            alerterrorajax("Seleccione un periodo.");
-            return false;
-        }
-        if (tipo_asiento_id === '') {
-            alerterrorajax("Seleccione un tipo de asiento.");
-            return false;
+        // Si se ingresa código de asiento, los otros campos no son obligatorios
+        if (!codigo_asiento) {
+            if (anio === '') {
+                alerterrorajax("Seleccione un año.");
+                return false;
+            }
+            if (periodo_id === '') {
+                alerterrorajax("Seleccione un periodo.");
+                return false;
+            }
+            if (tipo_asiento_id === '') {
+                alerterrorajax("Seleccione un tipo de asiento.");
+                return false;
+            }
         }
 
         $('#formdescargar').submit();
@@ -140,21 +143,24 @@ $(document).ready(function () {
         let numero_comprobante = $('#serie_numero').val();
         let codigo_documento = $('#codigo_documento').val();
         let cuenta = $('#nro_cuenta').val();
+        let codigo_asiento = $('#codigo_asiento').val();
 
-        debugger;
+        // Si se ingresa código de asiento, los otros campos no son obligatorios
+        if (!codigo_asiento) {
+            if (anio === '') {
+                alerterrorajax("Seleccione un año.");
+                return false;
+            }
+            if (periodo_id === '') {
+                alerterrorajax("Seleccione un periodo.");
+                return false;
+            }
+            if (tipo_asiento_id === '') {
+                alerterrorajax("Seleccione un tipo de asiento.");
+                return false;
+            }
+        }
 
-        if (anio === '') {
-            alerterrorajax("Seleccione un año.");
-            return false;
-        }
-        if (periodo_id === '') {
-            alerterrorajax("Seleccione un periodo.");
-            return false;
-        }
-        if (tipo_asiento_id === '') {
-            alerterrorajax("Seleccione un tipo de asiento.");
-            return false;
-        }
         data = {
             _token: _token,
             tipo_asiento_id: tipo_asiento_id,
@@ -166,6 +172,7 @@ $(document).ready(function () {
             numero_comprobante: numero_comprobante,
             codigo_documento: codigo_documento,
             cuenta: cuenta,
+            codigo_asiento: codigo_asiento
         };
         $('#modeldetallec').remove();
         $('#modeldetalled').remove();

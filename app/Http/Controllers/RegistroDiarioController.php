@@ -227,6 +227,7 @@ class RegistroDiarioController extends Controller
         $numero_comprobante = $request['numero_comprobante'];
         $codigo_documento = $request['codigo_documento'];
         $cuenta = $request['cuenta'];
+        $codigo_asiento = isset($request['codigo_asiento']) ? $request['codigo_asiento'] : '';
         if (strpos($numero_comprobante, '-') !== false) {
             list($serie, $numero) = explode('-', $numero_comprobante);
         }
@@ -236,19 +237,6 @@ class RegistroDiarioController extends Controller
         }
 
         if ($tipo_asiento_id == 'TODO' OR $tipo_asiento_id == '') {
-            /*
-            $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-                ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
-                ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-                //->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
-                ->select('WEB.asientos.*', 'PER.TXT_NOMBRE'
-                    , 'PER.COD_ANIO'
-                    , 'PER.COD_MES'
-                )//->OrdFecha($tipo_asiento_id)
-                ->orderBy('WEB.asientos.COD_PERIODO', 'ASC')
-                ->get();
-            */
             $tipo_asiento_id = '';
             $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
                                                                         @COD_EMPR = ?,
@@ -260,7 +248,8 @@ class RegistroDiarioController extends Controller
                                                                         @TIPO_DOCUMENTO = ?,
                                                                         @CUENTA = ?,
                                                                         @DIA = ?,
-                                                                        @COD_PERIODO_FIN = ?');
+                                                                        @COD_PERIODO_FIN = ?,
+                                                                        @COD_ASIENTO = ?');
 
             $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
             $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
@@ -273,24 +262,11 @@ class RegistroDiarioController extends Controller
             $stmt->bindParam(9, $cuenta, PDO::PARAM_STR);
             $stmt->bindParam(10, $dia, PDO::PARAM_STR);
             $stmt->bindParam(11, $periodo_fin_id, PDO::PARAM_STR);
+            $stmt->bindParam(12, $codigo_asiento, PDO::PARAM_STR);
             $stmt->execute();
 
             $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } else {
-            /*
-            $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-                ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
-                ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-                ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
-                ->select('WEB.asientos.*', 'PER.TXT_NOMBRE'
-                    , 'PER.COD_ANIO'
-                    , 'PER.COD_MES'
-                )
-                //->OrdFecha($tipo_asiento_id)
-                ->orderBy('WEB.asientos.COD_PERIODO', 'ASC')
-                ->get();*/
-
             $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
                                                                         @COD_EMPR = ?,
                                                                         @COD_PERIODO = ?,
@@ -301,7 +277,8 @@ class RegistroDiarioController extends Controller
                                                                         @TIPO_DOCUMENTO = ?,
                                                                         @CUENTA = ?,
                                                                         @DIA = ?,
-                                                                        @COD_PERIODO_FIN = ?');
+                                                                        @COD_PERIODO_FIN = ?,
+                                                                        @COD_ASIENTO = ?');
 
             $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
             $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
@@ -314,6 +291,7 @@ class RegistroDiarioController extends Controller
             $stmt->bindParam(9, $cuenta, PDO::PARAM_STR);
             $stmt->bindParam(10, $dia, PDO::PARAM_STR);
             $stmt->bindParam(11, $periodo_fin_id, PDO::PARAM_STR);
+            $stmt->bindParam(12, $codigo_asiento, PDO::PARAM_STR);
             $stmt->execute();
 
             $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -717,6 +695,7 @@ class RegistroDiarioController extends Controller
         $numero_comprobante = $request['numero_comprobante'];
         $codigo_documento = $request['codigo_documento'];
         $cuenta = $request['cuenta'];
+        $codigo_asiento = isset($request['codigo_asiento']) ? $request['codigo_asiento'] : '';
         if (strpos($numero_comprobante, '-') !== false) {
             list($serie, $numero) = explode('-', $numero_comprobante);
         }
@@ -726,19 +705,6 @@ class RegistroDiarioController extends Controller
         }
 
         if ($tipo_asiento_id == 'TODO' OR $tipo_asiento_id == '') {
-            /*
-            $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-                ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
-                ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-                //->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
-                ->select('WEB.asientos.*', 'PER.TXT_NOMBRE'
-                    , 'PER.COD_ANIO'
-                    , 'PER.COD_MES'
-                )//->OrdFecha($tipo_asiento_id)
-                ->orderBy('WEB.asientos.COD_PERIODO', 'ASC')
-                ->get();
-            */
             $tipo_asiento_id = '';
             $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
                                                                         @COD_EMPR = ?,
@@ -750,7 +716,8 @@ class RegistroDiarioController extends Controller
                                                                         @TIPO_DOCUMENTO = ?,
                                                                         @CUENTA = ?,
                                                                         @DIA = ?,
-                                                                        @COD_PERIODO_FIN = ?');
+                                                                        @COD_PERIODO_FIN = ?,
+                                                                        @COD_ASIENTO = ?');
 
             $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
             $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
@@ -763,24 +730,11 @@ class RegistroDiarioController extends Controller
             $stmt->bindParam(9, $cuenta, PDO::PARAM_STR);
             $stmt->bindParam(10, $dia, PDO::PARAM_STR);
             $stmt->bindParam(11, $periodo_fin_id, PDO::PARAM_STR);
+            $stmt->bindParam(12, $codigo_asiento, PDO::PARAM_STR);
             $stmt->execute();
 
             $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
         } else {
-            /*
-            $listaasiento = WEBAsiento::join('CON.PERIODO as PER', 'PER.COD_PERIODO', '=', 'WEB.asientos.COD_PERIODO')
-                ->where('WEB.asientos.COD_PERIODO', '=', $periodo_id)
-                ->where('WEB.asientos.COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
-                ->where('WEB.asientos.COD_CATEGORIA_ESTADO_ASIENTO', '=', 'IACHTE0000000025')
-                ->where('WEB.asientos.COD_CATEGORIA_TIPO_ASIENTO', '=', $tipo_asiento_id)
-                ->select('WEB.asientos.*', 'PER.TXT_NOMBRE'
-                    , 'PER.COD_ANIO'
-                    , 'PER.COD_MES'
-                )
-                //->OrdFecha($tipo_asiento_id)
-                ->orderBy('WEB.asientos.COD_PERIODO', 'ASC')
-                ->get();*/
-
             $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.OBTENER_ASIENTOS_DIARIO @COD_TIPO_ASIENTO = ?,
                                                                         @COD_EMPR = ?,
                                                                         @COD_PERIODO = ?,
@@ -791,7 +745,8 @@ class RegistroDiarioController extends Controller
                                                                         @TIPO_DOCUMENTO = ?,
                                                                         @CUENTA = ?,
                                                                         @DIA = ?,
-                                                                        @COD_PERIODO_FIN = ?');
+                                                                        @COD_PERIODO_FIN = ?,
+                                                                        @COD_ASIENTO = ?');
 
             $stmt->bindParam(1, $tipo_asiento_id, PDO::PARAM_STR);
             $stmt->bindParam(2, $cod_empresa, PDO::PARAM_STR);
@@ -804,6 +759,7 @@ class RegistroDiarioController extends Controller
             $stmt->bindParam(9, $cuenta, PDO::PARAM_STR);
             $stmt->bindParam(10, $dia, PDO::PARAM_STR);
             $stmt->bindParam(11, $periodo_fin_id, PDO::PARAM_STR);
+            $stmt->bindParam(12, $codigo_asiento, PDO::PARAM_STR);
             $stmt->execute();
 
             $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
