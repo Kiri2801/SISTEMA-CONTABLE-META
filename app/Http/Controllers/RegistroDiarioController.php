@@ -125,7 +125,7 @@ class RegistroDiarioController extends Controller
         $cells = [
             WriterEntityFactory::createCell('TIPO OPERACIÓN'),
             WriterEntityFactory::createCell('FECHA'),
-            WriterEntityFactory::createCell('N° REGISTRO'),
+            WriterEntityFactory::createCell('CÓDIGO DE ASIENTO'),
             WriterEntityFactory::createCell('DOCUMENTO'),
             WriterEntityFactory::createCell('ID REFERENCIA'),
             WriterEntityFactory::createCell('RAZÓN SOCIAL'),
@@ -153,9 +153,8 @@ class RegistroDiarioController extends Controller
             $cells = [
                 WriterEntityFactory::createCell($item['TXT_CATEGORIA_TIPO_ASIENTO'], $style_general),
                 WriterEntityFactory::createCell($item['FEC_ASIENTO'], $style_fecha),
-                WriterEntityFactory::createCell($item['NRO_ASIENTO'], $style_general),
-                WriterEntityFactory::createCell($item['DOCUMENTO'], $style_general),
                 WriterEntityFactory::createCell($item['COD_ASIENTO'], $style_general),
+                WriterEntityFactory::createCell($item['DOCUMENTO'], $style_general),
                 WriterEntityFactory::createCell($item['COD_ASIENTO'], $style_general),
                 WriterEntityFactory::createCell($item['TXT_EMPR_CLI'], $style_general),
                 WriterEntityFactory::createCell($item['NRO_REFERENCIA'], $style_general),
