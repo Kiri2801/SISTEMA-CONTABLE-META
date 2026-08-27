@@ -5,7 +5,7 @@
         <th style="border: 1px solid #000000;text-align: center; color: #000000">FECHA EMISIÓN</th>
         <th style="border: 1px solid #000000;text-align: center; color: #000000">FECHA VENCIMIENTO</th>
         <th style="border: 1px solid #000000;text-align: center; color: #000000">FECHA PAGO</th>
-        <th style="border: 1px solid #000000;text-align: center; color: #000000">NRO. LIBRO</th>
+        <th style="border: 1px solid #000000;text-align: center; color: #000000">CÓDIGO DE ASIENTO</th>
         <th style="border: 1px solid #000000;text-align: center; color: #000000">NRO. REGISTRO</th>
         <th style="border: 1px solid #000000;text-align: center; color: #000000">CUENTA</th>
         <th style="border: 1px solid #000000;text-align: center; color: #000000">TIPO DOCUMENTO</th>
@@ -29,7 +29,7 @@
             <td style="border: 1px solid #000000;text-align: left; color: #000000">{{$item["FECHA_EMISION"]}}</td>
             <td style="border: 1px solid #000000;text-align: left; color: #000000">{{$item["FECHA_VENCIMIENTO"]}}</td>
             <td style="border: 1px solid #000000;text-align: left; color: #000000">{{$item["FECHA_PAGO"]}}</td>
-            <td style="border: 1px solid #000000;text-align: left; color: #000000">{{$item["NRO_LIBRO"]}}</td>
+            <td style="border: 1px solid #000000;text-align: left; color: #000000">{{$item["COD_ASIENTO"]}}</td>
             <td style="border: 1px solid #000000;text-align: left; color: #000000">{{$item["NUMERO_ASIENTO"]}}</td>
             <td style="border: 1px solid #000000;text-align: left; color: #000000">{{$item["CUENTA_CONTABLE"]}}</td>
             <td style="border: 1px solid #000000;text-align: left; color: #000000">{{$item["COD_SUNAT_DOCUMENTO"]}}</td>

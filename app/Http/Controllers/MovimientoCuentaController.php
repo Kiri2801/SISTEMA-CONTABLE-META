@@ -172,7 +172,7 @@ class MovimientoCuentaController extends Controller
         ------------------------------ */
 
         $headers = [
-            'ID', 'PERIODO','COD. CATEGORIA ASIENTO', 'CATEGORIA ASIENTO', 'FECHA EMISIÓN', 'FECHA VENCIMIENTO','FECHA PAGO', 'NRO. LIBRO',
+            'ID', 'PERIODO','COD. CATEGORIA ASIENTO', 'CATEGORIA ASIENTO', 'FECHA EMISIÓN', 'FECHA VENCIMIENTO','FECHA PAGO', 'CÓDIGO DE ASIENTO',
             'NRO. REGISTRO','CUENTA','TIPO DOCUMENTO','NRO. DOCUMENTO',
             'RAZÓN SOCIAL','RUC','GLOSA','DEBE SOLES','HABER SOLES',
             'DEBE DÓLARES','HABER DÓLARES','CUENTA IMPUTABLE','CUENTA PUENTE','MONEDA'
@@ -203,7 +203,7 @@ class MovimientoCuentaController extends Controller
                 $excelDate,
                 $excelDate01,
                 $excelDate02, //6
-                $item["NRO_LIBRO"],
+                $item["COD_ASIENTO"],
                 $item["NUMERO_ASIENTO"],
                 $item["CUENTA_CONTABLE"],
                 $item["COD_SUNAT_DOCUMENTO"],

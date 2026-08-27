@@ -5,7 +5,7 @@
         <th>FECHA EMISIÓN</th>
         <th>FECHA VENCIMIENTO</th>
         <th>FECHA PAGO</th>
-        <th>NRO. LIBRO</th>
+        <th>CÓDIGO DE ASIENTO</th>
         <th>NRO. REGISTRO</th>
         <th>CUENTA</th>
         <th>TIPO DOCUMENTO</th>
@@ -29,7 +29,7 @@
             <td>{{$item["FECHA_EMISION"]}}</td>
             <td>{{$item["FECHA_VENCIMIENTO"]}}</td>
             <td>{{$item["FECHA_PAGO"]}}</td>
-            <td>{{$item["NRO_LIBRO"]}}</td>
+            <td>{{$item["COD_ASIENTO"]}}</td>
             <td>{{$item["NUMERO_ASIENTO"]}}</td>
             <td>{{$item["CUENTA_CONTABLE"]}}</td>
             <td>{{$item["COD_SUNAT_DOCUMENTO"]}}</td>
