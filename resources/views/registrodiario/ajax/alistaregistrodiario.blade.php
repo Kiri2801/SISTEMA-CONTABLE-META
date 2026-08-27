@@ -5,7 +5,7 @@
     <tr>
         <th>TIPO OPERACIÓN</th>
         <th>FECHA</th>
-        <th>CÓDIGO DE ASIENTO</th>
+        <th>N° REGISTRO</th>
         <th>DOCUMENTO</th>
         <th>ID REFERENCIA</th>
         <th>RAZÓN SOCIAL</th>
@@ -23,7 +23,7 @@
           style="cursor: pointer;">
           <td>{{$item->TXT_CATEGORIA_TIPO_ASIENTO}}</td>
           <td>{{date_format(date_create($item->FEC_ASIENTO), 'd-m-Y')}}</td>
-          <td>{{$item->COD_ASIENTO}}</td>
+          <td>{{$item->NRO_ASIENTO}}</td>
           <td>{{$item->TXT_GLOSA}}</td>
           <td>{{$item->COD_ASIENTO}}</td>
           <td>{{$item->TXT_EMPR_CLI}}</td>
@@ -104,8 +104,8 @@
                         name: 'FEC_ASIENTO'
                     },
                     {
-                        data: 'COD_ASIENTO',
-                        name: 'COD_ASIENTO'
+                        data: 'NRO_ASIENTO',
+                        name: 'NRO_ASIENTO'
                     },
                     {
                         data: 'DOCUMENTO',
