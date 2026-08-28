@@ -225,6 +225,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/exportar-excel-historial-migrar-operacion-caja', 'HistorialMigrarOperacionCajaController@actionExportarExcelHistorialMigrarOperacionCaja');
     Route::any('/ajax-modal-detalle-historial-migrar-operacion-caja', 'HistorialMigrarOperacionCajaController@actionAjaxModalDetalleHistorialMigrarOperacionCaja');
 
+    Route::any('/gestion-historial-migrar-ventas/{idopcion?}', 'HistorialMigrarVentasController@actionListarHistorialMigrarVentas');
+    Route::any('/ajax-listar-historial-migrar-ventas', 'HistorialMigrarVentasController@actionAjaxListarHistorialMigrarVentas');
+    Route::any('/exportar-excel-historial-migrar-ventas', 'HistorialMigrarVentasController@actionExportarExcelHistorialMigrarVentas');
+    Route::any('/ajax-modal-detalle-historial-migrar-ventas', 'HistorialMigrarVentasController@actionAjaxModalDetalleHistorialMigrarVentas');
+
     Route::any('/gestion-libros-electronico-ple/{idopcion}', 'ArchivoController@actionGestionLibrosElectronicoPle');
     Route::any('/descargar-archivo-ple', 'ArchivoController@actionDescargarArchivoPle');
     Route::any('/registro-ventas-txt', 'ArchivoController@actionRegistroVentasTxt');
