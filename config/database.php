@@ -97,6 +97,27 @@ return [
             'password' => 'ia.ziz.+1+6',
             'charset' => 'utf8',
             'prefix' => '',
+        ],
+
+        // Nuevas conexiones para replica de ModeloRegistro 2024
+        'sqlsrv_b_2024' => [
+            'driver' => 'sqlsrv',
+            'host' => '10.1.9.43',
+            'database' => 'pOSBE2024',
+            'username' => 'sa',
+            'password' => 'ia.ziz.+1+6',
+            'charset' => 'utf8',
+            'prefix' => '',
+        ],
+
+        'sqlsrv_r_2024' => [
+            'driver' => 'sqlsrv',
+            'host' => '10.1.7.200',
+            'database' => 'pOSRJ2024',
+            'username' => 'sa',
+            'password' => 'ia.ziz.+1+6',
+            'charset' => 'utf8',
+            'prefix' => '',
         ],        
 
 
