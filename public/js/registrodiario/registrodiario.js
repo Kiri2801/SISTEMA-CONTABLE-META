@@ -799,8 +799,8 @@ $(document).ready(function () {
         arrayDetalle.forEach(item => {
             if (parseInt(item.COD_ESTADO) === 1) {
                 if (
-                    item.COD_CUENTA_CONTABLE === null && item.COD_CUENTA_CONTABLE === '' &&
-                    item.TXT_CUENTA_CONTABLE === null && item.TXT_CUENTA_CONTABLE === ''
+                    (!item.COD_CUENTA_CONTABLE || item.COD_CUENTA_CONTABLE.toString().trim() === '') &&
+                    (!item.TXT_CUENTA_CONTABLE || item.TXT_CUENTA_CONTABLE.toString().trim() === '')
                 ) {
                     no_existe_cuenta_contable = true;
                 }
@@ -833,7 +833,7 @@ $(document).ready(function () {
                         if (moneda_id_editar !== 'MON0000000000001') {
                             base_exonerado = base_exonerado + parseFloat(item.CAN_DEBE_ME) + parseFloat(item.CAN_HABER_ME);
                         } else {
-                            base_exonerado = base_inafecto + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
+                            base_exonerado = base_exonerado + parseFloat(item.CAN_DEBE_MN) + parseFloat(item.CAN_HABER_MN);
                         }
                         break;
                     case 'AIVAP':
@@ -870,8 +870,8 @@ $(document).ready(function () {
 
         arrayCabecera.forEach(item => {
             item.COD_CATEGORIA_MONEDA = moneda_id_editar;
-            item.CAN_TIPO_CAMBIO = Number(tc_editar.replaceAll(/[\$,]/g, "")) || 0;
-            item.FEC_ASIENTO = new Date(fecha_asiento);
+            item.CAN_TIPO_CAMBIO = Number(tc_editar.toString().replaceAll(/[\$,]/g, "")) || 0;
+            item.FEC_ASIENTO = (fecha_asiento && fecha_asiento.trim() !== '') ? fecha_asiento : new Date().toISOString().split('T')[0];
             item.COD_PERIODO = periodo_asiento;
             item.COD_EMPR_CLI = proveedor_asiento;
             item.COD_CATEGORIA_TIPO_ASIENTO = tipo_asiento;
@@ -884,10 +884,10 @@ $(document).ready(function () {
             item.TXT_GLOSA = glosa_asiento;
             item.COD_CATEGORIA_TIPO_DETRACCION = tipo_descuento;
             item.NRO_DETRACCION = constancia_des;
-            item.FEC_DETRACCION = new Date(fecha_des);
+            item.FEC_DETRACCION = (fecha_des && fecha_des.trim() !== '') ? fecha_des : '1901-01-01';
             item.CAN_DESCUENTO_DETRACCION = Number(porcentaje_des) || 0;
             item.CAN_TOTAL_DETRACCION = Number(total_des) || 0;
-            item.TXT_REFERENCIA = comprobante_asiento.split("-")[0];
+            item.TXT_REFERENCIA = (comprobante_asiento && typeof comprobante_asiento === 'string') ? comprobante_asiento.split("-")[0] : (comprobante_asiento || '');
             item.TOTAL_BASE_IMPONIBLE = base_imponible;
             item.TOTAL_BASE_IMPONIBLE_10 = base_imponible_10;
             item.TOTAL_BASE_INAFECTA = base_inafecto;
@@ -2039,17 +2039,40 @@ $(document).ready(function () {
         //$('#tipo_igv_id').val(afecto.trim()).trigger('change');
         //$('#porc_tipo_igv_id').val(data_porc_afecto.trim()).trigger('change');
 
+        let tipo_igv_val = '';
+        let porc_igv_val = '';
+        let tipo_ivap_val = '';
+        let porc_ivap_val = '';
+
+        if (data_afecto === 'AIGV' || data_afecto === 'IIGV' || data_afecto === 'EIGV') {
+            tipo_igv_val = afecto;
+            porc_igv_val = data_porc_afecto;
+        } else if (data_afecto === 'AIVAP' || data_afecto === 'IIVAP' || data_afecto === 'EIVAP') {
+            tipo_ivap_val = afecto;
+            porc_ivap_val = data_porc_afecto;
+        }
+
         window.selects['cuenta_contable_id'].setSelected(data_cuenta_id.trim());
         window.selects['partida_id'].setSelected(partida.trim());
-        window.selects['tipo_igv_id'].setSelected(afecto.trim());
-        window.selects['porc_tipo_igv_id'].setSelected(data_porc_afecto.trim());
-        window.selects['tipo_ivap_id'].setSelected(afecto.trim());
-        window.selects['porc_tipo_ivap_id'].setSelected(data_porc_afecto.trim());
+        window.selects['tipo_igv_id'].setSelected(tipo_igv_val.trim());
+        window.selects['tipo_ivap_id'].setSelected(tipo_ivap_val.trim());
+
         $('#cuenta_contable_id').trigger('change');
         $('#partida_id').trigger('change');
         $('#tipo_igv_id').trigger('change');
-        $('#porc_tipo_igv_id').trigger('change');
         $('#tipo_ivap_id').trigger('change');
+
+        if (porc_igv_val !== '') {
+            window.selects['porc_tipo_igv_id'].setSelected(porc_igv_val.trim());
+        } else {
+            window.selects['porc_tipo_igv_id'].setSelected('');
+        }
+        if (porc_ivap_val !== '') {
+            window.selects['porc_tipo_ivap_id'].setSelected(porc_ivap_val.trim());
+        } else {
+            window.selects['porc_tipo_ivap_id'].setSelected('');
+        }
+        $('#porc_tipo_igv_id').trigger('change');
         $('#porc_tipo_ivap_id').trigger('change');
 
         $('#monto').val(monto);
@@ -2317,7 +2340,13 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
     //$('#tipo_asiento').val(tipo_asiento).trigger('change');
 
     // Formatear a YYYY-MM-DD
-    let fechaFormateada = fecha_asiento.toISOString().split('T')[0];
+    let fechaFormateada = (fecha_asiento && fecha_asiento instanceof Date && !isNaN(fecha_asiento.getTime()))
+        ? fecha_asiento.toISOString().split('T')[0]
+        : new Date().toISOString().split('T')[0];
+
+    let fechaDesFormateada = (fecha_des && fecha_des instanceof Date && !isNaN(fecha_des.getTime()))
+        ? fecha_des.toISOString().split('T')[0]
+        : '';
 
     // Pasar valor al input con jQuery
     $('#fecha_asiento').val(fechaFormateada);
@@ -2331,7 +2360,7 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
 
     //$('#tipo_descuento_asiento').val(tipo_descuento).trigger('change');
     $('#const_detraccion_asiento').val(constancia_des);
-    $('#fecha_detraccion_asiento').val(fecha_des);
+    $('#fecha_detraccion_asiento').val(fechaDesFormateada);
     $('#porcentaje_detraccion').val(porcentaje_des);
     $('#total_detraccion_asiento').val(total_des);
 
