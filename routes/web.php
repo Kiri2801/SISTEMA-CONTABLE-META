@@ -135,6 +135,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/reporte-rh/{idopcion}', 'ReporteRHController@actionReporteRH');
     Route::get('/reporte-rh-excel', 'ReporteRHController@actionExportarExcelRH');
+    Route::get('/reporte-rh-historial-excel', 'ReporteRHController@actionExportarExcelHistorialRH');
 
     Route::any('/gestion-movimiento-cuentas/{idopcion}', 'MovimientoCuentaController@actionListarMovimientoCuenta');
     Route::any('/ajax-movimiento-cuenta', 'MovimientoCuentaController@actionAjaxListarMovimientoCuenta');
