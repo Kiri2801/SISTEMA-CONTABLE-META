@@ -66,8 +66,11 @@ class SaldoKardexProcesosController extends Controller
         $cod_empr = Session::get('empresas_meta')->COD_EMPR;
 
         // Combos
-        $combo_empresas = DB::connection('sqlsrv')->table('STD.EMPRESA')->where('IND_ACTIVO', 1)->pluck('NOM_EMPR', 'COD_EMPR')->toArray();
-        $combo_centros = DB::connection('sqlsrv')->table('ALM.CENTRO')->where('COD_EMPR', $cod_empr)->where('IND_ACTIVO', 1)->pluck('NOM_CENTRO', 'COD_CENTRO')->toArray();
+        $combo_empresas = DB::connection('sqlsrv')->table('STD.EMPRESA')->whereIn('COD_EMPR', ['IACHEM0000007086', 'IACHEM0000010394'])->pluck('NOM_EMPR', 'COD_EMPR')->toArray();
+        if (empty($combo_empresas)) {
+            $combo_empresas = [$cod_empr => Session::get('empresas_meta')->NOM_EMPR ?? $cod_empr];
+        }
+        $combo_centros = DB::connection('sqlsrv')->table('ALM.CENTRO')->where('COD_ESTADO', 1)->pluck('NOM_CENTRO', 'COD_CENTRO')->toArray();
         $combo_centros = ['' => 'TODAS LAS SEDES'] + $combo_centros;
         $combo_procesos = $this->comboProcesos();
 
