@@ -47,6 +47,7 @@ async function runDiagnostic() {
     try {
         browser = await puppeteer.launch({
             executablePath: chromePath,
+            pipe: true,
             headless: 'shell',
             dumpio: true,
             timeout: 20000,
