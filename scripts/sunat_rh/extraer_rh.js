@@ -141,9 +141,10 @@ async function main() {
 
         browser = await puppeteer.launch({
             executablePath: chromePath,
-            headless: isHeadless ? true : false,
+            headless: isHeadless ? 'shell' : false,
             ignoreHTTPSErrors: true,
             defaultViewport: null,
+            timeout: 60000,
             args: [
                 '--no-sandbox',
                 '--disable-setuid-sandbox',
@@ -164,6 +165,12 @@ async function main() {
 
         const pages = await browser.pages();
         page = pages.length > 0 ? pages[0] : await browser.newPage();
+
+        // Manejar alertas JavaScript de SUNAT para que no congelen la automatización
+        page.on('dialog', async dialog => {
+            console.log(JSON.stringify({ step: 'dialog_handled', message: `Alerta SUNAT detectada: "${dialog.message()}". Aceptando...` }));
+            await dialog.accept().catch(() => {});
+        });
 
         // Ocultar webdriver
         await page.evaluateOnNewDocument(() => {

@@ -116,9 +116,27 @@ class AuditarRHDiario extends Command
             // 1. Ejecutar robot de extracción para la empresa
             $this->info("  -> Conectando a SUNAT Clave SOL ({$fecha_desde} al {$fecha_hasta})...");
             $cmd = "\"{$nodeExe}\" \"{$scriptPath}\" --ruc={$ruc} --desde={$fecha_desde} --hasta={$fecha_hasta} --headless=true 2>&1";
+            
             $output = [];
             $returnCode = 0;
-            exec($cmd, $output, $returnCode);
+            $handle = popen($cmd, 'r');
+            if ($handle) {
+                while (!feof($handle)) {
+                    $line = fgets($handle);
+                    if ($line === false) continue;
+                    $output[] = $line;
+                    $trimmed = trim($line);
+                    if (!empty($trimmed)) {
+                        $json = json_decode($trimmed, true);
+                        if ($json && isset($json['message'])) {
+                            $this->line("     [SUNAT] {$json['message']}");
+                        }
+                    }
+                }
+                $returnCode = pclose($handle);
+            } else {
+                exec($cmd, $output, $returnCode);
+            }
 
             $resultadoJson = null;
             for ($i = count($output) - 1; $i >= 0; $i--) {
