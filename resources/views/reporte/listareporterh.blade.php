@@ -191,60 +191,171 @@
                                 </div>
                                 <div class="message">
                                     Estás logueado en la empresa <strong>{{Session::get('empresas_meta')->NOM_EMPR}}</strong> con RUC <strong>{{Session::get('empresas_meta')->NRO_DOCUMENTO}}</strong>.<br>
-                                    El sistema comparará tus comprobantes locales contra el archivo de SUNAT. Asegúrate de que el archivo a subir pertenezca a esta misma empresa.
+                                    <span id="msg-auto" class="{{ (!isset($modo) || $modo === 'automatico') ? '' : 'hidden' }}">
+                                        El sistema consultará y sincronizará automáticamente los comprobantes revertidos o anulados directamente desde SUNAT Clave SOL.
+                                    </span>
+                                    <span id="msg-historial" class="hidden">
+                                        Visualizando el registro histórico de discrepancias, comprobantes acumulados y estado de regularización en OSIRIS.
+                                    </span>
+                                    <span id="msg-manual" class="{{ (isset($modo) && $modo === 'manual') ? '' : 'hidden' }}">
+                                        Sube el archivo <strong>.txt</strong> generado por SUNAT. Asegúrate de que el archivo a subir pertenezca a esta misma empresa.
+                                    </span>
+                                </div>
+                            </div>
+                            <!-- Nav Tabs Modernos -->
+                            <div class="row" style="margin-bottom: 20px;">
+                                <div class="col-xs-12 col-md-10 col-md-offset-1">
+                                    <ul class="nav nav-pills nav-justified" style="background: #f1f5f9; padding: 6px; border-radius: 10px;">
+                                        <li class="{{ (!isset($modo) || $modo === 'automatico') ? 'active' : '' }}">
+                                            <a href="#tab-auto" data-toggle="pill" style="font-weight: 600; border-radius: 8px;">
+                                                <i class="mdi mdi-cloud-sync" style="font-size: 16px; margin-right: 5px;"></i> 
+                                                Consulta en Vivo (Clave SOL)
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#tab-historial" data-toggle="pill" style="font-weight: 600; border-radius: 8px;">
+                                                <i class="mdi mdi-history" style="font-size: 16px; margin-right: 5px;"></i> 
+                                                Historial de Discrepancias
+                                                @if(isset($conteo_historial) && ($conteo_historial['hoy'] + $conteo_historial['acumulado']) > 0)
+                                                    <span class="badge" style="background-color: #ef4444; margin-left: 4px;">{{ $conteo_historial['hoy'] + $conteo_historial['acumulado'] }}</span>
+                                                @endif
+                                            </a>
+                                        </li>
+                                        <li class="{{ (isset($modo) && $modo === 'manual') ? 'active' : '' }}">
+                                            <a href="#tab-manual" data-toggle="pill" style="font-weight: 600; border-radius: 8px;">
+                                                <i class="mdi mdi-file-upload" style="font-size: 16px; margin-right: 5px;"></i> 
+                                                Carga Manual (.txt)
+                                            </a>
+                                        </li>
+                                    </ul>
                                 </div>
                             </div>
 
-                            <div class='filtrotabla row'>
-                                <div class="col-xs-12 col-md-10 col-md-offset-1">
-                                    <form method="POST"
-                                          action="{{ url('/reporte-rh/' . $idopcion) }}"
-                                          enctype="multipart/form-data"
-                                          style="border-radius: 0;"
-                                    >
-                                        {{ csrf_field() }}
-                                        
-                                        <!-- Drag and Drop Zone -->
-                                        <div class="upload-zone" id="uploadZone">
-                                            <input required type="file" name="select_file" id="formFile" accept=".txt">
-                                            <div class="upload-content">
-                                                <i class="mdi mdi-cloud-upload upload-icon"></i>
-                                                <h4 class="upload-title">Arrastra tu archivo .txt aquí o haz clic para buscar</h4>
-                                                <p class="upload-subtitle">Solo se admiten reportes en formato .txt descargados de la clave SOL de SUNAT</p>
-                                                <div id="fileDisplay" class="file-display hidden">
-                                                    <i class="mdi mdi-file-text file-icon"></i>
-                                                    <span id="fileName"></span>
-                                                </div>
+                            <div class="tab-content">
+                                <!-- TAB 1: AUTOMATICO -->
+                                <div id="tab-auto" class="tab-pane fade {{ (!isset($modo) || $modo === 'automatico') ? 'in active' : '' }}">
+                                    <div class='filtrotabla row'>
+                                        <div class="col-xs-12 col-md-10 col-md-offset-1">
+                                            <div class="panel panel-default" style="border: 1px solid #e2e8f0; border-radius: 10px; padding: 25px 20px; background: #fafcfe; box-shadow: 0 2px 8px rgba(0,0,0,0.03);">
+                                                <form method="POST" id="formAuto" action="{{ url('/reporte-rh/' . $idopcion) }}">
+                                                    {{ csrf_field() }}
+                                                    <input type="hidden" name="modo" value="automatico">
+                                                    <input type="hidden" name="idopcion" value="{{$idopcion}}">
+
+                                                    <div class="row" style="margin-bottom: 20px;">
+                                                        <div class="col-sm-6">
+                                                            <label class="control-label" style="font-weight: 600; color: #334155;">
+                                                                <i class="mdi mdi-calendar" style="margin-right: 4px; color: #2563eb;"></i> Fecha Desde (Emisión):
+                                                            </label>
+                                                            <div data-min-view="2" data-date-format="dd/mm/yyyy" class="input-group date datetimepicker">
+                                                                <input type="text" name="fecha_desde" id="fecha_desde" class="form-control input-sm" 
+                                                                       value="{{ isset($fecha_desde) ? $fecha_desde : date('01/m/Y') }}" required>
+                                                                <span class="input-group-addon btn btn-primary"><i class="icon-th mdi mdi-calendar"></i></span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-sm-6">
+                                                            <label class="control-label" style="font-weight: 600; color: #334155;">
+                                                                <i class="mdi mdi-calendar" style="margin-right: 4px; color: #2563eb;"></i> Fecha Hasta (Emisión):
+                                                            </label>
+                                                            <div data-min-view="2" data-date-format="dd/mm/yyyy" class="input-group date datetimepicker">
+                                                                <input type="text" name="fecha_hasta" id="fecha_hasta" class="form-control input-sm" 
+                                                                       value="{{ isset($fecha_hasta) ? $fecha_hasta : date('d/m/Y') }}" required>
+                                                                <span class="input-group-addon btn btn-primary"><i class="icon-th mdi mdi-calendar"></i></span>
+                                                            </div>
+                                                        </div>
+                                                        <div class="col-xs-12" style="margin-top: -8px; margin-bottom: 5px;">
+                                                            <small style="color: #64748b; font-size: 12px; display: inline-flex; align-items: center;">
+                                                                <i class="mdi mdi-information-outline" style="color: #2563eb; font-size: 15px; margin-right: 4px;"></i> 
+                                                                <span><strong>Restricción SUNAT:</strong> El rango máximo de consulta es de <strong>1 mes</strong>.</span>
+                                                            </small>
+                                                        </div>
+                                                    </div>
+
+                                                    <div class="text-center" style="margin-top: 10px;">
+                                                        <button type="submit" id="btnSincronizar" class="btn btn-premium btn-lg" style="width: 100%; max-width: 450px;">
+                                                            <i class="mdi mdi-cloud-download" style="font-size: 18px; margin-right: 8px;"></i> 
+                                                            CONSULTAR AUTOMÁTICAMENTE EN SUNAT
+                                                        </button>
+                                                        <div id="loadingSincro" class="hidden" style="margin-top: 15px;">
+                                                            <div class="spinner-border text-primary" role="status">
+                                                                <i class="mdi mdi-loading mdi-spin" style="font-size: 32px; color: #2563eb;"></i>
+                                                            </div>
+                                                            <p style="margin-top: 8px; color: #1e293b; font-weight: 600; font-size: 13.5px;">
+                                                                Conectando a SUNAT Clave SOL y extrayendo comprobantes... Por favor, espere unos segundos.
+                                                            </p>
+                                                        </div>
+                                                    </div>
+                                                </form>
                                             </div>
-                                        </div>
-                                        
-                                        <div class="text-center" style="margin-bottom: 25px;">
-                                            <button type="submit" id="upload" name="upload"
-                                                    class="btn btn-premium btn-lg">
-                                                <i class="icon mdi mdi-swap-vertical" style="margin-right: 5px;"></i> COMPARAR Y REPORTAR DISCREPANCIAS
-                                            </button>
-                                        </div>
-                                        
-                                        <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
-                                    </form>
-                                </div>
-                            </div>
-                            
-                            @if (!empty($mensaje))
-                                <div class="row">
-                                    <div class="col-xs-12 col-md-10 col-md-offset-1" style="margin-bottom: 15px;">
-                                        <div class="alert {{ $tipo_mensaje }} alert-dismissible" role="alert" style="margin-bottom: 0;">
-                                            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                                                <span aria-hidden="true">&times;</span>
-                                            </button>
-                                            <strong>Aviso: </strong> {{ $mensaje }}
                                         </div>
                                     </div>
                                 </div>
-                            @endif
 
-                            <div class='listajax' style="margin-top: 20px;">
-                                @include('reporte.ajax.alistareporterh')
+                                <!-- TAB 2: HISTORIAL Y ACUMULADOS -->
+                                <div id="tab-historial" class="tab-pane fade">
+                                    <div class='filtrotabla row'>
+                                        <div class="col-xs-12">
+                                            <div style="display: flex; justify-content: flex-end; margin-bottom: 12px;">
+                                                <a href="{{ url('/reporte-rh-historial-excel') }}" class="btn btn-success btn-sm" style="font-weight: 600; border-radius: 6px;">
+                                                    <i class="mdi mdi-file-excel"></i> Exportar Historial a Excel
+                                                </a>
+                                            </div>
+                                            @include('reporte.ajax.alistahistorialdiscrepancias')
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- TAB 3: MANUAL -->
+                                <div id="tab-manual" class="tab-pane fade {{ (isset($modo) && $modo === 'manual') ? 'in active' : '' }}">
+                                    <div class='filtrotabla row'>
+                                        <div class="col-xs-12 col-md-10 col-md-offset-1">
+                                            <form method="POST" action="{{ url('/reporte-rh/' . $idopcion) }}" enctype="multipart/form-data">
+                                                {{ csrf_field() }}
+                                                <input type="hidden" name="modo" value="manual">
+                                                <input type="hidden" name="idopcion" value="{{$idopcion}}">
+
+                                                <!-- Drag and Drop Zone -->
+                                                <div class="upload-zone" id="uploadZone">
+                                                    <input type="file" name="select_file" id="formFile" accept=".txt">
+                                                    <div class="upload-content">
+                                                        <i class="mdi mdi-cloud-upload upload-icon"></i>
+                                                        <h4 class="upload-title">Arrastra tu archivo .txt aquí o haz clic para buscar</h4>
+                                                        <p class="upload-subtitle">Solo se admiten reportes en formato .txt descargados de la clave SOL de SUNAT</p>
+                                                        <div id="fileDisplay" class="file-display hidden">
+                                                            <i class="mdi mdi-file-text file-icon"></i>
+                                                            <span id="fileName"></span>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="text-center" style="margin-bottom: 25px;">
+                                                    <button type="submit" id="upload" name="upload" class="btn btn-default btn-lg" style="font-weight: 600;">
+                                                        <i class="icon mdi mdi-swap-vertical" style="margin-right: 5px;"></i> COMPARAR ARCHIVO MANUAL
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div id="seccionResultados">
+                                @if (!empty($mensaje))
+                                    <div class="row">
+                                        <div class="col-xs-12 col-md-10 col-md-offset-1" style="margin-bottom: 15px;">
+                                            <div class="alert {{ $tipo_mensaje }} alert-dismissible" role="alert" style="margin-bottom: 0;">
+                                                <button type="button" class="close" data-dismiss="alert" aria-label="Close">
+                                                    <span aria-hidden="true">&times;</span>
+                                                </button>
+                                                <strong>Aviso: </strong> {{ $mensaje }}
+                                            </div>
+                                        </div>
+                                    </div>
+                                @endif
+
+                                <div class='listajax' style="margin-top: 20px;">
+                                    @include('reporte.ajax.alistareporterh')
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -307,7 +418,87 @@
             // URL para el botón Excel (generado desde PHP con diseño premium)
             window.reporte_rh_excel_url = '{{ url('/reporte-rh-excel') }}';
 
-            $('form').parsley();
+            // Inicializar DataTable para el Historial de Discrepancias
+            var tblHistorial = $('#tblHistorialDiscrepancias').DataTable({
+                pageLength: 25,
+                language: {
+                    search: "Buscar en historial:",
+                    lengthMenu: "Mostrar _MENU_ comprobantes",
+                    info: "Mostrando _START_ a _END_ de _TOTAL_ comprobantes",
+                    infoEmpty: "No hay registros en el historial",
+                    zeroRecords: "No se encontraron coincidencias en el historial",
+                    paginate: {
+                        first: "Primero",
+                        previous: "Anterior",
+                        next: "Siguiente",
+                        last: "Último"
+                    }
+                }
+            });
+
+            // Filtros rápidos de estado en el Historial
+            $('#filtroEstadoHistorial button').on('click', function () {
+                $('#filtroEstadoHistorial button').removeClass('active btn-primary').addClass('btn-default');
+                $(this).addClass('active btn-primary').removeClass('btn-default');
+
+                var filtro = $(this).data('filtro');
+                if (filtro === 'TODOS') {
+                    tblHistorial.column(0).search('').draw();
+                } else {
+                    tblHistorial.column(0).search(filtro).draw();
+                }
+            });
+
+            // Limpiar la tabla de resultados y alternar mensaje al cambiar de pestaña
+            $('a[data-toggle="pill"]').on('shown.bs.tab', function (e) {
+                var target = $(e.target).attr("href");
+                $('#msg-auto, #msg-historial, #msg-manual').addClass('hidden');
+
+                if (target === '#tab-auto') {
+                    $('#msg-auto').removeClass('hidden');
+                    $('#seccionResultados').show();
+                } else if (target === '#tab-historial') {
+                    $('#msg-historial').removeClass('hidden');
+                    $('#seccionResultados').hide();
+                    tblHistorial.columns.adjust().draw();
+                } else if (target === '#tab-manual') {
+                    $('#msg-manual').removeClass('hidden');
+                    $('#seccionResultados').show();
+                }
+            });
+
+
+
+            // Validación de rango máximo de 1 mes (restricción SUNAT) y estado de carga
+            $('#formAuto').on('submit', function (e) {
+                var desdeVal = $('#fecha_desde').val();
+                var hastaVal = $('#fecha_hasta').val();
+
+                if (desdeVal && hastaVal) {
+                    var pD = desdeVal.split('/');
+                    var pH = hastaVal.split('/');
+                    if (pD.length === 3 && pH.length === 3) {
+                        var dDesde = new Date(pD[2], pD[1] - 1, pD[0]);
+                        var dHasta = new Date(pH[2], pH[1] - 1, pH[0]);
+
+                        if (dDesde > dHasta) {
+                            e.preventDefault();
+                            alert('La Fecha Desde no puede ser posterior a la Fecha Hasta.');
+                            return false;
+                        }
+
+                        var diffDays = Math.round((dHasta - dDesde) / (1000 * 60 * 60 * 24));
+                        if (diffDays > 31) {
+                            e.preventDefault();
+                            alert('El portal de SUNAT solo permite consultar un rango máximo de 1 mes (31 días). El rango seleccionado tiene ' + diffDays + ' días. Por favor, reduzca el rango.');
+                            return false;
+                        }
+                    }
+                }
+
+                $('#btnSincronizar').attr('disabled', true).html('<i class="mdi mdi-loading mdi-spin"></i> Conectando a SUNAT...');
+                $('#loadingSincro').removeClass('hidden');
+            });
 
             // Drag and Drop UI interactions
             const uploadZone = document.getElementById('uploadZone');
