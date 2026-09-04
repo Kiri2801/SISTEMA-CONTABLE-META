@@ -47,10 +47,9 @@ async function runDiagnostic() {
     try {
         browser = await puppeteer.launch({
             executablePath: chromePath,
-            pipe: true,
             headless: 'shell',
             dumpio: true,
-            timeout: 20000,
+            timeout: 30000,
             args: [
                 '--no-sandbox',
                 '--disable-setuid-sandbox',
@@ -58,7 +57,8 @@ async function runDiagnostic() {
                 '--disable-dev-shm-usage',
                 '--disable-software-rasterizer',
                 '--no-first-run',
-                '--no-default-browser-check'
+                '--no-default-browser-check',
+                '--disable-extensions'
             ]
         });
 
