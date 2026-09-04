@@ -138,10 +138,12 @@ async function main() {
     try {
         console.log(JSON.stringify({ step: 'launching_browser', message: 'Iniciando conexión con Chrome...' }));
         const chromePath = getChromeExecutable();
+        console.log(JSON.stringify({ step: 'chrome_found', message: `Navegador: ${chromePath}` }));
 
         browser = await puppeteer.launch({
             executablePath: chromePath,
             headless: isHeadless ? 'shell' : false,
+            dumpio: true,
             ignoreHTTPSErrors: true,
             defaultViewport: null,
             timeout: 60000,
