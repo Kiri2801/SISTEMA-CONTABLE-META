@@ -1,94 +1,123 @@
+/**
+ * Diagnóstico exhaustivo de Chrome + Puppeteer en Windows Server
+ * Prueba AMBOS métodos de conexión: WebSocket vs Pipe
+ */
 const puppeteer = require('puppeteer-core');
 const fs = require('fs');
-const path = require('path');
 
 function getChromePath() {
-    if (process.env.PUPPETEER_EXECUTABLE_PATH && fs.existsSync(process.env.PUPPETEER_EXECUTABLE_PATH)) {
-        return process.env.PUPPETEER_EXECUTABLE_PATH;
-    }
-    if (process.env.CHROME_PATH && fs.existsSync(process.env.CHROME_PATH)) {
-        return process.env.CHROME_PATH;
-    }
-    const candidatePaths = [
+    const paths = [
         'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe',
         'C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe',
         'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe',
         'C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe'
     ];
-    for (const p of candidatePaths) {
+    for (const p of paths) {
         if (fs.existsSync(p)) return p;
     }
     return null;
 }
 
-async function runDiagnostic() {
-    console.log('====================================================');
-    console.log(' DIAGNOSTICO DE CHROME / PUPPETEER EN EL SERVIDOR');
-    console.log('====================================================\n');
-
-    const chromePath = getChromePath();
-    console.log('1. Buscando navegador en el sistema...');
-    if (!chromePath) {
-        console.error(' [ERROR] No se encontró Google Chrome ni Microsoft Edge en las rutas estándar.');
-        console.error(' Rutas revisadas:');
-        console.error(' - C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe');
-        console.error(' - C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe');
-        console.error(' - C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe');
-        console.error(' - C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe');
-        process.exit(1);
-    }
-    console.log(` [OK] Navegador encontrado en: ${chromePath}`);
-
-    const stats = fs.statSync(chromePath);
-    console.log(`      Tamaño del archivo: ${(stats.size / 1024 / 1024).toFixed(2)} MB\n`);
-
-    console.log('2. Probando inicio de Chrome (modo headless: "shell")...');
-    let browser = null;
+async function testMethod(name, options) {
+    console.log(`\n--- Probando: ${name} ---`);
+    const start = Date.now();
     try {
-        browser = await puppeteer.launch({
-            executablePath: chromePath,
-            headless: 'shell',
-            timeout: 30000,
-            args: [
-                '--no-sandbox',
-                '--disable-setuid-sandbox',
-                '--disable-gpu',
-                '--disable-dev-shm-usage',
-                '--disable-software-rasterizer',
-                '--no-first-run',
-                '--no-default-browser-check',
-                '--disable-extensions'
-            ]
-        });
-
+        const browser = await puppeteer.launch(options);
+        const elapsed = Date.now() - start;
         const version = await browser.version();
-        console.log(` [OK] ¡Navegador iniciado exitosamente! Versión: ${version}\n`);
-
-        console.log('3. Probando conexión a SUNAT...');
+        console.log(`  [OK] Conectado en ${elapsed}ms. Version: ${version}`);
+        
+        // Probar navegación básica
         const page = await browser.newPage();
-        await page.goto('https://e-menu.sunat.gob.pe/cl-ti-itmenu/MenuInternet.htm', {
-            waitUntil: 'domcontentloaded',
-            timeout: 30000
+        await page.goto('https://www.google.com', { 
+            waitUntil: 'domcontentloaded', 
+            timeout: 15000 
         });
-
-        const title = await page.title();
-        console.log(` [OK] ¡Conexión exitosa a SUNAT! Título de página: "${title}"\n`);
-        console.log('====================================================');
-        console.log(' DIAGNOSTICO: TODO ESTA CONFIGURADO Y FUNCIONANDO');
-        console.log('====================================================');
-
+        console.log(`  [OK] Navegacion exitosa. Titulo: "${await page.title()}"`);
+        
+        await browser.close();
+        console.log(`  [OK] Cerrado correctamente.`);
+        return true;
     } catch (err) {
-        console.error('\n [FALLO] Ocurrió un error durante la prueba:');
-        console.error(' Mensaje:', err.message);
-        if (err.stack) {
-            console.error('\n Detalle técnico:');
-            console.error(err.stack);
-        }
-    } finally {
-        if (browser) {
-            await browser.close().catch(() => {});
-        }
+        const elapsed = Date.now() - start;
+        console.log(`  [FALLO] Error tras ${elapsed}ms: ${err.message}`);
+        return false;
     }
 }
 
-runDiagnostic();
+async function main() {
+    console.log('==========================================================');
+    console.log(' DIAGNOSTICO EXHAUSTIVO: Chrome + Puppeteer en Servidor');
+    console.log('==========================================================');
+
+    const chromePath = getChromePath();
+    if (!chromePath) {
+        console.log('\n[ERROR] No se encontro Chrome ni Edge.');
+        process.exit(1);
+    }
+    console.log(`\nNavegador: ${chromePath}`);
+    console.log(`Node.js:   ${process.version}`);
+    console.log(`OS:        ${process.platform} ${process.arch}`);
+
+    const baseArgs = [
+        '--no-sandbox',
+        '--disable-setuid-sandbox',
+        '--disable-gpu',
+        '--disable-dev-shm-usage',
+        '--disable-software-rasterizer',
+        '--no-first-run',
+        '--no-default-browser-check',
+        '--disable-extensions'
+    ];
+
+    // METODO 1: Pipe (sin red, comunicación directa por stdin/stdout)
+    const pipeOk = await testMethod('PIPE (sin red)', {
+        executablePath: chromePath,
+        pipe: true,
+        headless: 'shell',
+        timeout: 20000,
+        args: baseArgs
+    });
+
+    // METODO 2: WebSocket estándar (conexión por red 127.0.0.1)
+    const wsOk = await testMethod('WEBSOCKET (red local 127.0.0.1)', {
+        executablePath: chromePath,
+        headless: 'shell',
+        timeout: 20000,
+        args: baseArgs
+    });
+
+    // METODO 3: headless: true (por si 'shell' no funciona)
+    const hOk = await testMethod('PIPE + headless:true', {
+        executablePath: chromePath,
+        pipe: true,
+        headless: true,
+        timeout: 20000,
+        args: baseArgs
+    });
+
+    console.log('\n==========================================================');
+    console.log(' RESULTADOS:');
+    console.log(`   PIPE (sin red):         ${pipeOk ? 'FUNCIONA' : 'NO FUNCIONA'}`);
+    console.log(`   WEBSOCKET (red local):  ${wsOk   ? 'FUNCIONA' : 'NO FUNCIONA'}`);
+    console.log(`   PIPE + headless:true:   ${hOk    ? 'FUNCIONA' : 'NO FUNCIONA'}`);
+    console.log('==========================================================');
+
+    if (pipeOk) {
+        console.log('\n>>> SOLUCION: Usar pipe:true en extraer_rh.js');
+    } else if (wsOk) {
+        console.log('\n>>> SOLUCION: Usar websocket estandar (sin pipe)');
+    } else if (hOk) {
+        console.log('\n>>> SOLUCION: Usar pipe:true + headless:true');
+    } else {
+        console.log('\n>>> NINGÚN MÉTODO FUNCIONO. Verificar:');
+        console.log('    - Que Chrome arranca manualmente en el servidor');
+        console.log('    - Que no hay antivirus bloqueando');
+        console.log('    - Permisos del usuario que ejecuta Node');
+    }
+}
+
+main().catch(err => {
+    console.error('Error fatal:', err);
+    process.exit(1);
+});
