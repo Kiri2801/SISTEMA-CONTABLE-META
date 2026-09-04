@@ -68,6 +68,8 @@
                             <form method="POST" id="form_saldos_kardex" style="border-radius: 0px;" class="form-horizontal group-border-dashed">
                                 {{ csrf_field() }}
                                 <input type="hidden" id="idopcion" name="idopcion" value="{{ $idopcion }}">
+                                <input type="hidden" id="carpeta" value="{{ url('/') }}">
+                                <input type="hidden" id="token" name="_token" value="{{ csrf_token() }}">
 
                                 <div class="col-sm-3">
                                     <div class="form-group quitar-tb">
