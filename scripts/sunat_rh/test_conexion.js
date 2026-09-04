@@ -1,11 +1,10 @@
 /**
- * Diagnóstico PROFUNDO - Lanza Chrome manualmente y prueba conectar paso a paso
- * Para Windows Server 2012 R2 con Chrome 109
+ * Test directo de WebSocket a Chrome 109
+ * Determina si el problema es ws@8.21.3 con Chrome 109
  */
 const { spawn } = require('child_process');
 const http = require('http');
 const fs = require('fs');
-const net = require('net');
 
 function getChromePath() {
     const paths = [
@@ -20,169 +19,135 @@ function getChromePath() {
 
 function httpGet(url) {
     return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => reject(new Error('HTTP timeout 10s')), 10000);
+        const timeout = setTimeout(() => reject(new Error('HTTP timeout')), 10000);
         http.get(url, (res) => {
             clearTimeout(timeout);
             let data = '';
             res.on('data', c => data += c);
             res.on('end', () => resolve(data));
-        }).on('error', (err) => {
-            clearTimeout(timeout);
-            reject(err);
-        });
-    });
-}
-
-function testTcpConnect(host, port) {
-    return new Promise((resolve, reject) => {
-        const timeout = setTimeout(() => {
-            socket.destroy();
-            reject(new Error(`TCP timeout 5s conectando a ${host}:${port}`));
-        }, 5000);
-        const socket = net.createConnection({ host, port }, () => {
-            clearTimeout(timeout);
-            socket.destroy();
-            resolve(true);
-        });
-        socket.on('error', (err) => {
-            clearTimeout(timeout);
-            reject(err);
-        });
+        }).on('error', (err) => { clearTimeout(timeout); reject(err); });
     });
 }
 
 async function main() {
-    console.log('==========================================================');
-    console.log(' DIAGNOSTICO PROFUNDO - Chrome + Red en Windows Server');
-    console.log('==========================================================');
+    console.log('=== TEST WEBSOCKET DIRECTO ===\n');
 
     const chromePath = getChromePath();
-    if (!chromePath) {
-        console.log('[ERROR] No se encontro Chrome.');
-        process.exit(1);
-    }
-    console.log(`\nChrome: ${chromePath}`);
-    console.log(`Node:   ${process.version}`);
+    const PORT = 9444;
 
-    const PORT = 9333;
+    // Lanzar Chrome
+    console.log('[1] Lanzando Chrome...');
+    const chrome = spawn(chromePath, [
+        '--headless', '--no-sandbox', '--disable-gpu',
+        '--disable-extensions', `--remote-debugging-port=${PORT}`
+    ], { stdio: ['ignore', 'pipe', 'pipe'] });
 
-    // Paso 1: Lanzar Chrome manualmente con puerto fijo
-    console.log(`\n[PASO 1] Lanzando Chrome en puerto ${PORT}...`);
-    const chromeArgs = [
-        '--headless',
-        '--no-sandbox',
-        '--disable-gpu',
-        '--disable-dev-shm-usage',
-        '--disable-software-rasterizer',
-        '--no-first-run',
-        '--no-default-browser-check',
-        '--disable-extensions',
-        `--remote-debugging-port=${PORT}`
-    ];
-
-    console.log(`  Comando: "${chromePath}" ${chromeArgs.join(' ')}`);
-    
-    const chrome = spawn(chromePath, chromeArgs, {
-        stdio: ['ignore', 'pipe', 'pipe']
-    });
-
-    let chromePid = chrome.pid;
-    console.log(`  Chrome PID: ${chromePid}`);
-
-    // Capturar salida de Chrome
-    let stderrData = '';
-    chrome.stderr.on('data', (data) => {
-        stderrData += data.toString();
-    });
-
-    chrome.on('error', (err) => {
-        console.log(`  [ERROR] Chrome no pudo iniciar: ${err.message}`);
-        process.exit(1);
-    });
-
-    chrome.on('exit', (code) => {
-        console.log(`  [INFO] Chrome cerrado con codigo: ${code}`);
-    });
-
-    // Esperar 3 segundos para que Chrome arranque
     await new Promise(r => setTimeout(r, 3000));
 
-    console.log(`  Chrome stderr (primeros 500 chars): ${stderrData.substring(0, 500)}`);
-
-    // Verificar que Chrome siga corriendo
-    try {
-        process.kill(chromePid, 0);
-        console.log(`  [OK] Chrome sigue corriendo (PID ${chromePid})`);
-    } catch (e) {
-        console.log(`  [FALLO] Chrome NO esta corriendo. Se cerro inesperadamente.`);
-        console.log(`  stderr completo: ${stderrData}`);
-        process.exit(1);
-    }
-
-    // Paso 2: Probar conexión TCP raw al puerto
-    console.log(`\n[PASO 2] Probando conexion TCP a 127.0.0.1:${PORT}...`);
-    try {
-        await testTcpConnect('127.0.0.1', PORT);
-        console.log(`  [OK] Conexion TCP a 127.0.0.1:${PORT} exitosa`);
-    } catch (err) {
-        console.log(`  [FALLO] TCP a 127.0.0.1:${PORT}: ${err.message}`);
-    }
-
-    // Probar con localhost
-    console.log(`\n[PASO 2b] Probando conexion TCP a localhost:${PORT}...`);
-    try {
-        await testTcpConnect('localhost', PORT);
-        console.log(`  [OK] Conexion TCP a localhost:${PORT} exitosa`);
-    } catch (err) {
-        console.log(`  [FALLO] TCP a localhost:${PORT}: ${err.message}`);
-    }
-
-    // Paso 3: Probar HTTP
-    console.log(`\n[PASO 3] Probando HTTP a http://127.0.0.1:${PORT}/json/version...`);
+    // Obtener WebSocket URL
+    console.log('[2] Obteniendo WebSocket URL...');
+    let wsUrl;
     try {
         const data = await httpGet(`http://127.0.0.1:${PORT}/json/version`);
-        console.log(`  [OK] Respuesta HTTP: ${data.substring(0, 200)}`);
+        const json = JSON.parse(data);
+        wsUrl = json.webSocketDebuggerUrl;
+        console.log(`    URL: ${wsUrl}`);
+        console.log(`    Browser: ${json.Browser}`);
     } catch (err) {
-        console.log(`  [FALLO] HTTP: ${err.message}`);
+        console.log(`    [FALLO] ${err.message}`);
+        chrome.kill();
+        return;
     }
 
-    // Probar con localhost
-    console.log(`\n[PASO 3b] Probando HTTP a http://localhost:${PORT}/json/version...`);
+    // Test A: ws@8.21.3 de puppeteer-core (con opciones de Puppeteer)
+    console.log('\n[3a] Probando ws@8.21.3 CON opciones de Puppeteer...');
+    const WS = require('ws');
     try {
-        const data = await httpGet(`http://localhost:${PORT}/json/version`);
-        console.log(`  [OK] Respuesta HTTP: ${data.substring(0, 200)}`);
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Timeout 8s')), 8000);
+            const ws = new WS(wsUrl, [], {
+                followRedirects: true,
+                perMessageDeflate: false,
+                allowSynchronousEvents: false,
+                maxPayload: 256 * 1024 * 1024,
+                headers: { 'User-Agent': 'Puppeteer Test' }
+            });
+            ws.on('open', () => { clearTimeout(timeout); ws.close(); resolve(); });
+            ws.on('error', (err) => { clearTimeout(timeout); reject(err); });
+        });
+        console.log('    [OK] Conectado con opciones de Puppeteer');
     } catch (err) {
-        console.log(`  [FALLO] HTTP: ${err.message}`);
+        console.log(`    [FALLO] ${err.message}`);
     }
 
-    // Paso 4: Probar con puppeteer.connect
-    console.log(`\n[PASO 4] Probando puppeteer.connect a 127.0.0.1:${PORT}...`);
+    // Test B: ws SIN opciones extras
+    console.log('\n[3b] Probando ws@8.21.3 SIN opciones extras...');
+    try {
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Timeout 8s')), 8000);
+            const ws = new WS(wsUrl);
+            ws.on('open', () => { clearTimeout(timeout); ws.close(); resolve(); });
+            ws.on('error', (err) => { clearTimeout(timeout); reject(err); });
+        });
+        console.log('    [OK] Conectado sin opciones');
+    } catch (err) {
+        console.log(`    [FALLO] ${err.message}`);
+    }
+
+    // Test C: HTTP upgrade manual (sin ws library)
+    console.log('\n[3c] Probando HTTP Upgrade manual (sin libreria ws)...');
+    try {
+        await new Promise((resolve, reject) => {
+            const timeout = setTimeout(() => reject(new Error('Timeout 8s')), 8000);
+            const url = new URL(wsUrl);
+            const key = Buffer.from('test-key-12345678').toString('base64');
+            const req = http.request({
+                hostname: url.hostname,
+                port: url.port,
+                path: url.pathname,
+                method: 'GET',
+                headers: {
+                    'Connection': 'Upgrade',
+                    'Upgrade': 'websocket',
+                    'Sec-WebSocket-Version': '13',
+                    'Sec-WebSocket-Key': key
+                }
+            });
+            req.on('upgrade', (res, socket) => {
+                clearTimeout(timeout);
+                console.log(`    [OK] HTTP Upgrade exitoso! Status: ${res.statusCode || '101'}`);
+                socket.destroy();
+                resolve();
+            });
+            req.on('response', (res) => {
+                clearTimeout(timeout);
+                reject(new Error(`HTTP ${res.statusCode} en vez de Upgrade`));
+            });
+            req.on('error', (err) => { clearTimeout(timeout); reject(err); });
+            req.end();
+        });
+    } catch (err) {
+        console.log(`    [FALLO] ${err.message}`);
+    }
+
+    // Test D: puppeteer.connect con browserWSEndpoint directo
+    console.log('\n[4] Probando puppeteer.connect con browserWSEndpoint...');
     try {
         const puppeteer = require('puppeteer-core');
         const browser = await Promise.race([
-            puppeteer.connect({ browserURL: `http://127.0.0.1:${PORT}` }),
+            puppeteer.connect({ browserWSEndpoint: wsUrl }),
             new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout 10s')), 10000))
         ]);
-        console.log(`  [OK] Puppeteer conectado! Version: ${await browser.version()}`);
+        console.log(`    [OK] Conectado! Version: ${await browser.version()}`);
         await browser.disconnect();
     } catch (err) {
-        console.log(`  [FALLO] puppeteer.connect: ${err.message}`);
+        console.log(`    [FALLO] ${err.message}`);
     }
 
     // Limpiar
-    console.log(`\n[LIMPIEZA] Cerrando Chrome...`);
-    try {
-        chrome.kill();
-    } catch (e) {}
-    
-    await new Promise(r => setTimeout(r, 1000));
-
-    console.log('\n==========================================================');
-    console.log(' DIAGNOSTICO FINALIZADO');
-    console.log('==========================================================');
+    chrome.kill();
+    await new Promise(r => setTimeout(r, 500));
+    console.log('\n=== TEST FINALIZADO ===');
 }
 
-main().catch(err => {
-    console.error('Error fatal:', err);
-    process.exit(1);
-});
+main().catch(err => { console.error('Fatal:', err); process.exit(1); });
