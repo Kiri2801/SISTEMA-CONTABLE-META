@@ -202,7 +202,7 @@ class SaldoKardexProcesosController extends Controller
         // 2. Obtener Movimientos Acumulados hasta $fecha_hasta
         $query_mov = "
             SELECT 
-                ISNULL(NULLIF(TRIM(t1.TIPO_KX), ''), 'SIN_PROCESO') AS proceso,
+                ISNULL(NULLIF(LTRIM(RTRIM(t1.TIPO_KX)), ''), 'SIN_PROCESO') AS proceso,
                 t1.COD_PRODUCTO AS producto_id,
                 t2.NOM_PRODUCTO,
                 t2.COD_CATEGORIA_FAMILIA,
@@ -227,7 +227,7 @@ class SaldoKardexProcesosController extends Controller
             $params_mov[] = $proceso;
         }
 
-        $query_mov .= " GROUP BY ISNULL(NULLIF(TRIM(t1.TIPO_KX), ''), 'SIN_PROCESO'), t1.COD_PRODUCTO, t2.NOM_PRODUCTO, t2.COD_CATEGORIA_FAMILIA";
+        $query_mov .= " GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(t1.TIPO_KX)), ''), 'SIN_PROCESO'), t1.COD_PRODUCTO, t2.NOM_PRODUCTO, t2.COD_CATEGORIA_FAMILIA";
         $rows_mov = DB::connection('sqlsrv')->select($query_mov, $params_mov);
 
         foreach ($rows_mov as $r) {
