@@ -121,6 +121,7 @@
                                             placeholder="Fecha Fin"
                                             id='fechafin' 
                                             name='fechafin' 
+                                            value='{{ $fecha_fin }}'
                                             class="form-control input-sm"/>
                                       <span class="input-group-addon btn btn-primary"><i class="icon-th mdi mdi-calendar"></i></span>
                                 </div>

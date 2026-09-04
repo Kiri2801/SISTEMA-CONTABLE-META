@@ -93,7 +93,49 @@ trait HojaCostoTraits
        
         $mat_aux_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'CIF',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);  
         $fle_est_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'PERMAI',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); 
-        $sevicios_cif           =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,$codProceso,$fecha_ini, $fecha_fin);
+        // Obtención detallada de comprobantes y facturas por servicio para la pestaña Costos Indirectos
+        try {
+            $cifEnriquecido = DB::connection('sqlsrv')->select("
+                SELECT 
+                    cif.ANIO,
+                    cif.MES AS NRO_MES,
+                    cif.PROCESO,
+                    cif.nombre AS TXT_NOMBRE_SERVICIO,
+                    cif.nombre AS COD_SERVICIO,
+                    cif.saldo AS CAN_TOTAL_SERV,
+                    cif.referencia,
+                    cif.cod_tabla,
+                    cif.nombre_tabla,
+                    cif.TXT_CUENTA_CONTABLE,
+                    cif.COD_CENTRO,
+                    COALESCE(lqd.SERIE, fd.SERIE, ord.TXT_CORRELATIVO, '') AS SERIE_DOC,
+                    COALESCE(lqd.NUMERO, fd.NUMERO, fd.NUM_DOC_VENTA, ord.TXT_DOC_ASOC, cif.referencia) AS NUMERO_DOC,
+                    COALESCE(lqd.COD_EMPRESA_PROVEEDOR, fd.RUC_PROVEEDOR, ord.COD_EMP_PROV_SERV, '') AS RUC_PROVEEDOR,
+                    COALESCE(lqd.TXT_EMPRESA_PROVEEDOR, fd.RZ_PROVEEDOR, ord.EMP_PROV_SERV, ord.TXT_EMPR_CLIENTE, '') AS PROVEEDOR,
+                    COALESCE(lqd.FECHA_EMISION, fd.FEC_VENTA, ord.FEC_ORDEN, cif.FECHA_REGISTRO) AS FEC_EMISION_DOC,
+                    COALESCE(lqd.TXT_GLOSA, fd.OBSERVACION, ord.TXT_GLOSA, cif.nombre) AS GLOSA_DOC
+                FROM dbo.Cif_Produccion cif
+                LEFT JOIN (
+                    SELECT ID_DOCUMENTO, MAX(SERIE) AS SERIE, MAX(NUMERO) AS NUMERO, MAX(COD_EMPRESA_PROVEEDOR) AS COD_EMPRESA_PROVEEDOR, MAX(TXT_EMPRESA_PROVEEDOR) AS TXT_EMPRESA_PROVEEDOR, MAX(FECHA_EMISION) AS FECHA_EMISION, MAX(TXT_GLOSA) AS TXT_GLOSA
+                    FROM dbo.LQG_DETLIQUIDACIONGASTO
+                    GROUP BY ID_DOCUMENTO
+                ) lqd ON cif.cod_tabla = lqd.ID_DOCUMENTO OR cif.referencia = lqd.ID_DOCUMENTO
+                LEFT JOIN dbo.FE_DOCUMENTO fd ON cif.cod_tabla = fd.ID_DOCUMENTO OR cif.referencia = fd.ID_DOCUMENTO
+                LEFT JOIN cmp.ORDEN ord ON cif.cod_tabla = ord.COD_ORDEN OR cif.referencia = ord.COD_ORDEN
+                WHERE cif.cod_empr = ?
+                  AND cif.anio = YEAR(?)
+                  AND cif.mes BETWEEN MONTH(?) AND MONTH(?)
+                  AND cif.PROCESO = ?
+                ORDER BY cif.PROCESO, cif.nombre, cif.referencia
+            ", [$cod_empr, $fecha_ini, $fecha_ini, $fecha_fin, $codProceso]);
+
+            $sevicios_cif = [];
+            foreach ($cifEnriquecido as $cRow) {
+                $sevicios_cif[] = (array)$cRow;
+            }
+        } catch (\Exception $eEx) {
+            $sevicios_cif = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,$codProceso,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
+        }
         $mat_aux                =   $this->ListarMaterialesAuxiliares('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);                                                        
         $porcenjateEnergia      =   $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
         $envases                =   $this->ListarEnvaseBobina('ENVASES',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);  
@@ -175,24 +217,52 @@ trait HojaCostoTraits
         }                        
 
         foreach ($sevicios_cif as $item) {
-            $cod_pro = $item['COD_SERVICIO'];
-            $cod_cen = $item['COD_CENTRO'];
+            $item['SERIE_DOC'] = $item['SERIE_DOC'] ?? '';
+            $item['NUMERO_DOC'] = $item['NUMERO_DOC'] ?? ($item['NRO_DOCUMENTO'] ?? '');
+            $item['RUC_PROVEEDOR'] = $item['RUC_PROVEEDOR'] ?? ($item['COD_EMPRESA_PROVEEDOR'] ?? '');
+            $item['PROVEEDOR'] = $item['PROVEEDOR'] ?? ($item['TXT_EMPRESA_PROVEEDOR'] ?? '');
+            $item['FEC_EMISION_DOC'] = $item['FEC_EMISION_DOC'] ?? ($item['FEC_EMISION'] ?? '');
+            $item['GLOSA_DOC'] = $item['GLOSA_DOC'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? ''));
+
+            $cod_pro = $item['COD_SERVICIO'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? 'SERVICIO');
+            $cod_cen = $item['COD_CENTRO'] ?? '';
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         } 
         foreach ($mat_aux as $item) {
-            $cod_pro = $item['COD_SERVICIO'];
-            $cod_cen = $item['COD_CENTRO'];
+            $item['SERIE_DOC'] = $item['SERIE_DOC'] ?? '';
+            $item['NUMERO_DOC'] = $item['NUMERO_DOC'] ?? ($item['NRO_DOCUMENTO'] ?? '');
+            $item['RUC_PROVEEDOR'] = $item['RUC_PROVEEDOR'] ?? ($item['COD_EMPRESA_PROVEEDOR'] ?? '');
+            $item['PROVEEDOR'] = $item['PROVEEDOR'] ?? ($item['TXT_EMPRESA_PROVEEDOR'] ?? '');
+            $item['FEC_EMISION_DOC'] = $item['FEC_EMISION_DOC'] ?? ($item['FEC_EMISION'] ?? '');
+            $item['GLOSA_DOC'] = $item['GLOSA_DOC'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'MATERIALES AUXILIARES'));
+
+            $cod_pro = $item['COD_SERVICIO'] ?? 'MATERIALES AUXILIARES';
+            $cod_cen = $item['COD_CENTRO'] ?? '';
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         } 
 
         foreach ($envases as $item) {
-            $cod_pro = $item['TIPO_KX'];
-            $cod_cen = $item['COD_CENTRO'];
+            $item['SERIE_DOC'] = $item['SERIE_DOC'] ?? '';
+            $item['NUMERO_DOC'] = $item['NUMERO_DOC'] ?? ($item['NRO_DOCUMENTO'] ?? '');
+            $item['RUC_PROVEEDOR'] = $item['RUC_PROVEEDOR'] ?? ($item['COD_EMPRESA_PROVEEDOR'] ?? '');
+            $item['PROVEEDOR'] = $item['PROVEEDOR'] ?? ($item['TXT_EMPRESA_PROVEEDOR'] ?? '');
+            $item['FEC_EMISION_DOC'] = $item['FEC_EMISION_DOC'] ?? ($item['FEC_EMISION'] ?? '');
+            $item['GLOSA_DOC'] = $item['GLOSA_DOC'] ?? 'ENVASES';
+
+            $cod_pro = $item['TIPO_KX'] ?? 'ENVASES';
+            $cod_cen = $item['COD_CENTRO'] ?? '';
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         } 
         foreach ($bobinas as $item) {
-            $cod_pro = $item['TIPO_KX'];
-            $cod_cen = $item['COD_CENTRO'];
+            $item['SERIE_DOC'] = $item['SERIE_DOC'] ?? '';
+            $item['NUMERO_DOC'] = $item['NUMERO_DOC'] ?? ($item['NRO_DOCUMENTO'] ?? '');
+            $item['RUC_PROVEEDOR'] = $item['RUC_PROVEEDOR'] ?? ($item['COD_EMPRESA_PROVEEDOR'] ?? '');
+            $item['PROVEEDOR'] = $item['PROVEEDOR'] ?? ($item['TXT_EMPRESA_PROVEEDOR'] ?? '');
+            $item['FEC_EMISION_DOC'] = $item['FEC_EMISION_DOC'] ?? ($item['FEC_EMISION'] ?? '');
+            $item['GLOSA_DOC'] = $item['GLOSA_DOC'] ?? 'BOBINAS';
+
+            $cod_pro = $item['TIPO_KX'] ?? 'BOBINAS';
+            $cod_cen = $item['COD_CENTRO'] ?? '';
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         } 
       
@@ -344,6 +414,50 @@ trait HojaCostoTraits
                 }
             }   
         }    
+
+        if (str_replace(' ', '', strtoupper($codProceso)) === 'PILADO') {
+            $cod_centro_query = !empty($cod_centro) ? $cod_centro : '';
+            $mes_ini = (int)date('m', strtotime($fecha_ini));
+            $mes_fin = (int)date('m', strtotime($fecha_fin));
+            $cascarilla_meses = DB::connection('sqlsrv')->select("
+                SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                WHERE TIPO_KX = 'CASCARILLA'
+                  AND YEAR(FEC_EMISION) = ?
+                  AND MONTH(FEC_EMISION) BETWEEN ? AND ?
+                  AND COD_EMPR = ? 
+                  AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                  AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                  AND COD_ACTIVO = 1
+                GROUP BY MONTH(FEC_EMISION)
+            ", [$anio, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+
+            $nombre_casc = 'Consumo Cascarilla (Descuento)';
+            foreach ($cascarilla_meses as $cRow) {
+                $nro_mes = (int)$cRow->MES;
+                $costo_casc = floatval($cRow->COSTO_CASCARILLA);
+                if ($costo_casc > 0) {
+                    $mp_pt[$nombre_casc][$nro_mes] = -$costo_casc;
+
+                    if (!isset($sumaProductoMes[$nombre_casc][$nro_mes])) {
+                        $sumaProductoMes[$nombre_casc][$nro_mes] = 0;
+                    }
+                    $sumaProductoMes[$nombre_casc][$nro_mes] -= $costo_casc;
+
+                    if (!isset($sumaTotalPorMes[$nro_mes])) {
+                        $sumaTotalPorMes[$nro_mes] = 0;
+                    }
+                    $sumaTotalPorMes[$nro_mes] -= $costo_casc;
+
+                    $idx = array_search($nombre_casc, array_column($sumaTotalPorProducto, 'producto'));
+                    if ($idx !== false) {
+                        $sumaTotalPorProducto[$idx]['total'] -= $costo_casc;
+                    } else {
+                        $sumaTotalPorProducto[] = ["producto" => $nombre_casc, "total" => -$costo_casc];
+                    }
+                }
+            }
+        }
         
         $sumaProductoMesCV = [];
         $sumaTotalPorMesCV = [];
@@ -547,6 +661,50 @@ trait HojaCostoTraits
                         }
 
 
+                    }
+                }
+            }
+
+            if (str_replace(' ', '', strtoupper($codProceso)) === 'PILADO') {
+                $cod_centro_query = !empty($cod_centro) ? $cod_centro : '';
+                $mes_ini = (int)date('m', strtotime($fecha_ini));
+                $mes_fin = (int)date('m', strtotime($fecha_fin));
+                $cascarilla_meses = DB::connection('sqlsrv')->select("
+                    SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                    FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                    WHERE TIPO_KX = 'CASCARILLA'
+                      AND YEAR(FEC_EMISION) = ?
+                      AND MONTH(FEC_EMISION) BETWEEN ? AND ?
+                      AND COD_EMPR = ? 
+                      AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                      AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                      AND COD_ACTIVO = 1
+                    GROUP BY MONTH(FEC_EMISION)
+                ", [$anio, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+
+                $nombre_casc = 'Consumo Cascarilla (Descuento)';
+                foreach ($cascarilla_meses as $cRow) {
+                    $nro_mes = (int)$cRow->MES;
+                    $costo_casc = floatval($cRow->COSTO_CASCARILLA);
+                    if ($costo_casc > 0) {
+                        $mp_pt[$nombre_casc][$nro_mes] = -$costo_casc;
+
+                        if (!isset($sumaProductoMes[$nombre_casc][$nro_mes])) {
+                            $sumaProductoMes[$nombre_casc][$nro_mes] = 0;
+                        }
+                        $sumaProductoMes[$nombre_casc][$nro_mes] -= $costo_casc;
+
+                        if (!isset($sumaTotalPorMes[$nro_mes])) {
+                            $sumaTotalPorMes[$nro_mes] = 0;
+                        }
+                        $sumaTotalPorMes[$nro_mes] -= $costo_casc;
+
+                        $index_c = array_search($nombre_casc, array_column($sumaTotalPorProducto, 'producto'));
+                        if ($index_c !== false) {
+                            $sumaTotalPorProducto[$index_c]['total'] -= $costo_casc;
+                        } else {
+                            $sumaTotalPorProducto[] = ["producto" => $nombre_casc, "total" => -$costo_casc];
+                        }
                     }
                 }
             }

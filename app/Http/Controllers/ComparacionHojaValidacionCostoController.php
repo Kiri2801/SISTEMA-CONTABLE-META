@@ -75,7 +75,9 @@ class ComparacionHojaValidacionCostoController extends Controller
         $combo_centro = $this->comboCentro();
 
         $combo_cen_sel = '';
-        $fecha_inicio = '01-01-2026';
+        // @DPZ11: Cargar por defecto la fecha de inicio en el 1 del mes anterior y fecha fin en el último día del mes anterior
+        $fecha_inicio = date('01-m-Y', strtotime('first day of previous month'));
+        $fecha_fin    = date('t-m-Y', strtotime('last day of previous month'));
 
         return View::make('costoproduccion/listacomparacionhojavsvalidacion', [
             'idopcion' => $idopcion,
@@ -83,6 +85,7 @@ class ComparacionHojaValidacionCostoController extends Controller
             'combo_centro' => $combo_centro,
             'combo_cen_sel' => $combo_cen_sel,
             'fecha_inicio' => $fecha_inicio,
+            'fecha_fin' => $fecha_fin,
         ]);
     }
 
@@ -130,6 +133,109 @@ class ComparacionHojaValidacionCostoController extends Controller
         $porcenjateEnergia_common = $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
         $fle_est_cif_common = $this->ListarServiciosCif('F', $cod_empr, $cod_centro, $f_ini, 'PERMAI', $f_ini, $f_fin)->fetchAll(PDO::FETCH_ASSOC);
 
+        // OPTIMIZACIÓN @DPZ11: Pre-cargar producción total por mes para divisor de fletes (UNA SOLA VEZ)
+        $procesos_divisor = ['AÑEJAMIENTO', 'PILADO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL'];
+        $kg_producido_todos_procesos_mes = [];
+        foreach ($procesos_divisor as $_proc_div) {
+            $_prdc_mes_proc = $this->ListarProduccionPTSUBHora('I', $cod_empr, $cod_centro, $f_ini, $f_fin, $_proc_div)->fetchAll(PDO::FETCH_ASSOC);
+            foreach ($_prdc_mes_proc as $item) {
+                $nro_mes = (int)$item["NRO_MES"];
+                if (!isset($kg_producido_todos_procesos_mes[$nro_mes])) { $kg_producido_todos_procesos_mes[$nro_mes] = 0; }
+                $kg_producido_todos_procesos_mes[$nro_mes] += $item['CAN_KG'];
+            }
+        }
+
+        // OPTIMIZACIÓN @DPZ11: Pre-cargar Kardex Producción Propia para todos los procesos
+        $kardex_propia_all = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
+            SELECT
+                OPERACION,
+                SUM(CAN_PRODUCTO)                          AS KG_TOTAL,
+                SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO)       AS COSTO_TOTAL
+            FROM ALM.REGISTRO_KARDEX(NOLOCK)
+            WHERE COD_EMPR    = ?
+              AND COD_CENTRO  = IIF(? <> '', ?, COD_CENTRO)
+              AND TIPO        = 'E'
+              AND FEC_EMISION BETWEEN ? AND ?
+              AND COD_ACTIVO  = 1
+              AND (OPERACION NOT LIKE '%TRANSFERENCIA%' OR OPERACION IS NULL)
+            GROUP BY OPERACION
+        ", [$cod_empr, $cod_centro, $cod_centro, $f_ini, $f_fin]);
+
+        $kardex_propia_map = [];
+        foreach ($kardex_propia_all as $r) {
+            $prc_k = strtoupper(trim($r->OPERACION));
+            $kardex_propia_map[$prc_k] = $r;
+        }
+
+        // OPTIMIZACIÓN @DPZ11: Pre-cargar OPs por proceso
+        $ops_all = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
+            SELECT DISTINCT OPERACION, COD_PRODUCCION
+            FROM ALM.REGISTRO_KARDEX(NOLOCK)
+            WHERE COD_EMPR    = ?
+              AND COD_CENTRO  = IIF(? <> '', ?, COD_CENTRO)
+              AND TIPO        = 'E'
+              AND FEC_EMISION BETWEEN ? AND ?
+              AND COD_ACTIVO  = 1
+              AND COD_PRODUCCION IS NOT NULL AND COD_PRODUCCION <> ''
+              AND (OPERACION NOT LIKE '%TRANSFERENCIA%' OR OPERACION IS NULL)
+        ", [$cod_empr, $cod_centro, $cod_centro, $f_ini, $f_fin]);
+
+        $ops_by_proceso = [];
+        $all_ops_flat = [];
+        foreach ($ops_all as $r) {
+            $prc_key = strtoupper(trim($r->OPERACION));
+            $op_val  = trim($r->COD_PRODUCCION);
+            if (!isset($ops_by_proceso[$prc_key])) { $ops_by_proceso[$prc_key] = []; }
+            $ops_by_proceso[$prc_key][] = $op_val;
+            $all_ops_flat[$op_val] = true;
+        }
+
+        // OPTIMIZACIÓN @DPZ11: Pre-cargar desglose WEB.COSTO_PRODUCCION_DETALLE para todas las OPs del periodo
+        $breakdown_by_op = [];
+        $ops_flat_keys = array_keys($all_ops_flat);
+        if (!empty($ops_flat_keys)) {
+            $chunks = array_chunk($ops_flat_keys, 500);
+            foreach ($chunks as $chunk) {
+                $breakdown_rows = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
+                    SELECT produccion_id, tipo_det, SUM(valor) AS total_valor
+                    FROM WEB.COSTO_PRODUCCION_DETALLE(NOLOCK)
+                    WHERE produccion_id IN ('" . implode("','", $chunk) . "')
+                      AND tipo = 'CP'
+                      AND activo = 1
+                    GROUP BY produccion_id, tipo_det
+                ");
+                foreach ($breakdown_rows as $item) {
+                    $op_id = trim($item->produccion_id);
+                    $t_det = trim($item->tipo_det);
+                    if (!isset($breakdown_by_op[$op_id])) { $breakdown_by_op[$op_id] = []; }
+                    if (!isset($breakdown_by_op[$op_id][$t_det])) { $breakdown_by_op[$op_id][$t_det] = 0; }
+                    $breakdown_by_op[$op_id][$t_det] += (float)$item->total_valor;
+                }
+            }
+        }
+
+        // OPTIMIZACIÓN @DPZ11: Pre-cargar Transferencias por proceso
+        $kardex_transf_all = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
+            SELECT
+                TIPO_KX,
+                SUM(CAN_PRODUCTO)                          AS KG_TOTAL,
+                SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO)       AS COSTO_TOTAL
+            FROM ALM.REGISTRO_KARDEX(NOLOCK)
+            WHERE COD_EMPR    = ?
+              AND COD_CENTRO  = IIF(? <> '', ?, COD_CENTRO)
+              AND OPERACION  LIKE '%TRANSFERENCIA%'
+              AND TIPO        = 'E'
+              AND FEC_EMISION BETWEEN ? AND ?
+              AND COD_ACTIVO  = 1
+            GROUP BY TIPO_KX
+        ", [$cod_empr, $cod_centro, $cod_centro, $f_ini, $f_fin]);
+
+        $kardex_transf_map = [];
+        foreach ($kardex_transf_all as $r) {
+            $prc_k = strtoupper(trim($r->TIPO_KX));
+            $kardex_transf_map[$prc_k] = $r;
+        }
+
         foreach ($procesos as $proceso) {
             try {
                 // 1. Materia Prima Consumida
@@ -137,6 +243,21 @@ class ComparacionHojaValidacionCostoController extends Controller
                 $tot_mp = 0;
                 foreach ($mat_prima as $item) {
                     $tot_mp += $item['CAN_PRECIO_TOTAL'];
+                }
+
+                if ($proceso === 'PILADO') {
+                    $casc_row = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
+                        SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                        FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                        WHERE TIPO_KX = 'CASCARILLA'
+                          AND FEC_EMISION BETWEEN ? AND ? 
+                          AND COD_EMPR = ? 
+                          AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                          AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                          AND COD_ACTIVO = 1
+                    ", [$f_ini, $f_fin, $cod_empr, $cod_centro, $cod_centro]);
+                    $costo_casc_tot = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
+                    $tot_mp -= $costo_casc_tot;
                 }
 
                 // 2. Mano de Obra
@@ -199,20 +320,6 @@ class ComparacionHojaValidacionCostoController extends Controller
 
                 // Fletes y Estibas (Prorrateado del formato de determinación de costo)
                 $fle_est_cif = $fle_est_cif_common;
-
-                
-                $kg_producido_todos_procesos_mes = [];
-                if ($proceso !== 'COMPACTADO') {
-                    $procesos_divisor = ['AÑEJAMIENTO', 'PILADO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL'];
-                    foreach ($procesos_divisor as $_proc_div) {
-                        $_prdc_mes_proc = $this->ListarProduccionPTSUBHora('I', $cod_empr, $cod_centro, $f_ini, $f_fin, $_proc_div)->fetchAll(PDO::FETCH_ASSOC);
-                        foreach ($_prdc_mes_proc as $item) {
-                            $nro_mes = (int)$item["NRO_MES"];
-                            if (!isset($kg_producido_todos_procesos_mes[$nro_mes])) { $kg_producido_todos_procesos_mes[$nro_mes] = 0; }
-                            $kg_producido_todos_procesos_mes[$nro_mes] += $item['CAN_KG'];
-                        }
-                    }
-                }
                 
                 $kg_producido_mes = [];
                 foreach ($prdc_mes_actual as $item) {
@@ -236,8 +343,6 @@ class ComparacionHojaValidacionCostoController extends Controller
                     }
                 }
 
-
-
                 $tot_cif_total = $tot_cif_vincu + $tot_flete + $tot_energia + $tot_dep;
                 $total_general_hoja = $tot_mp + $tot_mo + $tot_cif_total;
 
@@ -256,42 +361,12 @@ class ComparacionHojaValidacionCostoController extends Controller
 
                 $costo_real_produccion = $total_general_hoja + $saldo_inicial - $saldo_final;
 
-                // 6. Producido según Kardex — solo producción propia (excluye transferencias)
-                // Se consulta directamente ALM.REGISTRO_KARDEX filtrando OPERACION = proceso
-                // para que sea metodológicamente equivalente a la Hoja (que solo calcula
-                // insumos consumidos en producción propia, no transferencias recibidas).
-                $kardex_propia_raw = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
-                    SELECT
-                        SUM(CAN_PRODUCTO)                          AS KG_TOTAL,
-                        SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO)       AS COSTO_TOTAL
-                    FROM ALM.REGISTRO_KARDEX(NOLOCK)
-                    WHERE COD_EMPR    = ?
-                      AND COD_CENTRO  = IIF(? <> '', ?, COD_CENTRO)
-                      AND TIPO_KX     = ?
-                      AND OPERACION   = ?
-                      AND TIPO        = 'E'
-                      AND FEC_EMISION BETWEEN ? AND ?
-                      AND COD_ACTIVO  = 1
-                ", [$cod_empr, $cod_centro, $cod_centro, $proceso, $proceso, $f_ini, $f_fin]);
+                // 6. Producido según Kardex — solo producción propia (excluye transferencias) (OPTIMIZADO @DPZ11)
+                $kp = $kardex_propia_map[$proceso] ?? null;
+                $tot_prod_kardex = $kp ? (float)$kp->COSTO_TOTAL : 0;
+                $kg_prod_kardex  = $kp ? (float)$kp->KG_TOTAL    : 0;
 
-                $tot_prod_kardex = isset($kardex_propia_raw[0]) ? (float)$kardex_propia_raw[0]->COSTO_TOTAL : 0;
-                $kg_prod_kardex  = isset($kardex_propia_raw[0]) ? (float)$kardex_propia_raw[0]->KG_TOTAL    : 0;
-
-                // Obtener OPs únicas procesadas en Kardex para este proceso y periodo
-                $ops_raw = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
-                    SELECT DISTINCT COD_PRODUCCION
-                    FROM ALM.REGISTRO_KARDEX(NOLOCK)
-                    WHERE COD_EMPR    = ?
-                      AND COD_CENTRO  = IIF(? <> '', ?, COD_CENTRO)
-                      AND TIPO_KX     = ?
-                      AND OPERACION   = ?
-                      AND TIPO        = 'E'
-                      AND FEC_EMISION BETWEEN ? AND ?
-                      AND COD_ACTIVO  = 1
-                      AND COD_PRODUCCION IS NOT NULL AND COD_PRODUCCION <> ''
-                ", [$cod_empr, $cod_centro, $cod_centro, $proceso, $proceso, $f_ini, $f_fin]);
-                
-                $ops = array_map(function($x) { return trim($x->COD_PRODUCCION); }, $ops_raw);
+                $ops = $ops_by_proceso[$proceso] ?? [];
 
                 $kardex_mp = 0;
                 $kardex_mo = 0;
@@ -300,56 +375,43 @@ class ComparacionHojaValidacionCostoController extends Controller
                 $kardex_cif_vinculado = 0;
                 $kardex_flete = 0;
 
-                if (!empty($ops)) {
-                    $breakdown = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
-                        SELECT tipo_det, SUM(valor) AS total_valor
-                        FROM WEB.COSTO_PRODUCCION_DETALLE(NOLOCK)
-                        WHERE produccion_id IN ('" . implode("','", $ops) . "')
-                          AND tipo = 'CP'
-                          AND activo = 1
-                        GROUP BY tipo_det
-                    ");
-
-                    foreach ($breakdown as $item) {
-                        $tipo_det = trim($item->tipo_det);
-                        $valor = (float)$item->total_valor;
-                        if ($tipo_det === 'MPR') {
-                            $kardex_mp += $valor;
-                        } elseif ($tipo_det === 'MNO') {
-                            $kardex_mo += $valor;
-                        } elseif ($tipo_det === 'ENE') {
-                            $kardex_energia += $valor;
-                        } elseif ($tipo_det === 'DEP') {
-                            $kardex_depreciacion += $valor;
-                        } elseif (in_array($tipo_det, ['CSV', 'AUX', 'ENV', 'BOB'])) {
-                            $kardex_cif_vinculado += $valor;
-                        } elseif ($tipo_det === 'FYE') {
-                            $kardex_flete += $valor;
+                foreach ($ops as $op) {
+                    if (isset($breakdown_by_op[$op])) {
+                        foreach ($breakdown_by_op[$op] as $t_det => $valor) {
+                            if ($t_det === 'MPR') {
+                                $kardex_mp += $valor;
+                            } elseif ($t_det === 'MNO') {
+                                $kardex_mo += $valor;
+                            } elseif ($t_det === 'ENE') {
+                                $kardex_energia += $valor;
+                            } elseif ($t_det === 'DEP') {
+                                $kardex_depreciacion += $valor;
+                            } elseif (in_array($t_det, ['CSV', 'AUX', 'ENV', 'BOB'])) {
+                                $kardex_cif_vinculado += $valor;
+                            } elseif ($t_det === 'FYE') {
+                                $kardex_flete += $valor;
+                            }
                         }
                     }
                 }
 
                 $kardex_cif_total = $kardex_energia + $kardex_depreciacion + $kardex_cif_vinculado + $kardex_flete;
                 $tot_sum_kardex_det = $kardex_mp + $kardex_mo + $kardex_cif_total;
+                if ($tot_prod_kardex <= 0.01 && $tot_sum_kardex_det > 0.01) {
+                    $tot_prod_kardex = $tot_sum_kardex_det;
+                }
                 $diff_kardex = $tot_prod_kardex - $tot_sum_kardex_det;
 
-                // Transferencias recibidas (informativo — excluidas de la comparación)
-                $kardex_transf_raw = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
-                    SELECT
-                        SUM(CAN_PRODUCTO)                          AS KG_TOTAL,
-                        SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO)       AS COSTO_TOTAL
-                    FROM ALM.REGISTRO_KARDEX(NOLOCK)
-                    WHERE COD_EMPR    = ?
-                      AND COD_CENTRO  = IIF(? <> '', ?, COD_CENTRO)
-                      AND TIPO_KX     = ?
-                      AND OPERACION  LIKE '%TRANSFERENCIA%'
-                      AND TIPO        = 'E'
-                      AND FEC_EMISION BETWEEN ? AND ?
-                      AND COD_ACTIVO  = 1
-                ", [$cod_empr, $cod_centro, $cod_centro, $proceso, $f_ini, $f_fin]);
+                // Alinear el flete de la Hoja de Trabajo con el flete asignado a las OPs del proceso
+                $tot_flete = ($proceso !== 'COMPACTADO') ? $kardex_flete : 0;
+                $tot_cif_total = $tot_cif_vincu + $tot_flete + $tot_energia + $tot_dep;
+                $total_general_hoja = $tot_mp + $tot_mo + $tot_cif_total;
+                $costo_real_produccion = $total_general_hoja + $saldo_inicial - $saldo_final;
 
-                $tot_kardex_transf = isset($kardex_transf_raw[0]) ? (float)$kardex_transf_raw[0]->COSTO_TOTAL : 0;
-                $kg_kardex_transf  = isset($kardex_transf_raw[0]) ? (float)$kardex_transf_raw[0]->KG_TOTAL    : 0;
+                // Transferencias recibidas (informativo — excluidas de la comparación) (OPTIMIZADO @DPZ11)
+                $kt = $kardex_transf_map[$proceso] ?? null;
+                $tot_kardex_transf = $kt ? (float)$kt->COSTO_TOTAL : 0;
+                $kg_kardex_transf  = $kt ? (float)$kt->KG_TOTAL    : 0;
 
                 $diferencia = $total_general_hoja - $tot_prod_kardex;
                 $diferencia_ajustada = $costo_real_produccion - $tot_prod_kardex;
@@ -495,6 +557,21 @@ class ComparacionHojaValidacionCostoController extends Controller
                     $tot_mp = 0;
                     foreach ($mat_prima as $item) {
                         $tot_mp += $item['CAN_PRECIO_TOTAL'];
+                    }
+
+                    if ($proceso === 'PILADO') {
+                        $casc_row = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
+                            SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                            FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                            WHERE TIPO_KX = 'CASCARILLA'
+                              AND FEC_EMISION BETWEEN ? AND ? 
+                              AND COD_EMPR = ? 
+                              AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                              AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                              AND COD_ACTIVO = 1
+                        ", [$f_ini, $f_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+                        $costo_casc_tot = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
+                        $tot_mp -= $costo_casc_tot;
                     }
 
                     // 2. Mano de Obra
@@ -688,7 +765,16 @@ class ComparacionHojaValidacionCostoController extends Controller
 
                     $kardex_cif_total = $kardex_energia + $kardex_depreciacion + $kardex_cif_vinculado + $kardex_flete;
                     $tot_sum_kardex_det = $kardex_mp + $kardex_mo + $kardex_cif_total;
+                    if ($tot_prod_kardex <= 0.01 && $tot_sum_kardex_det > 0.01) {
+                        $tot_prod_kardex = $tot_sum_kardex_det;
+                    }
                     $diff_kardex = $tot_prod_kardex - $tot_sum_kardex_det;
+
+                    // Alinear el flete de la Hoja de Trabajo con el flete asignado a las OPs del proceso
+                    $tot_flete = ($proceso !== 'COMPACTADO') ? $kardex_flete : 0;
+                    $tot_cif_total = $tot_cif_vincu + $tot_flete + $tot_energia + $tot_dep;
+                    $total_general_hoja = $tot_mp + $tot_mo + $tot_cif_total;
+                    $costo_real_produccion = $total_general_hoja + $saldo_inicial - $saldo_final;
 
                     // Transferencias recibidas (informativo — excluidas de la comparación)
                     $kardex_transf_raw = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
@@ -935,6 +1021,33 @@ class ComparacionHojaValidacionCostoController extends Controller
         switch ($columna) {
             case 'materia_prima':
                 $datos = $this->ListarMateriaPrima($cod_empr, $cod_centro_query, $f_ini, $f_fin, $proceso)->fetchAll(PDO::FETCH_ASSOC);
+                if ($proceso === 'PILADO') {
+                    $casc_row = \Illuminate\Support\Facades\DB::connection('sqlsrv')->select("
+                        SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                        FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                        WHERE TIPO_KX = 'CASCARILLA'
+                          AND FEC_EMISION BETWEEN ? AND ? 
+                          AND COD_EMPR = ? 
+                          AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                          AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                          AND COD_ACTIVO = 1
+                    ", [$f_ini, $f_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+                    $costo_casc_tot = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
+                    if ($costo_casc_tot > 0) {
+                        $datos[] = [
+                            'TIPO_KX' => 'CASCARILLA',
+                            'FEC_EMISION' => $f_fin,
+                            'NRO_PROCESO' => '-',
+                            'OPERACION' => 'DESCUENTO CONSUMO CASCARILLA',
+                            'NOM_PRODUCTO' => 'Consumo Cascarilla (Descuento)',
+                            'COD_LOTE' => '-',
+                            'NOM_ALMACEN' => '-',
+                            'CAN_PRODUCTO' => 0,
+                            'CAN_PRECIO_COSTO' => 0,
+                            'CAN_PRECIO_TOTAL' => -$costo_casc_tot
+                        ];
+                    }
+                }
                 break;
 
             case 'mano_obra':
@@ -1035,14 +1148,17 @@ class ComparacionHojaValidacionCostoController extends Controller
 
             case 'flete':
                 $fle_est_cif = $this->ListarServiciosCif('F', $cod_empr, $cod_centro_query, $f_ini, 'PERMAI', $f_ini, $f_fin)->fetchAll(PDO::FETCH_ASSOC);
-                $prdc_mes_todos = $this->ListarProduccionPTSUBHora('M', $cod_empr, $cod_centro_query, $f_ini, $f_fin, $proceso)->fetchAll(PDO::FETCH_ASSOC);
                 $prdc_mes_actual = $this->ListarProduccionPTSUBHora('I', $cod_empr, $cod_centro_query, $f_ini, $f_fin, $proceso)->fetchAll(PDO::FETCH_ASSOC);
 
+                $procesos_divisor = ['AÑEJAMIENTO', 'PILADO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL'];
                 $kg_producido_todos_procesos_mes = [];
-                foreach ($prdc_mes_todos as $item) {
-                    $nro_mes = (int)$item["NRO_MES"];
-                    if (!isset($kg_producido_todos_procesos_mes[$nro_mes])) { $kg_producido_todos_procesos_mes[$nro_mes] = 0; }
-                    $kg_producido_todos_procesos_mes[$nro_mes] += $item['CAN_KG'];
+                foreach ($procesos_divisor as $_proc_div) {
+                    $_prdc_mes_proc = $this->ListarProduccionPTSUBHora('I', $cod_empr, $cod_centro_query, $f_ini, $f_fin, $_proc_div)->fetchAll(PDO::FETCH_ASSOC);
+                    foreach ($_prdc_mes_proc as $item) {
+                        $nro_mes = (int)$item["NRO_MES"];
+                        if (!isset($kg_producido_todos_procesos_mes[$nro_mes])) { $kg_producido_todos_procesos_mes[$nro_mes] = 0; }
+                        $kg_producido_todos_procesos_mes[$nro_mes] += $item['CAN_KG'];
+                    }
                 }
                 
                 $kg_producido_mes = [];

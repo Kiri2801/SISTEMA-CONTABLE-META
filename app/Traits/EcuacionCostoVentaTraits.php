@@ -60,8 +60,45 @@ trait EcuacionCostoVentaTraits
         $dSaldoInicial = [];
         $dSaldoFinal = [];
         $total_proceso = [];
+        $materia_prima = [];
+        $mano_obra = [];
+        $cif = [];
         $g_SalidaDeMaquila = [];
         $g_IngresoDeMaquila = [];
+
+        $mo_query = DB::connection('sqlsrv')->select("
+            SELECT 
+                PROCESO,
+                MONTH(FEC_PERIODO) AS NRO_MES,
+                SUM(IMPORTE) AS CAN_TOTAL
+            FROM dbo.sueldo_proceso (NOLOCK)
+            WHERE (ID_EMPRESA = ? OR ? = '')
+              AND FEC_PERIODO BETWEEN ? AND ?
+            GROUP BY PROCESO, MONTH(FEC_PERIODO)
+        ", [$cod_empr, $cod_empr, $fecha_ini, $fecha_fin]);
+
+        foreach ($mo_query as $row) {
+            $proc = trim($row->PROCESO);
+            $nmes = (int)$row->NRO_MES;
+            $mano_obra[$proc][$nmes] = (float)$row->CAN_TOTAL;
+        }
+
+        $cif_query = DB::connection('sqlsrv')->select("
+            SELECT 
+                PROCESO,
+                mes AS NRO_MES,
+                SUM(saldo) AS CAN_TOTAL
+            FROM dbo.Cif_Produccion (NOLOCK)
+            WHERE (cod_empr = ? OR ? = '')
+              AND anio = ?
+            GROUP BY PROCESO, mes
+        ", [$cod_empr, $cod_empr, (int)$anio]);
+
+        foreach ($cif_query as $row) {
+            $proc = trim($row->PROCESO);
+            $nmes = (int)$row->NRO_MES;
+            $cif[$proc][$nmes] = (float)$row->CAN_TOTAL;
+        }
         
         for ($i = 0; $i < count($procesos); $i++) {
             $codProceso = $procesos[$i];            
@@ -152,6 +189,9 @@ trait EcuacionCostoVentaTraits
             'dSaldoInicial' => $dSaldoInicial,
             'dSaldoFinal' => $dSaldoFinal,
             'total_proceso' => $total_proceso,
+            'materia_prima' => $materia_prima,
+            'mano_obra' => $mano_obra,
+            'cif' => $cif,
             'g_SalidaDeMaquila' => $g_SalidaDeMaquila,
             'g_IngresoDeMaquila' => $g_IngresoDeMaquila
         ];
@@ -187,6 +227,9 @@ trait EcuacionCostoVentaTraits
                       ->with('dSaldoFinal', $data['dSaldoFinal'])
                       ->with('procesos', $data['procesos'])
                       ->with('total_proceso', $data['total_proceso'])
+                      ->with('materia_prima', $data['materia_prima'])
+                      ->with('mano_obra', $data['mano_obra'])
+                      ->with('cif', $data['cif'])
                       ->with('fecha_ini', $fecha_ini)
                       ->with('fecha_fin', $fecha_fin)
                       ->with('g_SalidaDeMaquila', $data['g_SalidaDeMaquila'])

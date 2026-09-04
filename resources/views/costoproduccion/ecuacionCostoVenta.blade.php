@@ -41,11 +41,21 @@
                         @endfor  
                     </tr>  
 
+
+
                     <tr>
                         <td></td>
-                        <td style="background-color: #FCE4D6;">CP</td>
+                        <td style="background-color: #FCE4D6;">Mano Obra</td>
                             @for($mes = 1; $mes <= 12; $mes++)           
-                                <td style="text-align:right;">{{ number_format(isset($total_proceso[$codProceso][$mes]) ? $total_proceso[$codProceso][$mes] : 0, 4) }}</td>
+                                <td style="text-align:right;">{{ number_format(isset($mano_obra[$codProceso][$mes]) ? $mano_obra[$codProceso][$mes] : 0, 4) }}</td>
+                            @endfor  
+                    </tr>
+
+                    <tr>
+                        <td></td>
+                        <td style="background-color: #FCE4D6;">CIF</td>
+                            @for($mes = 1; $mes <= 12; $mes++)           
+                                <td style="text-align:right;">{{ number_format(isset($cif[$codProceso][$mes]) ? $cif[$codProceso][$mes] : 0, 4) }}</td>
                             @endfor  
                     </tr> 
 
@@ -243,6 +253,9 @@
                 // ── Totales por mes sumando TODOS los procesos ──────────────────
                 $resumen_io        = array_fill(1, 12, 0.0);  // Saldo Inicial (Io)
                 $resumen_cp        = array_fill(1, 12, 0.0);  // Costo Producción (CP)
+                $resumen_mp        = array_fill(1, 12, 0.0);  // Materia Prima
+                $resumen_mo        = array_fill(1, 12, 0.0);  // Mano Obra
+                $resumen_cif       = array_fill(1, 12, 0.0);  // CIF
                 $resumen_inv_final = array_fill(1, 12, 0.0);  // Inventario Final
 
                 // Detalle por nom_proceso (clave = nombre del proceso, valor = [mes => total])
@@ -261,6 +274,9 @@
 
                         // CP
                         $resumen_cp[$m] += isset($total_proceso[$prc][$m]) ? (float)$total_proceso[$prc][$m] : 0;
+                        $resumen_mp[$m] += isset($materia_prima[$prc][$m]) ? (float)$materia_prima[$prc][$m] : 0;
+                        $resumen_mo[$m] += isset($mano_obra[$prc][$m]) ? (float)$mano_obra[$prc][$m] : 0;
+                        $resumen_cif[$m] += isset($cif[$prc][$m]) ? (float)$cif[$prc][$m] : 0;
                     }
 
                     // Ingresos de Maquila – detalle por $nom_proceso_salida (suma entre procesos)
@@ -330,12 +346,23 @@
                         @endfor  
                     </tr>
 
-                    {{-- Fila: CP (Costo Producción – suma todos los procesos) --}}
+
+
+                    {{-- Fila: Mano Obra (suma todos los procesos) --}}
                     <tr>
                         <td></td>
-                        <td style="background-color: #FCE4D6;">CP</td>
+                        <td style="background-color: #FCE4D6;">Mano Obra</td>
                         @for($mes = 1; $mes <= 12; $mes++)
-                            <td style="text-align:right;">{{ number_format($resumen_cp[$mes], 4) }}</td>
+                            <td style="text-align:right;">{{ number_format($resumen_mo[$mes], 4) }}</td>
+                        @endfor  
+                    </tr>
+
+                    {{-- Fila: CIF (suma todos los procesos) --}}
+                    <tr>
+                        <td></td>
+                        <td style="background-color: #FCE4D6;">CIF</td>
+                        @for($mes = 1; $mes <= 12; $mes++)
+                            <td style="text-align:right;">{{ number_format($resumen_cif[$mes], 4) }}</td>
                         @endfor  
                     </tr>
 
@@ -411,6 +438,9 @@
             @php
                 $ec_io        = array_fill(1, 12, 0.0);  // Io – todos los procesos
                 $ec_cp        = array_fill(1, 12, 0.0);  // CP – todos los procesos
+                $ec_mp        = array_fill(1, 12, 0.0);  // MP
+                $ec_mo        = array_fill(1, 12, 0.0);  // MO
+                $ec_cif       = array_fill(1, 12, 0.0);  // CIF
                 $ec_cv        = array_fill(1, 12, 0.0);  // Salidas CV – todos los procesos
                 $ec_inv_final = array_fill(1, 12, 0.0);  // Inventario Final
                 $total_kardex_mes = array_fill(1, 12, 0.0); // Total Kardex (Final + Cascarilla/Compactado)
@@ -422,6 +452,9 @@
 
                         // CP – sin exclusiones (incluye COMPACTADO y CASCARILLA)
                         $ec_cp[$m] += isset($total_proceso[$prc][$m]) ? (float)$total_proceso[$prc][$m] : 0;
+                        $ec_mp[$m] += isset($materia_prima[$prc][$m]) ? (float)$materia_prima[$prc][$m] : 0;
+                        $ec_mo[$m] += isset($mano_obra[$prc][$m]) ? (float)$mano_obra[$prc][$m] : 0;
+                        $ec_cif[$m] += isset($cif[$prc][$m]) ? (float)$cif[$prc][$m] : 0;
                     }
 
                     // Solo acumular salidas cuyo nombre sea 'CV'
@@ -466,12 +499,23 @@
                         @endfor  
                     </tr>
 
-                    {{-- Fila: CP – totalizado todos los procesos (incluye COMPACTADO y CASCARILLA) --}}
+
+
+                    {{-- Fila: Mano Obra – totalizado todos los procesos --}}
                     <tr>
                         <td></td>
-                        <td style="background-color: #FCE4D6;font-weight:bold;">CP</td>
+                        <td style="background-color: #FCE4D6;font-weight:bold;">Mano Obra</td>
                         @for($mes = 1; $mes <= 12; $mes++)
-                            <td style="text-align:right;">{{ number_format($ec_cp[$mes], 4) }}</td>
+                            <td style="text-align:right;">{{ number_format($ec_mo[$mes], 4) }}</td>
+                        @endfor  
+                    </tr>
+
+                    {{-- Fila: CIF – totalizado todos los procesos --}}
+                    <tr>
+                        <td></td>
+                        <td style="background-color: #FCE4D6;font-weight:bold;">CIF</td>
+                        @for($mes = 1; $mes <= 12; $mes++)
+                            <td style="text-align:right;">{{ number_format($ec_cif[$mes], 4) }}</td>
                         @endfor  
                     </tr>
 

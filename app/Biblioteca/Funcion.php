@@ -577,8 +577,26 @@ class Funcion{
 		return $costo;
 	}
 
+	private function formatearDecimal($valor) {
+		if ($valor === null || $valor === '') {
+			return 0;
+		}
+		$valorFloat = floatval($valor);
+		if (is_nan($valorFloat) || is_infinite($valorFloat)) {
+			return 0;
+		}
+		// Si contiene notación científica (ej. 4.98207E-5), formatear a decimal estándar
+		if (stripos((string)$valorFloat, 'e') !== false) {
+			$formateado = sprintf('%.18F', $valorFloat);
+			$formateado = rtrim(rtrim($formateado, '0'), '.');
+			return $formateado === '' ? 0 : $formateado;
+		}
+		return $valorFloat;
+	}
+
 	public function GuardarCostoMateriaPrima($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id,$fecha,$total) {
 
+		$total = $this->formatearDecimal($total);
 		$costo 		=   $this->ObtenerCostoMPUnitario($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id, $fecha);
 
 		if($costo){
@@ -602,6 +620,7 @@ class Funcion{
 
 	public function GuardarCostoMPUnitario($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id, $fecha,$total) {
 
+		$total = $this->formatearDecimal($total);
 		$costo 		=   $this->ObtenerCostoMPUnitario($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id, $fecha);
 	
 		if($costo){
@@ -651,6 +670,10 @@ class Funcion{
 			}
 		}else{
 		}
+
+		$can = $this->formatearDecimal($can);
+		$csto = $this->formatearDecimal($csto);
+		$val = $this->formatearDecimal($val);
 		
 		if($costo){			
 			$costo->can_kg = $can;

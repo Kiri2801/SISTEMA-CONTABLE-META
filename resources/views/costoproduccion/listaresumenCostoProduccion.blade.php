@@ -107,7 +107,7 @@
                                             placeholder="Fecha Inicio"
                                             id='fechainicio' 
                                             name='fechainicio' 
-                                            value='01-01-2025'
+                                            value="{{ $tipo == 'EC' ? \Carbon\Carbon::now()->subMonth()->startOfMonth()->format('d-m-Y') : '01-01-2025' }}"
                                             class="form-control input-sm"/>
                                       <span class="input-group-addon btn btn-primary"><i class="icon-th mdi mdi-calendar"></i></span>
                                 </div>
@@ -144,6 +144,9 @@
                                             placeholder="Fecha Fin"
                                             id='fechafin' 
                                             name='fechafin' 
+                                            @if($tipo == 'EC')
+                                                value="{{ \Carbon\Carbon::now()->subMonth()->endOfMonth()->format('d-m-Y') }}"
+                                            @endif
                                             class="form-control input-sm"/>
                                       <span class="input-group-addon btn btn-primary"><i class="icon-th mdi mdi-calendar"></i></span>
                                 </div>

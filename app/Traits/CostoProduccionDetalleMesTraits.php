@@ -53,8 +53,17 @@ trait CostoProducciondetalleMesTraits
             $tipo_det = $item["tipo_det"] ?? '';
             
             if( $item["tipo"] == 'CP' ){
-                if ($tipo_det == "MPR" || $tipo_det == "CSV") {
+                $isCascarilla = (
+                    ($item["producto_id"] ?? '') === 'PRD0000000002138' || 
+                    str_contains(strtoupper($item["NOM_PRODUCTO"] ?? ''), 'CASCARILLA') ||
+                    ($item["tipo_det"] ?? '') === 'CASCARILLA'
+                );
+
+                if ($tipo_det == "MPR" || $tipo_det == "CSV" || $isCascarilla) {
                     $detalle = $item["NOM_PRODUCTO"] ?? '';
+                    if ($isCascarilla && !str_contains(strtoupper($detalle), 'DESCUENTO')) {
+                        $detalle = 'Consumo Cascarilla (Descuento)';
+                    }
                 } else {
                     $detalle = $item["producto_id"] ?? '';
                 }
@@ -62,7 +71,13 @@ trait CostoProducciondetalleMesTraits
                 if (!isset($filas[$tipo_det][$detalle][$col_key])) {
                     $filas[$tipo_det][$detalle][$col_key] = 0;
                 }
-                $filas[$tipo_det][$detalle][$col_key] += floatval($item["valor"] ?? 0);
+
+                $valFloat = floatval($item["valor"] ?? 0);
+                if ($isCascarilla && $valFloat > 0) {
+                    $valFloat = -$valFloat;
+                }
+
+                $filas[$tipo_det][$detalle][$col_key] += $valFloat;
             }
 
         }

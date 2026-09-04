@@ -105,6 +105,7 @@ class ReporteContabilidadController extends Controller
                                 'ENVASES' => 'ENVASES',
                                 'EMBOLSADO' => 'EMBOLSADO',
                                 'FERTILIZANTES' => 'FERTILIZANTES',
+                                'IMPORTACION' => 'IMPORTACION',
                                 'MEZCLAARTESANAL' => 'MEZCLAARTESANAL',
                                 'MEZCLAINDUSTRIAL' => 'MEZCLAINDUSTRIAL',
                                 'PILADO' => 'PILADO',
@@ -297,8 +298,17 @@ class ReporteContabilidadController extends Controller
                     $tipo_det = $item["tipo_det"] ?? '';
                     
                     if( $item["tipo"] == 'CP' ){
-                        if ($tipo_det == "MPR" || $tipo_det == "CSV") {
+                        $isCascarilla = (
+                            ($item["producto_id"] ?? '') === 'PRD0000000002138' || 
+                            str_contains(strtoupper($item["NOM_PRODUCTO"] ?? ''), 'CASCARILLA') ||
+                            ($item["tipo_det"] ?? '') === 'CASCARILLA'
+                        );
+
+                        if ($tipo_det == "MPR" || $tipo_det == "CSV" || $isCascarilla) {
                             $detalle = $item["NOM_PRODUCTO"] ?? '';
+                            if ($isCascarilla && !str_contains(strtoupper($detalle), 'DESCUENTO')) {
+                                $detalle = 'Consumo Cascarilla (Descuento)';
+                            }
                         } else {
                             $detalle = $item["producto_id"] ?? '';
                         }
@@ -306,7 +316,13 @@ class ReporteContabilidadController extends Controller
                         if (!isset($filasDetalle[$tipo_det][$detalle][$col_key])) {
                             $filasDetalle[$tipo_det][$detalle][$col_key] = 0;
                         }
-                        $filasDetalle[$tipo_det][$detalle][$col_key] += floatval($item["valor"] ?? 0);
+
+                        $valFloat = floatval($item["valor"] ?? 0);
+                        if ($isCascarilla && $valFloat > 0) {
+                            $valFloat = -$valFloat;
+                        }
+
+                        $filasDetalle[$tipo_det][$detalle][$col_key] += $valFloat;
                     }
                 }
 
@@ -1532,60 +1548,153 @@ class ReporteContabilidadController extends Controller
     }
 
     public function ProcesarKardex_CostoProduccion(){
+        // Desactivar límite de tiempo para procesos largos y habilitar salida en tiempo real
+        set_time_limit(0);
+        if (ob_get_level() == 0) ob_start();
+
         $aEmpresa = [
-            //'IACHEM0000007086'
-            'IACHEM0000010394'
+            'IACHEM0000007086',
+            //'IACHEM0000010394'
         ];
 
         $aCentro = [         
-             'CEN0000000000001',
+            //'CEN0000000000001',
+            'CEN0000000000006',
+           // 'CEN0000000000004',
             // 'CEN0000000000002',
-            // 'CEN0000000000004',
-            // 'CEN0000000000006' 
         ];      
+        
+        // Configuración de Control de Pasos a Ejecutar:
+        // 0 = Ejecutar ambos pasos (Paso 1 y Paso 2)
+        // 1 = Ejecutar únicamente el Paso 1 (Modo Recálculo: 1)
+        // 2 = Ejecutar únicamente el Paso 2 (Modo Recálculo: 2 - Servicios Facturados)
+        $paso_proceso = 1; 
         
         $anio = 2026;
         
-       for ($mes = 6; $mes <= 6; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
-            // Crear las fechas dinámicamente
-            $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
-            $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
+        echo "<style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;padding:20px;line-height:1.5;}</style>";
+        echo "<h2 style='color:#4ec9b0;'>🚀 INICIANDO PROCESO DE KARDEX Y COSTO DE PRODUCCIÓN (Configuración Paso Proceso: $paso_proceso)</h2>";
+        ob_flush(); flush();
 
-            //$this->GuardarSaldoMes($mes);   
-            //Procesamos solo las empresas y sedes que tuvieron servicios facturados
-            // $empr_sede = $this->ServiciosFacturacionEmpresaSede($fecha_ini);
-            
-            // foreach ($empr_sede as $row) {   
+        try {
+            for ($mes = 8; $mes <= 8; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+                // Crear las fechas dinámicamente
+                $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
+                $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
+
+                echo "<br><h3 style='color:#569cd6;'>📅 PERIODO: $anio - MES: $mes ($fecha_ini al $fecha_fin)</h3>";
                 
-            //     if($row["COD_CENTRO"] == 'CEN0000000000004') {
-            //         $this->LlenarMateriaPrimaKardex(
-            //                 $row["COD_EMPR"],
-            //                 $row["COD_CENTRO"],
-            //                 $fecha_ini,
-            //                 $fecha_fin,
-            //                 "1"
-            //                 );
-            //         $this->GuardarCostoProduccion($row["COD_EMPR"], $row["COD_CENTRO"], $mes, $anio);      
-            //     }  
-            // }
+                // /*********************** PASO 1 (EJECUCIÓN MODO 1) ************************ */
+                if ($paso_proceso == 0 || $paso_proceso == 1) {
+                    echo "<p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Ejecutando GuardarSaldoMes($mes)...</p>";
+                    ob_flush(); flush();
+                    $this->GuardarSaldoMes($mes);   
+                    echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Saldo de mes $mes guardado correctamente.</p>";
+                    ob_flush(); flush();
 
-            // $this->RestaurarSaldoMes($mes);
-            for ($i = 0; $i < count($aEmpresa); $i++) {
-                for ($j = 0; $j < count($aCentro); $j++) { 
-                    $this->LlenarMateriaPrimaKardex(
-                        $aEmpresa[$i],
-                        $aCentro[$j],
-                        $fecha_ini,
-                        $fecha_fin,
-                        "2"
-                    );
+                    $total_combinaciones = count($aEmpresa) * count($aCentro);
+                    $idx_comb = 1;
 
+                    echo "<br><h4 style='color:#4fc1ff;'>🔄 PASO 1: RECORRIDO DE EMPRESAS Y CENTROS (Modo Recálculo: 1)</h4>";
+                    ob_flush(); flush();
+
+                    for ($i = 0; $i < count($aEmpresa); $i++) {
+                        for ($j = 0; $j < count($aCentro); $j++) { 
+                            $empresaActual = $aEmpresa[$i];
+                            $centroActual = $aCentro[$j];
+
+                            echo "<p style='margin-left:20px;color:#dcdcaa;'>🔹 [$idx_comb/$total_combinaciones] [" . date('H:i:s') . "] Procesando Modo 1: Empresa: <b>$empresaActual</b> | Centro: <b>$centroActual</b></p>";
+                            ob_flush(); flush();
+
+                            $this->LlenarMateriaPrimaKardex(
+                                $empresaActual,
+                                $centroActual,
+                                $fecha_ini,
+                                $fecha_fin,
+                                "1"
+                            );
+
+                            //$this->GuardarCostoProduccion($empresaActual, $centroActual, $mes, $anio);      
+                            
+                            echo "<p style='margin-left:40px;color:#6a9955;'>✔️ [" . date('H:i:s') . "] Modo 1 completado para Empresa: $empresaActual | Centro: $centroActual</p>";
+                            ob_flush(); flush();
+                            $idx_comb++;
+                        }
+                    }
+
+                    //$this->GuardarSaldoMes2($mes);   
                 }
+
+                // /**************** PASO 2 (EJECUCIÓN MODO 2 - SERVICIOS FACTURADOS) ************** */
+                if ($paso_proceso == 0 || $paso_proceso == 2) {
+                    echo "<p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Consultando ServiciosFacturacionEmpresaSede($fecha_ini)...</p>";
+                    ob_flush(); flush();
+                    $empr_sede = $this->ServiciosFacturacionEmpresaSede($fecha_ini);
+                    
+                    // Filtrar las sedes facturadas que pertenecen a las empresas y centros seleccionados ($aEmpresa / $aCentro)
+                    $sedes_validas_paso2 = [];
+                    foreach ($empr_sede as $row) {   
+                        $codEmprFact = trim($row["COD_EMPR"]);
+                        $codCentroFact = trim($row["COD_CENTRO"]);
+                        if (in_array($codEmprFact, $aEmpresa) && in_array($codCentroFact, $aCentro)) {
+                            $sedes_validas_paso2[] = $row;
+                        }
+                    }
+
+                    $total_fact_validas = count($sedes_validas_paso2);
+                    echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Se encontraron " . count($empr_sede) . " sedes con servicios facturados (de las cuales <b>$total_fact_validas</b> coinciden con las empresas/centros seleccionados).</p>";
+                    ob_flush(); flush();
+
+                    // SOLO SI EXISTEN SEDES VÁLIDAS SE RESTAURA EL SALDO Y SE PROCESA EL MODO 2
+                    if ($total_fact_validas > 0) {
+                        echo "<br><p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Ejecutando RestaurarSaldoMes($mes)...</p>";
+                        ob_flush(); flush();
+                        $this->RestaurarSaldoMes($mes, $anio);
+                        echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Saldo de mes $mes restaurado correctamente.</p>";
+                        ob_flush(); flush();
+
+                        $idx_fact = 1;
+                        foreach ($sedes_validas_paso2 as $row) {   
+                            $codEmprFact = trim($row["COD_EMPR"]);
+                            $codCentroFact = trim($row["COD_CENTRO"]);
+
+                            echo "<p style='margin-left:20px;color:#dcdcaa;'>🔸 [$idx_fact/$total_fact_validas] [" . date('H:i:s') . "] Procesando Modo 2 (Facturación): Empresa: <b>$codEmprFact</b> | Centro: <b>$codCentroFact</b></p>";
+                            ob_flush(); flush();
+
+                            $this->LlenarMateriaPrimaKardex(
+                                $codEmprFact,
+                                $codCentroFact,
+                                $fecha_ini,
+                                $fecha_fin,
+                                "2"
+                            );
+
+                            echo "<p style='margin-left:40px;color:#6a9955;'>✔️ [" . date('H:i:s') . "] Modo 2 (Facturación) completado para Empresa: $codEmprFact | Centro: $codCentroFact</p>";
+                            ob_flush(); flush();
+                            $idx_fact++;
+                        }
+                    } else {
+                        echo "<p style='color:#e5c07b;'>⚠️ [" . date('H:i:s') . "] OMITIENDO RestaurarSaldoMes: No se encontraron empresas/centros seleccionados con servicios facturados para procesar Modo 2 en este periodo. Se conservan los saldos generados en el Paso 1.</p>";
+                        ob_flush(); flush();
+                    }
+                }
+                
+                /************************************ */
             }
 
-        }
+            echo "<br><h2 style='color:#4ec9b0;'>🎉 [" . date('H:i:s') . "] PROCESO COMPLETADO EXITOSAMENTE. TODOS LOS PASOS FINALIZARON.</h2>";
+            ob_flush(); flush();
+            dd("terminó todo con éxito");
 
-        dd("terminó todo");
+        } catch (\Exception $e) {
+            echo "<br><div style='background:#5a1d1d;color:#f48771;padding:15px;border:1px solid #f14c4c;border-radius:5px;'>";
+            echo "<h3>❌ ERROR DURANTE EL PROCESAMIENTO</h3>";
+            echo "<p><b>Mensaje:</b> " . htmlspecialchars($e->getMessage()) . "</p>";
+            echo "<p><b>Archivo:</b> " . $e->getFile() . " (Línea: " . $e->getLine() . ")</p>";
+            echo "</div>";
+            ob_flush(); flush();
+            dd("Error detectado en el paso actual: " . $e->getMessage(), $e);
+        }
     }
 
     // public function ProcesarCostoServicios(){
@@ -1722,13 +1831,46 @@ class ReporteContabilidadController extends Controller
          $stmt->execute();
          return $stmt;
      }
-     public function RestaurarSaldoMes($mes){      
-         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.restaurar_saldo_mes_bk @MES = ?');
+     public function GuardarSaldoMes2($mes){      
+         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_02 @MES = ?');
 
         $stmt->bindParam(1, $mes  ,PDO::PARAM_STR);
          $stmt->execute();
          return $stmt;
      }
+     public function RestaurarSaldoMes($mes, $anio = null){      
+         $nro_mes = (int)$mes;
+         $nro_anio = !empty($anio) ? (int)$anio : (int)date('Y');
+
+         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.restaurar_saldo_mes_completo_bk @MES = ?, @ANIO = ?');
+         $stmt->bindParam(1, $nro_mes, PDO::PARAM_INT);
+         $stmt->bindParam(2, $nro_anio, PDO::PARAM_INT);
+         $stmt->execute();
+
+         return $stmt;
+     }
+
+    private function sanitizarFilaKardex($rowArray)
+    {
+        foreach ($rowArray as $col => $val) {
+            if ($val === null) {
+                continue;
+            }
+            $colLower = strtolower($col);
+            if (in_array($colLower, ['fec_mod', 'fec_modif', 'fec_crea_registro', 'fec_usuario_creado', 'fecha_crea', 'fecha_mod'])) {
+                $ts = strtotime($val);
+                if ($ts !== false && $ts > 0) {
+                    $rowArray[$col] = date('Ymd H:i:s', $ts);
+                }
+            } elseif (in_array($colLower, ['fecha', 'fec_emision', 'fec_activo', 'fec_servicio', 'fec_prdc', 'fec_orden'])) {
+                $ts = strtotime($val);
+                if ($ts !== false && $ts > 0) {
+                    $rowArray[$col] = date('Ymd', $ts);
+                }
+            }
+        }
+        return $rowArray;
+    }
 
     // Llenar Costo Unitario
     public function LlenarCostoProduccion_Unitario2($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso){

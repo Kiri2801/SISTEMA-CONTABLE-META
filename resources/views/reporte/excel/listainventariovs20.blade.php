@@ -1,0 +1,181 @@
+<html>
+<meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
+<style type="text/css">
+    h1 {
+        text-align: center;
+    }
+
+    .formatonumero {
+      text-align: right;
+    }
+
+    .subtitulos {
+        font-weight: bold;
+        font-style: italic;
+    }
+
+    .titulotabla {
+        background: #4285f4;
+        color: #fff;
+        font-weight: bold;
+    }
+
+    .tabladp {
+        background: #bababa;
+        color: #fff;
+    }
+
+    .tablaho {
+        background: #37b358;
+        color: #fff;
+    }
+
+    .tablamar {
+        background: #4285f4;
+        color: #fff;
+    }
+
+    .tablaagrupado {
+        background: #ea4335;
+        color: #fff;
+    }
+
+    .negrita {
+        font-weight: bold;
+    }
+
+    .center {
+        text-align: center;
+    }
+
+    .reportevacadesc {
+        background: #ea4335;
+        color: #fff;
+        font-weight: bold;
+    }
+
+    .tablafila2 {
+        background: #f5f5f5;
+    }
+
+    .tablafila1 {
+        background: #ffffff;
+    }
+
+    .warning {
+        background-color: #f6c163 !important;
+        color: #856404 !important;
+    }
+
+    .verde-celda {
+        background-color: #c3e6cb !important;
+        color: #155724 !important;
+    }
+
+    .vcent {
+        display: table-cell;
+        vertical-align: middle;
+        text-align: center;
+    }
+
+    .gris {
+        background: #C8C9CA;
+    }
+
+    .blanco {
+        background: #ffffff;
+    }
+
+    .border {
+      border: 1px solid #000000;
+    }
+</style>
+
+<table>
+    <thead>
+    <tr>
+        <td>
+            {{$empresa}}
+        </td>
+    </tr>
+    <tr>
+        <td>
+            Reporte Comparativo: Inventario vs 20
+        </td>
+    </tr>
+    <tr>
+        <td>
+            Fecha Corte: {{$fechafin}}
+        </td>
+    </tr>
+    <tr>
+        <td>
+            (Expresado en Soles y Unidades Físicas)
+        </td>
+    </tr>
+    <tr>
+        <td></td>
+    </tr>
+    <tr>
+        <th rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Nro Cuenta</th>
+        <th rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Nombre Cuenta</th>
+        <th colspan="2" class='center tablaho border' style="text-align: center;">Hojas de Trabajo</th>
+        <th colspan="2" class='center tablaho border' style="text-align: center;">Soles</th>
+        <th colspan="2" class='center tablaho border' style="text-align: center;">Diferencias (Soles)</th>
+    </tr>
+    <tr>
+        <th class='center tablaho border' style="text-align: center;">Unidades</th>
+        <th class='center tablaho border' style="text-align: center;">Soles</th>
+        <th class='center tablaho border' style="text-align: center;">BC</th>
+        <th class='center tablaho border' style="text-align: center;">EEFF</th>
+        <th class='center tablaho border' style="text-align: center;">HT vs BC</th>
+        <th class='center tablaho border' style="text-align: center;">HT vs EEFF</th>
+    </tr>
+    </thead>
+    <tbody>
+    @php
+        $tot_unidades = 0;
+        $tot_soles_ht = 0;
+        $tot_soles_bc = 0;
+        $tot_soles_eeff = 0;
+        $tot_diff_bc = 0;
+        $tot_diff_eeff = 0;
+    @endphp
+    @foreach($comparativa as $item)
+        @php
+            $diff_bc = round($item['diferencia_bc'], 2);
+            $diff_eeff = round($item['diferencia_eeff'], 2);
+            
+            $tot_unidades += $item['unidades'];
+            $tot_soles_ht += $item['soles_ht'];
+            $tot_soles_bc += $item['soles_bc'];
+            $tot_soles_eeff += $item['soles_eeff'];
+            $tot_diff_bc += $item['diferencia_bc'];
+            $tot_diff_eeff += $item['diferencia_eeff'];
+        @endphp
+        <tr class="blanco">
+            <td width="15" class="border">{{$item['nro_cuenta']}}</td>
+            <td width="35" class="border">{{$item['nombre']}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item['unidades'], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item['soles_ht'], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item['soles_bc'], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item['soles_eeff'], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border @if($diff_bc == 0) verde-celda @else warning @endif">{{number_format($item['diferencia_bc'], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border @if($diff_eeff == 0) verde-celda @else warning @endif">{{number_format($item['diferencia_eeff'], 2, '.', '')}}</td>
+        </tr>
+    @endforeach
+    </tbody>
+
+    <tfoot>
+    <tr class="negrita gris">
+        <td class="border" colspan="2">Total</td>
+        <td class="formatonumero border">-</td>
+        <td class="formatonumero border">{{number_format($tot_soles_ht, 2, '.', '')}}</td>
+        <td class="formatonumero border">{{number_format($tot_soles_bc, 2, '.', '')}}</td>
+        <td class="formatonumero border">{{number_format($tot_soles_eeff, 2, '.', '')}}</td>
+        <td class="formatonumero border @if(round($tot_diff_bc, 2) == 0) verde-celda @else warning @endif">{{number_format($tot_diff_bc, 2, '.', '')}}</td>
+        <td class="formatonumero border @if(round($tot_diff_eeff, 2) == 0) verde-celda @else warning @endif">{{number_format($tot_diff_eeff, 2, '.', '')}}</td>
+    </tr>
+    </tfoot>
+</table>
+</html>

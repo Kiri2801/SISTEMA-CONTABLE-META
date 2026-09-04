@@ -456,6 +456,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-buscar-costo-servicio-vs-70', 'CostoServicioVs70Controller@actionAjaxBuscarCostoServicioVs70');
     Route::any('/descargar-costo-servicio-vs-70-excel', 'CostoServicioVs70Controller@actionDescargarCostoServicioVs70Excel');
 
+    Route::any('/gestion-inventario-vs-20/{idopcion}', 'InventarioVs20Controller@actionGestionInventarioVs20');
+    Route::any('/ajax-buscar-inventario-vs-20', 'InventarioVs20Controller@actionAjaxBuscarInventarioVs20');
+    Route::any('/descargar-inventario-vs-20-excel', 'InventarioVs20Controller@actionDescargarInventarioVs20Excel');
+
     Route::any('/gestion-situacion-financiera/{idopcion}', 'ReporteController@actionGestionSituacionFinanciera');
     Route::any('/ajax-buscar-situacion-financiera', 'ReporteController@actionAjaxBuscarSituacionFinanciera');
     Route::any('/descargar-situacion-financiera-excel', 'ReporteController@actionSituacionFinancieraExcel');
@@ -761,6 +765,16 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-cargar-asiento-conciliacion', 'ReporteController@actionAjaxCargarAsientoConciliacion');
     Route::any('/ajax-guardar-asiento-conciliacion', 'ReporteController@actionAjaxGuardarAsientoConciliacion');
     Route::any('/ajax-obtener-tipo-cambio-fecha', 'ReporteController@actionAjaxObtenerTipoCambioFecha');
+
+    // Saldos Kardex por Procesos a la Fecha
+    Route::any('/gestion-saldo-kardex-procesos/{idopcion}', 'SaldoKardexProcesosController@actionListarSaldoKardexProcesos');
+    Route::any('/ajax-buscar-saldo-kardex-procesos', 'SaldoKardexProcesosController@actionAjaxBuscarSaldoKardexProcesos');
+    Route::any('/descargar-excel-saldo-kardex-procesos', 'SaldoKardexProcesosController@actionDescargarSaldoKardexProcesosExcel');
+
+    // Inventario vs 20
+    Route::any('/gestion-inventario-vs-20/{idopcion}', 'InventarioVs20Controller@actionGestionInventarioVs20');
+    Route::any('/ajax-buscar-inventario-vs-20', 'InventarioVs20Controller@actionAjaxBuscarInventarioVs20');
+    Route::any('/descargar-excel-inventario-vs-20', 'InventarioVs20Controller@actionDescargarInventarioVs20Excel');
 
 });
 

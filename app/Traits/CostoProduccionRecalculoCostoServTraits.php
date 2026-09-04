@@ -160,8 +160,48 @@ trait CostoProduccionRecalculoCostoServTraits
 
                 $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKG",$item['COD_PRODUCTO'],$nro_item,$dataTotalKg[$nombre]['can_kg'],$item['PRECIO_MERCADO']);
                 $total_kg_producido += $item['CAN_KG'];
-            }       
+            }
         }    
+
+        // Descuento de cascarilla para PILADO (solo cuando $esRecalculo = 2)
+        if (str_replace(' ', '', strtoupper($codProceso)) === 'PILADO') {
+            static $costo_cascarilla_cache = [];
+            $cod_centro_query = !empty($cod_centro) ? $cod_centro : '';
+            $casc_cache_key = "{$cod_empr}_{$cod_centro_query}_{$fecha_ini}_{$fecha_fin}";
+            
+            if (!isset($costo_cascarilla_cache[$casc_cache_key])) {
+                $casc_row = DB::connection('sqlsrv')->select("
+                    SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                    FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                    WHERE TIPO_KX = 'CASCARILLA'
+                      AND FEC_EMISION BETWEEN ? AND ? 
+                      AND COD_EMPR = ? 
+                      AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                      AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                      AND COD_ACTIVO = 1
+                ", [$fecha_ini, $fecha_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+                
+                $costo_cascarilla_cache[$casc_cache_key] = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
+            }
+            
+            $costo_cascarilla_total = $costo_cascarilla_cache[$casc_cache_key];
+            
+            if ($costo_cascarilla_total > 0 && $total_kg_producido_mes > 0) {
+                // Prorrateo del descuento de cascarilla para esta OP de Pilado
+                $descuento_casc_op = ($costo_cascarilla_total / $total_kg_producido_mes) * $total_kg_producido;
+                
+                if ($descuento_casc_op > 0) {
+                    $nro_item += 1;
+                    $costo_unitario_casc_op = $total_kg_producido > 0 ? ($descuento_casc_op / $total_kg_producido) : 0;
+                    // Registramos en WEB.COSTO_PRODUCCION_DETALLE como MPR con valor negativo restando a Materia Prima
+                    $funcion->funciones->GuardarCostoProduccionDetalle(
+                        $codProduccion, "CP", "MPR", 'PRD0000000002138', $nro_item, -$total_kg_producido, $costo_unitario_casc_op
+                    );
+                    $total_mp -= $descuento_casc_op;
+                    $total_inversion -= $descuento_casc_op;
+                }
+            }
+        }
 
         // 1. Calcular montos brutos (antes de descuento) para todos los indirectos y mano de obra
         // Energia

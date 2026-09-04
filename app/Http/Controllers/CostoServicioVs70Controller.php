@@ -35,8 +35,9 @@ class CostoServicioVs70Controller extends Controller
 
         View::share('titulo', 'Costo Servicio vs 70');
 
-        $fechainicio = $this->inicio;
-        $fechafin = $this->fin;
+        // @DPZ11: Cargar por defecto el 1 del mes anterior y el último día del mes anterior
+        $fechainicio = date('Y-m-01', strtotime('first day of previous month'));
+        $fechafin    = date('Y-m-t', strtotime('last day of previous month'));
 
         return View::make('reporte/listacostoserviciovs70', [
             'fechainicio' => $fechainicio,
