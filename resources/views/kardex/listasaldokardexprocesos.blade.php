@@ -40,7 +40,7 @@
 @stop
 
 @section('section')
-    <div class="be-content">
+    <div class="be-content contenido saldokardexprocesos">
         <div class="main-content container-fluid">
             <div class="row">
                 <div class="col-md-12">
@@ -157,5 +157,5 @@
             });
         });
     </script>
-    <script src="{{ asset('public/js/opciones/saldokardexprocesos.js?v='.time()) }}" id="saldokardexprocesos_js" type="text/javascript"></script>
+    <script src="{{ asset('public/js/opciones/saldokardexprocesos.js?v='.$version) }}" type="text/javascript"></script>
 @stop
