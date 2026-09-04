@@ -125,7 +125,7 @@ async function main() {
         process.exit(1);
     }
 
-    const chromePath = getChromeExecutable();
+    console.log(JSON.stringify({ step: 'launching_browser', message: 'Iniciando conexión con Chrome...' }));
 
     const browser = await puppeteer.launch({
         executablePath: chromePath,
@@ -135,6 +135,11 @@ async function main() {
         args: [
             '--no-sandbox',
             '--disable-setuid-sandbox',
+            '--disable-gpu',
+            '--disable-dev-shm-usage',
+            '--disable-software-rasterizer',
+            '--no-first-run',
+            '--no-default-browser-check',
             '--disable-blink-features=AutomationControlled',
             '--disable-infobars',
             '--start-maximized',
@@ -142,6 +147,8 @@ async function main() {
             '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
         ]
     });
+
+    console.log(JSON.stringify({ step: 'browser_connected', message: 'Navegador iniciado. Preparando página...' }));
 
     let page = null;
     let hasError = false;
@@ -158,21 +165,29 @@ async function main() {
         // Optimización de velocidad: bloquear imágenes, fuentes y trackers externos
         await page.setRequestInterception(true);
         page.on('request', (req) => {
-            const rType = req.resourceType();
-            const url = req.url().toLowerCase();
-            if (['image', 'media', 'font'].includes(rType) || url.includes('site24x7rum') || url.includes('google-analytics')) {
-                req.abort();
-            } else {
-                req.continue();
+            try {
+                const rType = req.resourceType();
+                const url = req.url().toLowerCase();
+                if (['image', 'media', 'font'].includes(rType) || url.includes('site24x7rum') || url.includes('google-analytics')) {
+                    req.abort();
+                } else {
+                    req.continue();
+                }
+            } catch (e) {
+                try { req.continue(); } catch (err) {}
             }
         });
 
-        // Configurar ruta de descargas mediante CDP
-        const client = await page.target().createCDPSession();
-        await client.send('Page.setDownloadBehavior', {
-            behavior: 'allow',
-            downloadPath: downloadDir
-        });
+        // Configurar ruta de descargas mediante CDP si es soportado
+        try {
+            const client = await page.target().createCDPSession();
+            await client.send('Page.setDownloadBehavior', {
+                behavior: 'allow',
+                downloadPath: downloadDir
+            });
+        } catch (cdpErr) {
+            // Ignorar si CDP download behavior no es crítico en este punto
+        }
 
         // 1. Navegar a Clave SOL
         console.log(JSON.stringify({ step: 'navigation', message: 'Navegando a Clave SOL de SUNAT...' }));
