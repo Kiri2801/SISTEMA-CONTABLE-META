@@ -115,6 +115,18 @@ trait EcuacionCostoVentaTraits
             if ($codProceso != 'CASCARILLA'){ 
                 $d_IngresoDeMaquila     =   $this->ListarProduccionPTIngreso('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
             }
+
+            try {
+                $mat_prima_list = $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
+                foreach ($mat_prima_list as $mp_item) {
+                    $nro_mes = (int)$mp_item['NRO_MES'];
+                    $val_mp = (float)$mp_item['CAN_PRECIO_TOTAL'];
+                    if (!isset($materia_prima[$codProceso][$nro_mes])) {
+                        $materia_prima[$codProceso][$nro_mes] = 0;
+                    }
+                    $materia_prima[$codProceso][$nro_mes] += $val_mp;
+                }
+            } catch (\Throwable $e) {}
            
             foreach ($SaldoInicial as $item) {
                 $dSaldoInicial[$item['PROCESO']][$item['NRO_MES']] = $item['CAN_SALDO'];

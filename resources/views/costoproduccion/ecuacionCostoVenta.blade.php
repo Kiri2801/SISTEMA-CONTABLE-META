@@ -41,6 +41,14 @@
                         @endfor  
                     </tr>  
 
+                    <tr>
+                        <td></td>
+                        <td style="background-color: #FCE4D6;">Materia Prima</td>
+                        @for($mes = 1; $mes <= 12; $mes++)           
+                            <td style="text-align:right;">{{ number_format(isset($materia_prima[$codProceso][$mes]) ? $materia_prima[$codProceso][$mes] : 0, 4) }}</td>
+                        @endfor  
+                    </tr>
+
 
 
                     <tr>

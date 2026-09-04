@@ -1,20 +1,20 @@
 $(document).ready(function () {
 
-    var idopcion = $('#idopcion').val();
-    var _token   = $('#token').val() || $('input[name="_token"]').val();
-    var carpeta  = $('#carpeta').val() || '';
-
     // Evento buscar saldo por procesar (escuchador delegado en documento y contenedor)
     $(document).on('click', '.buscar_saldo_proceso', function (e) {
         e.preventDefault();
 
-        var fechahasta = $('#fechahasta').val();
-        var cod_empr   = $('#cod_empr').val();
-        var cod_centro = $('#cod_centro').val();
-        var proceso    = $('#proceso').val();
+        var fechahasta   = $('#fechahasta').val();
+        var cod_empr     = $('#cod_empr').val();
+        var cod_centro   = $('#cod_centro').val();
+        var proceso      = $('#proceso').val();
         var idopcion_val = $('#idopcion').val();
-        var token_val  = $('#token').val() || $('input[name="_token"]').val();
-        var carpeta_val = $('#carpeta').val() || '';
+        var token_val    = $('#token').val() || $('input[name="_token"]').val();
+        var carpeta_val  = $('#carpeta').val() || '';
+
+        if (carpeta_val.endsWith('/')) {
+            carpeta_val = carpeta_val.slice(0, -1);
+        }
 
         if (!fechahasta) {
             if (typeof alertar_warning === 'function') { alertar_warning('La Fecha Hasta es obligatoria.'); }
@@ -59,12 +59,16 @@ $(document).ready(function () {
     $(document).on('click', '.descargar_excel_saldo_proceso', function (e) {
         e.preventDefault();
 
-        var fechahasta = $('#fechahasta').val();
-        var cod_empr   = $('#cod_empr').val();
-        var cod_centro = $('#cod_centro').val();
-        var proceso    = $('#proceso').val();
+        var fechahasta   = $('#fechahasta').val();
+        var cod_empr     = $('#cod_empr').val();
+        var cod_centro   = $('#cod_centro').val();
+        var proceso      = $('#proceso').val();
         var idopcion_val = $('#idopcion').val();
-        var carpeta_val = $('#carpeta').val() || '';
+        var carpeta_val  = $('#carpeta').val() || '';
+
+        if (carpeta_val.endsWith('/')) {
+            carpeta_val = carpeta_val.slice(0, -1);
+        }
 
         if (!fechahasta) {
             if (typeof alertar_warning === 'function') { alertar_warning('La Fecha Hasta es obligatoria.'); }

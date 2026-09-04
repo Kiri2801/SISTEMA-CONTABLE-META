@@ -27,7 +27,9 @@ var App = (function () {
     $(".tags").select2({tags: true, width: '100%'});
 
     //Bootstrap Slider
-    $('.bslider').bootstrapSlider();
+    if ($.fn && $.fn.bootstrapSlider) {
+      $('.bslider').bootstrapSlider();
+    }
 
     window.Parsley.addValidator('fechamayor', {
       validateString: function(value, requirement) {
