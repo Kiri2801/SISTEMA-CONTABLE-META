@@ -95,6 +95,7 @@ trait KardexCascarillaTraits
                 $sheet->setWidth('K', 15);
                 $sheet->setWidth('L', 15);
                 $sheet->setWidth('M', 15);         
+                $sheet->setWidth('N', 18);         
                 $sheet->loadView('costoproduccion/excel/materiaPrima')->with('datos_mp',$g_producto);
             });
 

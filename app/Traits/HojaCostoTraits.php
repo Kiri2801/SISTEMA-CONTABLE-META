@@ -83,7 +83,7 @@ trait HojaCostoTraits
         $mes = date("m", strtotime($fecha_ini));
         $periodo = $anio . $mes;
 
-        $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);
+        $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(\PDO::FETCH_ASSOC);
         $energia                =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); ;  
         $man_obra               =   $this->ListarManoObraProcesoPromedio('F',$cod_empr,$cod_centro,$codProceso,$periodo,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
         $prdc_mes_todos_procesos         =   $this->ListarProduccionPTSUBHora('M',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);        
@@ -108,12 +108,12 @@ trait HojaCostoTraits
                     cif.nombre_tabla,
                     cif.TXT_CUENTA_CONTABLE,
                     cif.COD_CENTRO,
-                    COALESCE(lqd.SERIE, fd.SERIE, ord.TXT_CORRELATIVO, '') AS SERIE_DOC,
-                    COALESCE(lqd.NUMERO, fd.NUMERO, fd.NUM_DOC_VENTA, ord.TXT_DOC_ASOC, cif.referencia) AS NUMERO_DOC,
-                    COALESCE(lqd.COD_EMPRESA_PROVEEDOR, fd.RUC_PROVEEDOR, ord.COD_EMP_PROV_SERV, '') AS RUC_PROVEEDOR,
-                    COALESCE(lqd.TXT_EMPRESA_PROVEEDOR, fd.RZ_PROVEEDOR, ord.EMP_PROV_SERV, ord.TXT_EMPR_CLIENTE, '') AS PROVEEDOR,
-                    COALESCE(lqd.FECHA_EMISION, fd.FEC_VENTA, ord.FEC_ORDEN, cif.FECHA_REGISTRO) AS FEC_EMISION_DOC,
-                    COALESCE(lqd.TXT_GLOSA, fd.OBSERVACION, ord.TXT_GLOSA, cif.nombre) AS GLOSA_DOC
+                    COALESCE(NULLIF(lqd.SERIE,''), NULLIF(fd.SERIE,''), NULLIF(ord.TXT_CORRELATIVO,''), NULLIF(dc.NRO_SERIE,''), '') AS SERIE_DOC,
+                    COALESCE(NULLIF(lqd.NUMERO,''), NULLIF(fd.NUMERO,''), NULLIF(fd.NUM_DOC_VENTA,''), NULLIF(ord.TXT_DOC_ASOC,''), NULLIF(dc.NRO_DOC,''), cif.referencia) AS NUMERO_DOC,
+                    COALESCE(NULLIF(lqd.COD_EMPRESA_PROVEEDOR,''), NULLIF(fd.RUC_PROVEEDOR,''), NULLIF(ord.COD_EMP_PROV_SERV,''), NULLIF(e.NRO_DOCUMENTO,''), '') AS RUC_PROVEEDOR,
+                    COALESCE(NULLIF(lqd.TXT_EMPRESA_PROVEEDOR,''), NULLIF(fd.RZ_PROVEEDOR,''), NULLIF(ord.EMP_PROV_SERV,''), NULLIF(ord.TXT_EMPR_CLIENTE,''), NULLIF(dc.TXT_EMPR_EMISOR,''), NULLIF(e.NOM_EMPR,''), '') AS PROVEEDOR,
+                    COALESCE(lqd.FECHA_EMISION, fd.FEC_VENTA, ord.FEC_ORDEN, dc.FEC_EMISION, cif.FECHA_REGISTRO) AS FEC_EMISION_DOC,
+                    COALESCE(NULLIF(lqd.TXT_GLOSA,''), NULLIF(fd.OBSERVACION,''), NULLIF(ord.TXT_GLOSA,''), NULLIF(dc.TXT_GLOSA,''), cif.nombre) AS GLOSA_DOC
                 FROM dbo.Cif_Produccion cif
                 LEFT JOIN (
                     SELECT ID_DOCUMENTO, MAX(SERIE) AS SERIE, MAX(NUMERO) AS NUMERO, MAX(COD_EMPRESA_PROVEEDOR) AS COD_EMPRESA_PROVEEDOR, MAX(TXT_EMPRESA_PROVEEDOR) AS TXT_EMPRESA_PROVEEDOR, MAX(FECHA_EMISION) AS FECHA_EMISION, MAX(TXT_GLOSA) AS TXT_GLOSA
@@ -122,6 +122,8 @@ trait HojaCostoTraits
                 ) lqd ON cif.cod_tabla = lqd.ID_DOCUMENTO OR cif.referencia = lqd.ID_DOCUMENTO
                 LEFT JOIN dbo.FE_DOCUMENTO fd ON cif.cod_tabla = fd.ID_DOCUMENTO OR cif.referencia = fd.ID_DOCUMENTO
                 LEFT JOIN cmp.ORDEN ord ON cif.cod_tabla = ord.COD_ORDEN OR cif.referencia = ord.COD_ORDEN
+                LEFT JOIN cmp.DOCUMENTO_CTBLE dc ON cif.cod_tabla = dc.COD_DOCUMENTO_CTBLE OR cif.referencia = dc.COD_DOCUMENTO_CTBLE
+                LEFT JOIN STD.EMPRESA e ON dc.COD_EMPR_EMISOR = e.COD_EMPR
                 WHERE cif.cod_empr = ?
                   AND cif.anio = YEAR(?)
                   AND cif.mes BETWEEN MONTH(?) AND MONTH(?)
@@ -170,9 +172,62 @@ trait HojaCostoTraits
         }  
 
 
+        $cod_centro_query = !empty($cod_centro) ? $cod_centro : '';
+        $mes_ini = (int)date('m', strtotime($fecha_ini));
+        $mes_fin = (int)date('m', strtotime($fecha_fin));
+        $anio_q = (int)date('Y', strtotime($fecha_ini));
+
+        $cascarilla_meses_data = DB::connection('sqlsrv')->select("
+            SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+            FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+            WHERE TIPO_KX = 'CASCARILLA'
+              AND YEAR(FEC_EMISION) = ?
+              AND MONTH(FEC_EMISION) BETWEEN ? AND ?
+              AND COD_EMPR = ? 
+              AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+              AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+              AND COD_ACTIVO = 1
+            GROUP BY MONTH(FEC_EMISION)
+        ", [$anio_q, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+
+        $cascarilla_mes_map = [];
+        $total_cascarilla_general = 0;
+        foreach ($cascarilla_meses_data as $cRow) {
+            $m = (int)$cRow->MES;
+            $val = floatval($cRow->COSTO_CASCARILLA);
+            $cascarilla_mes_map[$m] = $val;
+            $total_cascarilla_general += $val;
+        }
+
+        $total_kg_mp_mes = [];
+        $total_kg_mp_general = 0;
+        foreach ($mat_prima as $item) {
+            $n_mes = intval($item['NRO_MES'] ?? (int)date('m', strtotime($item['FEC_EMISION'] ?? $fecha_ini)));
+            $kg = floatval($item['CAN_PRODUCTO'] ?? 0);
+            if (!isset($total_kg_mp_mes[$n_mes])) {
+                $total_kg_mp_mes[$n_mes] = 0;
+            }
+            $total_kg_mp_mes[$n_mes] += $kg;
+            $total_kg_mp_general += $kg;
+        }
+
         foreach ($mat_prima as $item) {
             $cod_pro = $item['COD_PRODUCTO'];
             $cod_cen = $item['COD_CENTRO'];
+            $n_mes = intval($item['NRO_MES'] ?? (int)date('m', strtotime($item['FEC_EMISION'] ?? $fecha_ini)));
+            $kg = floatval($item['CAN_PRODUCTO'] ?? 0);
+            $costo_raw = floatval($item['CAN_PRECIO_TOTAL'] ?? ($kg * floatval($item['CAN_PRECIO_COSTO'] ?? 0)));
+
+            $casc_desc = 0;
+            if (isset($cascarilla_mes_map[$n_mes]) && $cascarilla_mes_map[$n_mes] > 0 && isset($total_kg_mp_mes[$n_mes]) && $total_kg_mp_mes[$n_mes] > 0) {
+                $casc_desc = ($kg / $total_kg_mp_mes[$n_mes]) * $cascarilla_mes_map[$n_mes];
+            } else if ($total_cascarilla_general > 0 && $total_kg_mp_general > 0) {
+                $casc_desc = ($kg / $total_kg_mp_general) * $total_cascarilla_general;
+            }
+
+            $item['CASCARILLA_DESCUENTO'] = $casc_desc;
+            $item['CAN_PRECIO_TOTAL_NETO'] = $costo_raw - $casc_desc;
+
             $g_producto[$cod_pro][$cod_cen][] = $item;
         }    
  
@@ -188,11 +243,15 @@ trait HojaCostoTraits
             $porcentajeenergia_proceso_todo += $item['CAN_PORCENTAJE'];
         }   
      
+        $factor_energia = ($porcentajeenergia_proceso_todo > 0) ? ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo) : 1;
+     
         foreach ($energia as $item) {    
             $nro_mes = (int) $item["NRO_MES"];
             if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }
             $g_energia_mes[$nro_mes] += $item['CAN_TOTAL_SERV'];  
-            $d_energia[] = $item;
+            $item_d = $item;
+            $item_d['CAN_TOTAL_SERV'] = floatval($item['CAN_TOTAL_SERV']) * $factor_energia;
+            $d_energia[] = $item_d;
         }   
 
         foreach ($g_energia_mes as $mes => $valor) {
@@ -235,6 +294,7 @@ trait HojaCostoTraits
             $item['PROVEEDOR'] = $item['PROVEEDOR'] ?? ($item['TXT_EMPRESA_PROVEEDOR'] ?? '');
             $item['FEC_EMISION_DOC'] = $item['FEC_EMISION_DOC'] ?? ($item['FEC_EMISION'] ?? '');
             $item['GLOSA_DOC'] = $item['GLOSA_DOC'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'MATERIALES AUXILIARES'));
+            $item['PROCESO'] = 'MATERIALES AUXILIARES';
 
             $cod_pro = $item['COD_SERVICIO'] ?? 'MATERIALES AUXILIARES';
             $cod_cen = $item['COD_CENTRO'] ?? '';
@@ -585,7 +645,7 @@ trait HojaCostoTraits
             $titulo = 'DETERMINACIÓN COSTO UNITARIO - ' . $codProceso . ' - ' . $this->ObtenerNombreEmpCen($cod_empr, $cod_centro) . ' (' . $fecha_ini . ' al ' . $fecha_fin . ')';
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$d_energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion, $manobracargo_mes, $mp_ind, $mp_uni, $mp_pt, $sumaProductoMes, $sumaTotalPorMes, $sumaTotalPorProducto, $sumaProductoMesCV, $sumaTotalPorMesCV, $sumaTotalPorProductoCV, $sumaTotalPorMesGeneral)  {
+        Excel::create($titulo, function($excel) use ($g_producto,$fecha_ini,$fecha_fin,$g_productoCV, $g_ptsub,$g_venta, $data_PT,$tipo, $cod_empr,$cod_centro,$codProceso,$energia_mes,$d_energia,$manobra_mes,$man_obra, $depreciacion_mes,$depreciacion, $manobracargo_mes, $mp_ind, $mp_uni, $mp_pt, $sumaProductoMes, $sumaTotalPorMes, $sumaTotalPorProducto, $sumaProductoMesCV, $sumaTotalPorMesCV, $sumaTotalPorProductoCV, $sumaTotalPorMesGeneral)  {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
 
@@ -832,6 +892,7 @@ trait HojaCostoTraits
                     $sheet->setWidth('K', 15);
                     $sheet->setWidth('L', 15);
                     $sheet->setWidth('M', 15);         
+                    $sheet->setWidth('N', 18);         
                     $sheet->loadView('costoproduccion/excel/materiaPrima')->with('datos_mp',$g_producto);
                 });
 
@@ -846,17 +907,16 @@ trait HojaCostoTraits
                 });
 
                 $excel->sheet('Costos Indirectos', function($sheet) use ($d_energia,$g_productoCV, $depreciacion) {                    
-                    $sheet->setWidth('A', 15);
-                    $sheet->setWidth('B', 15);
-                    $sheet->setWidth('C', 40);
-                    $sheet->setWidth('D', 30);
-                    $sheet->setWidth('E', 30);
-                    $sheet->setWidth('F', 40);  
-                    $sheet->setWidth('G', 15);   
-                    $sheet->setWidth('H', 15);   
-                    $sheet->setWidth('I', 15);    
-                    $sheet->setWidth('J', 15); 
-                    $sheet->setWidth('K', 15);          
+                    $sheet->setWidth('A', 18);
+                    $sheet->setWidth('B', 10);
+                    $sheet->setWidth('C', 18);
+                    $sheet->setWidth('D', 18);
+                    $sheet->setWidth('E', 25);
+                    $sheet->setWidth('F', 18);  
+                    $sheet->setWidth('G', 35);   
+                    $sheet->setWidth('H', 60);   
+                    $sheet->setWidth('I', 30);    
+                    $sheet->setWidth('J', 20); 
                     $sheet->loadView('costoproduccion/excel/costosIndirectos')->with('datos_en',$d_energia)
                                                                               ->with('datos_cv',$g_productoCV)
                                                                               ->with('datos_de',$depreciacion);

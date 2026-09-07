@@ -62,7 +62,7 @@ class SaldoKardexProcesosController extends Controller
 
         View::share('titulo', 'Saldos Kardex por Procesos a la Fecha');
 
-        $fechahasta = date('Y-m-d');
+        $fechahasta = date('d-m-Y');
         $cod_empr = Session::get('empresas_meta')->COD_EMPR;
 
         // Combos
@@ -88,7 +88,7 @@ class SaldoKardexProcesosController extends Controller
     {
         // Validación backend
         $rules = [
-            'fechahasta' => 'required|date_format:Y-m-d',
+            'fechahasta' => 'required',
             'idopcion'   => 'required',
         ];
 
@@ -97,21 +97,23 @@ class SaldoKardexProcesosController extends Controller
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validación fallida: La fecha hasta es obligatoria y debe tener formato YYYY-MM-DD.'
+                'message' => 'La Fecha Hasta es obligatoria.'
             ]);
         }
 
-        $fechahasta = $request['fechahasta'];
-        $cod_empr   = !empty($request['cod_empr']) ? $request['cod_empr'] : Session::get('empresas_meta')->COD_EMPR;
-        $cod_centro = $request['cod_centro'] ?? '';
-        $proceso    = $request['proceso'] ?? 'TODOS';
-        $idopcion   = $request['idopcion'];
+        $fechahasta_raw  = $request['fechahasta'];
+        $fechahasta_db   = date('Y-m-d', strtotime($fechahasta_raw));
+        $fechahasta_disp = date('d-m-Y', strtotime($fechahasta_raw));
+        $cod_empr        = !empty($request['cod_empr']) ? $request['cod_empr'] : Session::get('empresas_meta')->COD_EMPR;
+        $cod_centro      = $request['cod_centro'] ?? '';
+        $proceso         = $request['proceso'] ?? 'TODOS';
+        $idopcion        = $request['idopcion'];
 
-        $listasaldos = $this->calcularSaldoProcesosAFecha($fechahasta, $cod_empr, $cod_centro, $proceso);
+        $listasaldos = $this->calcularSaldoProcesosAFecha($fechahasta_db, $cod_empr, $cod_centro, $proceso);
 
         $html = View::make('kardex/ajax/alistasaldokardexprocesos', [
             'listasaldos' => $listasaldos,
-            'fechahasta'  => $fechahasta,
+            'fechahasta'  => $fechahasta_disp,
             'proceso'     => $proceso,
             'idopcion'    => $idopcion
         ])->render();
@@ -125,23 +127,25 @@ class SaldoKardexProcesosController extends Controller
 
     public function actionDescargarSaldoKardexProcesosExcel(Request $request)
     {
-        $fechahasta = $request['fechahasta'];
-        $cod_empr   = !empty($request['cod_empr']) ? $request['cod_empr'] : Session::get('empresas_meta')->COD_EMPR;
-        $cod_centro = $request['cod_centro'] ?? '';
-        $proceso    = $request['proceso'] ?? 'TODOS';
+        $fechahasta_raw  = $request['fechahasta'];
+        $fechahasta_db   = date('Y-m-d', strtotime($fechahasta_raw));
+        $fechahasta_disp = date('d-m-Y', strtotime($fechahasta_raw));
+        $cod_empr        = !empty($request['cod_empr']) ? $request['cod_empr'] : Session::get('empresas_meta')->COD_EMPR;
+        $cod_centro      = $request['cod_centro'] ?? '';
+        $proceso         = $request['proceso'] ?? 'TODOS';
 
         $empObj = DB::connection('sqlsrv')->table('STD.EMPRESA')->where('COD_EMPR', $cod_empr)->first();
         $textoempresa = $empObj ? trim($empObj->NOM_EMPR) : $cod_empr;
 
-        $listasaldos = $this->calcularSaldoProcesosAFecha($fechahasta, $cod_empr, $cod_centro, $proceso);
+        $listasaldos = $this->calcularSaldoProcesosAFecha($fechahasta_db, $cod_empr, $cod_centro, $proceso);
 
-        $titulo = 'SALDOS_KARDEX_PROCESOS_' . str_replace(' ', '_', $textoempresa) . '_' . $fechahasta;
+        $titulo = 'SALDOS_KARDEX_PROCESOS_' . str_replace(' ', '_', $textoempresa) . '_' . $fechahasta_db;
 
-        Excel::create($titulo, function ($excel) use ($listasaldos, $fechahasta, $textoempresa, $proceso) {
-            $excel->sheet('Saldos', function ($sheet) use ($listasaldos, $fechahasta, $textoempresa, $proceso) {
+        Excel::create($titulo, function ($excel) use ($listasaldos, $fechahasta_disp, $textoempresa, $proceso) {
+            $excel->sheet('Saldos', function ($sheet) use ($listasaldos, $fechahasta_disp, $textoempresa, $proceso) {
                 $sheet->loadView('kardex/excel/saldokardexprocesos', [
                     'listasaldos'  => $listasaldos,
-                    'fechahasta'   => $fechahasta,
+                    'fechahasta'   => $fechahasta_disp,
                     'empresa'      => $textoempresa,
                     'proceso'      => $proceso
                 ]);
@@ -190,12 +194,15 @@ class SaldoKardexProcesosController extends Controller
         foreach ($rows_ini as $r) {
             $key = trim($r->proceso) . '_' . trim($r->producto_id);
             $saldos_map[$key] = [
-                'proceso'     => trim($r->proceso),
-                'producto_id' => trim($r->producto_id),
+                'proceso'      => trim($r->proceso),
+                'producto_id'  => trim($r->producto_id),
                 'nom_producto' => trim($r->NOM_PRODUCTO),
-                'familia'     => trim($r->COD_CATEGORIA_FAMILIA),
-                'cantidad'    => floatval($r->cant_ini),
-                'total'       => floatval($r->soles_ini),
+                'documento'    => '-',
+                'nro_serie'    => '',
+                'nro_doc'      => '',
+                'familia'      => trim($r->COD_CATEGORIA_FAMILIA),
+                'cantidad'     => floatval($r->cant_ini),
+                'total'        => floatval($r->soles_ini),
             ];
         }
 
@@ -240,6 +247,9 @@ class SaldoKardexProcesosController extends Controller
                     'proceso'      => $prc,
                     'producto_id'  => $pid,
                     'nom_producto' => trim($r->NOM_PRODUCTO),
+                    'documento'    => '-',
+                    'nro_serie'    => '',
+                    'nro_doc'      => '',
                     'familia'      => trim($r->COD_CATEGORIA_FAMILIA),
                     'cantidad'     => 0,
                     'total'        => 0,
@@ -250,13 +260,129 @@ class SaldoKardexProcesosController extends Controller
             $saldos_map[$key]['total']    += floatval($r->soles_mov);
         }
 
-        // Filtrar productos con saldo cero o nulo si se requiere y ordenar por Proceso y Nombre de Producto
+        // 3. Proceso MATERIALESAUXILIARES (desglosado por Documento de tb_SaldoDocMatAux y tb_ConsumoMatAux)
+        if ($proceso === 'TODOS' || $proceso === 'MATERIALESAUXILIARES') {
+            $query_mat_aux_doc = "
+                SELECT 
+                    'MATERIALESAUXILIARES' AS proceso,
+                    S.ID AS id_saldo_doc,
+                    S.COD_PRODUCTO AS producto_id,
+                    S.NOM_PRODUCTO AS nom_producto,
+                    ISNULL(LTRIM(RTRIM(S.NRO_SERIE)), '') AS nro_serie,
+                    ISNULL(LTRIM(RTRIM(S.NRO_DOC)), '') AS nro_doc,
+                    ISNULL(P.COD_CATEGORIA_FAMILIA, 'MAT_AUX') AS familia,
+                    (S.CAN_PRODUCTO - ISNULL(C.CAN_CONSUMIDO, 0)) AS cant_aux,
+                    ((S.CAN_PRODUCTO - ISNULL(C.CAN_CONSUMIDO, 0)) * S.CAN_COSTO) AS soles_aux
+                FROM dbo.tb_SaldoDocMatAux S (NOLOCK)
+                LEFT JOIN (
+                    SELECT ID_SALDO, SUM(CANTIDAD_CONSUMIDA) AS CAN_CONSUMIDO
+                    FROM dbo.tb_ConsumoMatAux (NOLOCK)
+                    WHERE (FEC_MOV IS NULL OR FEC_MOV <= CONVERT(DATE, ?, 120))
+                      AND (FEC_PROCESO IS NULL OR FEC_PROCESO <= CONVERT(DATETIME, ?, 126))
+                    GROUP BY ID_SALDO
+                ) C ON S.ID = C.ID_SALDO
+                LEFT JOIN ALM.PRODUCTO (NOLOCK) P ON S.COD_PRODUCTO = P.COD_PRODUCTO
+                WHERE S.COD_EMPR = ?
+                  AND (? = '' OR S.COD_CENTRO = ?)
+                  AND S.FEC_INV <= CONVERT(DATE, ?, 120)
+                  AND (
+                      ABS(S.CAN_PRODUCTO - ISNULL(C.CAN_CONSUMIDO, 0)) > 0.0001
+                      OR ABS((S.CAN_PRODUCTO - ISNULL(C.CAN_CONSUMIDO, 0)) * S.CAN_COSTO) > 0.01
+                  )
+            ";
+
+            $params_mat_aux_doc = [
+                $fecha_hasta,
+                date('Y-m-d\TH:i:s', strtotime($fecha_hasta . ' 23:59:59')),
+                $cod_empr,
+                $cod_centro,
+                $cod_centro,
+                $fecha_hasta
+            ];
+
+            $rows_mat_aux_doc = DB::connection('sqlsrv')->select($query_mat_aux_doc, $params_mat_aux_doc);
+            $prods_mat_aux_added = [];
+
+            foreach ($rows_mat_aux_doc as $r) {
+                $pid = trim($r->producto_id);
+                $doc_id = trim($r->id_saldo_doc);
+                $serie = trim($r->nro_serie);
+                $doc_nro = trim($r->nro_doc);
+
+                $doc_str = '-';
+                if (!empty($serie) && !empty($doc_nro)) {
+                    $doc_str = $serie . '-' . $doc_nro;
+                } elseif (!empty($serie)) {
+                    $doc_str = $serie;
+                } elseif (!empty($doc_nro)) {
+                    $doc_str = $doc_nro;
+                }
+
+                $key = 'MATERIALESAUXILIARES_' . $doc_id;
+                $prods_mat_aux_added[$pid] = true;
+
+                $saldos_map[$key] = [
+                    'proceso'      => 'MATERIALESAUXILIARES',
+                    'producto_id'  => $pid,
+                    'nom_producto' => trim($r->nom_producto),
+                    'documento'    => $doc_str,
+                    'nro_serie'    => $serie,
+                    'nro_doc'      => $doc_nro,
+                    'familia'      => trim($r->familia),
+                    'cantidad'     => floatval($r->cant_aux),
+                    'total'        => floatval($r->soles_aux),
+                ];
+            }
+
+            // Complementar con tb_SaldoMatAux para productos no presentes en tb_SaldoDocMatAux
+            $query_mat_aux_snap = "
+                SELECT 
+                    'MATERIALESAUXILIARES' AS proceso,
+                    M.COD_PRODUCTO AS producto_id,
+                    M.NOM_PRODUCTO AS nom_producto,
+                    ISNULL(P.COD_CATEGORIA_FAMILIA, 'MAT_AUX') AS familia,
+                    SUM(M.CAN_FIN_MAT) AS cant_aux,
+                    SUM(M.CAN_FIN_MAT * M.CAN_COSTO) AS soles_aux
+                FROM dbo.tb_SaldoMatAux M (NOLOCK)
+                LEFT JOIN ALM.PRODUCTO (NOLOCK) P ON M.COD_PRODUCTO = P.COD_PRODUCTO
+                WHERE M.COD_EMPR = ?
+                  AND (? = '' OR M.COD_CENTRO = ?)
+                GROUP BY M.COD_PRODUCTO, M.NOM_PRODUCTO, P.COD_CATEGORIA_FAMILIA
+                HAVING ABS(SUM(M.CAN_FIN_MAT)) > 0.0001
+                    OR ABS(SUM(M.CAN_FIN_MAT * M.CAN_COSTO)) > 0.01
+            ";
+
+            $rows_mat_aux_snap = DB::connection('sqlsrv')->select($query_mat_aux_snap, [$cod_empr, $cod_centro, $cod_centro]);
+
+            foreach ($rows_mat_aux_snap as $r) {
+                $pid = trim($r->producto_id);
+                if (!isset($prods_mat_aux_added[$pid])) {
+                    $key = 'MATERIALESAUXILIARES_' . $pid;
+                    $saldos_map[$key] = [
+                        'proceso'      => 'MATERIALESAUXILIARES',
+                        'producto_id'  => $pid,
+                        'nom_producto' => trim($r->nom_producto),
+                        'documento'    => '-',
+                        'nro_serie'    => '',
+                        'nro_doc'      => '',
+                        'familia'      => trim($r->familia),
+                        'cantidad'     => floatval($r->cant_aux),
+                        'total'        => floatval($r->soles_aux),
+                    ];
+                }
+            }
+        }
+
+        // Filtrar productos con saldo cero o nulo y ordenar por Proceso, Producto y Documento
         $resultado = array_filter($saldos_map, function($item) {
             return abs($item['cantidad']) > 0.0001 || abs($item['total']) > 0.01;
         });
 
         usort($resultado, function($a, $b) {
             if ($a['proceso'] === $b['proceso']) {
+                if ($a['nom_producto'] === $b['nom_producto']) {
+                    return strcmp($a['documento'], $b['documento']);
+                }
                 return strcmp($a['nom_producto'], $b['nom_producto']);
             }
             return strcmp($a['proceso'], $b['proceso']);

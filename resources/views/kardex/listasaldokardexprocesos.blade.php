@@ -113,8 +113,8 @@
                                     <div class="form-group quitar-tb">
                                         <label class="col-sm-12 control-label izquierda">Fecha Hasta :</label>
                                         <div class="col-sm-12">
-                                            <div data-min-view="2" data-date-format="yyyy-mm-dd" class="input-group date datetimepicker2" style='padding: 0px 0;margin-top: -3px;'>
-                                                <input size="16" type="text" placeholder="YYYY-MM-DD" id="fechahasta" name="fechahasta" value="{{ $fechahasta }}" class="form-control input-sm"/>
+                                            <div data-min-view="2" data-date-format="dd-mm-yyyy" class="input-group date datetimepicker2" style='padding: 0px 0;margin-top: -3px;'>
+                                                <input size="16" type="text" placeholder="DD-MM-YYYY" id="fechahasta" name="fechahasta" value="{{ date('d-m-Y', strtotime($fechahasta)) }}" class="form-control input-sm"/>
                                                 <span class="input-group-addon btn btn-primary"><i class="icon-th mdi mdi-calendar"></i></span>
                                             </div>
                                         </div>

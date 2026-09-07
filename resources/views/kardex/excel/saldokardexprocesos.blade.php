@@ -23,7 +23,7 @@
                 <th style="border: 1px solid #000000; width: 22;">Proceso / Tipo Kardex</th>
                 <th style="border: 1px solid #000000; width: 18;">Código Producto</th>
                 <th style="border: 1px solid #000000; width: 45;">Nombre Producto</th>
-                <th style="border: 1px solid #000000; width: 20;">Familia</th>
+                <th style="border: 1px solid #000000; width: 18;">Serie - N° Doc</th>
                 <th style="border: 1px solid #000000; width: 20;">Saldo Cantidad</th>
                 <th style="border: 1px solid #000000; width: 18;">Costo Unit. (S/)</th>
                 <th style="border: 1px solid #000000; width: 22;">Saldo Total (S/)</th>
@@ -47,7 +47,7 @@
                     <td style="border: 1px solid #cccccc; text-align: center;">{{ $item['proceso'] }}</td>
                     <td style="border: 1px solid #cccccc; text-align: center;">{{ $item['producto_id'] }}</td>
                     <td style="border: 1px solid #cccccc; text-align: left;">{{ $item['nom_producto'] }}</td>
-                    <td style="border: 1px solid #cccccc; text-align: center;">{{ $item['familia'] }}</td>
+                    <td style="border: 1px solid #cccccc; text-align: center;">{{ $item['documento'] ?? '-' }}</td>
                     <td style="border: 1px solid #cccccc; text-align: right;" number-format="0.0000">{{ $cant }}</td>
                     <td style="border: 1px solid #cccccc; text-align: right;" number-format="0.0000">{{ $costo_u }}</td>
                     <td style="border: 1px solid #cccccc; text-align: right;" number-format="0.00">{{ $soles }}</td>

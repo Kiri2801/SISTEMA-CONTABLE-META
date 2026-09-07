@@ -108,6 +108,127 @@ trait CostoProduccionRecalculoTraits
 
      public function ListarMaterialesAuxiliares($tipo,$cod_empr,$cod_centro,$fec_ini, $fec_fin, $proceso){      
 
+        if ($tipo == 'I') {
+            try {
+                $rows = DB::connection('sqlsrv')->select("
+                    SELECT 
+                        OS.COD_EMPR,
+                        MONTH(OS.FEC_MOV) AS NRO_MES,
+                        OS.COD_CENTRO,
+                        OS.FEC_MOV AS FEC_EMISION_DOC,
+                        ISNULL(OS.COD_ORDEN, '') AS SERIE_DOC,
+                        ISNULL(OS.ORDEN_REF, '') AS NUMERO_DOC,
+                        OS.COD_PRODUCTO,
+                        OS.NOM_PRODUCTO,
+                        OS.CAN_MAT AS CAN_PRODUCTO,
+                        OS.CAN_COSTO AS CAN_PRECIO_COSTO,
+                        (OS.CAN_MAT * OS.CAN_COSTO) AS CAN_TOTAL_SERV,
+                        ISNULL(OS.RUC, '') AS RUC_PROVEEDOR,
+                        ISNULL(OS.PROVEEDOR, '') AS PROVEEDOR,
+                        
+                        -- FACTURA ORIGEN COMPLETA CON BUSQUEDA EN KARDEX Y COMPRAS
+                        ISNULL(
+                            CASE 
+                                WHEN OS.RUC IS NOT NULL AND OS.RUC <> '' AND OS.RUC NOT IN ('20526092305', '20125625780', '20606014490') 
+                                     THEN IIF(ISNULL(OS.DOC, '') <> '', OS.DOC, ISNULL(OS.COD_ORDEN, '') + '-' + ISNULL(OS.ORDEN_REF, ''))
+                                ELSE NULLIF(FACT_KARDEX.SERIE_NUM, '')
+                            END,
+                            ISNULL(NULLIF(FACT_CMP.SERIE_NUM, ''), ISNULL(OS.DOC, ISNULL(OS.COD_ORDEN, '') + '-' + ISNULL(OS.ORDEN_REF, '')))
+                        ) AS FACTURA_ORIGEN_DOC,
+
+                        ISNULL(
+                            CASE 
+                                WHEN OS.RUC IS NOT NULL AND OS.RUC <> '' AND OS.RUC NOT IN ('20526092305', '20125625780', '20606014490') THEN OS.RUC
+                                ELSE NULLIF(FACT_KARDEX.RUC, '')
+                            END,
+                            ISNULL(NULLIF(FACT_CMP.RUC, ''), ISNULL(OS.RUC, ''))
+                        ) AS FACTURA_ORIGEN_RUC,
+
+                        ISNULL(
+                            CASE 
+                                WHEN OS.RUC IS NOT NULL AND OS.RUC <> '' AND OS.RUC NOT IN ('20526092305', '20125625780', '20606014490') THEN OS.PROVEEDOR
+                                ELSE NULLIF(FACT_KARDEX.PROVEEDOR, '')
+                            END,
+                            ISNULL(NULLIF(FACT_CMP.PROVEEDOR, ''), ISNULL(OS.PROVEEDOR, ''))
+                        ) AS FACTURA_ORIGEN_PROVEEDOR,
+
+                        ISNULL(OS.NOM_PRODUCTO, '') AS GLOSA_DOC,
+                        'CONSUMO MATERIALES' AS TXT_NOMBRE_SERVICIO,
+                        OS.COD_PRODUCTO AS COD_SERVICIO,
+                        OS.ORDEN_REF AS COD_PRODUCCION,
+                        'MATERIALES AUXILIARES' AS PROCESO
+                    FROM RPS.FN_SALIDA_REQUERIMIENTO(?, ?, ?, ?) OS
+                    LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
+                    
+                    -- SEARCH 1: ALM.REGISTRO_KARDEX
+                    OUTER APPLY (
+                        SELECT TOP 1
+                            RK.NRO_SERIE AS SERIE_NUM,
+                            RK.RUC AS RUC,
+                            RK.CLIENTE AS PROVEEDOR
+                        FROM ALM.REGISTRO_KARDEX(NOLOCK) RK
+                        WHERE RK.COD_PRODUCTO = OS.COD_PRODUCTO
+                          AND (
+                                RK.OPERACION LIKE '%COMPRA%' 
+                                OR RK.OPERACION LIKE '%LIQUIDACION COMPRA%' 
+                                OR (RK.RUC IS NOT NULL AND RK.RUC <> '' AND RK.RUC NOT IN ('20526092305', '20125625780', '20606014490'))
+                              )
+                        ORDER BY 
+                            CASE WHEN RK.FEC_EMISION <= OS.FEC_MOV THEN 1 ELSE 2 END ASC,
+                            RK.FEC_EMISION DESC
+                    ) FACT_KARDEX
+
+                    -- SEARCH 2: CMP.DETALLE_PRODUCTO + CMP.DOCUMENTO_CTBLE
+                    OUTER APPLY (
+                        SELECT TOP 1
+                            D.NRO_SERIE + '-' + D.NRO_DOC AS SERIE_NUM,
+                            ISNULL(E.NRO_DOCUMENTO, '') AS RUC,
+                            ISNULL(NULLIF(D.TXT_EMPR_EMISOR, ''), ISNULL(E.NOM_EMPR, '')) AS PROVEEDOR
+                        FROM CMP.DETALLE_PRODUCTO(NOLOCK) DP
+                        INNER JOIN CMP.DOCUMENTO_CTBLE(NOLOCK) D ON DP.COD_TABLA = D.COD_DOCUMENTO_CTBLE
+                        LEFT JOIN STD.EMPRESA(NOLOCK) E ON D.COD_EMPR_EMISOR = E.COD_EMPR
+                        WHERE DP.COD_PRODUCTO = OS.COD_PRODUCTO
+                          AND D.COD_ESTADO = 1
+                          AND (D.NRO_SERIE LIKE 'F%' OR D.NRO_SERIE LIKE 'E%' OR D.NRO_SERIE LIKE 'B%')
+                        ORDER BY 
+                            CASE WHEN D.FEC_EMISION <= OS.FEC_MOV THEN 1 ELSE 2 END ASC,
+                            D.FEC_EMISION DESC
+                    ) FACT_CMP
+
+                    WHERE CC.COD_ESTADO = 1 
+                      AND OS.MOV NOT LIKE '%EXTORNO%'
+                      AND (
+                            CASE
+                                WHEN ? = 'IACHEM0000010394' AND ? = 'CEN0000000000002' THEN 'MEZCLAARTESANAL'
+                                ELSE REPLACE(CC.PROCESO_COSTO, ' ', '')
+                            END = IIF(? <> '', ?, REPLACE(CC.PROCESO_COSTO, ' ', ''))
+                      )
+                    ORDER BY OS.FEC_MOV, OS.NOM_PRODUCTO
+                ", [$cod_empr, $cod_centro, $fec_ini, $fec_fin, $cod_empr, $cod_centro, $proceso, $proceso]);
+
+                $result = [];
+                foreach ($rows as $r) {
+                    $item = (array)$r;
+                    $doc = $item['FACTURA_ORIGEN_DOC'] ?? '';
+                    if (strpos($doc, '-') !== false) {
+                        $parts = explode('-', $doc, 2);
+                        $item['SERIE_DOC'] = $parts[0];
+                        $item['NUMERO_DOC'] = $parts[1];
+                    } else {
+                        $item['SERIE_DOC'] = $doc;
+                        $item['NUMERO_DOC'] = '';
+                    }
+                    $item['RUC_PROVEEDOR'] = $item['FACTURA_ORIGEN_RUC'] ?? '';
+                    $item['PROVEEDOR'] = $item['FACTURA_ORIGEN_PROVEEDOR'] ?? '';
+                    $item['PROCESO'] = 'MATERIALES AUXILIARES';
+                    $result[] = $item;
+                }
+                return $result;
+            } catch (\Exception $eEx) {
+                // Fallback a Stored Procedure original
+            }
+        }
+
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.MATERIALES_AUXILIARES_KX @TIPO = ?,@COD_EMPR = ?,@COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?, @PROCESO = ?');
                 
         $stmt->bindParam(1, $tipo  ,PDO::PARAM_STR);
