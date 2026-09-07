@@ -177,26 +177,29 @@ trait HojaCostoTraits
         $mes_fin = (int)date('m', strtotime($fecha_fin));
         $anio_q = (int)date('Y', strtotime($fecha_ini));
 
-        $cascarilla_meses_data = DB::connection('sqlsrv')->select("
-            SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
-            FROM ALM.REGISTRO_KARDEX(NOLOCK) 
-            WHERE TIPO_KX = 'CASCARILLA'
-              AND YEAR(FEC_EMISION) = ?
-              AND MONTH(FEC_EMISION) BETWEEN ? AND ?
-              AND COD_EMPR = ? 
-              AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-              AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
-              AND COD_ACTIVO = 1
-            GROUP BY MONTH(FEC_EMISION)
-        ", [$anio_q, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
-
         $cascarilla_mes_map = [];
         $total_cascarilla_general = 0;
-        foreach ($cascarilla_meses_data as $cRow) {
-            $m = (int)$cRow->MES;
-            $val = floatval($cRow->COSTO_CASCARILLA);
-            $cascarilla_mes_map[$m] = $val;
-            $total_cascarilla_general += $val;
+
+        if (str_replace(' ', '', strtoupper($codProceso)) === 'PILADO') {
+            $cascarilla_meses_data = DB::connection('sqlsrv')->select("
+                SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                WHERE TIPO_KX = 'CASCARILLA'
+                  AND YEAR(FEC_EMISION) = ?
+                  AND MONTH(FEC_EMISION) BETWEEN ? AND ?
+                  AND COD_EMPR = ? 
+                  AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                  AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                  AND COD_ACTIVO = 1
+                GROUP BY MONTH(FEC_EMISION)
+            ", [$anio_q, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+
+            foreach ($cascarilla_meses_data as $cRow) {
+                $m = (int)$cRow->MES;
+                $val = floatval($cRow->COSTO_CASCARILLA);
+                $cascarilla_mes_map[$m] = $val;
+                $total_cascarilla_general += $val;
+            }
         }
 
         $total_kg_mp_mes = [];
