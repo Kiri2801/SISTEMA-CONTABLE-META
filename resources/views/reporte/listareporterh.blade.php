@@ -164,6 +164,11 @@
             from { opacity: 0; transform: scale(0.95); }
             to { opacity: 1; transform: scale(1); }
         }
+
+        /* Badge del tab historial: texto blanco cuando el tab está activo */
+        .nav-pills > li.active > a .badge {
+            color: #ffffff;
+        }
     </style>
 @stop
 @section('section')
@@ -192,7 +197,7 @@
                                 <div class="message">
                                     Estás logueado en la empresa <strong>{{Session::get('empresas_meta')->NOM_EMPR}}</strong> con RUC <strong>{{Session::get('empresas_meta')->NRO_DOCUMENTO}}</strong>.<br>
                                     <span id="msg-auto" class="{{ (!isset($modo) || $modo === 'automatico') ? '' : 'hidden' }}">
-                                        El sistema consultará y sincronizará automáticamente los comprobantes revertidos o anulados directamente desde SUNAT Clave SOL.
+                                        El sistema consultará y sincronizará automáticamente los comprobantes revertidos o anulados directamente desde SUNAT.
                                     </span>
                                     <span id="msg-historial" class="hidden">
                                         Visualizando el registro histórico de discrepancias, comprobantes acumulados y estado de regularización en OSIRIS.
@@ -209,7 +214,7 @@
                                         <li class="{{ (!isset($modo) || $modo === 'automatico') ? 'active' : '' }}">
                                             <a href="#tab-auto" data-toggle="pill" style="font-weight: 600; border-radius: 8px;">
                                                 <i class="mdi mdi-cloud-sync" style="font-size: 16px; margin-right: 5px;"></i> 
-                                                Consulta en Vivo (Clave SOL)
+                                                Consulta en Vivo
                                             </a>
                                         </li>
                                         <li>
@@ -281,7 +286,7 @@
                                                                 <i class="mdi mdi-loading mdi-spin" style="font-size: 32px; color: #2563eb;"></i>
                                                             </div>
                                                             <p style="margin-top: 8px; color: #1e293b; font-weight: 600; font-size: 13.5px;">
-                                                                Conectando a SUNAT Clave SOL y extrayendo comprobantes... Por favor, espere unos segundos.
+                                                                Conectando a SUNAT y extrayendo comprobantes... Por favor, espere unos segundos.
                                                             </p>
                                                         </div>
                                                     </div>
@@ -463,7 +468,7 @@
                     tblHistorial.columns.adjust().draw();
                 } else if (target === '#tab-manual') {
                     $('#msg-manual').removeClass('hidden');
-                    $('#seccionResultados').show();
+                    $('#seccionResultados').hide();
                 }
             });
 
