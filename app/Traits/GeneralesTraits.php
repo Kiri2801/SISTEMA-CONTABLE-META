@@ -747,8 +747,8 @@ trait GeneralesTraits
             ->where('empresa_id', '=', Session::get('empresas_meta')->COD_EMPR)
             ->where('anio', '=', $anio)
             //->where('cuenta_contable_superior_id', '=', $cuentacontable->id)
-            ->whereRaw("(nro_cuenta like '101%' or nro_cuenta like '104%')")
-            ->select(DB::raw(" (nro_cuenta+'-'+nombre) as nro_cuenta,id "))
+            ->orderBy('nro_cuenta', 'asc')
+            ->select(DB::raw(" (nro_cuenta+' - '+nombre) as nro_cuenta,id "))
             ->pluck('nro_cuenta', 'id')
             ->toArray();
 

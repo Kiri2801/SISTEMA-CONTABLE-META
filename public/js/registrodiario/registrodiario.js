@@ -10,6 +10,8 @@ $(document).ready(function () {
 
     let idopcion = $('#idopcion').val();
     let _token = $('#token').val();
+    var carpeta = $('#carpeta').val() || '';
+
 
     $(".registrodiario").on('click', '.descargararchivo', function () {
 
@@ -180,39 +182,49 @@ $(document).ready(function () {
 
     });
 
-    $(".registrodiario").on('dblclick', '.dobleclickpc', function (e) {
+    function seleccionarYVerAsiento(el) {
+        let $row = $(el).closest('tr');
+        let asiento_id = $row.attr('data_asiento_id') || $(el).attr('data_asiento_id');
+        if (!asiento_id) {
+            return;
+        }
 
-        let asiento_id = $(this).attr('data_asiento_id');
+        $row.siblings().removeClass('selected active');
+        $row.addClass('selected active');
 
-        data = {
-            _token: _token,
-            asiento_id: asiento_id,
-            idopcion: idopcion,
-        };
-        ajax_modal(data, "/ajax-modal-detalle-asiento-rd",
-            "modal-detalle-asiento", "modal-detalle-asiento-container");
-
-    });
-
-    $(".registrodiario").on('click', '.dobleclickpcfijo', function (e) {
+        $('#operacion').val('modificar');
+        $('.btn-anular-asiento').show();
+        $('.btn-eliminar-asiento').show();
 
         let _token = $('#token').val();
-        let asiento_id = $(this).attr('data_asiento_id');
         let ruta = "/modal-detalle-asiento";
+
+        abrircargando();
 
         $.ajax({
             type: "POST",
-            url: carpeta + ruta,
-            data: {_token: _token, asiento_id: asiento_id},
+            url: (typeof carpeta !== 'undefined' && carpeta ? carpeta : ($('#carpeta').val() || '')) + ruta,
+            data: { _token: _token, asiento_id: asiento_id },
             success: function (res) {
-                verAsiento(res.asiento, res.asientomovimiento, res.formulario);
+                let asiento = (res && res.asiento) ? res.asiento : [];
+                let asientomovimiento = (res && res.asientomovimiento) ? res.asientomovimiento : [];
+                verAsiento(asiento, asientomovimiento, res ? res.formulario : 'C');
             },
             error: function (res) {
+                cerrarcargando();
                 error500(res);
             }
         });
+    }
 
+    $(".registrodiario").on('click', '.dobleclickpcfijo, .dobleclickpc, #asientoslistanuevo tbody tr', function (e) {
+        seleccionarYVerAsiento(this);
     });
+
+    $(".registrodiario").on('dblclick', '.dobleclickpcfijo, .dobleclickpc, #asientoslistanuevo tbody tr', function (e) {
+        seleccionarYVerAsiento(this);
+    });
+
 
     //no reparable
 
@@ -2089,9 +2101,9 @@ $(document).ready(function () {
 
     });
 
-    $("#anio_asiento").on('change', function () {
+    $("#anio_asiento").on('change', function (e) {
 
-        event.preventDefault();
+        if (e && e.preventDefault) e.preventDefault();
         let anio = $('#anio_asiento').val();
         let _token = $('#token').val();
 
@@ -2132,9 +2144,9 @@ $(document).ready(function () {
 
     });
 
-    $("#tipo_descuento_asiento").on('change', function () {
+    $("#tipo_descuento_asiento").on('change', function (e) {
 
-        event.preventDefault();
+        if (e && e.preventDefault) e.preventDefault();
         let tipo_descuento = $('#tipo_descuento_asiento').val();
 
         if (tipo_descuento === 'DCT0000000000002') {
@@ -2179,22 +2191,45 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
         return valor.toString().trim();
     };
 
+    // Asegurar arrays válidos
+    let arrayCabecera = Array.isArray(data_asiento_cabecera)
+        ? data_asiento_cabecera
+        : (data_asiento_cabecera ? [data_asiento_cabecera] : []);
+    let arrayDetalle = Array.isArray(data_asiento_detalle)
+        ? data_asiento_detalle
+        : (data_asiento_detalle ? [data_asiento_detalle] : []);
+
+    $('#asiento_cabecera_compra').val(JSON.stringify(arrayCabecera));
+    $('#asiento_detalle_compra').val(JSON.stringify(arrayDetalle));
+
+    // Mostrar panel de asiento y activar primera pestaña
+    $('.pnlasientos').show();
+    $('#listone').addClass('active');
+    $('#listtwo').removeClass('active');
+    $('#listtree').removeClass('active');
+    $('#astcabgeneral').addClass('active in');
+    $('#astcabcomplementario').removeClass('active in');
+    $('#astdetgeneral').removeClass('active in');
+
     if ($('.editarcuentas').is(':visible')) {
         $('.tablageneral').toggle("slow");
         $('.editarcuentas').toggle("slow").promise().done(function () {
-            $('#asientodetalle').DataTable().columns.adjust();
+            if ($.fn.DataTable.isDataTable('#asientodetalle')) {
+                $('#asientodetalle').DataTable().columns.adjust();
+            }
         });
     } else {
-        $('#asientodetalle').DataTable().columns.adjust();
+        if ($.fn.DataTable.isDataTable('#asientodetalle')) {
+            $('#asientodetalle').DataTable().columns.adjust();
+        }
     }
 
-    $('#asiento_cabecera_compra').val(JSON.stringify([data_asiento_cabecera]));
-    $('#asiento_detalle_compra').val(JSON.stringify(data_asiento_detalle));
-
-    debugger;
-
-    let arrayCabecera = JSON.parse(document.getElementById("asiento_cabecera_compra").value);
-    let arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
+    // Scroll suave hacia el panel de asiento
+    if ($('.pnlasientos').length && $('.pnlasientos').offset()) {
+        $('html, body').animate({
+            scrollTop: $('.pnlasientos').offset().top - 20
+        }, 300);
+    }
 
     // Crear la fila con atributos y estilos
     let nuevaFila = ``;
@@ -2260,7 +2295,7 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
         numero_comprobante_ref = limpiar(item.NRO_DOC_REF);
         glosa_asiento         = limpiar(item.TXT_GLOSA);
         tipo_descuento        = limpiar(item.COD_CATEGORIA_TIPO_DETRACCION);
-        constancia_des       = limpiar(item.NRO_DETRACCION);
+        constancia_des        = limpiar(item.NRO_DETRACCION);
         comprobante_asiento   = limpiar(item.TXT_REFERENCIA);
 
         // --- FECHAS ---
@@ -2305,26 +2340,45 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
 
     $('#total_xml').val(total);
 
-    debugger;
-
     let anio = $('#anio').val();
-
     let anioActual = new Date().getFullYear();
 
+    function safeSetSelect(key, val) {
+        if (window.selects && window.selects[key] && typeof window.selects[key].setSelected === 'function') {
+            try {
+                window.selects[key].setSelected(val);
+            } catch (e) {
+                console.warn("SlimSelect setSelected error on " + key, e);
+            }
+        } else {
+            $('#' + key).val(val);
+        }
+    }
+
     window.periodoParaSeleccionar = periodo_asiento.trim();
-    window.selects['anio_asiento'].setSelected(anio !== undefined && anio !== null ? anio.toString() : anioActual.toString());
-    window.selects['moneda_asiento'].setSelected(moneda_id_editar.trim());
+    safeSetSelect('anio_asiento', (anio !== undefined && anio !== null && anio !== '') ? anio.toString() : anioActual.toString());
+    safeSetSelect('moneda_asiento', moneda_id_editar.trim());
 
-    document.querySelector('#empresa_asiento').tomselect.addOption({
-        id: proveedor_asiento,
-        text: proveedor_asiento_txt
-    });
-    document.querySelector('#empresa_asiento').tomselect.setValue(proveedor_asiento.trim());
+    let empresaEl = document.querySelector('#empresa_asiento');
+    if (empresaEl && empresaEl.tomselect) {
+        if (proveedor_asiento && proveedor_asiento.trim() !== '') {
+            empresaEl.tomselect.addOption({
+                id: proveedor_asiento.trim(),
+                text: proveedor_asiento_txt ? proveedor_asiento_txt.trim() : proveedor_asiento.trim()
+            });
+            empresaEl.tomselect.setValue(proveedor_asiento.trim());
+        } else {
+            empresaEl.tomselect.clear();
+        }
+    } else {
+        $('#empresa_asiento').val(proveedor_asiento.trim());
+    }
 
-    window.selects['tipo_asiento'].setSelected(tipo_asiento.trim());
-    window.selects['tipo_documento_asiento'].setSelected(tipo_comprobante.trim());
-    window.selects['tipo_documento_ref'].setSelected(tipo_comprobante_ref.trim());
-    window.selects['tipo_descuento_asiento'].setSelected(tipo_descuento.trim());
+    safeSetSelect('tipo_asiento', tipo_asiento.trim());
+    safeSetSelect('tipo_documento_asiento', tipo_comprobante.trim());
+    safeSetSelect('tipo_documento_ref', tipo_comprobante_ref.trim());
+    safeSetSelect('tipo_descuento_asiento', tipo_descuento.trim());
+
     $('#anio_asiento').trigger('change');
     $('#moneda_asiento').trigger('change');
     $('#tipo_asiento').trigger('change');
@@ -2332,12 +2386,8 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
     $('#tipo_documento_ref').trigger('change');
     $('#tipo_descuento_asiento').trigger('change');
 
-    //$('#anio_asiento').val(anio.toString()).trigger('change');
     $('#comprobante_asiento').val(comprobante_asiento);
-    //$('#moneda_asiento').val(moneda_id_editar).trigger('change');
     $('#tipo_cambio_asiento').val(tc_editar);
-    //$('#empresa_asiento').val(proveedor_asiento).trigger('change');
-    //$('#tipo_asiento').val(tipo_asiento).trigger('change');
 
     // Formatear a YYYY-MM-DD
     let fechaFormateada = (fecha_asiento && fecha_asiento instanceof Date && !isNaN(fecha_asiento.getTime()))
@@ -2348,17 +2398,13 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
         ? fecha_des.toISOString().split('T')[0]
         : '';
 
-    // Pasar valor al input con jQuery
     $('#fecha_asiento').val(fechaFormateada);
-    //$('#tipo_documento_asiento').val(tipo_comprobante).trigger('change');
     $('#serie_asiento').val(serie_comprobante);
     $('#numero_asiento').val(numero_comprobante);
-    //$('#tipo_documento_ref').val(tipo_comprobante_ref).trigger('change');
     $('#serie_ref_asiento').val(serie_comprobante_ref);
     $('#numero_ref_asiento').val(numero_comprobante_ref);
     $('#glosa_asiento').val(glosa_asiento);
 
-    //$('#tipo_descuento_asiento').val(tipo_descuento).trigger('change');
     $('#const_detraccion_asiento').val(constancia_des);
     $('#fecha_detraccion_asiento').val(fechaDesFormateada);
     $('#porcentaje_detraccion').val(porcentaje_des);
@@ -2370,18 +2416,18 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
         $('#asientototales').show();
     }
 
-    $('.pnlasientos').show();
-    $('.pnlasientos').focus();
-
     refrescarTablaDetalle(arrayDetalle);
 
-    // redibujar la tabla → esto dispara footerCallback y recalcula totales
-    $('#asientodetalle').DataTable().columns.adjust().draw();
+    if ($.fn.DataTable.isDataTable('#asientodetalle')) {
+        $('#asientodetalle').DataTable().columns.adjust().draw();
+    }
 
     setTimeout(function () {
-        window.selects['periodo_asiento'].setSelected(periodo_asiento.trim());
+        safeSetSelect('periodo_asiento', periodo_asiento.trim());
         setTimeout(function () {
-            $('#asientodetalle').DataTable().columns.adjust();
+            if ($.fn.DataTable.isDataTable('#asientodetalle')) {
+                $('#asientodetalle').DataTable().columns.adjust();
+            }
         }, 150);
     }, 300);
 
@@ -2499,7 +2545,7 @@ function refrescarTablaDetalle(arrayDetalle) {
     // 3. Renderizar las filas
     let moneda_id_editar = $("#moneda_asiento").val() || '';
     let tc_val = $("#tipo_cambio_asiento").val();
-    let tc_editar = tc_val ? parseFloat(tc_val.toString().replaceAll(/[\$,]/g, "")) : 1;
+    let tc_editar = tc_val ? parseFloat(tc_val.toString().replace(/[\$,]/g, "")) : 1;
 
     // Fallback de lectura desde JSON de cabecera si los campos DOM aún están vacíos
     if (!moneda_id_editar || isNaN(tc_editar) || tc_editar === 0) {

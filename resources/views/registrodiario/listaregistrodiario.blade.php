@@ -344,7 +344,6 @@
     <script src="{{ asset('public/lib/bootstrap-slider/js/bootstrap-slider.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/app-form-elements.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/parsley/parsley.js') }}" type="text/javascript"></script>
-    type="text/javascript"></script>
     <script src="https://cdn.jsdelivr.net/npm/tom-select/dist/js/tom-select.complete.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/slim-select/2.7.0/slimselect.min.js"></script>
 
@@ -404,8 +403,8 @@
             });
 
             // ✅ Si hay valor por defecto, lo insertamos
-            if (defaultId) {
-                select.addOption({id: defaultId, text: defaultText}); // añade la opción
+            if (typeof defaultId !== 'undefined' && defaultId) {
+                select.addOption({id: defaultId, text: typeof defaultText !== 'undefined' ? defaultText : ''}); // añade la opción
                 select.setValue(defaultId); // la selecciona
             }
 

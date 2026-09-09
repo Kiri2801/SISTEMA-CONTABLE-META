@@ -770,16 +770,14 @@ class RegistroDiarioController extends Controller
             //->editColumn('FEC_ASIENTO', '{{date_format(date_create($FEC_ASIENTO), "d-m-Y")}}')
             //->setRowClass('dobleclickpc seleccionar')
             ->setRowClass(function ($item) {
-                if ($item['IND_EXTORNO'] === '1') {
-                    $class_row = 'dobleclickpcfijo seleccionar fila-desactivada';
-                } else if ($item['IND_ANULADO'] === '1') {
-                    $class_row = 'dobleclickpcfijo seleccionar fila-desactivada';
+                if ($item['IND_EXTORNO'] === '1' || $item['IND_EXTORNO'] == 1) {
+                    $class_row = 'dobleclickpcfijo dobleclickpc seleccionar fila-desactivada';
+                } else if ($item['IND_ANULADO'] === '1' || $item['IND_ANULADO'] == 1) {
+                    $class_row = 'dobleclickpcfijo dobleclickpc seleccionar fila-desactivada';
                 } else {
-                    $class_row = ' dobleclickpcfijo seleccionar';
+                    $class_row = 'dobleclickpcfijo dobleclickpc seleccionar';
                 }
                 return $class_row;
-                //return 'dobleclickpc seleccionar fila-desactivada';
-                //return $item->IND_EXTORNO . ' aqui';
             })
             ->setRowAttr([
                 'style' => 'cursor: pointer;',
