@@ -65,9 +65,24 @@
                                             @include('general.combo.cperiodo', ['sel_periodo' => $sel_periodo])
                                         </div>
 
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                            <div class="form-group">
+                                                <label class="col-sm-12 control-label labelleft negrita">Tipo Asiento :</label>
+                                                <div class="col-sm-12 abajocaja">
+                                                    {!! Form::select( 'tipo_asiento_id', $combo_tipo_asiento, $sel_tipo_asiento,
+                                                                      [
+                                                                        'class'       => 'select2 form-control control input-xs' ,
+                                                                        'id'          => 'tipo_asiento_id',
+                                                                        'required'    => '',
+                                                                        'data-aw'     => '1',
+                                                                      ]) !!}
+                                                </div>
+                                            </div>
+                                        </div>
+
                                         <input type="hidden" name="idopcion" id='idopcion' value='{{$idopcion}}'>
 
-                                        <div class="col-xs-12 col-sm-4 col-md-4 col-lg-5 cajareporte">
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">ARCHIVO
                                                     :</label>
@@ -78,7 +93,7 @@
                                             </div>
                                         </div>
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-2 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Tipo Migración
                                                     :</label>

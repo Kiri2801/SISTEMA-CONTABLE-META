@@ -1957,6 +1957,8 @@ class ComprasController extends Controller
         $array_anio_pc = $this->pc_array_anio_cuentas_contable(Session::get('empresas_meta')->COD_EMPR);
         $combo_anio_pc = $this->gn_generacion_combo_array('Seleccione año', '', $array_anio_pc);
         $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
+        $combo_tipo_asiento = $this->gn_generacion_combo_categoria('TIPO_ASIENTO', 'Seleccione tipo asiento', '');
+        $sel_tipo_asiento = 'TAS0000000000007';
 
         $funcion = $this;
 
@@ -1965,6 +1967,8 @@ class ComprasController extends Controller
                 'listacompras' => $listacompras,
                 'combo_anio_pc' => $combo_anio_pc,
                 'combo_periodo' => $combo_periodo,
+                'combo_tipo_asiento' => $combo_tipo_asiento,
+                'sel_tipo_asiento' => $sel_tipo_asiento,
                 'anio' => $anio,
                 'sel_periodo' => $sel_periodo,
                 'idopcion' => $idopcion,
@@ -2613,8 +2617,16 @@ class ComprasController extends Controller
                         break;
                 }
 
-                $cod_tipo_asiento = 'TAS0000000000007';
-                $des_tipo_asiento = 'DIARIO';
+                $tipo_asiento_id = $request->input('tipo_asiento_id', 'TAS0000000000007');
+                $tipo_asiento = CMPCategoria::where('COD_CATEGORIA', '=', $tipo_asiento_id)->first();
+
+                if (isset($tipo_asiento)) {
+                    $cod_tipo_asiento = $tipo_asiento->COD_CATEGORIA;
+                    $des_tipo_asiento = $tipo_asiento->NOM_CATEGORIA;
+                } else {
+                    $cod_tipo_asiento = 'TAS0000000000007';
+                    $des_tipo_asiento = 'DIARIO';
+                }
 
                 $fecha_emision = Carbon::createFromFormat('d/m/Y', $dia_as . '/' . $mes_as . '/' . $ano_as);
                 $txt_glosa = $des_tipo_asiento . ': ' . $txt_tipo_doc . ' / ' . $tipo_moneda_conversion->NOM_CATEGORIA . ' / ' . $nrodoc . ' / ' . $nomref;

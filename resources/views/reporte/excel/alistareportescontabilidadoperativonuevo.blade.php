@@ -125,6 +125,8 @@
         <th class="tablaho center">Descripcion</th>
         <th class="tablaho center">Debe</th>
         <th class="tablaho center">Haber</th>
+
+        <th class="tablaho center">Usuario Aprobación</th>
     </tr>
     </thead>
     <tbody>
@@ -219,6 +221,8 @@
             <td class="border" {!! $row_style !!}>{{ $item['NOM_CTA_7'] }}</td>
             <td class="border align-right" {!! $row_style !!}>{{ number_format($item['DEBE_7'], 2, '.', '') }}</td>
             <td class="border align-right" {!! $row_style !!}>{{ number_format($item['HABER_7'], 2, '.', '') }}</td>
+
+            <td class="border" {!! $row_style !!}>{{ $item['USUARIO_APROBACION'] ?? '' }}</td>
 
         </tr>
     @endforeach
