@@ -9430,6 +9430,10 @@ class ReporteController extends Controller
 
         $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
+        if ($reporte_id == '0') {
+            $listaasiento = $this->agregarUsuarioAprobacionAsientos($listaasiento);
+        }
+
         $empresa = Session::get('empresas_meta')->NOM_EMPR;
 
         $nombre = 'ValidacionesAsientosContabilidad(' . $empresa . ')';
@@ -9552,7 +9556,7 @@ class ReporteController extends Controller
                         )
                     ));
                     /* 1️⃣ Todo como TEXTO */
-                    $sheet->getStyle('A:BE')
+                    $sheet->getStyle('A:BF')
                         ->getNumberFormat()
                         ->setFormatCode(NumberFormat::FORMAT_TEXT);
                     $sheet->setColumnFormat($format);
@@ -9764,6 +9768,122 @@ class ReporteController extends Controller
 
     }
 
+    private function agregarUsuarioAprobacionAsientos($listaasiento)
+    {
+        if (empty($listaasiento)) {
+            return $listaasiento;
+        }
+
+        $codAsientos = [];
+        $directUserCodes = [];
+
+        foreach ($listaasiento as $item) {
+            if (!empty($item['COD_USUARIO_CREA_AUD'])) {
+                $directUserCodes[] = trim($item['COD_USUARIO_CREA_AUD']);
+            } elseif (!empty($item['COD_ASIENTO'])) {
+                $codAsientos[] = trim($item['COD_ASIENTO']);
+            }
+        }
+
+        $asientosUserCodes = [];
+        if (!empty($codAsientos)) {
+            $codAsientos = array_values(array_unique($codAsientos));
+            foreach (array_chunk($codAsientos, 1000) as $chunkAsientos) {
+                $rawAsientosUserCodes = DB::table('WEB.asientos')
+                    ->whereIn('COD_ASIENTO', $chunkAsientos)
+                    ->pluck('COD_USUARIO_CREA_AUD', 'COD_ASIENTO')
+                    ->toArray();
+
+                foreach ($rawAsientosUserCodes as $codAsiento => $codUsuario) {
+                    $asientosUserCodes[trim($codAsiento)] = trim($codUsuario);
+                }
+            }
+        }
+
+        $allUserCodes = array_values(array_unique(array_filter(array_merge($directUserCodes, array_values($asientosUserCodes)))));
+
+        $userMap = [];
+        if (!empty($allUserCodes)) {
+            $userCodeChunks = array_chunk($allUserCodes, 1000);
+
+            // 1. Buscar en users por name
+            foreach ($userCodeChunks as $chunk) {
+                $usersByName = DB::table('users')
+                    ->whereIn(DB::raw("RTRIM(name)"), $chunk)
+                    ->get(['id', 'name', 'nombre']);
+
+                foreach ($usersByName as $u) {
+                    $code = trim($u->name);
+                    $fullName = !empty(trim($u->nombre)) ? trim($u->nombre) : trim($u->name);
+                    if (!isset($userMap[$code])) {
+                        $userMap[$code] = $fullName;
+                    }
+                }
+            }
+
+            // 2. Buscar en users por id
+            foreach ($userCodeChunks as $chunk) {
+                $usersById = DB::table('users')
+                    ->whereIn(DB::raw("RTRIM(id)"), $chunk)
+                    ->get(['id', 'name', 'nombre']);
+
+                foreach ($usersById as $u) {
+                    $code = trim($u->id);
+                    $fullName = !empty(trim($u->nombre)) ? trim($u->nombre) : trim($u->name);
+                    if (!isset($userMap[$code])) {
+                        $userMap[$code] = $fullName;
+                    }
+                }
+            }
+
+            // 3. Buscar en SGD.USUARIO por COD_USUARIO
+            $missing = array_values(array_diff($allUserCodes, array_keys($userMap)));
+            if (!empty($missing)) {
+                foreach (array_chunk($missing, 1000) as $chunk) {
+                    $sgdByCod = DB::table('SGD.USUARIO')
+                        ->whereIn(DB::raw("RTRIM(COD_USUARIO)"), $chunk)
+                        ->get(['COD_USUARIO', 'NOM_TRABAJADOR', 'NOM_USUARIO']);
+
+                    foreach ($sgdByCod as $u) {
+                        $code = trim($u->COD_USUARIO);
+                        $fullName = !empty(trim($u->NOM_TRABAJADOR)) ? trim($u->NOM_TRABAJADOR) : trim($u->NOM_USUARIO);
+                        if (!isset($userMap[$code])) {
+                            $userMap[$code] = $fullName;
+                        }
+                    }
+                }
+            }
+
+            // 4. Buscar en SGD.USUARIO por NOM_USUARIO
+            $missing = array_values(array_diff($allUserCodes, array_keys($userMap)));
+            if (!empty($missing)) {
+                foreach (array_chunk($missing, 1000) as $chunk) {
+                    $sgdByNom = DB::table('SGD.USUARIO')
+                        ->whereIn(DB::raw("RTRIM(NOM_USUARIO)"), $chunk)
+                        ->get(['COD_USUARIO', 'NOM_TRABAJADOR', 'NOM_USUARIO']);
+
+                    foreach ($sgdByNom as $u) {
+                        $code = trim($u->NOM_USUARIO);
+                        $fullName = !empty(trim($u->NOM_TRABAJADOR)) ? trim($u->NOM_TRABAJADOR) : trim($u->NOM_USUARIO);
+                        if (!isset($userMap[$code])) {
+                            $userMap[$code] = $fullName;
+                        }
+                    }
+                }
+            }
+        }
+
+        foreach ($listaasiento as &$item) {
+            $asientoId = !empty($item['COD_ASIENTO']) ? trim($item['COD_ASIENTO']) : null;
+            $rawCode = !empty($item['COD_USUARIO_CREA_AUD']) ? $item['COD_USUARIO_CREA_AUD'] : ($asientosUserCodes[$asientoId] ?? null);
+            $userCode = !empty($rawCode) ? trim($rawCode) : '';
+
+            $item['USUARIO_APROBACION'] = isset($userMap[$userCode]) ? $userMap[$userCode] : $userCode;
+        }
+
+        return $listaasiento;
+    }
+
     public function actionAjaxBuscarReportesContabilidadOperativo(Request $request)
     {
 
@@ -9785,6 +9905,10 @@ class ReporteController extends Controller
         $stmt->execute();
 
         $listaasiento = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        if ($reporte_id == '0') {
+            $listaasiento = $this->agregarUsuarioAprobacionAsientos($listaasiento);
+        }
 
         $funcion = $this;
 
