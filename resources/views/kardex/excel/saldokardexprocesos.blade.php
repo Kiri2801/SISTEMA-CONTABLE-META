@@ -2,12 +2,12 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Reporte Saldos Kardex por Procesos</title>
+    <title>Saldos Kardex Procesos</title>
 </head>
 <body>
     <table>
         <tr>
-            <td colspan="8" style="font-weight: bold; font-size: 14px; text-align: center; height: 30px;">
+            <td colspan="8" style="font-weight: bold; font-size: 14; text-align: center;">
                 REPORTE DE SALDOS KARDEX POR PROCESOS A LA FECHA
             </td>
         </tr>
@@ -19,14 +19,14 @@
         <tr></tr>
         <thead>
             <tr style="background-color: #1e293b; color: #ffffff; font-weight: bold; text-align: center;">
-                <th style="border: 1px solid #000000; width: 8;">N°</th>
-                <th style="border: 1px solid #000000; width: 22;">Proceso / Tipo Kardex</th>
-                <th style="border: 1px solid #000000; width: 18;">Código Producto</th>
-                <th style="border: 1px solid #000000; width: 45;">Nombre Producto</th>
-                <th style="border: 1px solid #000000; width: 18;">Serie - N° Doc</th>
-                <th style="border: 1px solid #000000; width: 20;">Saldo Cantidad</th>
-                <th style="border: 1px solid #000000; width: 18;">Costo Unit. (S/)</th>
-                <th style="border: 1px solid #000000; width: 22;">Saldo Total (S/)</th>
+                <th width="8" style="border: 1px solid #000000;">N°</th>
+                <th width="22" style="border: 1px solid #000000;">Proceso / Tipo Kardex</th>
+                <th width="18" style="border: 1px solid #000000;">Código Producto</th>
+                <th width="45" style="border: 1px solid #000000;">Nombre Producto</th>
+                <th width="18" style="border: 1px solid #000000;">Serie - N° Doc</th>
+                <th width="20" style="border: 1px solid #000000;">Saldo Cantidad</th>
+                <th width="18" style="border: 1px solid #000000;">Costo Unit. (S/)</th>
+                <th width="22" style="border: 1px solid #000000;">Saldo Total (S/)</th>
             </tr>
         </thead>
         <tbody>

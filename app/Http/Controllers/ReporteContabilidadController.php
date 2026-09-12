@@ -1553,23 +1553,23 @@ class ReporteContabilidadController extends Controller
         if (ob_get_level() == 0) ob_start();
 
         $aEmpresa = [
-            //'IACHEM0000007086',
-            'IACHEM0000010394'
+            'IACHEM0000007086',
+           // 'IACHEM0000010394'
         ];
 
         $aCentro = [         
             //'CEN0000000000001',
-            //'CEN0000000000006',
-            'CEN0000000000004',
-            // 'CEN0000000000002',
+            //'CEN0000000000004',
+            'CEN0000000000006',
+           // 'CEN0000000000002',
         ];      
         
         // Configuración de Control de Pasos a Ejecutar:
         // 0 = Ejecutar ambos pasos (Paso 1 y Paso 2)
         // 1 = Ejecutar únicamente el Paso 1 (Modo Recálculo: 1)
-        // 2 = Ejecutar únicamente el Paso 2 (Modo Recálculo: 2 - Servicios Facturados)
-        $paso_proceso = 1; 
-        
+        // 2 = Ejecutar úncamente el Paso 2 (Modo Recálculo: 2 - Servicios Facturados)0
+        $paso_proceso =1; 
+ 
         $anio = 2026;
         
         echo "<style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;padding:20px;line-height:1.5;}</style>";
@@ -1577,7 +1577,8 @@ class ReporteContabilidadController extends Controller
         ob_flush(); flush();
 
         try {
-            for ($mes = 8; $mes <= 8; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+            $esPrimeraVezGuardado = true;
+            for ($mes = 7; $mes <= 8; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
                 // Crear las fechas dinámicamente
                 $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
                 $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
@@ -1586,11 +1587,14 @@ class ReporteContabilidadController extends Controller
                 
                 // /*********************** PASO 1 (EJECUCIÓN MODO 1) ************************ */
                 if ($paso_proceso == 0 || $paso_proceso == 1) {
-                    echo "<p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Ejecutando GuardarSaldoMes($mes)...</p>";
-                    ob_flush(); flush();
-                    $this->GuardarSaldoMes($mes);   
-                    echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Saldo de mes $mes guardado correctamente.</p>";
-                    ob_flush(); flush();
+                    if ($esPrimeraVezGuardado) {
+                        echo "<p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Ejecutando GuardarSaldoMes($mes)...</p>";
+                        ob_flush(); flush();
+                        $this->GuardarSaldoMes($mes);   
+                        echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Saldo de mes $mes guardado correctamente.</p>";
+                        ob_flush(); flush();
+                        $esPrimeraVezGuardado = false;
+                    }
 
                     $total_combinaciones = count($aEmpresa) * count($aCentro);
                     $idx_comb = 1;
@@ -1614,7 +1618,7 @@ class ReporteContabilidadController extends Controller
                                 "1"
                             );
 
-                            //$this->GuardarCostoProduccion($empresaActual, $centroActual, $mes, $anio);      
+                            $this->GuardarCostoProduccion($empresaActual, $centroActual, $mes, $anio);      
                             
                             echo "<p style='margin-left:40px;color:#6a9955;'>✔️ [" . date('H:i:s') . "] Modo 1 completado para Empresa: $empresaActual | Centro: $centroActual</p>";
                             ob_flush(); flush();
@@ -1622,7 +1626,7 @@ class ReporteContabilidadController extends Controller
                         }
                     }
 
-                    //$this->GuardarSaldoMes2($mes);   
+                   $this->GuardarSaldoMes2($mes);   
                 }
 
                 // /**************** PASO 2 (EJECUCIÓN MODO 2 - SERVICIOS FACTURADOS) ************** */
@@ -1645,20 +1649,20 @@ class ReporteContabilidadController extends Controller
                     echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Se encontraron " . count($empr_sede) . " sedes con servicios facturados (de las cuales <b>$total_fact_validas</b> coinciden con las empresas/centros seleccionados).</p>";
                     ob_flush(); flush();
 
-                    // SOLO SI EXISTEN SEDES VÁLIDAS SE RESTAURA EL SALDO Y SE PROCESA EL MODO 2
+                    // SOLO SI EXISTEN SEDES VÁLIDAS SE PROCESA EL MODO 2
                     if ($total_fact_validas > 0) {
-                        echo "<br><p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Ejecutando RestaurarSaldoMes($mes)...</p>";
-                        ob_flush(); flush();
-                        $this->RestaurarSaldoMes($mes, $anio);
-                        echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Saldo de mes $mes restaurado correctamente.</p>";
-                        ob_flush(); flush();
-
                         $idx_fact = 1;
                         foreach ($sedes_validas_paso2 as $row) {   
                             $codEmprFact = trim($row["COD_EMPR"]);
                             $codCentroFact = trim($row["COD_CENTRO"]);
 
                             echo "<p style='margin-left:20px;color:#dcdcaa;'>🔸 [$idx_fact/$total_fact_validas] [" . date('H:i:s') . "] Procesando Modo 2 (Facturación): Empresa: <b>$codEmprFact</b> | Centro: <b>$codCentroFact</b></p>";
+                            ob_flush(); flush();
+
+                            echo "<p style='margin-left:40px;color:#ce9178;'>⏳ [" . date('H:i:s') . "] Restaurando Saldo de mes $mes para Empresa: <b>$codEmprFact</b> | Centro: <b>$codCentroFact</b>...</p>";
+                            ob_flush(); flush();
+                            $this->RestaurarSaldoMes($mes, $anio, $codEmprFact, $codCentroFact);
+                            echo "<p style='margin-left:40px;color:#6a9955;'>✔️ [" . date('H:i:s') . "] Saldo restaurado correctamente para Empresa: $codEmprFact | Centro: $codCentroFact.</p>";
                             ob_flush(); flush();
 
                             $this->LlenarMateriaPrimaKardex(
@@ -1838,13 +1842,15 @@ class ReporteContabilidadController extends Controller
          $stmt->execute();
          return $stmt;
      }
-     public function RestaurarSaldoMes($mes, $anio = null){      
+     public function RestaurarSaldoMes($mes, $anio = null, $cod_empr = '', $cod_centro = ''){      
          $nro_mes = (int)$mes;
          $nro_anio = !empty($anio) ? (int)$anio : (int)date('Y');
 
-         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.restaurar_saldo_mes_completo_bk @MES = ?, @ANIO = ?');
+         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.restaurar_saldo_mes_bk @mes = ?, @anio = ?, @cod_empr = ?, @cod_centro = ?');
          $stmt->bindParam(1, $nro_mes, PDO::PARAM_INT);
          $stmt->bindParam(2, $nro_anio, PDO::PARAM_INT);
+         $stmt->bindParam(3, $cod_empr, PDO::PARAM_STR);
+         $stmt->bindParam(4, $cod_centro, PDO::PARAM_STR);
          $stmt->execute();
 
          return $stmt;

@@ -389,6 +389,53 @@ trait CostoProduccionTraits
         $datos                  =   $this->ListarMovimientoInventario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); 
         $funcion                =   $this;
 
+        // Validación: verificar si existe alguna orden de producción con movimientos en diferente periodo
+        $sql_val_periodo = "
+            WITH CTE_OrdenesEnPeriodo AS (
+                SELECT DISTINCT COD_PRODUCCION
+                FROM dbo.tb_DatosKardex (NOLOCK)
+                WHERE COD_EMPR = ?
+                  AND (? = '' OR COD_CENTRO = ?)
+                  AND FEC_EMISION BETWEEN ? AND ?
+                  AND COD_PRODUCCION IS NOT NULL
+                  AND COD_PRODUCCION <> ''
+            )
+            SELECT 
+                k.COD_PRODUCCION,
+                COUNT(DISTINCT YEAR(k.FEC_EMISION)*100 + MONTH(k.FEC_EMISION)) AS CANT_PERIODOS
+            FROM dbo.tb_DatosKardex k (NOLOCK)
+            INNER JOIN CTE_OrdenesEnPeriodo o ON k.COD_PRODUCCION = o.COD_PRODUCCION
+            WHERE k.COD_EMPR = ?
+              AND (? = '' OR k.COD_CENTRO = ?)
+            GROUP BY k.COD_PRODUCCION
+            HAVING COUNT(DISTINCT YEAR(k.FEC_EMISION)*100 + MONTH(k.FEC_EMISION)) > 1
+        ";
+
+        $ordenes_diferente_periodo = DB::connection('sqlsrv')->select($sql_val_periodo, [
+            $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin,
+            $cod_empr, $cod_centro, $cod_centro
+        ]);
+
+        if (!empty($ordenes_diferente_periodo)) {
+            $lotes_invalidos = array_column($ordenes_diferente_periodo, 'COD_PRODUCCION');
+            $lotes_str = implode(', ', $lotes_invalidos);
+            $mensaje_error = "No se puede procesar porque existe un lote de producción en diferente periodo (" . $lotes_str . ").";
+
+            echo "<div style='margin-left:40px;padding:15px;background:#5a1d1d;color:#ff8080;border-left:5px solid #f44747;border-radius:4px;margin-top:10px;font-family:Consolas,monospace;font-size:14px;'>";
+            echo "❌ <b>ERROR:</b> " . htmlspecialchars($mensaje_error);
+            echo "</div>";
+            if (ob_get_level() > 0) { ob_flush(); flush(); }
+
+            if (request()->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $mensaje_error
+                ]);
+            }
+
+            dd($mensaje_error);
+        }
+
         $anio = date("Y", strtotime($fecha_ini));
         $mes = date("m", strtotime($fecha_ini));
         $periodo =  $anio . $mes;
@@ -1467,7 +1514,7 @@ trait CostoProduccionTraits
         $registro->COD_PRODUCCION = $row["COD_PRODUCCION"]; 
         $registro->ORDEN_REF = $row["ORDEN_REF"];        
         $registro->COD_REGISTRO_INVENTARIO = $row["COD_REGISTRO_INVENTARIO"]; 
-         $registro->save();
+        $registro->save();
         return $registro;
     }
 
@@ -1703,31 +1750,39 @@ trait CostoProduccionTraits
                     }
                 }
 
-                // Sustituir el producto original por PACAS X TN
-                $row['COD_PRODUCTO'] = $COD_PRODUCTO_PACA;
-                $row['NOM_PRODUCTO'] = $NOM_PRODUCTO_PACA;
-                $row['PROCESO']      = $PROCESO_COMPACTADO;
+                // Mantener el producto original (PACAS X 25 KG o PACAS X TN) sin sustitución forzada
+                $row['PROCESO'] = $PROCESO_COMPACTADO;
 
-                // Buscar costo del proceso COMPACTADO en WEB.kardex_saldo
-                $kxs = $this->funciones->ObtenerKardexSaldo(
-                    $row['COD_EMPR'], $row['COD_CENTRO'],
-                    $COD_PRODUCTO_PACA, $PROCESO_COMPACTADO, $row['FEC_EMISION']
-                );
-                if ($kxs) {
-                    $row['CAN_PRECIO_COSTO'] = $kxs->costo_uni;
+                // Buscar costo unitario del proceso COMPACTADO para este producto específico
+                if ($row['COD_PRODUCCION'] !== "" && $row['TIP_CON'] == "CPT") {
+                    $costo = $this->funciones->ObtenerCostoMPUnitario(
+                        $row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"],
+                        $PROCESO_COMPACTADO, $row['COD_PRODUCCION'], $row['FEC_EMISION']
+                    );
+                    if ($costo && floatval($costo->costounitario) > 0) {
+                        $row["CAN_PRECIO_COSTO"] = floatval($costo->costounitario);
+                    } else {
+                        $kxs = $this->funciones->ObtenerKardexSaldo(
+                            $row['COD_EMPR'], $row['COD_CENTRO'],
+                            $row['COD_PRODUCTO'], $PROCESO_COMPACTADO, $row['FEC_EMISION']
+                        );
+                        if ($kxs && floatval($kxs->costo_uni) > 0) {
+                            $row['CAN_PRECIO_COSTO'] = floatval($kxs->costo_uni);
+                        }
+                    }
                 }
 
                 // Registrar el movimiento de entrada en ALM.REGISTRO_KARDEX
                 $registroKX = $this->LlenarRegistroKx($row);
 
-                // Actualizar ALM.SALDO_INICIAL_KARDEX (stock de PACAS X TN)
+                // Actualizar ALM.SALDO_INICIAL_KARDEX (stock del producto real de la paca)
                 $inicialQuery = ALMSaldoInicialKardex::Where('FEC_ACTIVO', '<=', $fecha_operar)
                     ->Where('IND_ACTIVO', 1)
                     ->Where('COD_EMPR',    $row['COD_EMPR'])
                     ->Where('COD_CENTRO',  $row['COD_CENTRO'])
                     ->Where('COD_ALMACEN', $row['COD_ALMACEN'])
                     ->Where('COD_LOTE',    $row['COD_LOTE'])
-                    ->Where('COD_PRODUCTO', $COD_PRODUCTO_PACA)
+                    ->Where('COD_PRODUCTO', $row['COD_PRODUCTO'])
                     ->Where('COD_FAMILIA', $row['COD_FAMILIA']);
 
                 $inicial = $inicialQuery->orderBy('FEC_ACTIVO', 'desc')->first();
@@ -1761,7 +1816,7 @@ trait CostoProduccionTraits
                             ->Where('COD_CENTRO',  $row['COD_CENTRO'])
                             ->Where('COD_ALMACEN', $row['COD_ALMACEN'])
                             ->Where('COD_LOTE',    $row['COD_LOTE'])
-                            ->Where('COD_PRODUCTO', $COD_PRODUCTO_PACA)
+                            ->Where('COD_PRODUCTO', $row['COD_PRODUCTO'])
                             ->Where('NOM_MAQ', $PROCESO_COMPACTADO)
                             ->first();
 
@@ -1774,8 +1829,8 @@ trait CostoProduccionTraits
                             $nuevoReg = new ALMSaldoInicialKardex();
                             $nuevoReg->fill($inicial->getAttributes());
                             $nuevoReg->exists       = false;
-                            $nuevoReg->COD_PRODUCTO = $COD_PRODUCTO_PACA;
-                            $nuevoReg->NOM_PRODUCTO = $NOM_PRODUCTO_PACA;
+                            $nuevoReg->COD_PRODUCTO = $row['COD_PRODUCTO'];
+                            $nuevoReg->NOM_PRODUCTO = $row['NOM_PRODUCTO'];
                             $nuevoReg->NOM_MAQ      = $PROCESO_COMPACTADO;
                             $nuevoReg->CAN_FIN_MAT  = $canActual + $cantidadEntrada;
                             $nuevoReg->IND_ACTIVO   = 1;
@@ -1797,7 +1852,7 @@ trait CostoProduccionTraits
                         ->Where('COD_CENTRO',  $row['COD_CENTRO'])
                         ->Where('COD_ALMACEN', $row['COD_ALMACEN'])
                         ->Where('COD_LOTE',    $row['COD_LOTE'])
-                        ->Where('COD_PRODUCTO', $COD_PRODUCTO_PACA)
+                        ->Where('COD_PRODUCTO', $row['COD_PRODUCTO'])
                         ->Where('NOM_MAQ', $PROCESO_COMPACTADO)
                         ->first();
 
@@ -1810,8 +1865,8 @@ trait CostoProduccionTraits
                         $nuevoReg = new ALMSaldoInicialKardex();
                         $nuevoReg->COD_EMPR    = $row['COD_EMPR'];
                         $nuevoReg->COD_CENTRO  = $row['COD_CENTRO'];
-                        $nuevoReg->COD_PRODUCTO = $COD_PRODUCTO_PACA;
-                        $nuevoReg->NOM_PRODUCTO = $NOM_PRODUCTO_PACA;
+                        $nuevoReg->COD_PRODUCTO = $row['COD_PRODUCTO'];
+                        $nuevoReg->NOM_PRODUCTO = $row['NOM_PRODUCTO'];
                         $nuevoReg->COD_FAMILIA = $row['COD_FAMILIA'];
                         $nuevoReg->COD_LOTE    = $row['COD_LOTE'];
                         $nuevoReg->COD_ALMACEN = $row['COD_ALMACEN'];
@@ -1832,10 +1887,10 @@ trait CostoProduccionTraits
                     $registroKX->TIPO_KX = $PROCESO_COMPACTADO;
                 }
 
-                // Actualizar el saldo global de kardex para PACAS X TN
+                // Actualizar el saldo global de kardex para el producto real de la paca
                 $this->LlenarKardexSaldo(
                     $row['COD_EMPR'], $row['COD_CENTRO'],
-                    $COD_PRODUCTO_PACA, $PROCESO_COMPACTADO,
+                    $row['COD_PRODUCTO'], $PROCESO_COMPACTADO,
                     $row['CAN_PRODUCTO'], $row['CAN_PRECIO_COSTO'], $row['FEC_EMISION']
                 );
 
@@ -1846,7 +1901,7 @@ trait CostoProduccionTraits
 
                 // 1. Materia Prima (MPR)
                 $this->funciones->GuardarCostoProduccionDetalle(
-                    $codProdOp, "CP", "MPR", $COD_PRODUCTO_PACA, 1, $cantKgPaca, $costoPaca
+                    $codProdOp, "CP", "MPR", $row['COD_PRODUCTO'], 1, $cantKgPaca, $costoPaca
                 );
 
                 // 2. Energía (ENE)
