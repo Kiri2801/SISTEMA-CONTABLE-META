@@ -144,24 +144,40 @@ class SaldoKardexProcesosController extends Controller
         Excel::create($titulo, function ($excel) use ($listasaldos, $fechahasta_disp, $textoempresa, $proceso) {
             
             if ($proceso === 'TODOS' || $proceso === 'TODOS LOS PROCESOS') {
-                // 1. Hoja consolidada con TODOS los saldos
-                $excel->sheet('TODOS', function ($sheet) use ($listasaldos, $fechahasta_disp, $textoempresa) {
-                    $sheet->loadView('kardex/excel/saldokardexprocesos', [
-                        'listasaldos'  => $listasaldos,
+                // 1. Agrupar saldos por proceso y estructurar Resumen
+                $grupos = [];
+                $resumenProcesos = [];
+
+                foreach ($listasaldos as $item) {
+                    $prcKey = !empty($item['proceso']) ? trim($item['proceso']) : 'OTROS';
+                    $grupos[$prcKey][] = $item;
+
+                    if (!isset($resumenProcesos[$prcKey])) {
+                        $resumenProcesos[$prcKey] = [
+                            'proceso'        => $prcKey,
+                            'cant_productos' => 0,
+                            'total_cantidad' => 0.0,
+                            'total_soles'    => 0.0,
+                        ];
+                    }
+                    $resumenProcesos[$prcKey]['cant_productos']++;
+                    $resumenProcesos[$prcKey]['total_cantidad'] += floatval($item['cantidad']);
+                    $resumenProcesos[$prcKey]['total_soles']    += floatval($item['total']);
+                }
+
+                $listaresumen = array_values($resumenProcesos);
+
+                // 2. Hoja 1: Resumen General por Proceso (sin detalle de productos)
+                $excel->sheet('TODOS', function ($sheet) use ($listaresumen, $fechahasta_disp, $textoempresa) {
+                    $sheet->loadView('kardex/excel/resumensaldokardexprocesos', [
+                        'listaresumen' => $listaresumen,
                         'fechahasta'   => $fechahasta_disp,
                         'empresa'      => $textoempresa,
                         'proceso'      => 'TODOS LOS PROCESOS'
                     ]);
                 });
 
-                // 2. Agrupar saldos por proceso
-                $grupos = [];
-                foreach ($listasaldos as $item) {
-                    $prcKey = !empty($item['proceso']) ? trim($item['proceso']) : 'OTROS';
-                    $grupos[$prcKey][] = $item;
-                }
-
-                // 3. Crear una hoja independiente por cada proceso con registros
+                // 3. Crear una hoja independiente por cada proceso con sus detalles
                 $usedSheetNames = ['todos' => true];
                 foreach ($grupos as $nombreProceso => $itemsProceso) {
                     $baseName = substr(str_replace(['\\', '/', '?', '*', ':', '[', ']'], '_', $nombreProceso), 0, 30);
