@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>Saldos Kardex Procesos</title>
+    
 </head>
 <body>
     <table>
