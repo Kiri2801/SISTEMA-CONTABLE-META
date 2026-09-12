@@ -142,14 +142,68 @@ class SaldoKardexProcesosController extends Controller
         $titulo = 'SALDOS_KARDEX_PROCESOS_' . str_replace(' ', '_', $textoempresa) . '_' . $fechahasta_db;
 
         Excel::create($titulo, function ($excel) use ($listasaldos, $fechahasta_disp, $textoempresa, $proceso) {
-            $excel->sheet('Saldos', function ($sheet) use ($listasaldos, $fechahasta_disp, $textoempresa, $proceso) {
-                $sheet->loadView('kardex/excel/saldokardexprocesos', [
-                    'listasaldos'  => $listasaldos,
-                    'fechahasta'   => $fechahasta_disp,
-                    'empresa'      => $textoempresa,
-                    'proceso'      => $proceso
-                ]);
-            });
+            
+            if ($proceso === 'TODOS' || $proceso === 'TODOS LOS PROCESOS') {
+                // 1. Hoja consolidada con TODOS los saldos
+                $excel->sheet('TODOS', function ($sheet) use ($listasaldos, $fechahasta_disp, $textoempresa) {
+                    $sheet->loadView('kardex/excel/saldokardexprocesos', [
+                        'listasaldos'  => $listasaldos,
+                        'fechahasta'   => $fechahasta_disp,
+                        'empresa'      => $textoempresa,
+                        'proceso'      => 'TODOS LOS PROCESOS'
+                    ]);
+                });
+
+                // 2. Agrupar saldos por proceso
+                $grupos = [];
+                foreach ($listasaldos as $item) {
+                    $prcKey = !empty($item['proceso']) ? trim($item['proceso']) : 'OTROS';
+                    $grupos[$prcKey][] = $item;
+                }
+
+                // 3. Crear una hoja independiente por cada proceso con registros
+                $usedSheetNames = ['todos' => true];
+                foreach ($grupos as $nombreProceso => $itemsProceso) {
+                    $baseName = substr(str_replace(['\\', '/', '?', '*', ':', '[', ']'], '_', $nombreProceso), 0, 30);
+                    if (empty($baseName)) {
+                        $baseName = 'PROCESO';
+                    }
+
+                    $sheetName = $baseName;
+                    $count = 1;
+                    while (isset($usedSheetNames[strtolower($sheetName)])) {
+                        $sheetName = substr($baseName, 0, 26) . '_' . $count;
+                        $count++;
+                    }
+                    $usedSheetNames[strtolower($sheetName)] = true;
+
+                    $excel->sheet($sheetName, function ($sheet) use ($itemsProceso, $fechahasta_disp, $textoempresa, $nombreProceso) {
+                        $sheet->loadView('kardex/excel/saldokardexprocesos', [
+                            'listasaldos'  => $itemsProceso,
+                            'fechahasta'   => $fechahasta_disp,
+                            'empresa'      => $textoempresa,
+                            'proceso'      => $nombreProceso
+                        ]);
+                    });
+                }
+
+            } else {
+                // Para un proceso específico
+                $sheetName = substr(str_replace(['\\', '/', '?', '*', ':', '[', ']'], '_', $proceso), 0, 30);
+                if (empty($sheetName)) {
+                    $sheetName = 'Saldos';
+                }
+
+                $excel->sheet($sheetName, function ($sheet) use ($listasaldos, $fechahasta_disp, $textoempresa, $proceso) {
+                    $sheet->loadView('kardex/excel/saldokardexprocesos', [
+                        'listasaldos'  => $listasaldos,
+                        'fechahasta'   => $fechahasta_disp,
+                        'empresa'      => $textoempresa,
+                        'proceso'      => $proceso
+                    ]);
+                });
+            }
+
         })->export('xls');
     }
 
