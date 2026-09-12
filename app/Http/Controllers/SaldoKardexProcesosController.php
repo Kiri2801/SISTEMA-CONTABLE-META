@@ -239,6 +239,8 @@ class SaldoKardexProcesosController extends Controller
         if (!empty($proceso) && $proceso !== 'TODOS') {
             $query_ini .= " AND t1.proceso = ?";
             $params_ini[] = $proceso;
+        } else if ($proceso === 'TODOS') {
+            $query_ini .= " AND t1.proceso <> 'MATERIALESAUXILIARES'";
         }
 
         $query_ini .= " GROUP BY t1.proceso, t1.producto_id, t2.NOM_PRODUCTO, t2.COD_CATEGORIA_FAMILIA";
@@ -286,6 +288,8 @@ class SaldoKardexProcesosController extends Controller
         if (!empty($proceso) && $proceso !== 'TODOS') {
             $query_mov .= " AND t1.TIPO_KX = ?";
             $params_mov[] = $proceso;
+        } else if ($proceso === 'TODOS') {
+            $query_mov .= " AND (t1.TIPO_KX IS NULL OR t1.TIPO_KX <> 'MATERIALESAUXILIARES')";
         }
 
         $query_mov .= " GROUP BY ISNULL(NULLIF(LTRIM(RTRIM(t1.TIPO_KX)), ''), 'SIN_PROCESO'), t1.COD_PRODUCTO, t2.NOM_PRODUCTO, t2.COD_CATEGORIA_FAMILIA";
@@ -315,7 +319,8 @@ class SaldoKardexProcesosController extends Controller
         }
 
         // 3. Proceso MATERIALESAUXILIARES (desglosado por Documento de tb_SaldoDocMatAux y tb_ConsumoMatAux)
-        if ($proceso === 'TODOS' || $proceso === 'MATERIALESAUXILIARES') {
+        // Solo se calcula cuando el proceso seleccionado sea explícitamente MATERIALESAUXILIARES
+        if ($proceso === 'MATERIALESAUXILIARES') {
             $query_mat_aux_doc = "
                 SELECT 
                     'MATERIALESAUXILIARES' AS proceso,
