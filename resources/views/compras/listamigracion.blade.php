@@ -39,7 +39,7 @@
                             <span class="panel-subtitle negrita">{{Session::get('empresas_meta')->NOM_EMPR}}</span>
                         </div>
 
-                        <form method="post" enctype="multipart/form-data"
+                        <form method="post" enctype="multipart/form-data" id="form-migracion-compras"
                               action="{{ url('/migracion-compras/'.$idopcion.'/import') }}">
                             {{ csrf_field() }}
                             <div class="panel-body">
@@ -149,6 +149,54 @@
         </div>
     </div>
 
+    <!-- Modal Informativo de Éxito -->
+    @if(Session::has('migracion_exito'))
+    <div id="modal-migracion-exito" class="modal fade" role="dialog" tabindex="-1">
+        <div class="modal-dialog modal-md modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-success" style="background-color: #2eccc7; color: white; border-top-left-radius: 4px; border-top-right-radius: 4px;">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true" style="color: white; opacity: 0.8;">&times;</button>
+                    <h4 class="modal-title negrita"><i class="mdi mdi-check-circle" style="font-size: 1.3em; vertical-align: middle;"></i> ¡Importación Completada!</h4>
+                </div>
+                <div class="modal-body text-center" style="padding: 25px 20px;">
+                    <div style="font-size: 50px; color: #2eccc7; margin-bottom: 10px;">
+                        <i class="mdi mdi-check-circle-outline"></i>
+                    </div>
+                    <h3 class="negrita" style="color: #333; margin-bottom: 15px;">Proceso Exitoso</h3>
+                    <p style="font-size: 15px; color: #555;">{{ Session::get('migracion_exito') }}</p>
+                </div>
+                <div class="modal-footer" style="text-align: center;">
+                    <button type="button" class="btn btn-success btn-space" data-dismiss="modal" style="padding: 8px 30px; font-weight: bold; background-color: #2eccc7; border-color: #2eccc7;">Aceptar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
+    <!-- Modal de Error -->
+    @if(Session::has('migracion_error'))
+    <div id="modal-migracion-error" class="modal fade" role="dialog" tabindex="-1">
+        <div class="modal-dialog modal-md modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header bg-danger" style="background-color: #ea4335; color: white; border-top-left-radius: 4px; border-top-right-radius: 4px;">
+                    <button type="button" class="close" data-dismiss="modal" aria-hidden="true" style="color: white; opacity: 0.8;">&times;</button>
+                    <h4 class="modal-title negrita"><i class="mdi mdi-alert-circle" style="font-size: 1.3em; vertical-align: middle;"></i> Error en Importación</h4>
+                </div>
+                <div class="modal-body text-center" style="padding: 25px 20px;">
+                    <div style="font-size: 50px; color: #ea4335; margin-bottom: 10px;">
+                        <i class="mdi mdi-close-circle-outline"></i>
+                    </div>
+                    <h3 class="negrita" style="color: #333; margin-bottom: 15px;">Ocurrió un Problema</h3>
+                    <p style="font-size: 15px; color: #555;">{{ Session::get('migracion_error') }}</p>
+                </div>
+                <div class="modal-footer" style="text-align: center;">
+                    <button type="button" class="btn btn-danger btn-space" data-dismiss="modal" style="padding: 8px 30px; font-weight: bold; background-color: #ea4335; border-color: #ea4335;">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    @endif
+
 @stop
 
 @section('script')
@@ -212,6 +260,14 @@
             $('[data-toggle="tooltip"]').tooltip();
             $('form').parsley();
 
+            @if(Session::has('migracion_exito'))
+                $('#modal-migracion-exito').modal('show');
+            @endif
+
+            @if(Session::has('migracion_error'))
+                $('#modal-migracion-error').modal('show');
+            @endif
+
             $('.dinero').inputmask({
                 'alias': 'numeric',
                 'groupSeparator': ',', 'autoGroup': true, 'digits': 4,
@@ -222,6 +278,17 @@
 
             $('#anio').removeAttr('required');
             $('#periodo_id').removeAttr('required');
+
+            $('#form-migracion-compras').on('submit', function (e) {
+                if ($('#formFile').val() !== '') {
+                    let btn = $('#upload');
+                    btn.prop('disabled', true).addClass('disabled');
+                    btn.html('<i class="icon mdi mdi-spinner mdi-spin btn-upload"></i> SUBIENDO Y PROCESANDO ARCHIVO...');
+                    if (typeof abrircargando === 'function') {
+                        abrircargando('Subiendo y procesando archivo Excel.<br>Por favor espere un momento...');
+                    }
+                }
+            });
 
             /*
             $('input[name="opcion"]').on('change', function () {
