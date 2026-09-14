@@ -156,8 +156,9 @@ class DescargarReporteCostoCommand extends Command
                     $data = $this->ObtenerDataHojaTrabajoCosto($f_ini, $f_fin, $cod_empr, $cod_centro_param, $codProceso, 'HOC');
                     extract($data);
 
-                    $nomCentroClean = preg_replace('/[^A-Za-z0-9_\-]/', '_', $nomCentro);
-                    $fileName = 'Reporte_Costo_' . $codProceso . '_' . $nomCentroClean . '_' . date('Ymd', strtotime($f_ini)) . '_' . date('Ymd', strtotime($f_fin));
+                    $nomCentroClean  = preg_replace('/[^A-Za-z0-9_\-]/', '_', $nomCentro);
+                    $nomEmpresaClean = ($cod_empr == 'IACHEM0000010394') ? 'Internacional' : preg_replace('/[^A-Za-z0-9_\-]/', '_', $cod_empr);
+                    $fileName        = 'Reporte_Costo_' . $nomEmpresaClean . '_' . $codProceso . '_' . $nomCentroClean . '_' . date('Ymd', strtotime($f_ini)) . '_' . date('Ymd', strtotime($f_fin));
 
                     // 2. Generar Excel
                     $excelObj = Excel::create($fileName, function($excel) use (
