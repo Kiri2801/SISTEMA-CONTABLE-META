@@ -41,7 +41,7 @@ class DescargarReporteCostoCommand extends Command
      */
     protected $signature = 'kardex:descargar-reporte-costo
                             {--desde= : Fecha inicio DD-MM-YYYY (opcional, default 01-01-2026)}
-                            {--hasta= : Fecha fin DD-MM-YYYY (opcional, default hoy)}
+                            {--hasta= : Fecha fin DD-MM-YYYY (opcional, default 31-08-2026)}
                             {--empresa=IACHEM0000010394 : Código de empresa RUC/ID}
                             {--proceso= : Proceso específico a filtrar (opcional)}
                             {--centro= : Centro específico a filtrar (opcional)}
@@ -98,7 +98,7 @@ class DescargarReporteCostoCommand extends Command
     public function handle()
     {
         $fecha_ini_input = $this->option('desde') ?: '01-01-' . date('Y');
-        $fecha_fin_input = $this->option('hasta') ?: date('d-m-Y');
+        $fecha_fin_input = $this->option('hasta') ?: '31-08-' . date('Y');
         $cod_empr        = $this->option('empresa') ?: 'IACHEM0000010394';
         $procesoFilter   = $this->option('proceso');
         $centroFilter    = $this->option('centro');
