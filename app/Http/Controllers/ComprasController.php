@@ -2850,11 +2850,12 @@ class ComprasController extends Controller
                 DB::commit();
             } catch (\Exception $e) {
                 DB::rollback();
-                dd($e);
+                return redirect()->back()->with('migracion_error', 'Error al procesar la importación: ' . $e->getMessage());
             }
         }
 
-        return redirect()->back();
+        $totalComprobantes = count($datosAgrupados);
+        return redirect()->back()->with('migracion_exito', 'La importación de compras finalizó con éxito. Se procesaron ' . $totalComprobantes . ' comprobante(s).');
     }
 
     public function actionDescargarFormatoComprasMigracion(Request $request)
