@@ -168,7 +168,7 @@ class DescargarReporteValidacionCommand extends Command
                     $data = $this->ObtenerDataValidacion($f_ini, $f_fin, $cod_empr, $cod_centro_param, $codProceso);
 
                     $nomCentroClean  = preg_replace('/[^A-Za-z0-9_\-]/', '_', $nomCentro);
-                    $nomEmpresaClean = ($cod_empr == 'IACHEM0000010394') ? 'Internacional' : preg_replace('/[^A-Za-z0-9_\-]/', '_', $cod_empr);
+                    $nomEmpresaClean = ($cod_empr == 'IACHEM0000010394') ? 'Internacional' : (($cod_empr == 'IACHEM0000007086') ? 'Comercial' : preg_replace('/[^A-Za-z0-9_\-]/', '_', $cod_empr));
                     $fileName        = 'Reporte_Validacion_' . $nomEmpresaClean . '_' . $codProceso . '_' . $nomCentroClean . '_' . date('Ymd', strtotime($f_ini)) . '_' . date('Ymd', strtotime($f_fin));
 
                     $this->line("   -> [2/2] Generando y guardando archivo Excel .xls...");
