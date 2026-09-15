@@ -7,6 +7,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\RecalcularKardexCosto;
 use App\Console\Commands\DescargarReporteCostoCommand;
+use App\Console\Commands\DescargarReporteValidacionCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -17,7 +18,8 @@ class Kernel extends ConsoleKernel
      */
     protected $commands = [
         RecalcularKardexCosto::class,
-        DescargarReporteCostoCommand::class
+        DescargarReporteCostoCommand::class,
+        DescargarReporteValidacionCommand::class
     ];
 
     /**
