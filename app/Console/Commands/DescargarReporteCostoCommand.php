@@ -97,6 +97,10 @@ class DescargarReporteCostoCommand extends Command
      */
     public function handle()
     {
+        ini_set('memory_limit', '-1');
+        set_time_limit(0);
+        DB::connection('sqlsrv')->disableQueryLog();
+
         $fecha_ini_input = $this->option('desde') ?: '01-01-' . date('Y');
         $fecha_fin_input = $this->option('hasta') ?: '31-08-' . date('Y');
         $cod_empr        = $this->option('empresa') ?: 'IACHEM0000010394';
@@ -108,7 +112,7 @@ class DescargarReporteCostoCommand extends Command
         $f_fin = date("Y-m-d", strtotime($fecha_fin_input));
 
         if (empty($outputFolder)) {
-            $outputFolder = storage_path('app/reportes_costo_produccion/' . date('Ymd_His'));
+            $outputFolder = storage_path('app/reportes_costo_produccion/' . date('Ymd'));
         }
 
         if (!file_exists($outputFolder)) {
@@ -130,7 +134,10 @@ class DescargarReporteCostoCommand extends Command
 
         $allCentros = $this->getCentros();
         if (!empty($centroFilter)) {
-            if (isset($allCentros[$centroFilter])) {
+            $centroUpper = strtoupper(trim($centroFilter));
+            if ($centroUpper === 'TOD' || $centroUpper === 'TODOS') {
+                $centros = $allCentros;
+            } else if (isset($allCentros[$centroFilter])) {
                 $centros = [$centroFilter => $allCentros[$centroFilter]];
             } else {
                 $centros = [$centroFilter => $centroFilter];
@@ -139,15 +146,20 @@ class DescargarReporteCostoCommand extends Command
             $centros = $allCentros;
         }
 
-        $totalProcesados = 0;
-        $totalExitosos   = 0;
-        $totalErrores    = 0;
+        $totalCombinaciones = count($procesos) * count($centros);
+        $totalProcesados    = 0;
+        $totalExitosos      = 0;
+        $totalErrores       = 0;
 
         foreach ($procesos as $codProceso) {
             foreach ($centros as $codCentro => $nomCentro) {
                 $totalProcesados++;
+                $porcentaje = round(($totalProcesados / $totalCombinaciones) * 100);
                 $this->line("");
-                $this->info("[{$totalProcesados}] Procesando -> Proceso: <comment>{$codProceso}</comment> | Centro: <comment>{$nomCentro}</comment>");
+                $this->info("--------------------------------------------------------------------------");
+                $this->info("[{$totalProcesados}/{$totalCombinaciones}] ({$porcentaje}%) | Proceso: <comment>{$codProceso}</comment> | Centro: <comment>{$nomCentro}</comment>");
+                $this->line("   -> [1/2] Consultando base de datos y procesando datos...");
+                $startTime = microtime(true);
 
                 try {
                     $cod_centro_param = ($codCentro == 'TOD') ? '' : $codCentro;
@@ -159,6 +171,8 @@ class DescargarReporteCostoCommand extends Command
                     $nomCentroClean  = preg_replace('/[^A-Za-z0-9_\-]/', '_', $nomCentro);
                     $nomEmpresaClean = ($cod_empr == 'IACHEM0000010394') ? 'Internacional' : preg_replace('/[^A-Za-z0-9_\-]/', '_', $cod_empr);
                     $fileName        = 'Reporte_Costo_' . $nomEmpresaClean . '_' . $codProceso . '_' . $nomCentroClean . '_' . date('Ymd', strtotime($f_ini)) . '_' . date('Ymd', strtotime($f_fin));
+
+                    $this->line("   -> [2/2] Generando y guardando archivo Excel .xls...");
 
                     // 2. Generar Excel
                     $excelObj = Excel::create($fileName, function($excel) use (
@@ -381,7 +395,8 @@ class DescargarReporteCostoCommand extends Command
 
                     $excelObj->store('xls', $outputFolder, true);
                     $totalExitosos++;
-                    $this->info("   [✓] Guardado: {$fileName}.xls");
+                    $duration = round(microtime(true) - $startTime, 2);
+                    $this->info("   [✓] Guardado con éxito: {$fileName}.xls ({$duration}s)");
 
                 } catch (\Exception $e) {
                     $totalErrores++;
