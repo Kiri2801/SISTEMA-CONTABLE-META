@@ -3839,21 +3839,39 @@ class ComprasController extends Controller
                 $idoctipo = $TXT_TIPO_REFERENCIA;
                 $linea = 1;
 
+                $cod_tipo_asiento = $tipo_asiento ? $tipo_asiento->COD_CATEGORIA : ($COD_CATEGORIA_TIPO_ASIENTO ?? '');
+                $nom_tipo_asiento = $tipo_asiento ? $tipo_asiento->NOM_CATEGORIA : ($TXT_CATEGORIA_TIPO_ASIENTO ?? '');
+
+                $cod_moneda_aux = $moneda_asiento_aux ? $moneda_asiento_aux->COD_CATEGORIA : ($COD_CATEGORIA_MONEDA ?? '');
+                $nom_moneda_aux = $moneda_asiento_aux ? $moneda_asiento_aux->NOM_CATEGORIA : ($TXT_CATEGORIA_MONEDA ?? '');
+
+                $cod_empr_cli_aux = $empresa_doc_asiento_aux ? $empresa_doc_asiento_aux->COD_EMPR : ($COD_EMPR_CLI ?? '');
+                $nom_empr_cli_aux = $empresa_doc_asiento_aux ? $empresa_doc_asiento_aux->NOM_EMPR : ($TXT_EMPR_CLI ?? '');
+
+                $cod_tipo_doc_aux = $tipo_doc_asiento_aux ? $tipo_doc_asiento_aux->COD_TIPO_DOCUMENTO : ($COD_CATEGORIA_TIPO_DOCUMENTO ?? '');
+                $txt_tipo_doc_aux = $tipo_doc_asiento_aux ? $tipo_doc_asiento_aux->TXT_TIPO_DOCUMENTO : ($TXT_CATEGORIA_TIPO_DOCUMENTO ?? '');
+
+                $cod_tipo_doc_ref_aux = $tipo_doc_ref_asiento_aux ? $tipo_doc_ref_asiento_aux->COD_TIPO_DOCUMENTO : ($COD_CATEGORIA_TIPO_DOCUMENTO_REF ?? '');
+                $txt_tipo_doc_ref_aux = $tipo_doc_ref_asiento_aux ? $tipo_doc_ref_asiento_aux->TXT_TIPO_DOCUMENTO : ($TXT_CATEGORIA_TIPO_DOCUMENTO_REF ?? '');
+
+                $cod_moneda_conv_aux = $moneda_asiento_conversion_aux ? $moneda_asiento_conversion_aux->COD_CATEGORIA : ($COD_CATEGORIA_MONEDA_CONVERSION ?? '');
+                $nom_moneda_conv_aux = $moneda_asiento_conversion_aux ? $moneda_asiento_conversion_aux->NOM_CATEGORIA : ($TXT_CATEGORIA_MONEDA_CONVERSION ?? '');
+
                 $codAsiento = $this->ejecutarAsientosIUDConSalida(
                     $indicador,
                     $COD_ASIENTO,
                     Session::get('empresas_meta')->COD_EMPR,
                     'CEN0000000000001',
                     $COD_PERIODO,
-                    $tipo_asiento->COD_CATEGORIA,
-                    $tipo_asiento->NOM_CATEGORIA,
+                    $cod_tipo_asiento,
+                    $nom_tipo_asiento,
                     '',
                     $FEC_ASIENTO,
                     $TXT_GLOSA,
                     $COD_CATEGORIA_ESTADO_ASIENTO,
                     $TXT_CATEGORIA_ESTADO_ASIENTO,
-                    $moneda_asiento_aux->COD_CATEGORIA,
-                    $moneda_asiento_aux->NOM_CATEGORIA,
+                    $cod_moneda_aux,
+                    $nom_moneda_aux,
                     $CAN_TIPO_CAMBIO,
                     0.0000,
                     0.0000,
@@ -3867,24 +3885,24 @@ class ComprasController extends Controller
                     Session::get('usuario_meta')->id,
                     '',
                     '',
-                    $empresa_doc_asiento_aux->COD_EMPR,
-                    $empresa_doc_asiento_aux->NOM_EMPR,
-                    $tipo_doc_asiento_aux->COD_TIPO_DOCUMENTO,
-                    $tipo_doc_asiento_aux->TXT_TIPO_DOCUMENTO,
+                    $cod_empr_cli_aux,
+                    $nom_empr_cli_aux,
+                    $cod_tipo_doc_aux,
+                    $txt_tipo_doc_aux,
                     $NRO_SERIE,
                     $NRO_DOC,
                     $FEC_DETRACCION,
                     $NRO_DETRACCION,
                     $CAN_DESCUENTO_DETRACCION,
                     $CAN_TOTAL_DETRACCION,
-                    isset($tipo_doc_ref_asiento_aux) ? $tipo_doc_ref_asiento_aux->COD_TIPO_DOCUMENTO : '',
-                    isset($tipo_doc_ref_asiento_aux) ? $tipo_doc_ref_asiento_aux->TXT_TIPO_DOCUMENTO : '',
+                    $cod_tipo_doc_ref_aux,
+                    $txt_tipo_doc_ref_aux,
                     $NRO_SERIE_REF,
                     $NRO_DOC_REF,
                     $FEC_VENCIMIENTO,
                     0,
-                    $moneda_asiento_conversion_aux->COD_CATEGORIA,
-                    $moneda_asiento_conversion_aux->NOM_CATEGORIA
+                    $cod_moneda_conv_aux,
+                    $nom_moneda_conv_aux
                 );
             }
 
