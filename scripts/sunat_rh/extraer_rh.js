@@ -141,7 +141,7 @@ async function main() {
 
         browser = await puppeteer.launch({
             executablePath: chromePath,
-            headless: isHeadless ? true : false,
+            headless: isHeadless ? 'new' : false,
             ignoreHTTPSErrors: true,
             defaultViewport: null,
             args: [
