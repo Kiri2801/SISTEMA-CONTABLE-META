@@ -134,14 +134,17 @@ async function main() {
     let browser = null;
     let page = null;
     let hasError = false;
+    let userDataDir = null;
 
     try {
         console.log(JSON.stringify({ step: 'launching_browser', message: 'Iniciando conexión con Chrome...' }));
         const chromePath = getChromeExecutable();
 
+        userDataDir = path.resolve(__dirname, 'temp_profile_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
         browser = await puppeteer.launch({
             executablePath: chromePath,
             headless: isHeadless ? 'new' : false,
+            timeout: 30000,
             ignoreHTTPSErrors: true,
             defaultViewport: null,
             args: [
@@ -155,6 +158,7 @@ async function main() {
                 '--disable-blink-features=AutomationControlled',
                 '--disable-infobars',
                 '--start-maximized',
+                `--user-data-dir=${userDataDir}`,
                 '--window-size=1366,768',
                 '--user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
             ]
@@ -461,6 +465,9 @@ async function main() {
             try {
                 await browser.close();
             } catch (e) {}
+        }
+        if (userDataDir && fs.existsSync(userDataDir)) {
+            try { fs.rmSync(userDataDir, { recursive: true, force: true }); } catch (e) {}
         }
         await sleep(300);
         process.exit(hasError ? 1 : 0);
