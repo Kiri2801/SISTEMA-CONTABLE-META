@@ -25,7 +25,7 @@ class DescargarReporteKardexCommand extends Command
     protected $signature = 'kardex:descargar-reporte-kardex
                             {--desde= : Fecha inicio DD-MM-YYYY (opcional, default 01-01-2026)}
                             {--hasta= : Fecha fin DD-MM-YYYY (opcional, default 31-08-2026)}
-                            {--empresa=IACHEM0000010394 : Código de empresa RUC/ID}
+                            {--empresa= : Código de empresa RUC/ID (opcional, por defecto procesa ambas empresas: Internacional y Comercial)}
                             {--centro= : Centro específico a filtrar (opcional)}
                             {--proceso= : Proceso específico a filtrar (opcional, default todos)}
                             {--tipo=PRT : Tipo de Kardex (default PRT)}
@@ -44,6 +44,17 @@ class DescargarReporteKardexCommand extends Command
     public function __construct()
     {
         parent::__construct();
+    }
+
+    /**
+     * Lista de empresas a procesar.
+     */
+    public function getEmpresas()
+    {
+        return [
+            'IACHEM0000010394' => 'Internacional',
+            'IACHEM0000007086' => 'Comercial'
+        ];
     }
 
     /**
@@ -209,7 +220,7 @@ class DescargarReporteKardexCommand extends Command
 
         $fecha_ini_input = $this->option('desde') ?: '01-01-' . date('Y');
         $fecha_fin_input = $this->option('hasta') ?: '31-08-' . date('Y');
-        $cod_empr        = $this->option('empresa') ?: 'IACHEM0000010394';
+        $empresaFilter   = $this->option('empresa');
         $centroFilter    = $this->option('centro');
         $procesoFilter   = $this->option('proceso');
         $tipoKardex      = $this->option('tipo') ?: 'PRT';
@@ -224,6 +235,20 @@ class DescargarReporteKardexCommand extends Command
 
         if (!file_exists($outputFolder)) {
             mkdir($outputFolder, 0777, true);
+        }
+
+        $allEmpresas = $this->getEmpresas();
+        if (!empty($empresaFilter)) {
+            $empUpper = strtoupper(trim($empresaFilter));
+            if ($empUpper === 'TOD' || $empUpper === 'TODOS') {
+                $empresas = $allEmpresas;
+            } else if (isset($allEmpresas[$empresaFilter])) {
+                $empresas = [$empresaFilter => $allEmpresas[$empresaFilter]];
+            } else {
+                $empresas = [$empresaFilter => $empresaFilter];
+            }
+        } else {
+            $empresas = $allEmpresas;
         }
 
         $allProcesos = $this->getProcesos();
@@ -254,7 +279,7 @@ class DescargarReporteKardexCommand extends Command
             $centros = $allCentros;
         }
 
-        $totalCombinaciones = count($centros) * count($procesos);
+        $totalCombinaciones = count($empresas) * count($centros) * count($procesos);
         $totalProcesados    = 0;
         $totalExitosos      = 0;
         $totalOmitidos      = 0;
@@ -263,21 +288,22 @@ class DescargarReporteKardexCommand extends Command
         $this->info("==========================================================================");
         $this->info(" INICIANDO DESCARGA MASIVA DE REPORTES DE KARDEX (EXCEL)");
         $this->info(" Ruta Origen : /gestion-kardex-cascara/mwO (Kardex)");
-        $this->info(" Empresa     : {$cod_empr}");
+        $this->info(" Empresas    : " . implode(', ', array_values($empresas)));
         $this->info(" Rango Fecha : {$fecha_ini_input} al {$fecha_fin_input}");
-        $this->info(" Total Combi : {$totalCombinaciones} (Centros: " . count($centros) . " x Procesos: " . count($procesos) . ")");
+        $this->info(" Total Combi : {$totalCombinaciones} (Empresas: " . count($empresas) . " x Centros: " . count($centros) . " x Procesos: " . count($procesos) . ")");
         $this->info(" Carpeta Out : {$outputFolder}");
         $this->info("==========================================================================");
 
-        foreach ($centros as $codCentro => $nomCentro) {
-            foreach ($procesos as $codProceso) {
-                $totalProcesados++;
-                $porcentaje = round(($totalProcesados / $totalCombinaciones) * 100);
-                $this->line("");
-                $this->info("--------------------------------------------------------------------------");
-                $this->info("[{$totalProcesados}/{$totalCombinaciones}] ({$porcentaje}%) | Centro: <comment>{$nomCentro}</comment> | Proceso: <comment>{$codProceso}</comment>");
-                $this->line("   -> [1/2] Consultando saldos iniciales y movimientos de Kardex...");
-                $startTime = microtime(true);
+        foreach ($empresas as $cod_empr => $nomEmpresa) {
+            foreach ($centros as $codCentro => $nomCentro) {
+                foreach ($procesos as $codProceso) {
+                    $totalProcesados++;
+                    $porcentaje = round(($totalProcesados / $totalCombinaciones) * 100);
+                    $this->line("");
+                    $this->info("--------------------------------------------------------------------------");
+                    $this->info("[{$totalProcesados}/{$totalCombinaciones}] ({$porcentaje}%) | Empresa: <comment>{$nomEmpresa}</comment> | Centro: <comment>{$nomCentro}</comment> | Proceso: <comment>{$codProceso}</comment>");
+                    $this->line("   -> [1/2] Consultando saldos iniciales y movimientos de Kardex...");
+                    $startTime = microtime(true);
 
                 try {
                     $cod_centro_param = ($codCentro == 'TOD') ? '' : $codCentro;
@@ -476,6 +502,7 @@ class DescargarReporteKardexCommand extends Command
                 }
             }
         }
+    }
 
         $this->line("");
         $this->info("==========================================================================");

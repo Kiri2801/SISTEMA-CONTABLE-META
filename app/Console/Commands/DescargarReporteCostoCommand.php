@@ -42,7 +42,7 @@ class DescargarReporteCostoCommand extends Command
     protected $signature = 'kardex:descargar-reporte-costo
                             {--desde= : Fecha inicio DD-MM-YYYY (opcional, default 01-01-2026)}
                             {--hasta= : Fecha fin DD-MM-YYYY (opcional, default 31-08-2026)}
-                            {--empresa=IACHEM0000010394 : Código de empresa RUC/ID}
+                            {--empresa= : Código de empresa RUC/ID (opcional, por defecto procesa ambas empresas: Internacional y Comercial)}
                             {--proceso= : Proceso específico a filtrar (opcional)}
                             {--centro= : Centro específico a filtrar (opcional)}
                             {--output= : Carpeta de destino personalizada donde guardar los archivos .xls}';
@@ -60,6 +60,17 @@ class DescargarReporteCostoCommand extends Command
     public function __construct()
     {
         parent::__construct();
+    }
+
+    /**
+     * Lista de empresas a procesar.
+     */
+    public function getEmpresas()
+    {
+        return [
+            'IACHEM0000010394' => 'Internacional',
+            'IACHEM0000007086' => 'Comercial'
+        ];
     }
 
     /**
@@ -103,7 +114,7 @@ class DescargarReporteCostoCommand extends Command
 
         $fecha_ini_input = $this->option('desde') ?: '01-01-' . date('Y');
         $fecha_fin_input = $this->option('hasta') ?: '31-08-' . date('Y');
-        $cod_empr        = $this->option('empresa') ?: 'IACHEM0000010394';
+        $empresaFilter   = $this->option('empresa');
         $procesoFilter   = $this->option('proceso');
         $centroFilter    = $this->option('centro');
         $outputFolder    = $this->option('output');
@@ -119,13 +130,19 @@ class DescargarReporteCostoCommand extends Command
             mkdir($outputFolder, 0777, true);
         }
 
-        $this->info("==========================================================================");
-        $this->info(" INICIANDO DESCARGA MASIVA DE REPORTES DE COSTO DE PRODUCCIÓN (EXCEL)");
-        $this->info(" Ruta Origen : /gestion-ple-kardex-envases/9rx (Botón Reporte Costo)");
-        $this->info(" Empresa     : {$cod_empr}");
-        $this->info(" Rango Fecha : {$fecha_ini_input} al {$fecha_fin_input}");
-        $this->info(" Carpeta Out : {$outputFolder}");
-        $this->info("==========================================================================");
+        $allEmpresas = $this->getEmpresas();
+        if (!empty($empresaFilter)) {
+            $empUpper = strtoupper(trim($empresaFilter));
+            if ($empUpper === 'TOD' || $empUpper === 'TODOS') {
+                $empresas = $allEmpresas;
+            } else if (isset($allEmpresas[$empresaFilter])) {
+                $empresas = [$empresaFilter => $allEmpresas[$empresaFilter]];
+            } else {
+                $empresas = [$empresaFilter => $empresaFilter];
+            }
+        } else {
+            $empresas = $allEmpresas;
+        }
 
         $procesos = $this->getProcesosCP();
         if (!empty($procesoFilter)) {
@@ -146,20 +163,30 @@ class DescargarReporteCostoCommand extends Command
             $centros = $allCentros;
         }
 
-        $totalCombinaciones = count($procesos) * count($centros);
+        $totalCombinaciones = count($empresas) * count($procesos) * count($centros);
         $totalProcesados    = 0;
         $totalExitosos      = 0;
         $totalOmitidos      = 0;
         $totalErrores       = 0;
 
-        foreach ($procesos as $codProceso) {
-            foreach ($centros as $codCentro => $nomCentro) {
-                $totalProcesados++;
-                $porcentaje = round(($totalProcesados / $totalCombinaciones) * 100);
-                $this->line("");
-                $this->info("--------------------------------------------------------------------------");
-                $this->info("[{$totalProcesados}/{$totalCombinaciones}] ({$porcentaje}%) | Proceso: <comment>{$codProceso}</comment> | Centro: <comment>{$nomCentro}</comment>");
-                $this->line("   -> [1/2] Consultando base de datos y procesando datos...");
+        $this->info("==========================================================================");
+        $this->info(" INICIANDO DESCARGA MASIVA DE REPORTES DE COSTO DE PRODUCCIÓN (EXCEL)");
+        $this->info(" Ruta Origen : /gestion-ple-kardex-envases/9rx (Botón Reporte Costo)");
+        $this->info(" Empresas    : " . implode(', ', array_values($empresas)));
+        $this->info(" Rango Fecha : {$fecha_ini_input} al {$fecha_fin_input}");
+        $this->info(" Total Combi : {$totalCombinaciones} (Empresas: " . count($empresas) . " x Procesos: " . count($procesos) . " x Centros: " . count($centros) . ")");
+        $this->info(" Carpeta Out : {$outputFolder}");
+        $this->info("==========================================================================");
+
+        foreach ($empresas as $cod_empr => $nomEmpresa) {
+            foreach ($procesos as $codProceso) {
+                foreach ($centros as $codCentro => $nomCentro) {
+                    $totalProcesados++;
+                    $porcentaje = round(($totalProcesados / $totalCombinaciones) * 100);
+                    $this->line("");
+                    $this->info("--------------------------------------------------------------------------");
+                    $this->info("[{$totalProcesados}/{$totalCombinaciones}] ({$porcentaje}%) | Empresa: <comment>{$nomEmpresa}</comment> | Proceso: <comment>{$codProceso}</comment> | Centro: <comment>{$nomCentro}</comment>");
+                    $this->line("   -> [1/2] Consultando base de datos y procesando datos...");
                 $startTime = microtime(true);
 
                 try {
@@ -416,6 +443,7 @@ class DescargarReporteCostoCommand extends Command
                 }
             }
         }
+    }
 
         $this->line("");
         $this->info("==========================================================================");
