@@ -8,6 +8,9 @@ use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
 use App\Console\Commands\RecalcularKardexCosto;
 use App\Console\Commands\DescargarReporteCostoCommand;
 use App\Console\Commands\DescargarReporteValidacionCommand;
+use App\Console\Commands\DescargarReporteCostoDetalleCommand;
+use App\Console\Commands\DescargarReporteEcuacionCostoCommand;
+use App\Console\Commands\DescargarReporteKardexCommand;
 
 class Kernel extends ConsoleKernel
 {
@@ -19,7 +22,10 @@ class Kernel extends ConsoleKernel
     protected $commands = [
         RecalcularKardexCosto::class,
         DescargarReporteCostoCommand::class,
-        DescargarReporteValidacionCommand::class
+        DescargarReporteValidacionCommand::class,
+        DescargarReporteCostoDetalleCommand::class,
+        DescargarReporteEcuacionCostoCommand::class,
+        DescargarReporteKardexCommand::class
     ];
 
     /**

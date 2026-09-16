@@ -149,6 +149,7 @@ class DescargarReporteValidacionCommand extends Command
         $totalCombinaciones = count($procesos) * count($centros);
         $totalProcesados    = 0;
         $totalExitosos      = 0;
+        $totalOmitidos      = 0;
         $totalErrores       = 0;
 
         foreach ($procesos as $codProceso) {
@@ -166,6 +167,14 @@ class DescargarReporteValidacionCommand extends Command
 
                     // 1. Obtener Data de Validación
                     $data = $this->ObtenerDataValidacion($f_ini, $f_fin, $cod_empr, $cod_centro_param, $codProceso);
+
+                    $tieneMovimientos = (!empty($data['ls_Productos']) || !empty($data['ls_SaldoInicial']) || !empty($data['ls_Producido']) || !empty($data['ls_OtrosIngresos']));
+                    if (!$tieneMovimientos) {
+                        $totalOmitidos++;
+                        $duration = round(microtime(true) - $startTime, 2);
+                        $this->warn("   -> ⚠️ Sin movimientos para [{$codProceso} - {$nomCentro}]. Omitiendo generación. ({$duration}s)");
+                        continue;
+                    }
 
                     $nomCentroClean  = preg_replace('/[^A-Za-z0-9_\-]/', '_', $nomCentro);
                     $nomEmpresaClean = ($cod_empr == 'IACHEM0000010394') ? 'Internacional' : (($cod_empr == 'IACHEM0000007086') ? 'Comercial' : preg_replace('/[^A-Za-z0-9_\-]/', '_', $cod_empr));
@@ -220,6 +229,7 @@ class DescargarReporteValidacionCommand extends Command
         $this->info(" DESCARGA MASIVA DE VALIDACIÓN FINALIZADA");
         $this->info(" Total Solicitados : {$totalProcesados}");
         $this->info(" Exitosos          : {$totalExitosos}");
+        $this->info(" Omitidos (Sin Data): {$totalOmitidos}");
         $this->info(" Con Errores       : {$totalErrores}");
         $this->info(" Archivos en       : {$outputFolder}");
         $this->info("==========================================================================");

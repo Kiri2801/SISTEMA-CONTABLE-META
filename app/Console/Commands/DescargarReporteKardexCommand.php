@@ -1,0 +1,490 @@
+<?php
+
+namespace App\Console\Commands;
+
+use Illuminate\Console\Command;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use DateTime;
+use Excel;
+use PDO;
+
+use App\Modelos\ALMRegistroKardex;
+use App\Modelos\ALMProducto;
+use App\Traits\GeneralesTraits;
+
+class DescargarReporteKardexCommand extends Command
+{
+    use GeneralesTraits;
+
+    /**
+     * Nombre y firma del comando Artisan.
+     *
+     * @var string
+     */
+    protected $signature = 'kardex:descargar-reporte-kardex
+                            {--desde= : Fecha inicio DD-MM-YYYY (opcional, default 01-01-2026)}
+                            {--hasta= : Fecha fin DD-MM-YYYY (opcional, default 31-08-2026)}
+                            {--empresa=IACHEM0000010394 : Código de empresa RUC/ID}
+                            {--centro= : Centro específico a filtrar (opcional)}
+                            {--proceso= : Proceso específico a filtrar (opcional, default todos)}
+                            {--tipo=PRT : Tipo de Kardex (default PRT)}
+                            {--output= : Carpeta de destino personalizada donde guardar los archivos .xls}';
+
+    /**
+     * Descripción del comando.
+     *
+     * @var string
+     */
+    protected $description = 'Descarga masiva de reportes de Kardex en Excel por cada Proceso y Centro (ruta: /gestion-kardex-cascara/mwO)';
+
+    /**
+     * Constructor.
+     */
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    /**
+     * Lista de procesos disponibles para Kardex.
+     */
+    public function getProcesos()
+    {
+        return [
+            'AÑEJAMIENTO'         => 'AÑEJAMIENTO',
+            'BOBINAS'             => 'BOBINAS',
+            'CASCARA'             => 'CASCARA',
+            'CASCARA_UNION'       => 'CASCARA_UNION',
+            'CASCARA_CONSOLIDADO' => 'CASCARA CONSOLIDADO',
+            'CASCARILLA'          => 'CASCARILLA',
+            'COMERCIALIZACION'    => 'COMERCIALIZACION',
+            'COMPRAS_ENVASES'     => 'COMPRAS_ENVASES',
+            'COMPACTADO'          => 'COMPACTADO',
+            'ENVASES'             => 'ENVASES',
+            'EMBOLSADO'           => 'EMBOLSADO',
+            'FERTILIZANTES'       => 'FERTILIZANTES',
+            'IMPORTACION'         => 'IMPORTACION',
+            'MEZCLAARTESANAL'     => 'MEZCLAARTESANAL',
+            'MEZCLAINDUSTRIAL'    => 'MEZCLAINDUSTRIAL',
+            'PILADO'              => 'PILADO',
+            'REPROCESO'           => 'REPROCESO',
+            'MATERIALESAUXILIARES' => 'MATERIALES AUXILIARES',
+            'TEMPORAL'            => 'TEMPORAL'
+        ];
+    }
+
+    /**
+     * Lista de centros / sedes.
+     */
+    public function getCentros()
+    {
+        return [
+            'TOD'              => 'TODOS',
+            'CEN0000000000001' => 'CHICLAYO',
+            'CEN0000000000004' => 'RIOJA',
+            'CEN0000000000006' => 'BELLAVISTA',
+            'CEN0000000000002' => 'LIMA'
+        ];
+    }
+
+    public function EsCascara($codProceso)
+    {
+        return ($codProceso == 'CASCARA' || $codProceso == 'CASCARA_UNION' || $codProceso == 'CASCARA_CONSOLIDADO');
+    }
+
+    public function NomCascara($codProceso)
+    {
+        return str_replace('_', ' ', $codProceso);
+    }
+
+    public function ListarPTInicial($cod_empr, $cod_centro, $codProceso, $fec_ini)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX @EMPRESA = ?, @CENTRO = ?, @FECHA = ?, @NOM_MAQ = ?');
+        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro, PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini, PDO::PARAM_STR);
+        $stmt->bindParam(4, $codProceso, PDO::PARAM_STR);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function ListarPTInicialCascara($cod_empr, $cod_centro, $codProceso, $fec_ini)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX_CASCARA @EMPRESA = ?, @CENTRO = ?, @FECHA = ?, @NOM_MAQ = ?');
+        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_centro, PDO::PARAM_STR);
+        $stmt->bindParam(3, $fec_ini, PDO::PARAM_STR);
+        $stmt->bindParam(4, $codProceso, PDO::PARAM_STR);
+        $stmt->execute();
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function ObtenerDataCascara($fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $codProceso)
+    {
+        $modelo = new ALMRegistroKardex();
+        $datos = $modelo->selectRaw("*, MONTH(FEC_EMISION) as NRO_MES,
+                                        CASE OPERACION
+                                            WHEN 'CONSUMO PILADO' THEN 'SPR'
+                                            WHEN 'CONSUMO POR UNIÓN DE LOTES' THEN 'SUN'
+                                            WHEN 'INGRESO POR UNION DE LOTES' THEN 'IUN'
+                                            WHEN 'FACTURA' THEN 'CLQ'
+                                            WHEN 'INGRESO POR EXTORNO' THEN 'IOT'
+                                            WHEN 'INGRESO POR TRANSFERENCIA' THEN 'IOT'
+                                            WHEN 'LIQUIDACION COMPRA' THEN 'CLQ'
+                                            WHEN 'SALIDA POR EXTORNO' THEN 'SOT'
+                                            WHEN 'SALIDA POR TRANSFERENCIA' THEN 'SOT'
+                                            ELSE ''
+                                        END AS TIP_MOV")
+                    ->where('COD_ACTIVO', 1)
+                    ->where('COD_EMPR', $cod_empr)
+                    ->Centro($cod_centro)
+                    ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? AND CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini, $fecha_fin])
+                    ->when($codProceso === 'CASCARA_CONSOLIDADO', function ($q) {
+                        $q->whereIn('TIPO_KX', ['CASCARA', 'CASCARA_UNION']);
+                    }, function ($q) use ($codProceso) {
+                        $q->where('TIPO_KX', $codProceso);
+                    })
+                    ->get()
+                    ->toArray();
+        return $datos;
+    }
+
+    public function AgregarHojaResumen($excel, $titulo, $g_producto, $datos, $mes)
+    {
+        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos) {
+            $sheet->setWidth('A', 28);
+            $sheet->setWidth('B', 30);
+            $sheet->setWidth('C', 15);
+            $sheet->setWidth('D', 15);
+            $sheet->setWidth('E', 15);
+            $sheet->setWidth('F', 15);
+            $sheet->setWidth('G', 15);
+            $sheet->setWidth('H', 15);
+            $sheet->setWidth('I', 15);
+            $sheet->setWidth('J', 15);
+            $sheet->setWidth('K', 15);
+            $sheet->setWidth('L', 15);
+            $sheet->setWidth('M', 15);
+            $sheet->setWidth('N', 15);
+            $sheet->loadView('kardex/ajax/reportekardexcascararesumenkg')->with('lsData', $g_producto)
+                                                                         ->with('lsMov', $datos)
+                                                                         ->with('mes', $mes)
+                                                                         ->with('tip_rep', $titulo);
+        });
+    }
+
+    public function AgregarHojaResumenPT($excel, $titulo, $g_producto, $datos, $mes)
+    {
+        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos) {
+            $sheet->setWidth('A', 28);
+            $sheet->setWidth('B', 30);
+            $sheet->setWidth('C', 15);
+            $sheet->setWidth('D', 15);
+            $sheet->setWidth('E', 15);
+            $sheet->setWidth('F', 15);
+            $sheet->setWidth('G', 15);
+            $sheet->setWidth('H', 15);
+            $sheet->setWidth('I', 15);
+            $sheet->setWidth('J', 15);
+            $sheet->setWidth('K', 15);
+            $sheet->setWidth('L', 15);
+            $sheet->setWidth('M', 15);
+            $sheet->setWidth('N', 15);
+            $sheet->loadView('kardex/ajax/reportekardexptresumen')->with('lsData', $g_producto)
+                                                                         ->with('lsMov', $datos)
+                                                                         ->with('mes', $mes)
+                                                                         ->with('tip_rep', 'SOLES');
+        });
+    }
+
+    /**
+     * Maneja la ejecución del comando.
+     */
+    public function handle()
+    {
+        ini_set('memory_limit', '-1');
+        set_time_limit(0);
+        DB::connection('sqlsrv')->disableQueryLog();
+
+        $fecha_ini_input = $this->option('desde') ?: '01-01-' . date('Y');
+        $fecha_fin_input = $this->option('hasta') ?: '31-08-' . date('Y');
+        $cod_empr        = $this->option('empresa') ?: 'IACHEM0000010394';
+        $centroFilter    = $this->option('centro');
+        $procesoFilter   = $this->option('proceso');
+        $tipoKardex      = $this->option('tipo') ?: 'PRT';
+        $outputFolder    = $this->option('output');
+
+        $f_ini = date("Y-m-d", strtotime($fecha_ini_input));
+        $f_fin = date("Y-m-d", strtotime($fecha_fin_input));
+
+        if (empty($outputFolder)) {
+            $outputFolder = storage_path('app/reportes_kardex/' . date('Ymd'));
+        }
+
+        if (!file_exists($outputFolder)) {
+            mkdir($outputFolder, 0777, true);
+        }
+
+        $allProcesos = $this->getProcesos();
+        if (!empty($procesoFilter)) {
+            $procUpper = strtoupper(trim($procesoFilter));
+            if ($procUpper === 'TOD' || $procUpper === 'TODOS') {
+                $procesos = array_keys($allProcesos);
+            } else if (isset($allProcesos[$procUpper])) {
+                $procesos = [$procUpper];
+            } else {
+                $procesos = [$procUpper];
+            }
+        } else {
+            $procesos = array_keys($allProcesos);
+        }
+
+        $allCentros = $this->getCentros();
+        if (!empty($centroFilter)) {
+            $centroUpper = strtoupper(trim($centroFilter));
+            if ($centroUpper === 'TOD' || $centroUpper === 'TODOS') {
+                $centros = $allCentros;
+            } else if (isset($allCentros[$centroFilter])) {
+                $centros = [$centroFilter => $allCentros[$centroFilter]];
+            } else {
+                $centros = [$centroFilter => $centroFilter];
+            }
+        } else {
+            $centros = $allCentros;
+        }
+
+        $totalCombinaciones = count($centros) * count($procesos);
+        $totalProcesados    = 0;
+        $totalExitosos      = 0;
+        $totalOmitidos      = 0;
+        $totalErrores       = 0;
+
+        $this->info("==========================================================================");
+        $this->info(" INICIANDO DESCARGA MASIVA DE REPORTES DE KARDEX (EXCEL)");
+        $this->info(" Ruta Origen : /gestion-kardex-cascara/mwO (Kardex)");
+        $this->info(" Empresa     : {$cod_empr}");
+        $this->info(" Rango Fecha : {$fecha_ini_input} al {$fecha_fin_input}");
+        $this->info(" Total Combi : {$totalCombinaciones} (Centros: " . count($centros) . " x Procesos: " . count($procesos) . ")");
+        $this->info(" Carpeta Out : {$outputFolder}");
+        $this->info("==========================================================================");
+
+        foreach ($centros as $codCentro => $nomCentro) {
+            foreach ($procesos as $codProceso) {
+                $totalProcesados++;
+                $porcentaje = round(($totalProcesados / $totalCombinaciones) * 100);
+                $this->line("");
+                $this->info("--------------------------------------------------------------------------");
+                $this->info("[{$totalProcesados}/{$totalCombinaciones}] ({$porcentaje}%) | Centro: <comment>{$nomCentro}</comment> | Proceso: <comment>{$codProceso}</comment>");
+                $this->line("   -> [1/2] Consultando saldos iniciales y movimientos de Kardex...");
+                $startTime = microtime(true);
+
+                try {
+                    $cod_centro_param = ($codCentro == 'TOD') ? '' : $codCentro;
+
+                    // 1. Obtener saldos iniciales y movimientos
+                    $datos   = [];
+                    $inicial = [];
+
+                    if ($this->EsCascara($codProceso)) {
+                        if ($codProceso == 'CASCARA_CONSOLIDADO') {
+                            $inicial = array_merge(
+                                $this->ListarPTInicialCascara($cod_empr, $cod_centro_param, 'CASCARA', $f_ini),
+                                $this->ListarPTInicialCascara($cod_empr, $cod_centro_param, 'CASCARA_UNION', $f_ini)
+                            );
+                        } else {
+                            $inicial = $this->ListarPTInicialCascara($cod_empr, $cod_centro_param, $codProceso, $f_ini);
+                        }
+                        $datos = $this->ObtenerDataCascara($f_ini, $f_fin, $cod_empr, $cod_centro_param, $codProceso);
+                    } else {
+                        $inicial = $this->ListarPTInicial($cod_empr, $cod_centro_param, $codProceso, $f_ini);
+
+                        $datos = ALMRegistroKardex::Where('COD_ACTIVO', 1)
+                                            ->Where('COD_EMPR', $cod_empr)
+                                            ->Centro($cod_centro_param)
+                                            ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$f_ini, $f_fin])
+                                            ->Where('TIPO_KX', $codProceso)
+                                            ->get()
+                                            ->toArray();
+
+                        foreach ($datos as &$d) {
+                            $d['NRO_MES'] = intval(date('m', strtotime($d['FEC_EMISION'])));
+                            $op   = trim($d['OPERACION']);
+                            $tipo = $d['TIPO'];
+
+                            if ($tipo == 'E') {
+                                if (in_array($op, ['PILADO', 'EMBOLSADO', 'AÑEJAMIENTO', 'MEZCLAINDUSTRIAL', 'MEZCLAARTESANAL', 'REPROCESO'])) {
+                                    $d['TIP_MOV'] = 'IPR';
+                                } elseif (in_array($op, ['INGRESO POR TRANSFERENCIA DE PRODUCTO TERMINADO', 'INGRESO POR TRANSFERENCIA LOCAL DE PROD. TERMINADO', 'INGRESO POR TRANSFERENCIA'])) {
+                                    $d['TIP_MOV'] = 'ITR';
+                                } elseif ($op == 'INGRESO POR UNION DE LOTES') {
+                                    $d['TIP_MOV'] = 'IUN';
+                                } else {
+                                    $d['TIP_MOV'] = 'IOT';
+                                }
+                            } else {
+                                if (in_array($op, ['SALIDA POR VENTAS', 'VENTA'])) {
+                                    $d['TIP_MOV'] = 'VTA';
+                                } elseif (in_array($op, ['CONSUMO PILADO', 'CONSUMO EMBOLSADO', 'CONSUMO AÑEJAMIENTO', 'CONSUMO MEZCLAINDUSTRIAL', 'CONSUMO MEZCLAARTESANAL', 'CONSUMO REPROCESO', 'CONSUMO COMPACTADO', 'SALIDA DE PRODUCTO TERMINADO A PROCESO'])) {
+                                    $d['TIP_MOV'] = 'SPR';
+                                } elseif (in_array($op, ['SALIDA POR TRANSFERENCIA ENTRE SEDES DE PROD. TERMINADO', 'SALIDA POR TRANSFERENCIA LOCAL DE PROD. TERMINADO', 'SALIDA POR TRANSFERENCIA'])) {
+                                    $d['TIP_MOV'] = 'STR';
+                                } elseif ($op == 'CONSUMO POR UNIÓN DE LOTES') {
+                                    $d['TIP_MOV'] = 'SUN';
+                                } else {
+                                    $d['TIP_MOV'] = 'SOT';
+                                }
+                            }
+                        }
+                        unset($d);
+                    }
+
+                    // Agrupar productos por categoría
+                    $g_producto = [];
+                    foreach ($inicial as $item) {
+                        $cod_pro = $item["COD_PRODUCTO"];
+                        $cod_cen = $item["COD_CENTRO"];
+                        $g_producto[$cod_pro][$cod_cen][] = $item;
+                    }
+
+                    $producto_agregar_ini = [];
+                    $codigos = array_column($datos, 'COD_PRODUCTO');
+                    $codigosUnicos = array_unique($codigos);
+
+                    foreach ($codigosUnicos as $codigo) {
+                        if (!array_key_exists($codigo, $g_producto)) {
+                            $producto_agregar_ini[$codigo] = [
+                                'COD_PRODUCTO' => $codigo,
+                                'CAN_FIN_MAT' => 0,
+                                'CAN_COSTO' => 0,
+                                'NOM_PRODUCTO' => ALMProducto::where('COD_PRODUCTO', $codigo)->value('NOM_PRODUCTO'),
+                            ];
+                        }
+                    }
+
+                    foreach ($producto_agregar_ini as $item) {
+                        $cod_pro = $item['COD_PRODUCTO'];
+                        $cod_cen = $cod_centro_param;
+                        $g_producto[$cod_pro][$cod_cen][] = $item;
+                    }
+
+                    if (empty($g_producto) && empty($datos)) {
+                        $totalOmitidos++;
+                        $duration = round(microtime(true) - $startTime, 2);
+                        $this->warn("   -> ⚠️ Sin registros de Kardex para [{$nomCentro}] - [{$codProceso}]. Omitiendo. ({$duration}s)");
+                        continue;
+                    }
+
+                    $nomCentroClean  = preg_replace('/[^A-Za-z0-9_\-]/', '_', $nomCentro);
+                    $nomProcesoClean = preg_replace('/[^A-Za-z0-9_\-]/', '_', $codProceso);
+                    $nomEmpresaClean = ($cod_empr == 'IACHEM0000010394') ? 'Internacional' : (($cod_empr == 'IACHEM0000007086') ? 'Comercial' : preg_replace('/[^A-Za-z0-9_\-]/', '_', $cod_empr));
+                    $fileName        = 'Reporte_Kardex_' . $nomEmpresaClean . '_' . $nomCentroClean . '_' . $nomProcesoClean . '_' . date('Ymd', strtotime($f_ini)) . '_' . date('Ymd', strtotime($f_fin));
+
+                    $this->line("   -> [2/2] Generando y guardando archivo Excel .xls...");
+
+                    $cmdSelf = $this;
+                    $excelObj = Excel::create($fileName, function($excel) use ($cmdSelf, $g_producto, $datos, $f_ini, $codProceso) {
+                        $stck_ini = 0;
+                        $fecha = new DateTime($f_ini);
+                        $mes = $fecha->format('m');
+
+                        foreach ($g_producto as $index => $item) {
+                            $stck_ini = 0;
+                            $cost_ini = 0;
+                            $tota_cos = 0;
+                            $nombre   = '';
+
+                            foreach ($item as $centrosData) {
+                                foreach ($centrosData as $det) {
+                                    $stck_ini += (float) $det['CAN_FIN_MAT'];
+                                    $tota_cos += ((float) $det['CAN_FIN_MAT'] * (float) $det['CAN_COSTO']);
+                                    $nombre    = $det['NOM_PRODUCTO'];
+                                }
+                            }
+
+                            $npestania = str_replace("/", "%", substr($nombre, 0, 31));
+                            $cost_ini  = ($stck_ini == 0) ? 0 : ($tota_cos / $stck_ini);
+
+                            $saldo_inicial = [
+                                "INICIAL" => "APERTURA",
+                                "FEC_INICIAL" => date('d-m-Y', strtotime('-1 day', strtotime($f_ini))),
+                                "NOM_PRODUCTO" => $nombre,
+                                "CAN_INICIAL" => $stck_ini,
+                                "COS_INICIAL" => $cost_ini,
+                                "TOT_INICIAL" => $stck_ini * $cost_ini,
+                            ];
+
+                            $ls_producto = array_filter($datos, function ($obj) use ($index) {
+                                return $obj['COD_PRODUCTO'] === $index;
+                            });
+
+                            usort($ls_producto, function ($a, $b) {
+                                $dateCompare = strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']);
+                                if ($dateCompare === 0) {
+                                    return strcmp($a['TIPO'], $b['TIPO']);
+                                }
+                                return $dateCompare;
+                            });
+
+                            $excel->sheet($npestania, function($sheet) use ($ls_producto, $saldo_inicial) {
+                                $sheet->setWidth('A', 20);
+                                $sheet->setWidth('B', 20);
+                                $sheet->setWidth('C', 20);
+                                $sheet->setWidth('D', 20);
+                                $sheet->setWidth('E', 20);
+                                $sheet->setWidth('F', 30);
+                                $sheet->setWidth('G', 60);
+                                $sheet->setWidth('H', 20);
+                                $sheet->setWidth('I', 20);
+                                $sheet->setWidth('J', 40);
+                                $sheet->setWidth('K', 20);
+                                $sheet->setWidth('L', 20);
+                                $sheet->setWidth('M', 20);
+                                $sheet->setWidth('N', 20);
+                                $sheet->setWidth('O', 20);
+                                $sheet->setWidth('P', 20);
+                                $sheet->setWidth('Q', 20);
+                                $sheet->setWidth('R', 20);
+                                $sheet->setWidth('S', 20);
+                                $sheet->setWidth('T', 20);
+
+                                $sheet->loadView('kardex/ajax/reportekardexProductoTerminado')
+                                      ->with('lskardex', $ls_producto)
+                                      ->with('saldo_inicial', $saldo_inicial);
+                            });
+                        }
+
+                        if ($cmdSelf->EsCascara($codProceso)) {
+                            $cmdSelf->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes);
+                            $cmdSelf->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes);
+                        } else {
+                            $cmdSelf->AgregarHojaResumenPT($excel, 'RESUMEN', $g_producto, $datos, $mes);
+                        }
+                    });
+
+                    $excelObj->store('xls', $outputFolder, true);
+                    $totalExitosos++;
+                    $duration = round(microtime(true) - $startTime, 2);
+                    $this->info("   [✓] Guardado con éxito: {$fileName}.xls ({$duration}s)");
+
+                } catch (\Exception $e) {
+                    $totalErrores++;
+                    $this->error("   [X] Error: " . $e->getMessage());
+                    Log::error("Error descargando reporte de kardex [{$nomCentro} - {$codProceso}]: " . $e->getMessage(), [
+                        'exception' => $e
+                    ]);
+                }
+            }
+        }
+
+        $this->line("");
+        $this->info("==========================================================================");
+        $this->info(" DESCARGA MASIVA DE REPORTES DE KARDEX FINALIZADA");
+        $this->info(" Total Solicitados : {$totalCombinaciones}");
+        $this->info(" Exitosos          : {$totalExitosos}");
+        $this->info(" Omitidos (Sin Data): {$totalOmitidos}");
+        $this->info(" Con Errores       : {$totalErrores}");
+        $this->info(" Archivos en       : {$outputFolder}");
+        $this->info("==========================================================================");
+    }
+}
