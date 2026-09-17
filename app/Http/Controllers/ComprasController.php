@@ -3667,7 +3667,7 @@ class ComprasController extends Controller
 
         return STDEmpresa::where('COD_ESTADO', 1)
             ->whereRaw("NRO_DOCUMENTO + ' ' + NOM_EMPR LIKE ?", ["%{$q}%"])
-            ->selectRaw("COD_EMPR as id, (NRO_DOCUMENTO + ' ' + NOM_EMPR) as text")
+            ->selectRaw("COD_EMPR as id, (NRO_DOCUMENTO + ' ' + NOM_EMPR) as text, NOM_EMPR as nom_empr")
             ->limit(50)
             ->get();
     }

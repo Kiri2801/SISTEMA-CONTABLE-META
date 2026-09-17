@@ -348,29 +348,34 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/slim-select/2.7.0/slimselect.min.js"></script>
 
     <script type="text/javascript">
-        $(document).ready(function () {
-            //initialize the javascript
-            App.init();
-            App.formElements();
-            App.dataTables();
-            $('[data-toggle="tooltip"]').tooltip();
-            $('form').parsley();
-            $('.dinero').inputmask({
-                'alias': 'numeric',
-                'groupSeparator': ',', 'autoGroup': true, 'digits': 4,
-                'digitsOptional': false,
-                'prefix': '',
-                'placeholder': '0'
-            });
-        });
+        (function initApp() {
+            if (typeof $ !== 'undefined') {
+                App.init();
+                App.formElements();
+                App.dataTables();
+                $('[data-toggle="tooltip"]').tooltip();
+                $('form').parsley();
+                $('.dinero').inputmask({
+                    'alias': 'numeric',
+                    'groupSeparator': ',', 'autoGroup': true, 'digits': 4,
+                    'digitsOptional': false,
+                    'prefix': '',
+                    'placeholder': '0'
+                });
+            } else {
+                setTimeout(initApp, 50);
+            }
+        })();
     </script>
 
     <script type="text/javascript">
 
         document.addEventListener("DOMContentLoaded", function () {
 
-            let carpeta = $("#carpeta").val();
-            let _token = $("#token").val();
+            let carpetaEl = document.getElementById("carpeta");
+            let tokenEl = document.getElementById("token");
+            let carpeta = carpetaEl ? carpetaEl.value : '';
+            let _token = tokenEl ? tokenEl.value : '';
             let link = '/buscar-empresa';
 
             let select = new TomSelect("#empresa_asiento", {
@@ -391,7 +396,6 @@
                         },
                         body: JSON.stringify(data)
                     })
-                        //fetch('/buscar-tipo-documento?q=' + encodeURIComponent(query))
                         .then(response => response.json())
                         .then(json => {
                             callback(json);
@@ -408,6 +412,36 @@
                 select.setValue(defaultId); // la selecciona
             }
 
+            if (document.querySelector("#cliente_id_ref")) {
+                let selectRef = new TomSelect("#cliente_id_ref", {
+                    valueField: 'id',
+                    labelField: 'text',
+                    searchField: 'text',
+                    placeholder: "Escriba para buscar...",
+                    preload: true, // carga inicial
+                    load: function (query, callback) {
+                        let data = {
+                            _token: _token,
+                            busqueda: query
+                        };
+                        fetch(carpeta + link, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(data)
+                        })
+                            .then(response => response.json())
+                            .then(json => {
+                                callback(json);
+                            })
+                            .catch(() => {
+                                callback();
+                            });
+                    }
+                });
+            }
+
             window.selects = {};
             document.querySelectorAll("select.slim").forEach(function (el) {
                 window.selects[el.id] = new SlimSelect({
@@ -417,7 +451,9 @@
                 })
             })
 
-            $('.pnlasientos').hide();
+            document.querySelectorAll('.pnlasientos').forEach(function (el) {
+                el.style.display = 'none';
+            });
 
         });
 

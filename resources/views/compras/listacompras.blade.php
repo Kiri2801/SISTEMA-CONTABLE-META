@@ -250,8 +250,10 @@
 
         document.addEventListener("DOMContentLoaded", function () {
 
-            let carpeta = $("#carpeta").val();
-            let _token = $("#token").val();
+            let carpetaEl = document.getElementById("carpeta");
+            let tokenEl = document.getElementById("token");
+            let carpeta = carpetaEl ? carpetaEl.value : '';
+            let _token = tokenEl ? tokenEl.value : '';
             let link = '/buscar-empresa';
 
             let select = new TomSelect("#empresa_asiento", {
@@ -287,6 +289,36 @@
             if (defaultId) {
                 select.addOption({id: defaultId, text: defaultText}); // añade la opción
                 select.setValue(defaultId); // la selecciona
+            }
+
+            if (document.querySelector("#cliente_id_ref")) {
+                let selectRef = new TomSelect("#cliente_id_ref", {
+                    valueField: 'id',
+                    labelField: 'text',
+                    searchField: 'text',
+                    placeholder: "Escriba para buscar...",
+                    preload: true, // carga inicial
+                    load: function (query, callback) {
+                        let data = {
+                            _token: _token,
+                            busqueda: query
+                        };
+                        fetch(carpeta + link, {
+                            method: "POST",
+                            headers: {
+                                "Content-Type": "application/json"
+                            },
+                            body: JSON.stringify(data)
+                        })
+                            .then(response => response.json())
+                            .then(json => {
+                                callback(json);
+                            })
+                            .catch(() => {
+                                callback();
+                            });
+                    }
+                });
             }
 
             window.selects = {};

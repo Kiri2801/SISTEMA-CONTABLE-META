@@ -1,3 +1,23 @@
+function limpiar(valor, tipo = 'texto') {
+    if (valor === null || valor === undefined) {
+        if (tipo === 'fecha') return new Date();
+        if (tipo === 'numero') return 0;
+        return '';
+    }
+
+    if (tipo === 'numero') {
+        let n = parseFloat(valor);
+        return isNaN(n) ? 0 : n;
+    }
+
+    if (tipo === 'fecha') {
+        let d = new Date(valor);
+        return isNaN(d.getTime()) ? new Date() : d;
+    }
+
+    return valor.toString().trim();
+}
+
 $(document).ready(function () {
 
     // Ajustar cabeceras cuando se cambie a la pestaña "DETALLE"
@@ -1084,6 +1104,20 @@ $(document).ready(function () {
         let numero_cuenta = texto.split(" - ")[0];
         let glosa_cuenta = texto.split(" - ")[1];
 
+        let cod_empr_cli_ref = $('#cliente_id_ref').val() || '';
+        let txt_empr_cli_ref = '';
+        let clienteRefEl = document.querySelector('#cliente_id_ref');
+        if (clienteRefEl && clienteRefEl.tomselect && cod_empr_cli_ref) {
+            let opt = clienteRefEl.tomselect.options[cod_empr_cli_ref];
+            if (opt) {
+                txt_empr_cli_ref = opt.nom_empr || opt.text || '';
+            } else {
+                txt_empr_cli_ref = $("#cliente_id_ref option:selected").text() || '';
+            }
+        }
+        txt_empr_cli_ref = txt_empr_cli_ref.replace(/^\d+\s+/, '').trim();
+        let documento_ref = $('#documento_ref').val() || '';
+
         let asiento_id_editar = $('#asiento_id_editar').val();
         //let form_id_editar = $('#form_id_editar').val();
         let moneda_id_editar = $("#moneda_asiento").val();
@@ -1168,7 +1202,7 @@ $(document).ready(function () {
                 }
                 break;
             default:
-                if (porc_afecto_ivap === '4' || porc_afecto_ivap === '0') {
+                if (porc_afecto_ivap === '4') {
                     crearNotificacion("No se selecciono afecto IVAP no puede ingresar porcentaje de IVAP.");
                     return false;
                 }
@@ -1196,7 +1230,7 @@ $(document).ready(function () {
                 }
                 break;
             default:
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18') {
                     crearNotificacion("No se selecciono afecto IGV no puede ingresar porcentaje de IGV.");
                     return false;
                 }
@@ -1305,9 +1339,9 @@ $(document).ready(function () {
                             "TXT_NOMBRE_PRODUCTO": "",
                             "COD_LOTE": "",
                             "NRO_LINEA_PRODUCTO": "0",
-                            "COD_EMPR_CLI_REF": "",
-                            "TXT_EMPR_CLI_REF": "",
-                            "DOCUMENTO_REF": "",
+                            "COD_EMPR_CLI_REF": cod_empr_cli_ref,
+                            "TXT_EMPR_CLI_REF": txt_empr_cli_ref,
+                            "DOCUMENTO_REF": documento_ref,
                             "CODIGO_CONTABLE": ""
                         };
 
@@ -1440,6 +1474,20 @@ $(document).ready(function () {
         let numero_cuenta = texto.split(" - ")[0];
         let glosa_cuenta = texto.split(" - ")[1];
 
+        let cod_empr_cli_ref = $('#cliente_id_ref').val() || '';
+        let txt_empr_cli_ref = '';
+        let clienteRefEl = document.querySelector('#cliente_id_ref');
+        if (clienteRefEl && clienteRefEl.tomselect && cod_empr_cli_ref) {
+            let opt = clienteRefEl.tomselect.options[cod_empr_cli_ref];
+            if (opt) {
+                txt_empr_cli_ref = opt.nom_empr || opt.text || '';
+            } else {
+                txt_empr_cli_ref = $("#cliente_id_ref option:selected").text() || '';
+            }
+        }
+        txt_empr_cli_ref = txt_empr_cli_ref.replace(/^\d+\s+/, '').trim();
+        let documento_ref = $('#documento_ref').val() || '';
+
         let asiento_id_editar = $('#asiento_id_editar').val();
         //let form_id_editar = $('#form_id_editar').val();
         let moneda_id_editar = $("#moneda_asiento").val();
@@ -1523,7 +1571,7 @@ $(document).ready(function () {
                 }
                 break;
             default:
-                if (porc_afecto_ivap === '4' || porc_afecto_ivap === '0') {
+                if (porc_afecto_ivap === '4') {
                     crearNotificacion("No se selecciono afecto IVAP no puede ingresar porcentaje de IVAP.");
                     return false;
                 }
@@ -1551,7 +1599,7 @@ $(document).ready(function () {
                 }
                 break;
             default:
-                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18' || porc_afecto_igv === '0') {
+                if (porc_afecto_igv === '10' || porc_afecto_igv === '10.5' || porc_afecto_igv === '18') {
                     crearNotificacion("No se selecciono afecto IGV no puede ingresar porcentaje de IGV.");
                     return false;
                 }
@@ -1638,7 +1686,7 @@ $(document).ready(function () {
 
                         arrayDetalle.forEach(item => {
                             if (parseInt(item.COD_ESTADO) === 1) {
-                                if (item.COD_ASIENTO_MOVIMIENTO === asiento_id_editar) {
+                                if (String(item.COD_ASIENTO_MOVIMIENTO || '').trim() === String(asiento_id_editar || '').trim()) {
                                     item.COD_CUENTA_CONTABLE = cuenta_contable_id;
                                     item.TXT_CUENTA_CONTABLE = numero_cuenta;
                                     item.TXT_GLOSA = glosa_cuenta;
@@ -1653,6 +1701,9 @@ $(document).ready(function () {
                                     item.COD_DOC_CTBLE_REF = afecto_igv !== '' ? afecto_igv : afecto_ivap;
                                     item.COD_ORDEN_REF = afecto_igv !== '' ? porc_afecto_igv : porc_afecto_ivap;
                                     item.COD_ESTADO = activo;
+                                    item.COD_EMPR_CLI_REF = cod_empr_cli_ref;
+                                    item.TXT_EMPR_CLI_REF = txt_empr_cli_ref;
+                                    item.DOCUMENTO_REF = documento_ref;
                                 }
                                 switch (item.COD_DOC_CTBLE_REF) {
                                     case 'AIGV':
@@ -1843,7 +1894,7 @@ $(document).ready(function () {
 
         // Recorrerlo
         arrayDetalle.forEach(item => {
-            if (item.COD_ASIENTO_MOVIMIENTO === data_codigo) {
+            if (String(item.COD_ASIENTO_MOVIMIENTO || '').trim() === String(data_codigo || '').trim()) {
                 item.COD_ESTADO = '0';
             }
             if (parseInt(item.COD_ESTADO) === 1) {
@@ -1958,6 +2009,9 @@ $(document).ready(function () {
         let data_haber_me = 0.0000;
         let data_afecto = '';
         let data_porc_afecto = '';
+        let data_cod_empr_cli_ref = '';
+        let data_txt_empr_cli_ref = '';
+        let data_documento_ref = '';
         let afecto = '';
         let partida = 'COP0000000000001';
         let monto = 0.0000;
@@ -2000,7 +2054,7 @@ $(document).ready(function () {
 
         // Recorrerlo
         arrayDetalle.forEach(item => {
-            if (item.COD_ASIENTO_MOVIMIENTO === data_codigo) {
+            if (String(item.COD_ASIENTO_MOVIMIENTO || '').trim() === String(data_codigo || '').trim()) {
                 data_cuenta_id = item.COD_CUENTA_CONTABLE === null ? '' : item.COD_CUENTA_CONTABLE;
                 data_debe_mn = item.CAN_DEBE_MN;
                 data_haber_mn = item.CAN_HABER_MN;
@@ -2008,6 +2062,9 @@ $(document).ready(function () {
                 data_haber_me = item.CAN_HABER_ME;
                 data_afecto = item.COD_DOC_CTBLE_REF;
                 data_porc_afecto = item.COD_ORDEN_REF;
+                data_cod_empr_cli_ref = item.COD_EMPR_CLI_REF ? item.COD_EMPR_CLI_REF.toString().trim() : '';
+                data_txt_empr_cli_ref = item.TXT_EMPR_CLI_REF ? item.TXT_EMPR_CLI_REF.toString().trim() : '';
+                data_documento_ref = item.DOCUMENTO_REF ? item.DOCUMENTO_REF.toString().trim() : '';
                 return; // saltar esta iteración
             }
         });
@@ -2088,6 +2145,22 @@ $(document).ready(function () {
         $('#porc_tipo_ivap_id').trigger('change');
 
         $('#monto').val(monto);
+        $('#documento_ref').val(data_documento_ref);
+
+        let clienteRefEl = document.querySelector('#cliente_id_ref');
+        if (clienteRefEl && clienteRefEl.tomselect) {
+            if (data_cod_empr_cli_ref) {
+                clienteRefEl.tomselect.addOption({
+                    id: data_cod_empr_cli_ref,
+                    text: data_txt_empr_cli_ref || data_cod_empr_cli_ref
+                });
+                clienteRefEl.tomselect.setValue(data_cod_empr_cli_ref);
+            } else {
+                clienteRefEl.tomselect.clear();
+            }
+        } else {
+            $('#cliente_id_ref').val(data_cod_empr_cli_ref).trigger('change');
+        }
 
         $('#asiento_id_editar').val(data_codigo);
         //$('#form_id_editar').val(data_asiento);
