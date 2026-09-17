@@ -152,7 +152,7 @@
                             <div class="col-sm-12 abajocaja">
                                 <input required id="fecha_asiento" name="fecha_asiento"
                                        class="form-control control input-sm" type="date"
-                                       value="{{ date("Ymd") }}">
+                                       value="{{ date("Y-m-d") }}">
                             </div>
                         </div>
                     </div>
@@ -318,7 +318,7 @@
                         <div class="col-sm-12 abajocaja">
                             <input id="fecha_detraccion_asiento" name="fecha_detraccion_asiento"
                                    class="form-control control input-sm" type="date"
-                                   value="{{ date("Ymd") }}">
+                                   value="{{ date("Y-m-d") }}">
                         </div>
                     </div>
                 </div>
@@ -593,6 +593,31 @@
                                 </div>
                             </div>
                         </div>
+
+                        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-3">
+                            <div class="form-group">
+                                <label class="col-sm-12 control-label labelleft negrita">Cliente / Proveedor Ref. :</label>
+                                <div class="col-sm-12 abajocaja">
+                                    {!! Form::select( 'cliente_id_ref', [], '',
+                                                      [
+                                                        'id'          => 'cliente_id_ref',
+                                                        'data-aw'     => '9'
+                                                      ]) !!}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-xs-12 col-sm-12 col-md-12 col-lg-3">
+                            <div class="form-group">
+                                <label class="col-sm-12 control-label labelleft negrita">Documento Referencia :</label>
+                                <div class="col-sm-12 abajocaja">
+                                    <input id="documento_ref" name="documento_ref"
+                                           class="form-control control input-sm" type="text"
+                                           value="" placeholder="Documento Referencia" autocomplete="off" data-aw="10">
+                                </div>
+                            </div>
+                        </div>
+
 
                         <input type="hidden" name="asiento_id_editar" id="asiento_id_editar" value="">
                         <!--input type="hidden" name="form_id_editar" id="form_id_editar" value=""-->
