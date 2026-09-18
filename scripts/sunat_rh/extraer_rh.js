@@ -143,7 +143,7 @@ async function main() {
         userDataDir = path.resolve(__dirname, 'temp_profile_' + Date.now() + '_' + Math.floor(Math.random() * 1000));
         browser = await puppeteer.launch({
             executablePath: chromePath,
-            headless: isHeadless ? 'new' : false,
+            headless: isHeadless ? true : false,
             timeout: 30000,
             ignoreHTTPSErrors: true,
             defaultViewport: null,
