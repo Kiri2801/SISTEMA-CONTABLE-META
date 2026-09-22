@@ -283,6 +283,20 @@ class ReporteRHController extends Controller
             throw new Exception("No se encontraron Recibos por Honorarios válidos en los datos proporcionados por SUNAT.");
         }
 
+        // Extraer rango de fechas del reporte SUNAT para filtrar OSIRIS y evitar escaneos completos de tabla (full table scan)
+        $timestamps = [];
+        foreach ($sunat_documents as $doc) {
+            if (!empty($doc['fecha_emision'])) {
+                $ts = strtotime(str_replace('/', '-', $doc['fecha_emision']));
+                if ($ts !== false) {
+                    $timestamps[] = $ts;
+                }
+            }
+        }
+
+        $minFecha = !empty($timestamps) ? date('Ymd 00:00:00', min($timestamps)) : null;
+        $maxFecha = !empty($timestamps) ? date('Ymd 23:59:59', max($timestamps)) : null;
+
         // Consultar RPHs locales que están en estado "ENVIADO"
         $query = "
             SELECT 
@@ -305,6 +319,13 @@ class ReporteRHController extends Controller
         ";
 
         $params = [$empresa_id];
+
+        if ($minFecha && $maxFecha) {
+            $query .= " AND DC.FEC_EMISION >= ? AND DC.FEC_EMISION <= ?";
+            $params[] = $minFecha;
+            $params[] = $maxFecha;
+        }
+
         $local_documents = DB::select($query, $params);
         $listareporte = [];
 
