@@ -174,7 +174,7 @@ class ReporteRHController extends Controller
                 ->whereNotNull('COD_DOCUMENTO_CTBLE')
                 ->get();
 
-            $ahoraCheck = Carbon::now();
+            $ahoraCheck = date('Ymd H:i:s');
             foreach ($pendientes as $p) {
                 $docCheck = DB::table('CMP.DOCUMENTO_CTBLE')
                     ->where('COD_DOCUMENTO_CTBLE', $p->COD_DOCUMENTO_CTBLE)
@@ -476,7 +476,7 @@ class ReporteRHController extends Controller
         $ruc_empresa = trim($empresa_actual->NRO_DOCUMENTO);
         $nom_empresa = trim($empresa_actual->NOM_EMPR);
         $empresa_id = $empresa_actual->COD_EMPR;
-        $ahora = Carbon::now();
+        $ahora = date('Ymd H:i:s');
 
         foreach ($listareporte as $item) {
             $rProv = trim($item['RUC_PROVEEDOR']);
@@ -506,7 +506,7 @@ class ReporteRHController extends Controller
                     'NOM_PROVEEDOR' => $item['NOM_PROVEEDOR'],
                     'SERIE' => $sDoc,
                     'NRO_DOC' => $nDoc,
-                    'FEC_EMISION' => !empty($item['FEC_EMISION_SISTEMA']) ? date('Y-m-d', strtotime($item['FEC_EMISION_SISTEMA'])) : null,
+                    'FEC_EMISION' => !empty($item['FEC_EMISION_SISTEMA']) ? date('Ymd', strtotime($item['FEC_EMISION_SISTEMA'])) : null,
                     'CAN_TOTAL' => (float)$item['TOTAL_SISTEMA'],
                     'ESTADO_SUNAT' => $item['ESTADO_SUNAT'],
                     'ESTADO_OSIRIS' => 'ENVIADO',
