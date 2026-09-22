@@ -209,8 +209,8 @@ class AuditarRHDiario extends Command
             $this->info("  -> Comprobantes ENVIADOS en OSIRIS: " . count($local_docs));
 
             $discrepancias_empresa = [];
-            $ahora = Carbon::now();
-            $hoy_str = $ahora->format('Y-m-d');
+            $ahora = date('Ymd H:i:s');
+            $hoy_str = date('Y-m-d');
 
             // 4. Comparar y sincronizar con WEB.rh_discrepancias
             foreach ($local_docs as $local) {
@@ -235,7 +235,7 @@ class AuditarRHDiario extends Command
                     $fecEmisionSql = null;
                     if (!empty($sData['fec_emision'])) {
                         try {
-                            $fecEmisionSql = Carbon::createFromFormat('d/m/Y', $sData['fec_emision'])->format('Y-m-d');
+                            $fecEmisionSql = Carbon::createFromFormat('d/m/Y', $sData['fec_emision'])->format('Ymd');
                         } catch (Exception $e) {
                             $fecEmisionSql = null;
                         }
