@@ -326,31 +326,19 @@ class AuditarRHDiario extends Command
             }
 
             // 5. Verificar si algún documento previamente observado ya fue regularizado en OSIRIS
-            $pendientesPrevios = DB::table('WEB.rh_discrepancias')
-                ->where('RUC_EMPRESA', $ruc)
-                ->where('IND_REGULARIZADO', 0)
-                ->get();
-
-            foreach ($pendientesPrevios as $reg) {
-                if (!empty($reg->COD_DOCUMENTO_CTBLE)) {
-                    $docCheck = DB::table('CMP.DOCUMENTO_CTBLE')
-                        ->where('COD_DOCUMENTO_CTBLE', $reg->COD_DOCUMENTO_CTBLE)
-                        ->select('COD_CATEGORIA_ESTADO_DOC_CTBLE')
-                        ->first();
-
-                    if ($docCheck && $docCheck->COD_CATEGORIA_ESTADO_DOC_CTBLE !== 'EDC0000000000009') {
-                        // Ya no está en ENVIADO -> regularizado
-                        DB::table('WEB.rh_discrepancias')
-                            ->where('id', $reg->id)
-                            ->update([
-                                'IND_REGULARIZADO' => 1,
-                                'FEC_REGULARIZACION' => $ahora,
-                                'ESTADO_OSIRIS' => 'REGULARIZADO'
-                            ]);
-                        $this->info("  [REGULARIZADO] El comprobante {$reg->SERIE}-{$reg->NRO_DOC} fue regularizado en OSIRIS.");
-                    }
-                }
-            }
+            DB::statement("
+                UPDATE D
+                SET 
+                    D.IND_REGULARIZADO = 1,
+                    D.FEC_REGULARIZACION = ?,
+                    D.ESTADO_OSIRIS = 'REGULARIZADO'
+                FROM WEB.rh_discrepancias D
+                INNER JOIN CMP.DOCUMENTO_CTBLE C ON D.COD_DOCUMENTO_CTBLE = C.COD_DOCUMENTO_CTBLE
+                WHERE D.RUC_EMPRESA = ?
+                  AND D.IND_REGULARIZADO = 0
+                  AND D.COD_DOCUMENTO_CTBLE IS NOT NULL
+                  AND (C.COD_CATEGORIA_ESTADO_DOC_CTBLE <> 'EDC0000000000009' OR C.COD_ESTADO = 0)
+            ", [$ahora, $ruc]);
 
             if (!empty($discrepancias_empresa)) {
                 $empresas_con_discrepancias[] = [

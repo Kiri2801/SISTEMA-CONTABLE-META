@@ -168,29 +168,20 @@ class ReporteRHController extends Controller
 
         // Cruce con OSIRIS: verificar si documentos pendientes ya fueron regularizados (anulados/revertidos)
         if (!empty($empresa_actual_id)) {
-            $pendientes = DB::table('WEB.rh_discrepancias')
-                ->where('COD_EMPR', $empresa_actual_id)
-                ->where('IND_REGULARIZADO', 0)
-                ->whereNotNull('COD_DOCUMENTO_CTBLE')
-                ->get();
-
             $ahoraCheck = date('Ymd H:i:s');
-            foreach ($pendientes as $p) {
-                $docCheck = DB::table('CMP.DOCUMENTO_CTBLE')
-                    ->where('COD_DOCUMENTO_CTBLE', $p->COD_DOCUMENTO_CTBLE)
-                    ->select('COD_CATEGORIA_ESTADO_DOC_CTBLE', 'COD_ESTADO')
-                    ->first();
-
-                if ($docCheck && ($docCheck->COD_CATEGORIA_ESTADO_DOC_CTBLE !== 'EDC0000000000009' || $docCheck->COD_ESTADO == 0)) {
-                    DB::table('WEB.rh_discrepancias')
-                        ->where('id', $p->id)
-                        ->update([
-                            'IND_REGULARIZADO' => 1,
-                            'FEC_REGULARIZACION' => $ahoraCheck,
-                            'ESTADO_OSIRIS' => 'REGULARIZADO'
-                        ]);
-                }
-            }
+            DB::statement("
+                UPDATE D
+                SET 
+                    D.IND_REGULARIZADO = 1,
+                    D.FEC_REGULARIZACION = ?,
+                    D.ESTADO_OSIRIS = 'REGULARIZADO'
+                FROM WEB.rh_discrepancias D
+                INNER JOIN CMP.DOCUMENTO_CTBLE C ON D.COD_DOCUMENTO_CTBLE = C.COD_DOCUMENTO_CTBLE
+                WHERE D.COD_EMPR = ?
+                  AND D.IND_REGULARIZADO = 0
+                  AND D.COD_DOCUMENTO_CTBLE IS NOT NULL
+                  AND (C.COD_CATEGORIA_ESTADO_DOC_CTBLE <> 'EDC0000000000009' OR C.COD_ESTADO = 0)
+            ", [$ahoraCheck, $empresa_actual_id]);
         }
 
         $historial_raw = DB::table('WEB.rh_discrepancias')
