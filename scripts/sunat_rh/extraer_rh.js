@@ -144,7 +144,7 @@ async function main() {
         browser = await puppeteer.launch({
             executablePath: chromePath,
             headless: isHeadless ? true : false,
-            timeout: 30000,
+            timeout: 60000,
             ignoreHTTPSErrors: true,
             defaultViewport: null,
             args: [
@@ -155,6 +155,7 @@ async function main() {
                 '--disable-software-rasterizer',
                 '--no-first-run',
                 '--no-default-browser-check',
+                '--remote-debugging-port=0',
                 '--disable-blink-features=AutomationControlled',
                 '--disable-infobars',
                 '--start-maximized',
