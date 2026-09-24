@@ -487,4 +487,53 @@ class ReporteIntegridadController extends Controller
 
     }
 
+    public function actionAjaxGenerarAsientosLiquidacionMasivo(Request $request)
+    {
+        $fecha_inicio = $request['fecha_inicio'];
+        $fecha_fin = $request['fecha_fin'];
+        $regenerar = !empty($request['regenerar']) ? 1 : 0;
+        $cod_empresa = Session::get('empresas_meta')->COD_EMPR;
+        $usuario = Session::get('usuario')->name ?? 'ADMIN';
+
+        try {
+            $pdo = DB::connection('sqlsrv')->getPdo();
+            $stmt = $pdo->prepare("SET NOCOUNT ON; EXEC [WEB].[GENERAR_ASIENTOS_LIQUIDACIONES_MASIVO]
+                @FEC_INICIO = ?,
+                @FEC_FIN = ?,
+                @COD_EMPR = ?,
+                @COD_USUARIO = ?,
+                @REGENERAR = ?");
+
+            $stmt->bindParam(1, $fecha_inicio, PDO::PARAM_STR);
+            $stmt->bindParam(2, $fecha_fin, PDO::PARAM_STR);
+            $stmt->bindParam(3, $cod_empresa, PDO::PARAM_STR);
+            $stmt->bindParam(4, $usuario, PDO::PARAM_STR);
+            $stmt->bindParam(5, $regenerar, PDO::PARAM_INT);
+            $stmt->execute();
+
+            $all_results = [];
+            do {
+                $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                if (!empty($rows)) {
+                    $all_results[] = $rows;
+                }
+            } while ($stmt->nextRowset());
+
+            $final = !empty($all_results) ? end($all_results) : [];
+            $resultado = !empty($final) ? $final[0] : [
+                'status' => 'SUCCESS',
+                'total_procesados' => 0,
+                'total_asientos_creados' => 0,
+                'mensaje' => 'Proceso ejecutado sin resultados.'
+            ];
+
+            return response()->json($resultado);
+        } catch (\Exception $e) {
+            return response()->json([
+                'status' => 'ERROR',
+                'error_message' => $e->getMessage()
+            ], 500);
+        }
+    }
+
 }

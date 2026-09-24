@@ -274,16 +274,12 @@ class SituacionFinancieraNavaController extends Controller
         $activosaux = array();
         $pasivosaux = array();
         $listacuentacontablefinal = array();
-        $auxiliares = [];
+        $currentD = null;
 
         foreach ($listacuentacontable as $index => $cuentacontable) {
-            if ($cuentacontable['IND_CAB'] === 'D') {
-                $auxiliares[] = $cuentacontable;
-            }
-
             if ($index > 0 && $listacuentacontable[$index - 1]['IND_CAB'] === 'E' && in_array($cuentacontable['IND_CAB'], ['D', 'F', 'G', 'H'], true)) {
-                $ultimoD = $auxiliares[count($auxiliares) - (count($auxiliares) >= 2 ? 2 : 1)];
-                if ($ultimoD) {
+                if ($currentD) {
+                    $ultimoD = $currentD;
                     $ultimoD['TITULO'] = "";
                     $ultimoD['IND_CAB'] = "F";
                     $aux = array("INDICADOR" => "0.0000000000000000", "IND_CAB" => "D", "TITULO" => "");
@@ -291,6 +287,10 @@ class SituacionFinancieraNavaController extends Controller
                     $listacuentacontablefinal[] = $ultimoD;
                     $listacuentacontablefinal[] = $aux;
                 }
+            }
+
+            if ($cuentacontable['IND_CAB'] === 'D') {
+                $currentD = $cuentacontable;
             }
 
             if (in_array($cuentacontable['IND_CAB'], ['F', 'G', 'H'], true)) {

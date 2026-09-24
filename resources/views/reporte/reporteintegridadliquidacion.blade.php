@@ -40,6 +40,14 @@
                                         <span class="tooltiptext">Buscar</span>
                                         <span class="icon mdi mdi-search"></span>
                                     </a>
+                                    <a href="#" class="tooltipcss opciones generarasientosmasivoliquidacion" style="color: #28a745;">
+                                        <span class="tooltiptext">Generar Asientos Faltantes</span>
+                                        <span class="icon mdi mdi-flash"></span>
+                                    </a>
+                                    <a href="#" class="tooltipcss opciones regenerarasientosmasivoliquidacion" style="color: #e67e22;">
+                                        <span class="tooltiptext">Regenerar Todos los Asientos</span>
+                                        <span class="icon mdi mdi-refresh-sync"></span>
+                                    </a>
                                     <a href="#" class="tooltipcss opciones descargararchivoliquidacion">
                                         <span class="tooltiptext">Descargar Archivo Excel</span>
                                         <span class="icon mdi mdi--file-excel"></span>
@@ -68,6 +76,7 @@
                                           style="border-radius: 0;"
                                     >
                                         {{ csrf_field() }}
+                                        <input type="hidden" name="_token" id="token" value="{{ csrf_token() }}">
                                         <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
                                             <div class="form-group">
                                                 <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio :</label>

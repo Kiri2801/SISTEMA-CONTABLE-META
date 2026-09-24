@@ -516,7 +516,7 @@ trait ReporteVentaTraits
 
     public function obtener_tabla_integridad_liquidacion($fecha_inicio, $fecha_fin, $cod_empresa)
     {
-        $styl = ',';
+        $styl = 'TDO0000000000080,TDO0000000000085,TDO0000000000004,TDO0000000000001';
         $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.REPORTE_INTEGRIDAD_LIQUIDACION_COMPRA
                                                             @COD_EMPR = ?,
                                                             @FEC_INI = ?,

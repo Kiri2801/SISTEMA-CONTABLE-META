@@ -2160,18 +2160,14 @@ class ReporteController extends Controller
         $activosaux = array();
         $pasivosaux = array();
         $listacuentacontablefinal = array();
-        $auxiliares = []; // nuevo array
+        $currentD = null;
 
         foreach ($listacuentacontable as $index => $cuentacontable) {
-            if ($cuentacontable['IND_CAB'] === 'D') {
-                $auxiliares[] = $cuentacontable; // guardas todos los D
-            }
-
-            // Validar el anterior IND_CAB
+            // Validar el anterior IND_CAB: si venimos de 'E' y ahora pasamos a 'D', 'F', 'G', 'H',
+            // se emite el subtotal de la sección 'E' que acaba de terminar, usando $currentD
             if ($index > 0 && $listacuentacontable[$index - 1]['IND_CAB'] === 'E' && in_array($cuentacontable['IND_CAB'], ['D', 'F', 'G', 'H'], true)) {
-                $ultimoD = $auxiliares[count($auxiliares) - (count($auxiliares) >= 2 ? 2 : 1)]; // último D capturado
-
-                if ($ultimoD) {
+                if ($currentD) {
+                    $ultimoD = $currentD;
                     $ultimoD['TITULO'] = "";
                     $ultimoD['IND_CAB'] = "F";
 
@@ -2184,9 +2180,12 @@ class ReporteController extends Controller
 
                     // Guardarlo en tu lista final
                     $listacuentacontablefinal[] = $ultimoD;
-
                     $listacuentacontablefinal[] = $aux;
                 }
+            }
+
+            if ($cuentacontable['IND_CAB'] === 'D') {
+                $currentD = $cuentacontable;
             }
 
             if (in_array($cuentacontable['IND_CAB'], ['F', 'G', 'H'], true)) {
@@ -6400,21 +6399,16 @@ class ReporteController extends Controller
         $activosaux = array();
         $pasivosaux = array();
         $listacuentacontablefinal = array();
-        $auxiliares = []; // nuevo array
+        $currentD = null;
 
         //dd(array_slice($listacuentacontable, -50, 50, true));
 
         foreach ($listacuentacontable as $index => $cuentacontable) {
-            if ($cuentacontable['IND_CAB'] === 'D') {
-                $auxiliares[] = $cuentacontable; // guardas todos los D
-            }
-
-            // Validar el anterior IND_CAB
-            // 1437 si si existe el anterior y es E y el actual es D F G H
+            // Validar el anterior IND_CAB: si venimos de 'E' y ahora pasamos a 'D', 'F', 'G', 'H',
+            // se emite el subtotal de la sección 'E' que acaba de terminar, usando $currentD
             if ($index > 0 && $listacuentacontable[$index - 1]['IND_CAB'] === 'E' && in_array($cuentacontable['IND_CAB'], ['D', 'F', 'G', 'H'], true)) {
-                $ultimoD = $auxiliares[count($auxiliares) - (count($auxiliares) >= 2 ? ($listacuentacontable[$index + 2]['IND_CAB'] === 'H' ? 1 : 2) : 1)]; // último D capturado
-                // 1437 si si
-                if ($ultimoD) {
+                if ($currentD) {
+                    $ultimoD = $currentD;
                     $ultimoD['TITULO'] = "";
                     $ultimoD['IND_CAB'] = "F";
 
@@ -6427,9 +6421,12 @@ class ReporteController extends Controller
 
                     // Guardarlo en tu lista final
                     $listacuentacontablefinal[] = $ultimoD;
-
                     $listacuentacontablefinal[] = $aux;
                 }
+            }
+
+            if ($cuentacontable['IND_CAB'] === 'D') {
+                $currentD = $cuentacontable;
             }
 
             if (in_array($cuentacontable['IND_CAB'], ['F', 'G', 'H'], true)) {

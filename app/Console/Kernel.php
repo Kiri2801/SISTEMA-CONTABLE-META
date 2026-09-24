@@ -27,6 +27,7 @@ class Kernel extends ConsoleKernel
         DescargarReporteEcuacionCostoCommand::class,
         DescargarReporteKardexCommand::class,
         \App\Console\Commands\AuditarRHDiario::class,
+        \App\Console\Commands\GenerarAsientosLiquidacionesCommand::class,
     ];
 
     /**

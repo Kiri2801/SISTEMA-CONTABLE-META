@@ -260,6 +260,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-reporte-integridad-liquidacion/{idopcion}', 'ReporteIntegridadController@actionListarReporteIntegridadLiquidacion');
     Route::any('/ajax-lista-reporte-integridad-liquidacion', 'ReporteIntegridadController@actionAjaxListarReporteIntegridadLiquidacion');
     Route::any('/descargar-archivo-reporte-integridad-liquidacion', 'ReporteIntegridadController@actionAjaxListarReporteIntegridadLiquidacionExcel');
+    Route::any('/ajax-generar-asientos-masivo-liquidacion', 'ReporteIntegridadController@actionAjaxGenerarAsientosLiquidacionMasivo');
 
 
     //Reporte de financiamiento
@@ -776,6 +777,13 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-inventario-vs-20/{idopcion}', 'InventarioVs20Controller@actionGestionInventarioVs20');
     Route::any('/ajax-buscar-inventario-vs-20', 'InventarioVs20Controller@actionAjaxBuscarInventarioVs20');
     Route::any('/descargar-excel-inventario-vs-20', 'InventarioVs20Controller@actionDescargarInventarioVs20Excel');
+
+    // Reporte de Servicios en Planilla y Cuentas Contables
+    Route::any('/reporte-servicios-planilla/{idopcion?}', 'ReporteServicioPlanillaController@actionListarServiciosPlanilla');
+    Route::post('/ajax-reporte-servicios-planilla', 'ReporteServicioPlanillaController@actionAjaxListarServiciosPlanilla');
+    Route::post('/descargar-reporte-servicios-planilla', 'ReporteServicioPlanillaController@actionDescargarExcel');
+    Route::post('/ajax-modal-cambiar-cuenta-gasto', 'ReporteServicioPlanillaController@actionAjaxModalCambiarCuentaGasto');
+    Route::post('/ajax-guardar-cuenta-gasto', 'ReporteServicioPlanillaController@actionAjaxGuardarCuentaGasto');
 
 });
 
