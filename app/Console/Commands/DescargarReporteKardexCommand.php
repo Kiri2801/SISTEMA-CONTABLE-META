@@ -315,11 +315,11 @@ class DescargarReporteKardexCommand extends Command
                     if ($this->EsCascara($codProceso)) {
                         if ($codProceso == 'CASCARA_CONSOLIDADO') {
                             $inicial = array_merge(
-                                $this->ListarPTInicialCascara($cod_empr, $cod_centro_param, 'CASCARA', $f_ini),
-                                $this->ListarPTInicialCascara($cod_empr, $cod_centro_param, 'CASCARA_UNION', $f_ini)
+                                $this->ListarPTInicial($cod_empr, $cod_centro_param, 'CASCARA', $f_ini),
+                                $this->ListarPTInicial($cod_empr, $cod_centro_param, 'CASCARA_UNION', $f_ini)
                             );
                         } else {
-                            $inicial = $this->ListarPTInicialCascara($cod_empr, $cod_centro_param, $codProceso, $f_ini);
+                            $inicial = $this->ListarPTInicial($cod_empr, $cod_centro_param, $codProceso, $f_ini);
                         }
                         $datos = $this->ObtenerDataCascara($f_ini, $f_fin, $cod_empr, $cod_centro_param, $codProceso);
                     } else {

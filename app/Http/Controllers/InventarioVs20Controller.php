@@ -171,18 +171,27 @@ class InventarioVs20Controller extends Controller
 
         foreach ($cuentas as $cta => $info) {
             $unidades = 0.00;
+            $soles_ini = 0.00;
+            $soles_ingresos = 0.00;
+            $soles_salidas = 0.00;
             $soles_ht = 0.00;
 
             switch ($info['tipo']) {
                 case 'mercaderia':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['COMERCIALIZACION']);
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'fertilizante_merc':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['FERTILIZANTES']);
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
@@ -190,12 +199,16 @@ class InventarioVs20Controller extends Controller
                     // Saldo Kardex físico
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL',  'IMPORTACION'], false, false, true);
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
 
                     // Tránsito (Desde CMP.ORDEN)
                     $transito = $this->ListarOrdenesTransito($fecha_hasta, $cod_empr, 'FAM0000000000008');
                     foreach ($transito as $row) {
                         $unidades += floatval($row['STK_50']);
+                        $soles_ingresos += floatval($row['COSTO_TOTAL']);
                         $soles_ht += floatval($row['COSTO_TOTAL']);
                     }
                     break;
@@ -203,12 +216,18 @@ class InventarioVs20Controller extends Controller
                 case 'pacas_cascarilla':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['CASCARILLA', 'COMPACTADO']);
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'arroz_cascara':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['CASCARA', 'CASCARA_UNION'], true);
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
@@ -216,6 +235,9 @@ class InventarioVs20Controller extends Controller
                     $res1 = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000005');
                     $res2 = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000076');
                     $unidades = $res1['unidades'] + $res2['unidades'];
+                    $soles_ini = $res1['soles_ini'] + $res2['soles_ini'];
+                    $soles_ingresos = $res1['soles_ingresos'] + $res2['soles_ingresos'];
+                    $soles_salidas = $res1['soles_salidas'] + $res2['soles_salidas'];
                     $soles_ht = $res1['soles'] + $res2['soles'];
                     break;
 
@@ -226,36 +248,54 @@ class InventarioVs20Controller extends Controller
                 case 'suministros':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000002');
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'repuestos':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000064');
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'envases':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['ENVASES', 'COMPRAS_ENVASES']);
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'bobinas':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['BOBINAS']);
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'sacos_segunda':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['COSECHEROS']);
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'embalajes':
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000068');
                     $unidades = $res['unidades'];
+                    $soles_ini = $res['soles_ini'];
+                    $soles_ingresos = $res['soles_ingresos'];
+                    $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
@@ -264,6 +304,7 @@ class InventarioVs20Controller extends Controller
                     $transito = $this->ListarOrdenesTransito($fecha_hasta, $cod_empr, 'FAM0000000000046');
                     foreach ($transito as $row) {
                         $unidades += floatval($row['CAN_PRODUCTO']);
+                        $soles_ingresos += floatval($row['COSTO_TOTAL']);
                         $soles_ht += floatval($row['COSTO_TOTAL']);
                     }
                     break;
@@ -280,6 +321,9 @@ class InventarioVs20Controller extends Controller
                 'nro_cuenta' => $cta,
                 'nombre' => $info['nombre'],
                 'unidades' => $unidades,
+                'soles_ini' => $soles_ini,
+                'soles_ingresos' => $soles_ingresos,
+                'soles_salidas' => $soles_salidas,
                 'soles_ht' => $soles_ht,
                 'soles_bc' => $soles_bc,
                 'soles_eeff' => $soles_eeff,
@@ -330,7 +374,8 @@ class InventarioVs20Controller extends Controller
         $query_mov = "
             SELECT 
                 SUM(CASE WHEN t1.TIPO = 'E' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) ELSE -CAST(t1.CAN_PRODUCTO AS FLOAT) END) AS unidades_mov,
-                SUM(CASE WHEN t1.TIPO = 'E' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE -(CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT)) END) AS soles_mov
+                SUM(CASE WHEN t1.TIPO = 'E' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_ingresos,
+                SUM(CASE WHEN t1.TIPO = 'S' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_salidas
             FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
             INNER JOIN ALM.PRODUCTO t2 ON t1.COD_PRODUCTO = t2.COD_PRODUCTO
             LEFT JOIN ALM.ALMACEN A ON t1.COD_ALMACEN = A.COD_ALMACEN
@@ -364,7 +409,10 @@ class InventarioVs20Controller extends Controller
 
         $row_mov = DB::connection('sqlsrv')->selectOne($query_mov, $params_mov);
         $unidades_mov = floatval($row_mov->unidades_mov ?? 0.00);
-        $soles_mov = floatval($row_mov->soles_mov ?? 0.00);
+        $soles_ingresos = floatval($row_mov->soles_ingresos ?? 0.00);
+        $soles_salidas = floatval($row_mov->soles_salidas ?? 0.00);
+
+        $soles_mov = $soles_ingresos - $soles_salidas;
 
         // 3. CONSOLIDAR SALDOS
         $unidades = $unidades_ini + $unidades_mov;
@@ -433,6 +481,9 @@ class InventarioVs20Controller extends Controller
 
         return [
             'unidades' => $unidades,
+            'soles_ini' => $soles_ini,
+            'soles_ingresos' => $soles_ingresos,
+            'soles_salidas' => $soles_salidas,
             'soles' => $soles
         ];
     }
