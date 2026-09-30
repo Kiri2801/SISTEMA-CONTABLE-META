@@ -654,7 +654,7 @@ class Funcion{
 	}
 
 
-	public function GuardarCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item,$can,$csto) {
+	public function GuardarCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item,$can,$csto,$fecha=null) {
 		$val 		= 0;
 		$costo 		=   $this->ObtenerCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item);
 	
@@ -679,6 +679,9 @@ class Funcion{
 			$costo->can_kg = $can;
 			$costo->costo = $csto;
 			$costo->valor = $val;
+			if(!is_null($fecha)){
+				$costo->fecha = date('Y-m-d', strtotime($fecha));
+			}
 		}else{
 			$costo = new WEBCostoProduccionDetalle();
 			$costo->produccion_id = $produccion_id;
@@ -690,6 +693,9 @@ class Funcion{
 			$costo->costo = $csto;
 			$costo->valor = $val;
 			$costo->activo = 1;
+			if(!is_null($fecha)){
+				$costo->fecha = date('Y-m-d', strtotime($fecha));
+			}
 		}
 		$costo->fecha_mod = date("d-m-Y H:i:s");
 		$costo->save();

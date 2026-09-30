@@ -778,12 +778,14 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-buscar-inventario-vs-20', 'InventarioVs20Controller@actionAjaxBuscarInventarioVs20');
     Route::any('/descargar-excel-inventario-vs-20', 'InventarioVs20Controller@actionDescargarInventarioVs20Excel');
 
-    // Reporte de Servicios en Planilla y Cuentas Contables
-    Route::any('/reporte-servicios-planilla/{idopcion?}', 'ReporteServicioPlanillaController@actionListarServiciosPlanilla');
-    Route::post('/ajax-reporte-servicios-planilla', 'ReporteServicioPlanillaController@actionAjaxListarServiciosPlanilla');
-    Route::post('/descargar-reporte-servicios-planilla', 'ReporteServicioPlanillaController@actionDescargarExcel');
-    Route::post('/ajax-modal-cambiar-cuenta-gasto', 'ReporteServicioPlanillaController@actionAjaxModalCambiarCuentaGasto');
-    Route::post('/ajax-guardar-cuenta-gasto', 'ReporteServicioPlanillaController@actionAjaxGuardarCuentaGasto');
+    // Gastos Vinculados al Kardex (Cuenta 201111 y extensibles)
+    Route::any('/gastos-vinculados-kardex/listado/{idopcion?}', 'GastosVinculadosKardexController@actionListarView')->name('gastosvinculados.listado');
+
+    Route::any('/gastos-vinculados-kardex/obtener-servicios', 'GastosVinculadosKardexController@actionObtenerServiciosCuenta');
+    Route::post('/gastos-vinculados-kardex/guardar', 'GastosVinculadosKardexController@actionGuardar');
+    Route::any('/gastos-vinculados-kardex/eliminar/{id}', 'GastosVinculadosKardexController@actionEliminar');
 
 });
+
+
 

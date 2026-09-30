@@ -561,7 +561,7 @@ class ReporteContabilidadController extends Controller
             return response()->json(['message' => 'No hay datos para mostrar'], 404);
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini,$codProceso) {
+        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini,$codProceso,$cod_empr,$cod_centro) {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
@@ -642,8 +642,8 @@ class ReporteContabilidadController extends Controller
                 });
             }
 
-            $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos,$mes);
-            $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos,$mes);           
+            $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes, $cod_empr, $cod_centro, $codProceso, $fecha_ini);
+            $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes, $cod_empr, $cod_centro, $codProceso, $fecha_ini);           
 
         })->export('xls');
 
@@ -1156,7 +1156,7 @@ class ReporteContabilidadController extends Controller
             return response()->json(['message' => 'No hay datos para mostrar'], 404);
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini,$codProceso) {
+        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini,$codProceso,$cod_empr,$cod_centro) {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
@@ -1238,8 +1238,8 @@ class ReporteContabilidadController extends Controller
 
             if($this->EsCascara($codProceso)){  
                 //dd($g_producto, $datos,$mes);
-                $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos,$mes);
-                $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos,$mes);
+                $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes, $cod_empr, $cod_centro, $codProceso, $fecha_ini);
+                $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes, $cod_empr, $cod_centro, $codProceso, $fecha_ini);
             } else {
                 $this->AgregarHojaResumenPT($excel, 'RESUMEN', $g_producto, $datos, $mes);
             }
@@ -1248,9 +1248,56 @@ class ReporteContabilidadController extends Controller
         })->export('xls');
     }
 
-    public function AgregarHojaResumen($excel, $titulo, $g_producto,$datos,$mes){
+    public function ObtenerSaldosDBResumen($cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = '')
+    {
+        $saldos_db = [];
+        if (empty($fecha_ini)) {
+            $fecha_ini = date('Y-01-01');
+        }
+        $anio = date('Y', strtotime($fecha_ini));
+        $procesos = ($codProceso === 'CASCARA_CONSOLIDADO') ? ['CASCARA', 'CASCARA_UNION'] : [$codProceso ?: 'CASCARA'];
 
-         $excel->sheet($titulo, function($sheet) use ($titulo,$g_producto,$mes, $datos){                    
+        for ($m = 1; $m <= 12; $m++) {
+            $fec_limite = date('Y-m-t', strtotime("$anio-" . sprintf('%02d', $m) . "-01"));
+
+            $sql = "
+                WITH RankedSaldos AS (
+                    SELECT 
+                        producto_id,
+                        proceso,
+                        cantidad,
+                        total,
+                        ROW_NUMBER() OVER (PARTITION BY producto_id, proceso ORDER BY fecha DESC) as rn
+                    FROM WEB.kardex_saldo WITH(NOLOCK)
+                    WHERE (empresa_id = ? OR ? = '' OR ? IS NULL)
+                      AND (centro_id = ? OR ? = '' OR ? IS NULL)
+                      AND proceso IN (" . implode(',', array_fill(0, count($procesos), '?')) . ")
+                      AND activo = 1
+                      AND CAST(fecha AS DATE) <= ?
+                )
+                SELECT producto_id, SUM(cantidad) AS cantidad_total, SUM(total) AS total_soles
+                FROM RankedSaldos
+                WHERE rn = 1
+                GROUP BY producto_id
+            ";
+
+            $params = array_merge([$cod_empr, $cod_empr, $cod_empr, $cod_centro, $cod_centro, $cod_centro], $procesos, [$fec_limite]);
+            try {
+                $rows = DB::select($sql, $params);
+                foreach ($rows as $r) {
+                    $saldos_db[$r->producto_id][$m]['KG']    = floatval($r->cantidad_total);
+                    $saldos_db[$r->producto_id][$m]['SOLES'] = floatval($r->total_soles);
+                }
+            } catch (\Exception $e) {}
+        }
+
+        return $saldos_db;
+    }
+
+    public function AgregarHojaResumen($excel, $titulo, $g_producto, $datos, $mes, $cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = ''){
+         $saldos_db = $this->ObtenerSaldosDBResumen($cod_empr, $cod_centro, $codProceso, $fecha_ini);
+
+         $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db){                    
                 $sheet->setWidth('A', 28);
                 $sheet->setWidth('B', 30);
                 $sheet->setWidth('C', 15);
@@ -1268,7 +1315,8 @@ class ReporteContabilidadController extends Controller
                 $sheet->loadView('kardex/ajax/reportekardexcascararesumenkg')->with('lsData',$g_producto)
                                                                              ->with('lsMov',$datos)   
                                                                              ->with('mes',$mes)      
-                                                                             ->with('tip_rep',$titulo);
+                                                                             ->with('tip_rep',$titulo)
+                                                                             ->with('saldos_db', $saldos_db);
             });
     }   
 

@@ -161,9 +161,58 @@ class DescargarReporteKardexCommand extends Command
         return $datos;
     }
 
-    public function AgregarHojaResumen($excel, $titulo, $g_producto, $datos, $mes)
+    public function ObtenerSaldosDBResumen($cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = '')
     {
-        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos) {
+        $saldos_db = [];
+        if (empty($fecha_ini)) {
+            $fecha_ini = date('Y-01-01');
+        }
+        $anio = date('Y', strtotime($fecha_ini));
+        $procesos = ($codProceso === 'CASCARA_CONSOLIDADO') ? ['CASCARA', 'CASCARA_UNION'] : [$codProceso ?: 'CASCARA'];
+
+        for ($m = 1; $m <= 12; $m++) {
+            $fec_limite = date('Y-m-t', strtotime("$anio-" . sprintf('%02d', $m) . "-01"));
+
+            $sql = "
+                WITH RankedSaldos AS (
+                    SELECT 
+                        producto_id,
+                        proceso,
+                        cantidad,
+                        total,
+                        ROW_NUMBER() OVER (PARTITION BY producto_id, proceso ORDER BY fecha DESC) as rn
+                    FROM WEB.kardex_saldo WITH(NOLOCK)
+                    WHERE (empresa_id = ? OR ? = '' OR ? IS NULL)
+                      AND (centro_id = ? OR ? = '' OR ? IS NULL)
+                      AND proceso IN (" . implode(',', array_fill(0, count($procesos), '?')) . ")
+                      AND activo = 1
+                      AND CAST(fecha AS DATE) <= ?
+                )
+                SELECT producto_id, SUM(cantidad) AS cantidad_total, SUM(total) AS total_soles
+                FROM RankedSaldos
+                WHERE rn = 1
+                GROUP BY producto_id
+            ";
+
+            $params = array_merge([$cod_empr, $cod_empr, $cod_empr, $cod_centro, $cod_centro, $cod_centro], $procesos, [$fec_limite]);
+            try {
+                $rows = DB::select($sql, $params);
+                foreach ($rows as $r) {
+                    $saldos_db[$r->producto_id][$m]['KG']      = floatval($r->cantidad_total);
+                    $saldos_db[$r->producto_id][$m]['SOLES']   = floatval($r->total_soles);
+                    $saldos_db[$r->producto_id][$m]['RESUMEN'] = floatval($r->cantidad_total);
+                }
+            } catch (\Exception $e) {}
+        }
+
+        return $saldos_db;
+    }
+
+    public function AgregarHojaResumen($excel, $titulo, $g_producto, $datos, $mes, $cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = '')
+    {
+        $saldos_db = $this->ObtenerSaldosDBResumen($cod_empr, $cod_centro, $codProceso, $fecha_ini);
+
+        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db) {
             $sheet->setWidth('A', 28);
             $sheet->setWidth('B', 30);
             $sheet->setWidth('C', 15);
@@ -181,13 +230,16 @@ class DescargarReporteKardexCommand extends Command
             $sheet->loadView('kardex/ajax/reportekardexcascararesumenkg')->with('lsData', $g_producto)
                                                                          ->with('lsMov', $datos)
                                                                          ->with('mes', $mes)
-                                                                         ->with('tip_rep', $titulo);
+                                                                         ->with('tip_rep', $titulo)
+                                                                         ->with('saldos_db', $saldos_db);
         });
     }
 
-    public function AgregarHojaResumenPT($excel, $titulo, $g_producto, $datos, $mes)
+    public function AgregarHojaResumenPT($excel, $titulo, $g_producto, $datos, $mes, $cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = '')
     {
-        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos) {
+        $saldos_db = $this->ObtenerSaldosDBResumen($cod_empr, $cod_centro, $codProceso, $fecha_ini);
+
+        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db) {
             $sheet->setWidth('A', 28);
             $sheet->setWidth('B', 30);
             $sheet->setWidth('C', 15);
@@ -205,7 +257,8 @@ class DescargarReporteKardexCommand extends Command
             $sheet->loadView('kardex/ajax/reportekardexptresumen')->with('lsData', $g_producto)
                                                                          ->with('lsMov', $datos)
                                                                          ->with('mes', $mes)
-                                                                         ->with('tip_rep', 'SOLES');
+                                                                         ->with('tip_rep', $titulo)
+                                                                         ->with('saldos_db', $saldos_db);
         });
     }
 
@@ -409,7 +462,7 @@ class DescargarReporteKardexCommand extends Command
                     $this->line("   -> [2/2] Generando y guardando archivo Excel .xls...");
 
                     $cmdSelf = $this;
-                    $excelObj = Excel::create($fileName, function($excel) use ($cmdSelf, $g_producto, $datos, $f_ini, $codProceso) {
+                    $excelObj = Excel::create($fileName, function($excel) use ($cmdSelf, $g_producto, $datos, $f_ini, $codProceso, $cod_empr, $cod_centro_param) {
                         $stck_ini = 0;
                         $fecha = new DateTime($f_ini);
                         $mes = $fecha->format('m');
@@ -481,10 +534,10 @@ class DescargarReporteKardexCommand extends Command
                         }
 
                         if ($cmdSelf->EsCascara($codProceso)) {
-                            $cmdSelf->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes);
-                            $cmdSelf->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes);
+                            $cmdSelf->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes, $cod_empr, $cod_centro_param, $codProceso, $f_ini);
+                            $cmdSelf->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes, $cod_empr, $cod_centro_param, $codProceso, $f_ini);
                         } else {
-                            $cmdSelf->AgregarHojaResumenPT($excel, 'RESUMEN', $g_producto, $datos, $mes);
+                            $cmdSelf->AgregarHojaResumenPT($excel, 'RESUMEN', $g_producto, $datos, $mes, $cod_empr, $cod_centro_param, $codProceso, $f_ini);
                         }
                     });
 

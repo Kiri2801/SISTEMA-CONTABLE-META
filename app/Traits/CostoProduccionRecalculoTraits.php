@@ -377,7 +377,7 @@ trait CostoProduccionRecalculoTraits
                 $costo_tot = $item['CAN_KG'] * $costo;
                 $total_mp += $costo_tot;
                 
-                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MPR",$item['COD_PRODUCTO'],$nro_item,$item['CAN_KG'],$costo);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MPR",$item['COD_PRODUCTO'],$nro_item,$item['CAN_KG'],$costo,$fec_emision);
                 $total_inversion = $total_inversion + $costo_tot; //$item['CAN_PRECIO_COSTO'];
             } else{
                 $nombre = $item['NOM_PRODUCTO'];
@@ -390,7 +390,7 @@ trait CostoProduccionRecalculoTraits
                 $dataTotalKg[$nombre]['precio_mercado'] = $item['PRECIO_MERCADO'];
                 $dataTotalKg[$nombre]['producto_id'] = $item['COD_PRODUCTO'];
 
-                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKG",$item['COD_PRODUCTO'],$nro_item,$dataTotalKg[$nombre]['can_kg'],$item['PRECIO_MERCADO']);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKG",$item['COD_PRODUCTO'],$nro_item,$dataTotalKg[$nombre]['can_kg'],$item['PRECIO_MERCADO'],$fec_emision);
 
                 $total_kg_producido += $item['CAN_KG'];
             }       
@@ -412,7 +412,7 @@ trait CostoProduccionRecalculoTraits
         $factorEnergia =  $totalenergiames / $total_kg_producido_mes;
         $total_energia_prod = $factorEnergia * $total_kg_producido;
         $total_cv = $total_cv + $total_energia_prod;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,$factorEnergia);
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$total_energia_prod,$factorEnergia,$fec_emision);
 
         // Procesmos mano de obra vinculados
         // $totalsueldopagadomes = 0;
@@ -424,19 +424,19 @@ trait CostoProduccionRecalculoTraits
         $total_manoobra_prod = $factorManoObra * $total_kg_producido;
         //$total_manoobra_prod = $propocion * $total_kg_producido;
         $total_cv = $total_cv + $total_manoobra_prod;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MNO","MANO_OBRA",$nro_item,$total_manoobra_prod,0);
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MNO","MANO_OBRA",$nro_item,$total_manoobra_prod,0,$fec_emision);
       
         // Agregamos Envases
         $tot_envases = $total_envases ?? 0;
         if($tot_envases>0){
             $total_cv = $total_cv + $tot_envases;
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENV","ENVASES",$nro_item,$tot_envases,0);
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENV","ENVASES",$nro_item,$tot_envases,0,$fec_emision);
         }
         // Agregamos Bobinas
         $tot_bobinas = $total_bobinas ?? 0;
         if($tot_bobinas>0){
             $total_cv = $total_cv + $tot_bobinas;
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","BOB","BOBINAS",$nro_item,$tot_bobinas,0);
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","BOB","BOBINAS",$nro_item,$tot_bobinas,0,$fec_emision);
         }
 
         // Procesamos depreciacion
@@ -448,7 +448,7 @@ trait CostoProduccionRecalculoTraits
         $total_depreciacion = $factorDepreciacion * $total_kg_producido;
         //$total_manoobra_prod = $propocion * $total_kg_producido;
         $total_cv = $total_cv + $total_depreciacion;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","DEP","DEPRECIACION",$nro_item,$total_depreciacion,0);
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","DEP","DEPRECIACION",$nro_item,$total_depreciacion,0,$fec_emision);
 
 
         // Procesmos costos vinculados
@@ -464,7 +464,7 @@ trait CostoProduccionRecalculoTraits
             $total_cv = $total_cv + $total_cif;
             $nro_item += 1;    
 
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['nombre'],$nro_item,$total_cif,$factor);
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['nombre'],$nro_item,$total_cif,$factor,$fec_emision);
         }   
         
         // foreach ($cos_vincu as $item) {    
@@ -501,7 +501,7 @@ trait CostoProduccionRecalculoTraits
         }
 
         $total_cv = $total_cv + $total_ambos_mat_aux;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX","MATERIALES AUX",$nro_item,$total_ambos_mat_aux,$factorMatAux);
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX","MATERIALES AUX",$nro_item,$total_ambos_mat_aux,$factorMatAux,$fec_emision);
         
         // flete estiba cif
         $tot_fle_est_cif=0;
@@ -520,7 +520,7 @@ trait CostoProduccionRecalculoTraits
         }
 
         $total_cv = $total_cv + $total_fle_est_cif;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FYE","FLETE Y ESTIBA",$nro_item,$total_fle_est_cif,$factorFleEstCif);
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FYE","FLETE Y ESTIBA",$nro_item,$total_fle_est_cif,$factorFleEstCif,$fec_emision);
 
         // ESTIBAS
         // if ($total_estiba <> 0) {  
@@ -607,7 +607,7 @@ trait CostoProduccionRecalculoTraits
                 }
                 $totalVentaxProd[$producto] = $total;
                 
-                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","VTP",$item['producto_id'],$nro_item,$kg,$precio);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","VTP",$item['producto_id'],$nro_item,$kg,$precio,$fec_emision);
             }
         }
 
@@ -615,7 +615,7 @@ trait CostoProduccionRecalculoTraits
         $sumVentas = is_array($totalVentaxProd) ? array_sum($totalVentaxProd) : 0;
         $factor = $sumVentas == 0 ? 0 : $total_costo_produccion / $sumVentas;
 
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","FAC","FACTOR",$nro_item,array_sum($totalVentaxProd),$total_costo_produccion);
+        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","FAC","FACTOR",$nro_item,array_sum($totalVentaxProd),$total_costo_produccion,$fec_emision);
     
         $AjusteVentaxPro = [];                    
         foreach($dataTotalKg as $producto => $item){  
@@ -630,7 +630,7 @@ trait CostoProduccionRecalculoTraits
                 }
                 $AjusteVentaxPro[$producto] += $total;
                             
-                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","AFV",$item['producto_id'],$nro_item,$pre,$ven);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","AFV",$item['producto_id'],$nro_item,$pre,$ven,$fec_emision);
             }
         }
 
@@ -648,7 +648,7 @@ trait CostoProduccionRecalculoTraits
                     $total = $pre / $prd_kg; 
                 }          
                 
-                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKA",$item['producto_id'],$nro_item,$prd_kg,$pre);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKA",$item['producto_id'],$nro_item,$prd_kg,$pre,$fec_emision);
 
                 // factor de venta
                 // $factorVenta = $totalVentaxProd[$producto] ?? 0;
@@ -668,10 +668,10 @@ trait CostoProduccionRecalculoTraits
                 // Agramos costo de envases
                 $cos_env = $g_envprdc[$producto] ?? 0;
                 $costotot_temp += $cos_env;
-                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","ENV",$item['producto_id'],$nro_item,$cos_env,$total);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","ENV",$item['producto_id'],$nro_item,$cos_env,$total,$fec_emision);
 
                 $total = $costotot_temp / $prd_kg; // nuevo precio unitario
-                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKE",$item['producto_id'],$nro_item,$costotot_temp,$total);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CU","PKE",$item['producto_id'],$nro_item,$costotot_temp,$total,$fec_emision);
  
                 //dd($cod_empr,$cod_centro,$item['producto_id'], $codProceso, $fec_emision,$total, $codProduccion);
                 

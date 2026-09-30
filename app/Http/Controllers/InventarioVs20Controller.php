@@ -178,7 +178,7 @@ class InventarioVs20Controller extends Controller
 
             switch ($info['tipo']) {
                 case 'mercaderia':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['COMERCIALIZACION']);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['COMERCIALIZACION', 'IMPORTACION']);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_ingresos = $res['soles_ingresos'];
@@ -197,7 +197,7 @@ class InventarioVs20Controller extends Controller
 
                 case 'pilado':
                     // Saldo Kardex físico
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL',  'IMPORTACION'], false, false, true);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL'], false, false, true);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_ingresos = $res['soles_ingresos'];

@@ -37,6 +37,7 @@ class SaldoKardexProcesosController extends Controller
             'CASCARA_CONSOLIDADO' => 'CASCARA CONSOLIDADO',
             'CASCARILLA' => 'CASCARILLA',
             'COMERCIALIZACION' => 'COMERCIALIZACION',
+            'IMPORTACION' => 'IMPORTACION',
             'COMPRAS_ENVASES' => 'COMPRAS_ENVASES',
             'COMPACTADO' => 'COMPACTADO',
             'ENVASES' => 'ENVASES',

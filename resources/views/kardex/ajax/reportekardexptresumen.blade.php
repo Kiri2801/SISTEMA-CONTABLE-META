@@ -201,11 +201,44 @@
                     @endfor
                 </tr>
                 @endforeach
+                @php
+                    // Calcular estilos por mes: verde si cuadra con BD, rojo si hay diferencia
+                    $estilosMes = [];
+                    for ($i = 1; $i <= 12; $i++) {
+                        $val_calc = isset($sumaPorMes[$i]["FIN"]) ? floatval($sumaPorMes[$i]["FIN"]) : 0.0;
+                        $val_db   = isset($saldos_db[$index][$i]['RESUMEN']) ? floatval($saldos_db[$index][$i]['RESUMEN']) : null;
+
+                        if ($val_db === null && !isset($sumaPorMes[$i]["FIN"])) {
+                            // Sin datos en ninguno: estilo neutro
+                            $estilosMes[$i] = 'text-align:right; border: 1px solid #000;';
+                        } else {
+                            $val_db_check = $val_db !== null ? $val_db : 0.0;
+                            $diff = abs($val_calc - $val_db_check);
+                            if ($diff < 0.0001) {
+                                // VERDE: saldo calculado coincide con saldo en BD
+                                $estilosMes[$i] = 'text-align:right; border: 1px solid #000; background-color: #c6efce; color: #006100; font-weight: bold;';
+                            } else {
+                                // ROJO: existe diferencia entre calculado y BD
+                                $estilosMes[$i] = 'text-align:right; border: 1px solid #000; background-color: #ffc7ce; color: #9c0006; font-weight: bold;';
+                            }
+                        }
+                    }
+                @endphp
                 <tr style="font-weight: bold; background-color: #f2f2f2;">
                     <th style="border: 1px solid #000;">IF PT</th>
                     <td style="border: 1px solid #000;"></td>
                     @for ($i = 1; $i <= 12; $i++)                
-                        <td style="text-align:right; border: 1px solid #000;">{{ isset($sumaPorMes[$i]["FIN"]) ? number_format($sumaPorMes[$i]["FIN"], 4, '.', '') : '-' }}</td>
+                        <td style="{{ $estilosMes[$i] }}">{{ isset($sumaPorMes[$i]["FIN"]) ? number_format($sumaPorMes[$i]["FIN"], 4, '.', '') : '-' }}</td>
+                    @endfor
+                </tr>
+                <tr>
+                    <th style="border: 1px solid #000;">Saldo:</th>
+                    <td style="border: 1px solid #000;"></td>
+                    @for ($i = 1; $i <= 12; $i++)
+                        @php
+                            $val_saldo_db = isset($saldos_db[$index][$i]['RESUMEN']) ? $saldos_db[$index][$i]['RESUMEN'] : null;
+                        @endphp
+                        <td style="{{ $estilosMes[$i] }}">{{ $val_saldo_db !== null ? number_format($val_saldo_db, 4, '.', '') : '-' }}</td>
                     @endfor
                 </tr>
                 <tr></tr>
