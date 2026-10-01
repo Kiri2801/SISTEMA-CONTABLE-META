@@ -2,6 +2,7 @@
        cellspacing="0" width="100%">
     <thead class="background-th-azul">
     <tr>
+        <th>NRO_CONTRATO</th>
         <th>COD_DIV</th>
         <th>NRO_DIV</th>
         <th>FECHA_DIV</th>
@@ -28,6 +29,7 @@
     <tbody>
     @foreach($listareporte as $index => $item)
         <tr>
+            <td>{{ $item['NRO_CONTRATO'] }}</td>
             <td>{{ $item['COD_DIV'] }}</td>
             <td>{{ $item['NRO_DIV'] }}</td>
             <td>{{ $item['FECHA_DIV'] }}</td>

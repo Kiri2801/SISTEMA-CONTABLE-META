@@ -135,7 +135,7 @@ class ReporteDIVSaldosController extends Controller
 
         // === Cabeceras ===
         $cabeceras = [
-            'COD_DIV', 'NRO_DIV', 'FECHA_DIV', 'FECHA_VEN_DIV', 'TITULAR_DIV',
+            'NRO_CONTRATO','COD_DIV', 'NRO_DIV', 'FECHA_DIV', 'FECHA_VEN_DIV', 'TITULAR_DIV',
             'IMPORTE_DIV', 'TOTAL NCI', 'COBRADO', 'POR_COBRAR',
             'COD_DOCUMENTO_CTBLE', 'TXT_CATEGORIA_TIPO_DOC',
             'NRO_SERIE', 'NRO_DOC', 'FECHA_DOC', 'FECHA_VEN_DOC', 'TITULAR_DOC',
@@ -159,6 +159,7 @@ class ReporteDIVSaldosController extends Controller
             $excelDate02 = $this->dateToExcelSerialNumber($date02);
             $excelDate03 = $this->dateToExcelSerialNumber($date03);
             $cells = [
+                WriterEntityFactory::createCell($item["NRO_CONTRATO"], $styleGeneral),
                 WriterEntityFactory::createCell($item["COD_DIV"], $styleGeneral),
                 WriterEntityFactory::createCell($item["NRO_DIV"], $styleGeneral),
                 WriterEntityFactory::createCell($excelDate, $styleFecha),
