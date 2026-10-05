@@ -106,6 +106,7 @@
     <tr>
         <th rowspan="2" class='center background-th-azul' style="vertical-align: middle; text-align: center;">Nro Cuenta</th>
         <th rowspan="2" class='center background-th-azul' style="vertical-align: middle; text-align: center;">Nombre Cuenta</th>
+        <th rowspan="2" class='center background-th-azul' style="vertical-align: middle; text-align: center;">Acción</th>
         <th colspan="4" class='center background-th-azul' style="text-align: center;">Hojas de Trabajo</th>
         <th colspan="2" class='center background-th-azul' style="text-align: center;">Soles</th>
         <th colspan="2" class='center background-th-azul' style="text-align: center;">Diferencias (Soles)</th>
@@ -148,8 +149,18 @@
             $tot_diff_eeff += $item['diferencia_eeff'];
         @endphp
         <tr>
-            <td>{{$item['nro_cuenta']}}</td>
+            <td class="text-center" style="font-weight: bold;">{{$item['nro_cuenta']}}</td>
             <td>{{$item['nombre']}}</td>
+            <td class="text-center" style="vertical-align: middle;">
+                <button type="button" class="btn btn-primary btn-xs btn-ver-compras" 
+                        data-cuenta="{{$item['nro_cuenta']}}"
+                        data-nombre="{{$item['nombre']}}"
+                        onclick="if(typeof verComprasCuenta === 'function'){ verComprasCuenta('{{$item['nro_cuenta']}}'); } else if(typeof window.verComprasCuenta === 'function'){ window.verComprasCuenta('{{$item['nro_cuenta']}}'); }"
+                        title="Ver Comparativa de Compras Operativas vs Contables para la cuenta {{$item['nro_cuenta']}}"
+                        style="background: #1f3a60; border-color: #1a3050; border-radius: 4px; font-size: 11px; padding: 3px 8px;">
+                    <i class="fa fa-shopping-cart" aria-hidden="true"></i> Ver Compras
+                </button>
+            </td>
             <td class="formatonumero">{{number_format($item['soles_ini'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item['soles_ingresos'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item['soles_salidas'], $redondeo, '.', ',')}}</td>
@@ -164,7 +175,7 @@
 
     <tfoot>
     <tr class="negrita">
-        <td colspan="2">Total</td>
+        <td colspan="3">Total</td>
         <td class="formatonumero">{{number_format($tot_soles_ini, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_ingresos, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_salidas, $redondeo, '.', ',')}}</td>

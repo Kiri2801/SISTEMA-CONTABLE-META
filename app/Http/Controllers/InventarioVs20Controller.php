@@ -264,6 +264,7 @@ class InventarioVs20Controller extends Controller
                     break;
 
                 case 'envases':
+                    // Exclusivo para este reporte de Inventario vs 20 (Cuenta 261111): considera ENVASES, COMPRAS_ENVASES y COMPRA_ENVASES
                     $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['ENVASES', 'COMPRAS_ENVASES']);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
@@ -273,7 +274,7 @@ class InventarioVs20Controller extends Controller
                     break;
 
                 case 'bobinas':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['BOBINAS']);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['BOBINAS'], false, false, false, 'FAM0000000000068');
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_ingresos = $res['soles_ingresos'];
@@ -335,7 +336,7 @@ class InventarioVs20Controller extends Controller
         return $result;
     }
 
-    private function obtenerSaldoKardex($fecha_hasta, $cod_empr, $familia_id = '', $tipo_kx_array = [], $excluir_transito = false, $solo_transito = false, $incluir_sacos_50 = false)
+    private function obtenerSaldoKardex($fecha_hasta, $cod_empr, $familia_id = '', $tipo_kx_array = [], $excluir_transito = false, $solo_transito = false, $incluir_sacos_50 = false, $excluir_familia_id = '')
     {
         // 1. OBTENER SALDO INICIAL AL 2025-12-31 (desde la tabla WEB.kardex_saldo)
         $fec_inv_ini = '2025-12-31';
@@ -356,6 +357,11 @@ class InventarioVs20Controller extends Controller
         if ($familia_id !== '') {
             $query_ini .= " AND t2.COD_CATEGORIA_FAMILIA = ?";
             $params_ini[] = $familia_id;
+        }
+
+        if ($excluir_familia_id !== '') {
+            $query_ini .= " AND (t2.COD_CATEGORIA_FAMILIA IS NULL OR t2.COD_CATEGORIA_FAMILIA <> ?)";
+            $params_ini[] = $excluir_familia_id;
         }
 
         if (!empty($tipo_kx_array)) {
@@ -389,6 +395,11 @@ class InventarioVs20Controller extends Controller
         if ($familia_id !== '') {
             $query_mov .= " AND t2.COD_CATEGORIA_FAMILIA = ?";
             $params_mov[] = $familia_id;
+        }
+
+        if ($excluir_familia_id !== '') {
+            $query_mov .= " AND (t2.COD_CATEGORIA_FAMILIA IS NULL OR t2.COD_CATEGORIA_FAMILIA <> ?)";
+            $params_mov[] = $excluir_familia_id;
         }
 
         if (!empty($tipo_kx_array)) {
@@ -501,5 +512,306 @@ class InventarioVs20Controller extends Controller
         $stmt->execute();
         
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    public function actionAjaxVerComprasCuenta(Request $request)
+    {
+        $cuenta = $request->input('cuenta', '261111');
+        $fechainicio = $request->input('fechainicio', date('Y-m-01'));
+        $fechafin = $request->input('fechafin', date('Y-m-t'));
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR ?? 'IACHEM0000010394';
+        $nombre_empresa = Session::get('empresas_meta')->NOM_EMPR ?? 'INDUAMERICA';
+
+        $nombres_cuentas = [
+            '201111' => 'Producto Terminado Y Subproducto-Mercadería',
+            '201113' => 'Fertilizantes-Mercadería',
+            '211111' => 'PRODUCTO TERMINADO - PILADO',
+            '221102' => 'Pacas y Cascarilla',
+            '241111' => 'Arroz Cáscara',
+            '251101' => 'Materiales Auxiliares',
+            '251102' => 'CANASTAS NAVIDEÑAS Y OBSEQUIOS',
+            '252101' => 'Suministros',
+            '253101' => 'Repuestos',
+            '261111' => 'Envases',
+            '261112' => 'Bobinas',
+            '261115' => 'Sacos Segunda',
+            '262101' => 'Embalajes',
+            '284101' => 'Arroz Cascara Tránsito',
+        ];
+        $nombre_cuenta = $nombres_cuentas[$cuenta] ?? 'Inventario / Suministros';
+
+        // 1. Mapear filtros de Kardex por cuenta
+        $mapa_tipos_kx = [
+            '261111' => ['ENVASES', 'COMPRAS_ENVASES', 'COMPRA_ENVASES'],
+            '261112' => ['BOBINAS'],
+            '241111' => ['CASCARA', 'CASCARA_UNION'],
+            '284101' => ['CASCARA', 'CASCARA_UNION'],
+            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL'],
+            '201111' => ['COMERCIALIZACION', 'IMPORTACION'],
+            '201113' => ['FERTILIZANTES'],
+            '221102' => ['CASCARILLA', 'COMPACTADO'],
+            '261115' => ['COSECHEROS'],
+        ];
+
+        $mapa_familias = [
+            '251101' => ['FAM0000000000005', 'FAM0000000000076'],
+            '252101' => ['FAM0000000000002'],
+            '253101' => ['FAM0000000000064'],
+            '262101' => ['FAM0000000000068'],
+        ];
+
+        // 2. Consulta de Compras Operativas en ALM.REGISTRO_KARDEX
+        $query_kardex = "
+            SELECT 
+                t1.COD_EMPR,
+                E.NOM_EMPR AS NOMBRE_EMPRESA,
+                t1.COD_CENTRO,
+                C.NOM_CENTRO,
+                ISNULL(NULLIF(t1.NRO_SERIE, ''), 'S/N') AS COMPROBANTE,
+                t1.RUC,
+                t1.CLIENTE AS PROVEEDOR,
+                CONVERT(VARCHAR, t1.FEC_EMISION, 103) AS FECHA_EMISION,
+                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT)) AS CANTIDAD,
+                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT)) AS TOTAL_SOLES
+            FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
+            LEFT JOIN STD.EMPRESA(NOLOCK) E ON t1.COD_EMPR = E.COD_EMPR
+            LEFT JOIN ALM.CENTRO(NOLOCK) C ON t1.COD_CENTRO = C.COD_CENTRO
+            LEFT JOIN ALM.PRODUCTO t2 ON t1.COD_PRODUCTO = t2.COD_PRODUCTO
+            WHERE t1.COD_EMPR = ?
+              AND t1.FEC_EMISION BETWEEN ? AND ?
+              AND t1.COD_ACTIVO = 1
+              AND t1.TIPO = 'E'
+              AND t1.OPERACION LIKE '%COMPRA%'
+        ";
+
+        $params_kardex = [$empresa_id, $fechainicio, $fechafin];
+
+        if (isset($mapa_tipos_kx[$cuenta])) {
+            $placeholders = implode(',', array_fill(0, count($mapa_tipos_kx[$cuenta]), '?'));
+            $query_kardex .= " AND t1.TIPO_KX IN ($placeholders)";
+            foreach ($mapa_tipos_kx[$cuenta] as $tkx) {
+                $params_kardex[] = $tkx;
+            }
+            if ($cuenta === '261112') {
+                $query_kardex .= " AND (t2.COD_CATEGORIA_FAMILIA IS NULL OR t2.COD_CATEGORIA_FAMILIA <> ?)";
+                $params_kardex[] = 'FAM0000000000068';
+            }
+        } elseif (isset($mapa_familias[$cuenta])) {
+            $placeholders = implode(',', array_fill(0, count($mapa_familias[$cuenta]), '?'));
+            $query_kardex .= " AND t2.COD_CATEGORIA_FAMILIA IN ($placeholders)";
+            foreach ($mapa_familias[$cuenta] as $fam) {
+                $params_kardex[] = $fam;
+            }
+        }
+
+        $query_kardex .= "
+            GROUP BY t1.COD_EMPR, E.NOM_EMPR, t1.COD_CENTRO, C.NOM_CENTRO, 
+                     ISNULL(NULLIF(t1.NRO_SERIE, ''), 'S/N'), t1.RUC, t1.CLIENTE, t1.FEC_EMISION
+            ORDER BY t1.FEC_EMISION ASC
+        ";
+
+        $kardex_compras = DB::connection('sqlsrv')->select($query_kardex, $params_kardex);
+
+        // 3. Consulta de Compras Contables (Asientos del Debe) agrupados por NRO.DOCUMENTO (COMPROBANTE)
+        $query_contable = "
+            SELECT 
+                AST.COD_EMPR,
+                MAX(E.NOM_EMPR) AS NOMBRE_EMPRESA,
+                ISNULL(NULLIF(ISNULL(AST.NRO_SERIE, '') + '-' + ISNULL(AST.NRO_DOC, ''), '-'), 'S/N') AS COMPROBANTE,
+                MAX(COALESCE(EMP_CLI.NRO_DOCUMENTO, AST.COD_EMPR_CLI)) AS RUC,
+                MAX(COALESCE(EMP_CLI.NOM_EMPR, AST.TXT_EMPR_CLI)) AS PROVEEDOR,
+                MIN(CONVERT(VARCHAR, AST.FEC_ASIENTO, 103)) AS FECHA_EMISION,
+                MIN(AST.NRO_ASIENTO) AS NUMERO_ASIENTO,
+                MIN(AST.COD_ASIENTO) AS NRO_LIBRO,
+                MIN(ASTMOV.TXT_GLOSA) AS GLOSA,
+                SUM(ROUND(ASTMOV.CAN_DEBE_MN, 4)) AS DEBE_SOLES
+            FROM WEB.asientos (NOLOCK) AS AST
+            INNER JOIN WEB.asientomovimientos (NOLOCK) AS ASTMOV ON AST.COD_ASIENTO = ASTMOV.COD_ASIENTO
+            LEFT JOIN STD.EMPRESA (NOLOCK) E ON AST.COD_EMPR = E.COD_EMPR
+            LEFT JOIN STD.EMPRESA (NOLOCK) EMP_CLI ON EMP_CLI.COD_EMPR = IIF(ASTMOV.COD_EMPR_CLI_REF IS NULL OR ASTMOV.COD_EMPR_CLI_REF = '', AST.COD_EMPR_CLI, ASTMOV.COD_EMPR_CLI_REF)
+            WHERE ASTMOV.TXT_CUENTA_CONTABLE LIKE ?
+              AND AST.COD_EMPR = ?
+              AND AST.FEC_ASIENTO BETWEEN ? AND ?
+              AND AST.COD_ESTADO = 1
+              AND ASTMOV.COD_ESTADO = 1
+              AND AST.COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000025'
+              AND AST.COD_CATEGORIA_TIPO_ASIENTO <> 'TAS0000000000000'
+              AND AST.TXT_CATEGORIA_TIPO_ASIENTO NOT LIKE '%APERTURA%'
+              AND ASTMOV.CAN_DEBE_MN > 0
+            GROUP BY 
+                AST.COD_EMPR,
+                ISNULL(NULLIF(ISNULL(AST.NRO_SERIE, '') + '-' + ISNULL(AST.NRO_DOC, ''), '-'), 'S/N')
+            ORDER BY MIN(AST.FEC_ASIENTO) ASC, COMPROBANTE ASC
+        ";
+
+        $contable_compras = DB::connection('sqlsrv')->select($query_contable, [$cuenta . '%', $empresa_id, $fechainicio, $fechafin]);
+
+        // Helper para normalizar comprobantes (elimina ceros iniciales del correlativo manteniendo la serie)
+        $normalizar_doc = function($doc) {
+            $doc = strtoupper(trim($doc));
+            if (empty($doc) || $doc === 'S/N') {
+                return 'S/N';
+            }
+            // Si contiene separador entre Serie y Correlativo (ej. F001-0000038035, F001-00038035, 0001/000123)
+            if (preg_match('/^([A-Z0-9]+)[\s\-\_\/]+([0-9]+)$/', $doc, $m)) {
+                $serie = $m[1];
+                $correlativo = ltrim($m[2], '0');
+                if ($correlativo === '') $correlativo = '0';
+                return $serie . '-' . $correlativo;
+            }
+            // Si viene continuo sin separador (ej. F0010000038035 o F00100038035)
+            if (preg_match('/^([A-Z0-9]{4})(0*)([1-9][0-9]*)$/', $doc, $m)) {
+                return $m[1] . '-' . $m[3];
+            }
+            $clean = preg_replace('/[^A-Z0-9]/', '', $doc);
+            return $clean;
+        };
+
+        // Helper para normalizar RUC
+        $normalizar_ruc = function($ruc) {
+            $r = preg_replace('/[^0-9]/', '', trim($ruc));
+            return (strlen($r) >= 8) ? $r : 'S/RUC';
+        };
+
+        // 4. Mapear listas para conciliación inteligente por RUC y Comprobante Normalizado
+        $k_list = [];
+        $total_kardex = 0.00;
+        foreach ($kardex_compras as $k) {
+            $k_arr = (array)$k;
+            $k_arr['DOC_NORM'] = $normalizar_doc($k_arr['COMPROBANTE'] ?? '');
+            $k_arr['RUC_NORM'] = $normalizar_ruc($k_arr['RUC'] ?? '');
+            $k_arr['MATCHED']  = false;
+            $total_kardex += floatval($k_arr['TOTAL_SOLES'] ?? 0);
+            $k_list[] = $k_arr;
+        }
+
+        $c_list = [];
+        $total_contable = 0.00;
+        foreach ($contable_compras as $c) {
+            $c_arr = (array)$c;
+            $c_arr['DOC_NORM'] = $normalizar_doc($c_arr['COMPROBANTE'] ?? '');
+            $c_arr['RUC_NORM'] = $normalizar_ruc($c_arr['RUC'] ?? '');
+            $c_arr['MATCHED']  = false;
+            $total_contable += floatval($c_arr['DEBE_SOLES'] ?? 0);
+            $c_list[] = $c_arr;
+        }
+
+        $lista_conciliada = [];
+        $cant_coinciden = 0;
+        $cant_solo_kardex = 0;
+        $cant_solo_contable = 0;
+
+        // PASO 1: Match de alta precisión (Mismo Documento Normalizado AND Mismo RUC Proveedor)
+        foreach ($k_list as &$k_item) {
+            if ($k_item['MATCHED'] || $k_item['DOC_NORM'] === 'S/N') continue;
+
+            foreach ($c_list as &$c_item) {
+                if ($c_item['MATCHED']) continue;
+
+                if ($k_item['DOC_NORM'] === $c_item['DOC_NORM']) {
+                    if ($k_item['RUC_NORM'] !== 'S/RUC' && $c_item['RUC_NORM'] !== 'S/RUC') {
+                        if ($k_item['RUC_NORM'] === $c_item['RUC_NORM']) {
+                            $k_item['MATCHED'] = true;
+                            $c_item['MATCHED'] = true;
+                            $cant_coinciden++;
+
+                            $monto_k = floatval($k_item['TOTAL_SOLES']);
+                            $monto_c = floatval($c_item['DEBE_SOLES']);
+
+                            $lista_conciliada[] = [
+                                'comprobante' => $k_item['COMPROBANTE'],
+                                'estado_key'  => 'coincide',
+                                'kardex'      => $k_item,
+                                'contable'    => $c_item,
+                                'diferencia'  => round($monto_k - $monto_c, 4),
+                            ];
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        unset($k_item, $c_item);
+
+        // PASO 2: Fallback Match (Mismo Documento Normalizado cuando uno o ambos no tienen RUC completo)
+        foreach ($k_list as &$k_item) {
+            if ($k_item['MATCHED'] || $k_item['DOC_NORM'] === 'S/N') continue;
+
+            foreach ($c_list as &$c_item) {
+                if ($c_item['MATCHED']) continue;
+
+                if ($k_item['DOC_NORM'] === $c_item['DOC_NORM']) {
+                    $k_item['MATCHED'] = true;
+                    $c_item['MATCHED'] = true;
+                    $cant_coinciden++;
+
+                    $monto_k = floatval($k_item['TOTAL_SOLES']);
+                    $monto_c = floatval($c_item['DEBE_SOLES']);
+
+                    $lista_conciliada[] = [
+                        'comprobante' => $k_item['COMPROBANTE'],
+                        'estado_key'  => 'coincide',
+                        'kardex'      => $k_item,
+                        'contable'    => $c_item,
+                        'diferencia'  => round($monto_k - $monto_c, 4),
+                    ];
+                    break;
+                }
+            }
+        }
+        unset($k_item, $c_item);
+
+        // PASO 3: Registros no conciliados del Kardex (Solo Kardex)
+        foreach ($k_list as $k_item) {
+            if (!$k_item['MATCHED']) {
+                $cant_solo_kardex++;
+                $lista_conciliada[] = [
+                    'comprobante' => $k_item['COMPROBANTE'],
+                    'estado_key'  => 'solo_kardex',
+                    'kardex'      => $k_item,
+                    'contable'    => null,
+                    'diferencia'  => round(floatval($k_item['TOTAL_SOLES']), 4),
+                ];
+            }
+        }
+
+        // PASO 4: Registros no conciliados de Contabilidad (Solo Contable)
+        foreach ($c_list as $c_item) {
+            if (!$c_item['MATCHED']) {
+                $cant_solo_contable++;
+                $lista_conciliada[] = [
+                    'comprobante' => $c_item['COMPROBANTE'],
+                    'estado_key'  => 'solo_contable',
+                    'kardex'      => null,
+                    'contable'    => $c_item,
+                    'diferencia'  => round(-floatval($c_item['DEBE_SOLES']), 4),
+                ];
+            }
+        }
+
+        $diferencia_total = round($total_kardex - $total_contable, 4);
+
+        $html = View::make('reporte/ajax/modalcomprascuentavs20', [
+            'nro_cuenta' => $cuenta,
+            'nombre_cuenta' => $nombre_cuenta,
+            'nombre_empresa' => $nombre_empresa,
+            'fechainicio' => $fechainicio,
+            'fechafin' => $fechafin,
+            'total_kardex' => $total_kardex,
+            'cant_kardex' => count($kardex_compras),
+            'total_contable' => $total_contable,
+            'cant_contable' => count($contable_compras),
+            'diferencia_total' => $diferencia_total,
+            'cant_coinciden' => $cant_coinciden,
+            'cant_solo_kardex' => $cant_solo_kardex,
+            'cant_solo_contable' => $cant_solo_contable,
+            'lista_conciliada' => $lista_conciliada,
+        ])->render();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Comparativa de compras generada exitosamente.',
+            'data' => $html
+        ]);
     }
 }

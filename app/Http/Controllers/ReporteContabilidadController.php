@@ -1267,7 +1267,7 @@ class ReporteContabilidadController extends Controller
                         proceso,
                         cantidad,
                         total,
-                        ROW_NUMBER() OVER (PARTITION BY producto_id, proceso ORDER BY fecha DESC) as rn
+                        ROW_NUMBER() OVER (PARTITION BY producto_id, centro_id, proceso ORDER BY fecha DESC) as rn
                     FROM WEB.kardex_saldo WITH(NOLOCK)
                     WHERE (empresa_id = ? OR ? = '' OR ? IS NULL)
                       AND (centro_id = ? OR ? = '' OR ? IS NULL)
@@ -1602,14 +1602,14 @@ class ReporteContabilidadController extends Controller
 
         $aEmpresa = [
             'IACHEM0000007086',
-           // 'IACHEM0000010394'
+        //    'IACHEM0000010394'
         ];
 
         $aCentro = [         
-            //'CEN0000000000001',
-            //'CEN0000000000004',
-            'CEN0000000000006',
-           // 'CEN0000000000002',
+            // 'CEN0000000000001',
+            // 'CEN0000000000004',
+            'CEN0000000000006', // falta comercial 
+        //    'CEN0000000000002',
         ];      
         
         // Configuración de Control de Pasos a Ejecutar:
@@ -1626,7 +1626,7 @@ class ReporteContabilidadController extends Controller
 
         try {
             $esPrimeraVezGuardado = true;
-            for ($mes = 7; $mes <= 8; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+            for ($mes = 9; $mes <= 9; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
                 // Crear las fechas dinámicamente
                 $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
                 $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes

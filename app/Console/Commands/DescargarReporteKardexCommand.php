@@ -180,7 +180,7 @@ class DescargarReporteKardexCommand extends Command
                         proceso,
                         cantidad,
                         total,
-                        ROW_NUMBER() OVER (PARTITION BY producto_id, proceso ORDER BY fecha DESC) as rn
+                        ROW_NUMBER() OVER (PARTITION BY producto_id, centro_id, proceso ORDER BY fecha DESC) as rn
                     FROM WEB.kardex_saldo WITH(NOLOCK)
                     WHERE (empresa_id = ? OR ? = '' OR ? IS NULL)
                       AND (centro_id = ? OR ? = '' OR ? IS NULL)
@@ -272,7 +272,7 @@ class DescargarReporteKardexCommand extends Command
         DB::connection('sqlsrv')->disableQueryLog();
 
         $fecha_ini_input = $this->option('desde') ?: '01-01-' . date('Y');
-        $fecha_fin_input = $this->option('hasta') ?: '31-08-' . date('Y');
+        $fecha_fin_input = $this->option('hasta') ?: '30-09-' . date('Y');
         $empresaFilter   = $this->option('empresa');
         $centroFilter    = $this->option('centro');
         $procesoFilter   = $this->option('proceso');

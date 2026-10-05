@@ -374,9 +374,43 @@ trait CostoProduccionTraits
 
     }
 
+    public function CargarCascarillaKardex($cod_empr, $cod_centro, $fecha_ini, $fecha_fin)
+    {
+        try {
+            $start = new DateTime($fecha_ini);
+            $end   = new DateTime($fecha_fin);
+
+            $current = clone $start;
+            while ($current <= $end) {
+                $m_ini = $current->format('Ym01');
+                $m_fin = $current->format('Ymt');
+
+                // Generar factor aleatorio entre 0.024 y 0.400
+                $factor = mt_rand(24, 400) / 1000;
+
+                DB::connection('sqlsrv')->statement("EXEC WEB.cargar_cascarilla_kardex ?, ?, ?, ?, ?", [
+                    $m_ini,
+                    $m_fin,
+                    $factor,
+                    $cod_centro,
+                    $cod_empr
+                ]);
+
+                $current->modify('first day of next month');
+            }
+        } catch (\Exception $e) {
+            \Log::error("Error ejecutando WEB.cargar_cascarilla_kardex: " . $e->getMessage());
+        }
+    }
+
     // Generar Data
     public function LlenarMateriaPrimaKardex($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$esRecalculo){
    
+        // 0. Cargar cascarilla por empresa y centro en el mes que se está procesando (solo cuando $esRecalculo == "0")
+        if ($esRecalculo == "0") {
+            $this->CargarCascarillaKardex($cod_empr, $cod_centro, $fecha_ini, $fecha_fin);
+        }
+
         $fec_temp_formatted = ""; $fecha_formatted="";$registroKX="";$inicial;
         $fec               = new DateTime($fecha_ini);
         $fec2              = new DateTime($fecha_fin);
@@ -437,7 +471,62 @@ trait CostoProduccionTraits
             dd($mensaje_error);
         }
 
+        // Validación: verificar si existe alguna orden de producción incompleta (solo tiene tipo 'S' y le falta tipo 'E')
+        $f_ini_ymd = date('Ymd', strtotime($fecha_ini));
+        $f_fin_ymd = date('Ymd', strtotime($fecha_fin));
+
+        $sql_val_incompleta = "
+            WITH CTE_OrdenesEnPeriodo AS (
+                SELECT DISTINCT COD_PRODUCCION
+                FROM dbo.tb_DatosKardex (NOLOCK)
+                WHERE COD_EMPR = ?
+                  AND (? = '' OR COD_CENTRO = ?)
+                  AND FEC_EMISION BETWEEN ? AND ?
+                  AND COD_PRODUCCION IS NOT NULL
+                  AND COD_PRODUCCION <> '' AND TIP_CON='CPT' 
+            )
+            SELECT 
+                k.COD_PRODUCCION,
+                SUM(CASE WHEN k.TIPO = 'S' THEN 1 ELSE 0 END) AS CANT_S,
+                SUM(CASE WHEN k.TIPO = 'E' THEN 1 ELSE 0 END) AS CANT_E
+            FROM dbo.tb_DatosKardex k (NOLOCK)
+            INNER JOIN CTE_OrdenesEnPeriodo o ON k.COD_PRODUCCION = o.COD_PRODUCCION
+            WHERE k.COD_EMPR = ?
+              AND (? = '' OR k.COD_CENTRO = ?)
+              AND k.FEC_EMISION BETWEEN ? AND ?
+              AND k.TIP_CON = 'CPT'
+            GROUP BY k.COD_PRODUCCION
+            HAVING SUM(CASE WHEN k.TIPO = 'S' THEN 1 ELSE 0 END) > 0 
+               AND SUM(CASE WHEN k.TIPO = 'E' THEN 1 ELSE 0 END) = 0
+        ";
+
+        $ordenes_incompletas = DB::connection('sqlsrv')->select($sql_val_incompleta, [
+            $cod_empr, $cod_centro, $cod_centro, $f_ini_ymd, $f_fin_ymd,
+            $cod_empr, $cod_centro, $cod_centro, $f_ini_ymd, $f_fin_ymd
+        ]);
+
+        if (!empty($ordenes_incompletas)) {
+            $lotes_incompletos = array_column($ordenes_incompletas, 'COD_PRODUCCION');
+            $lotes_str = implode(', ', $lotes_incompletos);
+            $mensaje_error = "No se puede procesar porque esta producción está incompleta (" . $lotes_str . "), solo tiene registros de salida ('S') y le falta ingreso ('E').";
+
+            echo "<div style='margin-left:40px;padding:15px;background:#5a1d1d;color:#ff8080;border-left:5px solid #f44747;border-radius:4px;margin-top:10px;font-family:Consolas,monospace;font-size:14px;'>";
+            echo "❌ <b>ERROR:</b> " . htmlspecialchars($mensaje_error);
+            echo "</div>";
+            if (ob_get_level() > 0) { ob_flush(); flush(); }
+
+            if (request()->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $mensaje_error
+                ]);
+            }
+
+            dd($mensaje_error);
+        }
+
         $anio = date("Y", strtotime($fecha_ini));
+
         $mes = date("m", strtotime($fecha_ini));
         $periodo =  $anio . $mes;
 
@@ -1034,7 +1123,14 @@ trait CostoProduccionTraits
                 // }
 
             }elseif($row["TIPO"] == "S"){    
-                
+                $codRegInv = $row["COD_REGISTRO_INVENTARIO"] ?? $row["cod_registro_inventario"] ?? null;
+                if (!empty($codRegInv)) {
+                    $regInv = DB::connection('sqlsrv')->selectOne("SELECT COD_CENTRO FROM alm.REGISTRO_INVENTARIO(NOLOCK) WHERE COD_REGISTRO_INVENTARIO = ?", [$codRegInv]);
+                    if ($regInv && !empty($regInv->COD_CENTRO) && trim($regInv->COD_CENTRO) !== trim($row["COD_CENTRO"])) {
+                        continue;
+                    }
+                }
+
 
                 $inicialQuery = ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
                                 ->Where('IND_ACTIVO',1)
@@ -1274,7 +1370,7 @@ trait CostoProduccionTraits
                                 $existeRegistro->CAN_FIN_MAT = $canActualExiste - $restarAeste;
                                 if($existeRegistro->CAN_FIN_MAT < 0){
                                     if($row['TIP_CON'] == "CPT"){
-                                        // dd("Error: Fecha: Diferente, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted,$fecha_formatted,  $existeRegistro,$record, $row, $canActualExiste,$restarAeste);
+                                       // dd("Error: Fecha: Diferente, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted,$fecha_formatted,  $existeRegistro,$record, $row, $canActualExiste,$restarAeste);
                                     }
                                 }
                                 $existeRegistro->IND_ACTIVO = 1;
@@ -1324,7 +1420,7 @@ trait CostoProduccionTraits
                                 $nuevoKxs->cantidad = $kxs->cantidad - $restarAeste;
                                   if($nuevoKxs->cantidad < 0){
                                      if($row['TIP_CON'] == "CPT"){
-                                        // dd("Error: Fecha:diferente: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
+                                       // dd("Error: Fecha:diferente: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
                                     }  
                                 }
                                 $nuevoKxs->total = $nuevoKxs->cantidad * $kxs->costo_uni;
@@ -1337,8 +1433,8 @@ trait CostoProduccionTraits
                         $cantidadPorRestar -= $restarAeste;
                     }
                 }else{
-                    //array_push($sinEncontrar,$row);                      
-                    DD("NO SE ENCINCTRO SALDO INICIAL", $row);
+                    array_push($sinEncontrar,$row);                      
+                    //DD("NO SE ENCINCTRO SALDO INICIAL", $row);
                 }                
 
                 // DEBIDO A QUE PRIMERO SE REGISTRA LA UNION Y DESPUES LA SALIDA, HAY QUE IR CALCULANDO CONFORME SE VA CONSUMIENDO LOS LOTES INDIVUDUALES

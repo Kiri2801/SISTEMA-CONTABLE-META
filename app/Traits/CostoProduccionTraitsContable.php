@@ -70,6 +70,11 @@ trait CostoProduccionTraitsContable
 
     public function LlenarMateriaPrimaKardexCascara($cod_empr,$cod_centro,$fecha_ini,$fecha_fin){
    
+        // 0. Cargar cascarilla por empresa y centro en el mes que se está procesando
+        if (method_exists($this, 'CargarCascarillaKardex')) {
+            $this->CargarCascarillaKardex($cod_empr, $cod_centro, $fecha_ini, $fecha_fin);
+        }
+
         $fec_temp_formatted = ""; $fecha_formatted="";$registroKX="";$inicial;
         $fec               = new DateTime($fecha_ini);
         $fec2              = new DateTime($fecha_fin);

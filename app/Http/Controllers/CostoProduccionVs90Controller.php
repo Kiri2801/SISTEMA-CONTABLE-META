@@ -101,8 +101,8 @@ class CostoProduccionVs90Controller extends Controller
         $sueldo_data = DB::connection('sqlsrv')->select("
             SELECT SUM(IMPORTE) as total_sueldo
             FROM dbo.sueldo_proceso (NOLOCK)
-            WHERE ID_EMPRESA = ? AND FEC_PERIODO BETWEEN ? AND ?
-        ", [$empresa_id, $fechainicio, $fechafin]);
+            WHERE ID_EMPRESA = ? AND (PERIODO_COR = ? OR FEC_PERIODO BETWEEN ? AND ?)
+        ", [$empresa_id, $date_ini->format('Ym'), $fechainicio, $fechafin]);
 
         $total_sueldo = isset($sueldo_data[0]->total_sueldo) ? floatval($sueldo_data[0]->total_sueldo) : 0.00;
 
@@ -122,21 +122,15 @@ class CostoProduccionVs90Controller extends Controller
 
         $total_kardex = isset($kardex_data[0]->total_kardex) ? floatval($kardex_data[0]->total_kardex) : 0.00;
 
-        // Obtener datos para la cuenta 901121 del registro de requerimientos
+        // Obtener datos para la cuenta 901121 del registro de Kardex (salidas de materiales)
         $materiales_data = DB::connection('sqlsrv')->select("
-            SELECT SUM(CAN_MAT * CAN_COSTO) as total_materiales 
-            FROM (
-                SELECT OS.CAN_MAT, OS.CAN_COSTO, REPLACE(CC.PROCESO_COSTO, ' ', '') NOM_PRO_CEN
-                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, '', ?, ?) OS
-                LEFT JOIN CON.CENTRO_COSTO (NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
-                INNER JOIN ALM.PRODUCTO P ON OS.COD_PRODUCTO = P.COD_PRODUCTO
-                WHERE CC.COD_ESTADO = 1
-                  AND OS.MOV NOT LIKE '%EXTORNO%'
-                  AND CC.PROCESO_COSTO <> ''
-            ) X
-            WHERE X.NOM_PRO_CEN IN (
-                SELECT REPLACE(NOM_PROCESO, ' ', '') FROM PRD.PROCESO WHERE COD_ESTADO = 1
-            ) OR X.NOM_PRO_CEN = 'CIF'
+            SELECT SUM(RK.CAN_PRODUCTO * RK.CAN_PRECIO_COSTO) AS total_materiales
+            FROM ALM.REGISTRO_KARDEX (NOLOCK) RK
+            WHERE RK.TIPO = 'S'
+              AND RK.COD_EMPR = ?
+              AND RK.FEC_EMISION BETWEEN ? AND ?
+              AND RK.COD_ACTIVO = 1
+              AND RK.TIPO_KX NOT IN ('ENVASES', 'COMPRAS_ENVASES', 'BOBINAS', 'CASCARA', 'CASCARA_UNION', 'PILADO', 'REPROCESO', 'AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'IMPORTACION', 'COMERCIALIZACION')
         ", [$empresa_id, $fechainicio, $fechafin]);
 
         $total_materiales = isset($materiales_data[0]->total_materiales) ? floatval($materiales_data[0]->total_materiales) : 0.00;
@@ -151,7 +145,8 @@ class CostoProduccionVs90Controller extends Controller
                   AND RK.COD_EMPR = ?
                   AND TIPO_KX IN ('ENVASES', 'COMPRAS_ENVASES')
                   AND RK.FEC_EMISION BETWEEN ? AND ?
-                  AND RK.OPERACION LIKE '%consumo%'
+                  AND RK.COD_ACTIVO = 1
+                  AND (RK.OPERACION LIKE '%CONSUMO%' OR RK.OPERACION LIKE '%TRANSFERENCIA%' OR RK.OPERACION LIKE '%REQUERIMIENTO%')
                 UNION
                 SELECT SUM(x.CAN_TOTAL) as total_envases
                 FROM (
@@ -187,20 +182,22 @@ class CostoProduccionVs90Controller extends Controller
               AND RK.FEC_EMISION BETWEEN ? AND ?
               AND RK.COD_EMPR = ?
               AND RK.COD_ACTIVO = 1
+              AND (RK.OPERACION LIKE '%CONSUMO%' OR RK.OPERACION LIKE '%TRANSFERENCIA%' OR RK.OPERACION LIKE '%REQUERIMIENTO%')
         ", [$fechainicio, $fechafin, $empresa_id]);
 
         $total_bobinas = isset($bobinas_data[0]->total_bobinas) ? floatval($bobinas_data[0]->total_bobinas) : 0.00;
 
-        // Obtener datos de depreciación directamente de las tablas
+        // Obtener datos de depreciación directamente de las tablas por anio y mes
         $depr_raw = DB::connection('sqlsrv')->select("
             SELECT t2.tipo_activo, SUM(t1.monto) as total 
             FROM [WEB].[depreciacionesactivosfijos] (NOLOCK) t1
             JOIN [WEB].[activosfijos] (NOLOCK) t2 ON t2.id = t1.activo_fijo_id
             WHERE t2.cod_empresa = ?
-              AND t1.fecha_inicio BETWEEN ? AND ?
+              AND t1.anio = ?
+              AND t1.mes = ?
               AND t2.centro_costo COLLATE Latin1_General_CI_AI = 'Produccion'
             GROUP BY t2.tipo_activo
-        ", [$empresa_id, $fechainicio, $fechafin]);
+        ", [$empresa_id, $anio, $mes_ini]);
 
         $depr_map = [];
         foreach ($depr_raw as $row) {
@@ -352,76 +349,50 @@ class CostoProduccionVs90Controller extends Controller
         $sueldo_data = DB::connection('sqlsrv')->select("
             SELECT SUM(IMPORTE) as total_sueldo
             FROM dbo.sueldo_proceso (NOLOCK)
-            WHERE ID_EMPRESA = ? AND FEC_PERIODO BETWEEN ? AND ?
-        ", [$empresa_id, $fechainicio, $fechafin]);
+            WHERE ID_EMPRESA = ? AND (PERIODO_COR = ? OR FEC_PERIODO BETWEEN ? AND ?)
+        ", [$empresa_id, $date_ini->format('Ym'), $fechainicio, $fechafin]);
 
         $total_sueldo = isset($sueldo_data[0]->total_sueldo) ? floatval($sueldo_data[0]->total_sueldo) : 0.00;
 
         // Obtener datos para la cuenta 901111 del registro de Kardex
         $kardex_data = DB::connection('sqlsrv')->select("
             SELECT SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO) as total_kardex
-            FROM alm.REGISTRO_KARDEX (NOLOCK)
-            WHERE COD_EMPR = ?
-              AND NOM_PRODUCTO LIKE '%cascara%'
-              AND FEC_EMISION BETWEEN ? AND ?
-              AND OPERACION LIKE '%consumo pilado%'
+            FROM ALM.REGISTRO_KARDEX (NOLOCK) RK
+            WHERE RK.TIPO = 'S'
+                AND RK.TIPO_KX in ('CASCARA', 'CASCARA_UNION')
+                AND RK.OPERACION LIKE '%CONSUMO PILADO%'
+                AND RK.OPERACION NOT LIKE N'%UNIÓN%'
+                AND RK.COD_EMPR = ?
+                AND RK.FEC_EMISION BETWEEN ? AND ?
+                AND RK.COD_ACTIVO = 1
         ", [$empresa_id, $fechainicio, $fechafin]);
 
         $total_kardex = isset($kardex_data[0]->total_kardex) ? floatval($kardex_data[0]->total_kardex) : 0.00;
 
-        // Obtener datos para la cuenta 901121 del registro de requerimientos
+        // Obtener datos para la cuenta 901121 del registro de Kardex (salidas de materiales)
         $materiales_data = DB::connection('sqlsrv')->select("
-            SELECT SUM(CAN_MAT * CAN_COSTO) as total_materiales 
-            FROM (
-                SELECT OS.CAN_MAT, OS.CAN_COSTO, REPLACE(CC.PROCESO_COSTO, ' ', '') NOM_PRO_CEN
-                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, '', ?, ?) OS
-                LEFT JOIN CON.CENTRO_COSTO (NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
-                INNER JOIN ALM.PRODUCTO P ON OS.COD_PRODUCTO = P.COD_PRODUCTO
-                WHERE CC.COD_ESTADO = 1
-                  AND OS.MOV NOT LIKE '%EXTORNO%'
-                  AND CC.PROCESO_COSTO <> ''
-            ) X
-            WHERE X.NOM_PRO_CEN IN (
-                SELECT REPLACE(NOM_PROCESO, ' ', '') FROM PRD.PROCESO WHERE COD_ESTADO = 1
-            ) OR X.NOM_PRO_CEN = 'CIF'
+            SELECT SUM(RK.CAN_PRODUCTO * RK.CAN_PRECIO_COSTO) AS total_materiales
+            FROM ALM.REGISTRO_KARDEX (NOLOCK) RK
+            WHERE RK.TIPO = 'S'
+              AND RK.COD_EMPR = ?
+              AND RK.FEC_EMISION BETWEEN ? AND ?
+              AND RK.COD_ACTIVO = 1
+              AND RK.TIPO_KX NOT IN ('ENVASES', 'COMPRAS_ENVASES', 'BOBINAS', 'CASCARA', 'CASCARA_UNION', 'PILADO', 'REPROCESO', 'AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'IMPORTACION', 'COMERCIALIZACION')
         ", [$empresa_id, $fechainicio, $fechafin]);
 
         $total_materiales = isset($materiales_data[0]->total_materiales) ? floatval($materiales_data[0]->total_materiales) : 0.00;
 
         // Obtener datos para la cuenta 901124 del registro de Kardex y maquilas
         $envases_data = DB::connection('sqlsrv')->select("
-            SELECT SUM(t.total_envases) AS total_envases 
-            FROM (
-                SELECT SUM(RK.CAN_PRODUCTO * RK.CAN_PRECIO_COSTO) AS total_envases
-                FROM ALM.REGISTRO_KARDEX (NOLOCK) RK
-                WHERE RK.TIPO = 'S'
-                  AND RK.COD_EMPR = ?
-                  AND TIPO_KX IN ('ENVASES', 'COMPRAS_ENVASES')
-                  AND RK.FEC_EMISION BETWEEN ? AND ?
-                  AND RK.OPERACION LIKE '%consumo%'
-                UNION
-                SELECT SUM(x.CAN_TOTAL) as total_envases
-                FROM (
-                    SELECT doc.CAN_TOTAL
-                    FROM prd.PRODUCCION(NOLOCK) p
-                    INNER JOIN prd.REGISTRO_PRODUCCION_SERVICIO(NOLOCK) rpp ON p.COD_PRODUCCION = rpp.COD_PRODUCCION
-                    INNER JOIN cmp.REFERENCIA_ASOC(NOLOCK) ovr ON rpp.COD_DOCUMENTO_CTBLE = ovr.COD_TABLA
-                    INNER JOIN cmp.DOCUMENTO_CTBLE(NOLOCK) doc ON ovr.COD_TABLA_ASOC = doc.COD_DOCUMENTO_CTBLE
-                    WHERE p.COD_EMPR = ?
-                      AND p.COD_CENTRO IN ('CEN0000000000004', 'CEN0000000000006')
-                      AND p.COD_EMPR_CLIENTE = ?
-                      AND p.COD_EMPR_MAQUILA <> ?
-                      AND rpp.COD_SERVICIO = 'PRD0000000014330'
-                      AND p.FEC_PRDC BETWEEN ? AND ?
-                      AND p.COD_ESTADO = 1
-                      AND rpp.COD_ESTADO = 1
-                      AND doc.COD_CATEGORIA_TIPO_DOC = 'TDO0000000000001'
-                ) AS x
-            ) AS t WHERE t.total_envases IS NOT NULL
-        ", [
-            $empresa_id, $fechainicio, $fechafin,
-            $empresa_id, $empresa_id, $empresa_id, $fechainicio, $fechafin
-        ]);
+            SELECT SUM(RK.CAN_PRODUCTO * RK.CAN_PRECIO_COSTO) AS total_envases
+            FROM ALM.REGISTRO_KARDEX (NOLOCK) RK
+            WHERE RK.TIPO = 'S'
+              AND RK.COD_EMPR = ?
+              AND TIPO_KX IN ('ENVASES', 'COMPRAS_ENVASES')
+              AND RK.FEC_EMISION BETWEEN ? AND ?
+              AND RK.COD_ACTIVO = 1
+              AND (RK.OPERACION LIKE '%CONSUMO%' OR RK.OPERACION LIKE '%TRANSFERENCIA%' OR RK.OPERACION LIKE '%REQUERIMIENTO%')
+        ", [$empresa_id, $fechainicio, $fechafin]);
 
         $total_envases = isset($envases_data[0]->total_envases) ? floatval($envases_data[0]->total_envases) : 0.00;
 
@@ -434,20 +405,22 @@ class CostoProduccionVs90Controller extends Controller
               AND RK.FEC_EMISION BETWEEN ? AND ?
               AND RK.COD_EMPR = ?
               AND RK.COD_ACTIVO = 1
+              AND (RK.OPERACION LIKE '%CONSUMO%' OR RK.OPERACION LIKE '%TRANSFERENCIA%' OR RK.OPERACION LIKE '%REQUERIMIENTO%')
         ", [$fechainicio, $fechafin, $empresa_id]);
 
         $total_bobinas = isset($bobinas_data[0]->total_bobinas) ? floatval($bobinas_data[0]->total_bobinas) : 0.00;
 
-        // Obtener datos de depreciación directamente de las tablas
+        // Obtener datos de depreciación directamente de las tablas por anio y mes
         $depr_raw = DB::connection('sqlsrv')->select("
             SELECT t2.tipo_activo, SUM(t1.monto) as total 
             FROM [WEB].[depreciacionesactivosfijos] (NOLOCK) t1
             JOIN [WEB].[activosfijos] (NOLOCK) t2 ON t2.id = t1.activo_fijo_id
             WHERE t2.cod_empresa = ?
-              AND t1.fecha_inicio BETWEEN ? AND ?
+              AND t1.anio = ?
+              AND t1.mes = ?
               AND t2.centro_costo COLLATE Latin1_General_CI_AI = 'Produccion'
             GROUP BY t2.tipo_activo
-        ", [$empresa_id, $fechainicio, $fechafin]);
+        ", [$empresa_id, $anio, $mes_ini]);
 
         $depr_map = [];
         foreach ($depr_raw as $row) {

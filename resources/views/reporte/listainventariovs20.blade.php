@@ -93,8 +93,16 @@
                                 <!-- Aquí se cargará la tabla AJAX -->
                             </div>
 
-                        </div>
-                    </div>
+        </div>
+    </div>
+
+    <!-- Modal Ver Compras Comparativas por Cuenta -->
+    <div class="modal fade" id="modal-ver-compras-cuenta" tabindex="-1" role="dialog" aria-labelledby="modalComprasHeader" aria-hidden="true" style="z-index: 1050;">
+        <div class="modal-dialog modal-lg" style="width: 94%; max-width: 1400px; margin: 30px auto;">
+            <div class="modal-content" id="modal-ver-compras-content" style="border-radius: 8px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.3);">
+                <div class="modal-body text-center" style="padding: 40px;">
+                    <i class="fa fa-spinner fa-spin fa-3x fa-fw style="color: #3498db;"></i>
+                    <p style="margin-top: 15px; font-weight: bold; color: #34495e;">Cargando comparativa de compras...</p>
                 </div>
             </div>
         </div>

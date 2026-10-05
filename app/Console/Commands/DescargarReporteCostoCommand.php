@@ -113,7 +113,7 @@ class DescargarReporteCostoCommand extends Command
         DB::connection('sqlsrv')->disableQueryLog();
 
         $fecha_ini_input = $this->option('desde') ?: '01-01-' . date('Y');
-        $fecha_fin_input = $this->option('hasta') ?: '31-08-' . date('Y');
+        $fecha_fin_input = $this->option('hasta') ?: '30-09-' . date('Y');
         $empresaFilter   = $this->option('empresa');
         $procesoFilter   = $this->option('proceso');
         $centroFilter    = $this->option('centro');
