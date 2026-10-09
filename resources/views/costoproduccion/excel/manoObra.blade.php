@@ -29,11 +29,11 @@
                             $total_sueldo += floatval($item["IMPORTE"] ?? 0);
                         @endphp
                         <tr>
-                            <td>{{$item["PERIODO"]}}</td>   
-                            <td>{{$item["NRO_MES"]}}</td>
-                            <td>{{$item["AP_PAT"]}} {{$item["AP_MAT"]}} {{$item["NOMBRE"]}}</td>
-                            <td>{{$item["PROCESO"]}}</td>
-                            <td>{{$item["CARGO"]}}</td>
+                            <td>{{ $item["PERIODO"] ?? '' }}</td>   
+                            <td>{{ $item["NRO_MES"] ?? '' }}</td>
+                            <td>{{ trim(($item["AP_PAT"] ?? '') . ' ' . ($item["AP_MAT"] ?? '') . ' ' . ($item["NOMBRE"] ?? '')) }}</td>
+                            <td>{{ $item["PROCESO"] ?? '' }}</td>
+                            <td>{{ $item["CARGO"] ?? '' }}</td>
                             <td style="text-align: right;">{{ number_format(floatval($item["IMPORTE"] ?? 0), 4, '.', '') }}</td>
                         </tr>   
                 @endforeach    

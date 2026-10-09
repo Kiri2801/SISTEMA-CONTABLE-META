@@ -129,8 +129,14 @@ trait HojaCostoTraits
         if (!empty($man_obra_prorrateado)) {
             $man_obra = [];
             foreach ($man_obra_prorrateado as $mo_r) {
+                $n_mes = (int)$mo_r->NRO_MES;
                 $man_obra[] = [
-                    'NRO_MES' => (int)$mo_r->NRO_MES,
+                    'PERIODO' => $anio . sprintf('%02d', $n_mes),
+                    'NRO_MES' => $n_mes,
+                    'AP_PAT'  => '',
+                    'AP_MAT'  => '',
+                    'NOMBRE'  => 'PRORRATEO MANO DE OBRA',
+                    'PROCESO' => $codProceso,
                     'CARGO'   => trim($mo_r->CARGO ?? 'MANO DE OBRA'),
                     'IMPORTE' => floatval($mo_r->IMPORTE ?? 0)
                 ];
@@ -1006,7 +1012,7 @@ trait HojaCostoTraits
 
 
                 $excel->sheet('Costo de Producción', function($sheet) use ($mp_ind,$mp_uni,$mp_pt, $sumaProductoMes,$sumaTotalPorMes,$sumaTotalPorProducto, $sumaTotalPorMesGeneral,
-                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV,$manobra_mes,$manobracargo_mes) {                    
+                                                                       $sumaProductoMesCV,$sumaTotalPorMesCV,$sumaTotalPorProductoCV,$manobra_mes,$manobracargo_mes, $codProceso) {                    
                     $sheet->setWidth('A', 10);
                     $sheet->setWidth('B', 60);
                     $sheet->setWidth('C', 15);
