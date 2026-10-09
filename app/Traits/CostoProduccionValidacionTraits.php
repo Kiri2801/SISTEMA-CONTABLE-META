@@ -22,6 +22,8 @@ trait CostoProduccionValidacionTraits
     public function ObtenerDataValidacion($fecha_ini, $fecha_fin, $cod_empr, $cod_centro, $proceso)
     {
         if ($cod_centro == "TOD") { $cod_centro = ""; }
+        $fecha_ini = date("Y-m-d", strtotime($fecha_ini));
+        $fecha_fin = date("Y-m-d", strtotime($fecha_fin));
 
         // Generamos el saldo inicial del año
         $fec_hora = $fecha_fin.' 23:59:59';

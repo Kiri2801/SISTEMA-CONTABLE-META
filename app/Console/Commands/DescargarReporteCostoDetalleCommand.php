@@ -228,6 +228,9 @@ class DescargarReporteCostoDetalleCommand extends Command
                     $dataPorMes = [];
 
                     foreach ($costosproduccion as $item) {
+                        if (isset($item['activo']) && (string)$item['activo'] === '0') {
+                            continue;
+                        }
                         $fecha  = $item["FEC_PRDC"] ?? '';
                         $nroMes = !empty($fecha) ? (int)date('m', strtotime($fecha)) : (isset($item['NRO_MES']) ? (int)$item['NRO_MES'] : 0);
 
@@ -248,14 +251,21 @@ class DescargarReporteCostoDetalleCommand extends Command
                         $tipo_det = $item["tipo_det"] ?? '';
 
                         if (($item["tipo"] ?? '') == 'CP') {
-                            $isCascarilla = (
+                            // Detectar si el producto es CASCARILLA (independiente del proceso)
+                            $isCascarillaDetectada = (
                                 ($item["producto_id"] ?? '') === 'PRD0000000002138' || 
                                 str_contains(strtoupper($item["NOM_PRODUCTO"] ?? ''), 'CASCARILLA') ||
                                 ($item["tipo_det"] ?? '') === 'CASCARILLA'
                             );
+                            $esProcesoPilado = str_replace(' ', '', strtoupper($codProceso ?? '')) === 'PILADO';
 
-                            if ($tipo_det == "MPR" || $tipo_det == "CSV" || $isCascarilla) {
+                            // En PILADO: es descuento → negativo y renombrado
+                            // En otros procesos (ej. COMPACTADO): es materia prima → positivo
+                            $isCascarilla = $esProcesoPilado && $isCascarillaDetectada;
+
+                            if ($tipo_det == "MPR" || $tipo_det == "CSV" || $isCascarillaDetectada) {
                                 $detalle = $item["NOM_PRODUCTO"] ?? '';
+                                // Solo en PILADO se muestra como "Consumo Cascarilla (Descuento)"
                                 if ($isCascarilla && !str_contains(strtoupper($detalle), 'DESCUENTO')) {
                                     $detalle = 'Consumo Cascarilla (Descuento)';
                                 }
@@ -269,6 +279,10 @@ class DescargarReporteCostoDetalleCommand extends Command
 
                             $valFloat = floatval($item["valor"] ?? 0);
                             if ($isCascarilla && $valFloat > 0) {
+                                // En PILADO: forzar negativo (descuento)
+                                $valFloat = -$valFloat;
+                            } elseif ($isCascarillaDetectada && !$esProcesoPilado && $valFloat < 0) {
+                                // En otros procesos (ej. COMPACTADO): forzar positivo (materia prima)
                                 $valFloat = -$valFloat;
                             }
 

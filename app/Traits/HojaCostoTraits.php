@@ -83,60 +83,138 @@ trait HojaCostoTraits
         $mes = date("m", strtotime($fecha_ini));
         $periodo = $anio . $mes;
 
-        $mat_prima              =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(\PDO::FETCH_ASSOC);
+        $mat_prima_raw          =   $this->ListarMateriaPrima($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(\PDO::FETCH_ASSOC);
+        $mat_prima              =   [];
+        foreach ($mat_prima_raw as $item) {
+            $tipoKx = strtoupper(trim($item['TIPO_KX'] ?? ''));
+            $nomPro = strtoupper(trim($item['NOM_PRODUCTO'] ?? ''));
+            if (in_array($tipoKx, ['ENVASES', 'BOBINAS', 'COMPRAS_ENVASES'])) {
+                continue;
+            }
+            if (preg_match('/^(ENVASE|BOBINA|SACO\s+VACIO|BOLSA\s+VACIA)/i', $nomPro)) {
+                continue;
+            }
+            $mat_prima[] = $item;
+        }
         $energia                =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); ;  
-        $man_obra               =   $this->ListarManoObraProcesoPromedio('F',$cod_empr,$cod_centro,$codProceso,$periodo,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
+        
+        $procesoNormClean = str_replace(' ', '', strtoupper($codProceso));
+        if ($procesoNormClean === 'COMPACTADO' || $procesoNormClean === 'MEZCLAARTESANAL') {
+            $sqlProcFiltro = "AND (? = '' OR LOWER(t2.TXT_PROCESO_GEN) IN ('compactado', 'mezclaartesanal', 'pro0000000000010', 'pro0000000000015') OR LOWER(t2.COD_PROCESO_GEN) IN ('compactado', 'mezclaartesanal', 'pro0000000000010', 'pro0000000000015'))";
+            $bindingsProcFiltro = [$codProceso];
+        } else {
+            $sqlProcFiltro = "AND (? = '' OR LOWER(t2.TXT_PROCESO_GEN) = LOWER(?) OR LOWER(t2.COD_PROCESO_GEN) = LOWER(?))";
+            $bindingsProcFiltro = [$codProceso, $codProceso, $codProceso];
+        }
+
+        // Obtención de Mano de Obra desde WEB.COSTO_PRODUCCION_DETALLE
+        $bindingsMO = array_merge([$cod_empr, $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin], $bindingsProcFiltro);
+        $man_obra_prorrateado = DB::connection('sqlsrv')->select("
+            SELECT 
+                MONTH(t1.fecha) AS NRO_MES,
+                COALESCE(NULLIF(t1.servicio, ''), t1.producto_id, 'MANO DE OBRA') AS CARGO,
+                SUM(t1.valor) AS IMPORTE
+            FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
+            INNER JOIN prd.PRODUCCION (NOLOCK) t2 ON t1.produccion_id = t2.COD_PRODUCCION
+            WHERE t1.activo = 1
+              AND (t2.COD_EMPR = ? OR ? = '')
+              AND (? = '' OR t2.COD_CENTRO = ?)
+              AND t1.fecha BETWEEN ? AND ?
+              {$sqlProcFiltro}
+              AND t1.tipo = 'CP'
+              AND t1.tipo_det IN ('MNO', 'MANO_OBRA')
+            GROUP BY MONTH(t1.fecha), COALESCE(NULLIF(t1.servicio, ''), t1.producto_id, 'MANO DE OBRA')
+        ", $bindingsMO);
+
+        if (!empty($man_obra_prorrateado)) {
+            $man_obra = [];
+            foreach ($man_obra_prorrateado as $mo_r) {
+                $man_obra[] = [
+                    'NRO_MES' => (int)$mo_r->NRO_MES,
+                    'CARGO'   => trim($mo_r->CARGO ?? 'MANO DE OBRA'),
+                    'IMPORTE' => floatval($mo_r->IMPORTE ?? 0)
+                ];
+            }
+        } else {
+            $man_obra = $this->ListarManoObraProcesoPromedio('F',$cod_empr,$cod_centro,$codProceso,$periodo,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
+        }
         $prdc_mes_todos_procesos         =   $this->ListarProduccionPTSUBHora('M',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);        
         $prdc_mes               =   $this->ListarProduccionPTSUBHora('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);        
               
         $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
        
-        $mat_aux_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'CIF',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);  
-        $fle_est_cif            =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'PERMAI',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); 
-        // Obtención detallada de comprobantes y facturas por servicio para la pestaña Costos Indirectos
-        try {
-            $cifEnriquecido = DB::connection('sqlsrv')->select("
+        // Obtención de montos CIF ya prorrateados directamente de WEB.COSTO_PRODUCCION_DETALLE
+        if ($procesoNormClean === 'COMPACTADO' || $procesoNormClean === 'MEZCLAARTESANAL') {
+            $cif_prorrateado = DB::connection('sqlsrv')->select("
                 SELECT 
-                    cif.ANIO,
-                    cif.MES AS NRO_MES,
-                    cif.PROCESO,
-                    cif.nombre AS TXT_NOMBRE_SERVICIO,
-                    cif.nombre AS COD_SERVICIO,
-                    cif.saldo AS CAN_TOTAL_SERV,
-                    cif.referencia,
-                    cif.cod_tabla,
-                    cif.nombre_tabla,
-                    cif.TXT_CUENTA_CONTABLE,
-                    cif.COD_CENTRO,
-                    COALESCE(NULLIF(lqd.SERIE,''), NULLIF(fd.SERIE,''), NULLIF(ord.TXT_CORRELATIVO,''), NULLIF(dc.NRO_SERIE,''), '') AS SERIE_DOC,
-                    COALESCE(NULLIF(lqd.NUMERO,''), NULLIF(fd.NUMERO,''), NULLIF(fd.NUM_DOC_VENTA,''), NULLIF(ord.TXT_DOC_ASOC,''), NULLIF(dc.NRO_DOC,''), cif.referencia) AS NUMERO_DOC,
-                    COALESCE(NULLIF(lqd.COD_EMPRESA_PROVEEDOR,''), NULLIF(fd.RUC_PROVEEDOR,''), NULLIF(ord.COD_EMP_PROV_SERV,''), NULLIF(e.NRO_DOCUMENTO,''), '') AS RUC_PROVEEDOR,
-                    COALESCE(NULLIF(lqd.TXT_EMPRESA_PROVEEDOR,''), NULLIF(fd.RZ_PROVEEDOR,''), NULLIF(ord.EMP_PROV_SERV,''), NULLIF(ord.TXT_EMPR_CLIENTE,''), NULLIF(dc.TXT_EMPR_EMISOR,''), NULLIF(e.NOM_EMPR,''), '') AS PROVEEDOR,
-                    COALESCE(lqd.FECHA_EMISION, fd.FEC_VENTA, ord.FEC_ORDEN, dc.FEC_EMISION, cif.FECHA_REGISTRO) AS FEC_EMISION_DOC,
-                    COALESCE(NULLIF(lqd.TXT_GLOSA,''), NULLIF(fd.OBSERVACION,''), NULLIF(ord.TXT_GLOSA,''), NULLIF(dc.TXT_GLOSA,''), cif.nombre) AS GLOSA_DOC
-                FROM dbo.Cif_Produccion cif
-                LEFT JOIN (
-                    SELECT ID_DOCUMENTO, MAX(SERIE) AS SERIE, MAX(NUMERO) AS NUMERO, MAX(COD_EMPRESA_PROVEEDOR) AS COD_EMPRESA_PROVEEDOR, MAX(TXT_EMPRESA_PROVEEDOR) AS TXT_EMPRESA_PROVEEDOR, MAX(FECHA_EMISION) AS FECHA_EMISION, MAX(TXT_GLOSA) AS TXT_GLOSA
-                    FROM dbo.LQG_DETLIQUIDACIONGASTO
-                    GROUP BY ID_DOCUMENTO
-                ) lqd ON cif.cod_tabla = lqd.ID_DOCUMENTO OR cif.referencia = lqd.ID_DOCUMENTO
-                LEFT JOIN dbo.FE_DOCUMENTO fd ON cif.cod_tabla = fd.ID_DOCUMENTO OR cif.referencia = fd.ID_DOCUMENTO
-                LEFT JOIN cmp.ORDEN ord ON cif.cod_tabla = ord.COD_ORDEN OR cif.referencia = ord.COD_ORDEN
-                LEFT JOIN cmp.DOCUMENTO_CTBLE dc ON cif.cod_tabla = dc.COD_DOCUMENTO_CTBLE OR cif.referencia = dc.COD_DOCUMENTO_CTBLE
-                LEFT JOIN STD.EMPRESA e ON dc.COD_EMPR_EMISOR = e.COD_EMPR
-                WHERE cif.cod_empr = ?
-                  AND cif.anio = YEAR(?)
-                  AND cif.mes BETWEEN MONTH(?) AND MONTH(?)
-                  AND cif.PROCESO = ?
-                ORDER BY cif.PROCESO, cif.nombre, cif.referencia
-            ", [$cod_empr, $fecha_ini, $fecha_ini, $fecha_fin, $codProceso]);
+                    MONTH(t1.fecha) AS NRO_MES,
+                    t2.COD_CENTRO,
+                    COALESCE(NULLIF(t1.servicio, ''), t1.producto_id) AS TXT_NOMBRE_SERVICIO,
+                    COALESCE(NULLIF(t1.servicio, ''), t1.producto_id) AS COD_SERVICIO,
+                    COALESCE(NULLIF(t1.servicio, ''), t1.producto_id) AS nombre,
+                    t1.tipo_det,
+                    SUM(t1.valor) AS CAN_TOTAL_SERV
+                FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
+                INNER JOIN prd.PRODUCCION (NOLOCK) t2 ON t1.produccion_id = t2.COD_PRODUCCION
+                WHERE t1.activo = 1
+                  AND (t2.COD_EMPR = ? OR ? = '')
+                  AND (? = '' OR t2.COD_CENTRO = ?)
+                  AND t1.fecha BETWEEN ? AND ?
+                  AND t1.produccion_id IN (
+                    SELECT DISTINCT(COD_PRODUCCION) 
+                    FROM ALM.REGISTRO_KARDEX (NOLOCK)
+                    WHERE FEC_EMISION BETWEEN ? AND ?
+                      AND TIPO = 'S' 
+                      AND OPERACION LIKE '%CONSUMO%' + ?
+                      AND COD_EMPR = ?
+                      AND COD_CENTRO = ?
+                      AND TIPO_KX NOT IN ('ENVASES','BOBINAS','COMPRAS_ENVASES')
+                  )
+                  AND t1.tipo = 'CP'
+                  AND t1.tipo_det IN ('CSV', 'AUX', 'FYE', 'DEP')
+                GROUP BY MONTH(t1.fecha), t2.COD_CENTRO, COALESCE(NULLIF(t1.servicio, ''), t1.producto_id), t1.tipo_det
+                ORDER BY t1.tipo_det, nombre
+            ", [$cod_empr, $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin, $fecha_ini, $fecha_fin, $codProceso, $cod_empr, $cod_centro]);
+        } else {
+            $cif_prorrateado = DB::connection('sqlsrv')->select("
+                SELECT 
+                    MONTH(t1.fecha) AS NRO_MES,
+                    t2.COD_CENTRO,
+                    COALESCE(NULLIF(t1.servicio, ''), t1.producto_id) AS TXT_NOMBRE_SERVICIO,
+                    COALESCE(NULLIF(t1.servicio, ''), t1.producto_id) AS COD_SERVICIO,
+                    COALESCE(NULLIF(t1.servicio, ''), t1.producto_id) AS nombre,
+                    t1.tipo_det,
+                    SUM(t1.valor) AS CAN_TOTAL_SERV
+                FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
+                INNER JOIN prd.PRODUCCION (NOLOCK) t2 ON t1.produccion_id = t2.COD_PRODUCCION
+                WHERE t1.activo = 1
+                  AND (t2.COD_EMPR = ? OR ? = '')
+                  AND (? = '' OR t2.COD_CENTRO = ?)
+                  AND t1.fecha BETWEEN ? AND ?
+                  AND (? = '' OR LOWER(t2.TXT_PROCESO_GEN) = LOWER(?) OR LOWER(t2.COD_PROCESO_GEN) = LOWER(?))
+                  AND t1.tipo = 'CP'
+                  AND t1.tipo_det IN ('CSV', 'AUX', 'FYE', 'DEP')
+                GROUP BY MONTH(t1.fecha), t2.COD_CENTRO, COALESCE(NULLIF(t1.servicio, ''), t1.producto_id), t1.tipo_det
+                ORDER BY t1.tipo_det, nombre
+            ", [$cod_empr, $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin, $codProceso, $codProceso, $codProceso]);
+        }
 
-            $sevicios_cif = [];
-            foreach ($cifEnriquecido as $cRow) {
-                $sevicios_cif[] = (array)$cRow;
+        $sevicios_cif     = [];
+        $mat_aux_cif      = [];
+        $fle_est_cif      = [];
+        $depreciacion_cif = [];
+
+        foreach ($cif_prorrateado as $cRow) {
+            $rowArr = (array)$cRow;
+            if ($rowArr['tipo_det'] == 'CSV') {
+                $sevicios_cif[] = $rowArr;
+            } else if ($rowArr['tipo_det'] == 'AUX') {
+                $mat_aux_cif[] = $rowArr;
+            } else if ($rowArr['tipo_det'] == 'FYE') {
+                $fle_est_cif[] = $rowArr;
+            } else if ($rowArr['tipo_det'] == 'DEP') {
+                $depreciacion_cif[] = $rowArr;
             }
-        } catch (\Exception $eEx) {
-            $sevicios_cif = $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,$codProceso,$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC);
         }
         $mat_aux                =   $this->ListarMaterialesAuxiliares('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso);                                                        
         $porcenjateEnergia      =   $this->ObtenerPorcentajeEnergia($cod_empr, $cod_centro, '')->fetchAll(PDO::FETCH_ASSOC);
@@ -185,11 +263,12 @@ trait HojaCostoTraits
                 SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
                 FROM ALM.REGISTRO_KARDEX(NOLOCK) 
                 WHERE TIPO_KX = 'CASCARILLA'
+                  AND TIPO = 'E'
                   AND YEAR(FEC_EMISION) = ?
                   AND MONTH(FEC_EMISION) BETWEEN ? AND ?
                   AND COD_EMPR = ? 
                   AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                  AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                  AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
                   AND COD_ACTIVO = 1
                 GROUP BY MONTH(FEC_EMISION)
             ", [$anio_q, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
@@ -234,33 +313,60 @@ trait HojaCostoTraits
             $g_producto[$cod_pro][$cod_cen][] = $item;
         }    
  
-        $porcentajeenergia_proceso_actual = 0;
-        $porcentajeenergia_proceso_todo = 0;
+        // Obtención de Energía desde WEB.COSTO_PRODUCCION_DETALLE
+        $bindingsENE = array_merge([$cod_empr, $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin], $bindingsProcFiltro);
+        $energia_prorrateada = DB::connection('sqlsrv')->select("
+            SELECT 
+                MONTH(t1.fecha) AS NRO_MES,
+                SUM(t1.valor) AS IMPORTE
+            FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
+            INNER JOIN prd.PRODUCCION (NOLOCK) t2 ON t1.produccion_id = t2.COD_PRODUCCION
+            WHERE t1.activo = 1
+              AND (t2.COD_EMPR = ? OR ? = '')
+              AND (? = '' OR t2.COD_CENTRO = ?)
+              AND t1.fecha BETWEEN ? AND ?
+              {$sqlProcFiltro}
+              AND t1.tipo = 'CP'
+              AND t1.tipo_det IN ('ENE', 'ENERGIA')
+            GROUP BY MONTH(t1.fecha)
+        ", $bindingsENE);
 
-        $codProcesoNorm = strtoupper(trim($codProceso));
-
-        foreach ($porcenjateEnergia as $item) {
-            if(strtoupper(trim($item['PROCESO'])) == $codProcesoNorm){
-                $porcentajeenergia_proceso_actual += $item['CAN_PORCENTAJE'];
+        if (!empty($energia_prorrateada)) {
+            $g_energia_mes = [];
+            foreach ($energia_prorrateada as $ene_r) {
+                $nro_mes = (int)$ene_r->NRO_MES;
+                $g_energia_mes[$nro_mes] = floatval($ene_r->IMPORTE ?? 0);
             }
-            $porcentajeenergia_proceso_todo += $item['CAN_PORCENTAJE'];
-        }   
-     
-        $factor_energia = ($porcentajeenergia_proceso_todo > 0) ? ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo) : 1;
-     
-        foreach ($energia as $item) {    
-            $nro_mes = (int) $item["NRO_MES"];
-            if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }
-            $g_energia_mes[$nro_mes] += $item['CAN_TOTAL_SERV'];  
-            $item_d = $item;
-            $item_d['CAN_TOTAL_SERV'] = floatval($item['CAN_TOTAL_SERV']) * $factor_energia;
-            $d_energia[] = $item_d;
-        }   
-
-        foreach ($g_energia_mes as $mes => $valor) {
-            $g_energia_mes[$mes] = $valor * ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo); 
-        }
             $total_energia_prod = array_sum($g_energia_mes);
+        } else {
+            $porcentajeenergia_proceso_actual = 0;
+            $porcentajeenergia_proceso_todo = 0;
+
+            $codProcesoNorm = strtoupper(trim($codProceso));
+
+            foreach ($porcenjateEnergia as $item) {
+                if(strtoupper(trim($item['PROCESO'])) == $codProcesoNorm){
+                    $porcentajeenergia_proceso_actual += $item['CAN_PORCENTAJE'];
+                }
+                $porcentajeenergia_proceso_todo += $item['CAN_PORCENTAJE'];
+            }   
+         
+            $factor_energia = ($porcentajeenergia_proceso_todo > 0) ? ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo) : 1;
+         
+            foreach ($energia as $item) {    
+                $nro_mes = (int) $item["NRO_MES"];
+                if (!isset($g_energia_mes[$nro_mes])) { $g_energia_mes[$nro_mes] = 0; }
+                $g_energia_mes[$nro_mes] += $item['CAN_TOTAL_SERV'];  
+                $item_d = $item;
+                $item_d['CAN_TOTAL_SERV'] = floatval($item['CAN_TOTAL_SERV']) * $factor_energia;
+                $d_energia[] = $item_d;
+            }   
+
+            foreach ($g_energia_mes as $mes => $valor) {
+                $g_energia_mes[$mes] = $valor * ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo); 
+            }
+            $total_energia_prod = array_sum($g_energia_mes);
+        }
    
         foreach ($man_obra as $item) {  
             $nro_mes = $item["NRO_MES"];
@@ -272,10 +378,18 @@ trait HojaCostoTraits
         }   
 
 
-        foreach ($depreciacion as $item) { 
-            $nro_mes = $item["NRO_MES"];   
-            if (!isset($g_depreciacion_mes[$nro_mes])) { $g_depreciacion_mes[$nro_mes] = 0; }  
-            $g_depreciacion_mes[$nro_mes] += $item['CAN_TOTAL']; 
+        if (!empty($depreciacion_cif)) {
+            foreach ($depreciacion_cif as $item) { 
+                $nro_mes = (int)$item["NRO_MES"];   
+                if (!isset($g_depreciacion_mes[$nro_mes])) { $g_depreciacion_mes[$nro_mes] = 0; }  
+                $g_depreciacion_mes[$nro_mes] += floatval($item['CAN_TOTAL_SERV']); 
+            }
+        } else {
+            foreach ($depreciacion as $item) { 
+                $nro_mes = $item["NRO_MES"];   
+                if (!isset($g_depreciacion_mes[$nro_mes])) { $g_depreciacion_mes[$nro_mes] = 0; }  
+                $g_depreciacion_mes[$nro_mes] += $item['CAN_TOTAL']; 
+            }
         }                        
 
         foreach ($sevicios_cif as $item) {
@@ -290,19 +404,7 @@ trait HojaCostoTraits
             $cod_cen = $item['COD_CENTRO'] ?? '';
             $g_productoCV[$cod_pro][$cod_cen][] = $item;
         } 
-        foreach ($mat_aux as $item) {
-            $item['SERIE_DOC'] = $item['SERIE_DOC'] ?? '';
-            $item['NUMERO_DOC'] = $item['NUMERO_DOC'] ?? ($item['NRO_DOCUMENTO'] ?? '');
-            $item['RUC_PROVEEDOR'] = $item['RUC_PROVEEDOR'] ?? ($item['COD_EMPRESA_PROVEEDOR'] ?? '');
-            $item['PROVEEDOR'] = $item['PROVEEDOR'] ?? ($item['TXT_EMPRESA_PROVEEDOR'] ?? '');
-            $item['FEC_EMISION_DOC'] = $item['FEC_EMISION_DOC'] ?? ($item['FEC_EMISION'] ?? '');
-            $item['GLOSA_DOC'] = $item['GLOSA_DOC'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'MATERIALES AUXILIARES'));
-            $item['PROCESO'] = 'MATERIALES AUXILIARES';
-
-            $cod_pro = $item['COD_SERVICIO'] ?? 'MATERIALES AUXILIARES';
-            $cod_cen = $item['COD_CENTRO'] ?? '';
-            $g_productoCV[$cod_pro][$cod_cen][] = $item;
-        } 
+        // Se remueve el bucle mat_aux para evitar duplicidad con los MATERIALES AUXILIARES DIRECTOS extraídos de WEB.COSTO_PRODUCCION_DETALLE 
 
         foreach ($envases as $item) {
             $item['SERIE_DOC'] = $item['SERIE_DOC'] ?? '';
@@ -372,44 +474,18 @@ trait HojaCostoTraits
             $depreciacion_mes[$i] =  ($g_depreciacion_mes[$i] ?? 0); 
         }
 
-        if($codProceso == 'PILADO'){
+        if ($codProceso == 'PILADO') {
             foreach ($mat_aux_cif as $item) {
-                $cod_pro = $item['COD_SERVICIO'];
-                $cod_cen = $item['COD_CENTRO'];
-                $mes     = (int)$item['NRO_MES'];
-                            
-                $kg_total_mes = $kg_producido_todos_procesos_mes[$mes] ?? 0;
-                $kg_mes       = $kg_producido_mes[$mes] ?? 0;
-
-                if ($kg_total_mes > 0) {
-
-                    $factor = $item['CAN_TOTAL_SERV'] / $kg_mes;
-                    $total = $factor * $kg_mes;
-
-                    $item['CAN_TOTAL_SERV'] = $total;
-                    $g_productoCV[$cod_pro][$cod_cen][] = $item;
-            }
-
+                $cod_pro = $item['COD_SERVICIO'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? 'MATERIALES AUXILIARES');
+                $cod_cen = $item['COD_CENTRO'] ?? '';
+                $g_productoCV[$cod_pro][$cod_cen][] = $item;
             }  
         }
 
         foreach ($fle_est_cif as $item) {            
-            $cod_pro = $item['COD_SERVICIO'];
-            $cod_cen = $item['COD_CENTRO'];          
-            $mes     = (int)$item['NRO_MES'];
-         
-            $kg_total_mes = $kg_producido_todos_procesos_mes[$mes] ?? 0;
-            $kg_mes       = $kg_producido_mes[$mes] ?? 0;
-
-            if ($kg_total_mes > 0) {
-
-                $factor = $item['CAN_TOTAL_SERV'] / $kg_total_mes;
-                $total = $factor * $kg_mes;
-
-                $item['CAN_TOTAL_SERV'] = $total;
-                $g_productoCV[$cod_pro][$cod_cen][] = $item;
-            }
-
+            $cod_pro = $item['COD_SERVICIO'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? 'FLETE Y ESTIBA');
+            $cod_cen = $item['COD_CENTRO'] ?? '';          
+            $g_productoCV[$cod_pro][$cod_cen][] = $item;
         }   
 
         $g_venta = [];
@@ -460,7 +536,7 @@ trait HojaCostoTraits
                         }
                         $mp_ind[$nombre][$nro_mes] += $precio_total;
 
-                    }elseif(trim($det['TIPO_KX']) == "CASCARA_UNION"){
+                    }elseif(trim($det['TIPO_KX']) == "CASCARA_UNION" || strpos(strtoupper($nombre), 'ARROZ CASCARA VALOR') !== false){
                         if (!isset($mp_uni[$nombre][$nro_mes])) {
                             $mp_uni[$nombre][$nro_mes] = 0;
                         }
@@ -486,11 +562,12 @@ trait HojaCostoTraits
                 SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
                 FROM ALM.REGISTRO_KARDEX(NOLOCK) 
                 WHERE TIPO_KX = 'CASCARILLA'
+                  AND TIPO = 'E'
                   AND YEAR(FEC_EMISION) = ?
                   AND MONTH(FEC_EMISION) BETWEEN ? AND ?
                   AND COD_EMPR = ? 
                   AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                  AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                  AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
                   AND COD_ACTIVO = 1
                 GROUP BY MONTH(FEC_EMISION)
             ", [$anio, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
@@ -626,6 +703,7 @@ trait HojaCostoTraits
             'sumaTotalPorMesCV' => $sumaTotalPorMesCV,
             'sumaTotalPorProductoCV' => $sumaTotalPorProductoCV,
             'sumaTotalPorMesGeneral' => $sumaTotalPorMesGeneral,
+            'codProceso' => $codProceso, // Necesario para condicionar estilos en la vista
         ];
     }
 
@@ -710,7 +788,7 @@ trait HojaCostoTraits
                             }
                             $mp_ind[$nombre][$nro_mes] += $precio_total;
 
-                        }elseif(trim($det['TIPO_KX']) == "CASCARA_UNION"){
+                        }elseif(trim($det['TIPO_KX']) == "CASCARA_UNION" || strpos(strtoupper($nombre), 'ARROZ CASCARA VALOR') !== false){
                             if (!isset($mp_uni[$nombre][$nro_mes])) {
                                 $mp_uni[$nombre][$nro_mes] = 0;
                             }
@@ -736,11 +814,12 @@ trait HojaCostoTraits
                     SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
                     FROM ALM.REGISTRO_KARDEX(NOLOCK) 
                     WHERE TIPO_KX = 'CASCARILLA'
+                      AND TIPO = 'E'
                       AND YEAR(FEC_EMISION) = ?
                       AND MONTH(FEC_EMISION) BETWEEN ? AND ?
                       AND COD_EMPR = ? 
                       AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                      AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                      AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
                       AND COD_ACTIVO = 1
                     GROUP BY MONTH(FEC_EMISION)
                 ", [$anio, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
@@ -956,6 +1035,7 @@ trait HojaCostoTraits
                                                                         ->with('sumaTotalPorMesGeneral',$sumaTotalPorMesGeneral)
                                                                         ->with('manobra_mes',$manobra_mes)
                                                                         ->with('manobracargo_mes',$manobracargo_mes)
+                                                                        ->with('codProceso',$codProceso)
                                                                         ->with('exportExcel', true);
                 });
 

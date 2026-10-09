@@ -39,6 +39,17 @@ trait CostoProduccionRecalculoCostoServTraits
                                                             $total_kg_producido_todo_mes, $total_kg_producido_mes,$totalsueldopagadomes, $totaldepreciacionmes, 
                                                             $mat_aux_cif, $fle_est_cif, $totalenergiames){
 
+        // Desactivar registros de corridas previas para esta producción en WEB.COSTO_PRODUCCION_DETALLE
+        if (!empty($codProduccion)) {
+            DB::table('WEB.COSTO_PRODUCCION_DETALLE')
+                ->where('produccion_id', $codProduccion)
+                ->delete();
+
+            DB::table('web.descuento_servicio_facturado')
+                ->where('produccion_id', $codProduccion)
+                ->delete();
+        }
+
         $anio = date("Y", strtotime($fecha_ini));
         $mes = date("m", strtotime($fecha_ini));
         
@@ -163,42 +174,46 @@ trait CostoProduccionRecalculoCostoServTraits
             }
         }    
 
-        // Descuento de cascarilla para PILADO (solo cuando $esRecalculo = 2)
-        if (str_replace(' ', '', strtoupper($codProceso)) === 'PILADO') {
-            static $costo_cascarilla_cache = [];
+        // Descuento / Materia Prima de cascarilla para PILADO y COMPACTADO (solo cuando $esRecalculo = 2)
+        $proc_clean_casc = str_replace(' ', '', strtoupper($codProceso));
+        if ($proc_clean_casc === 'PILADO' || $proc_clean_casc === 'COMPACTADO') {
             $cod_centro_query = !empty($cod_centro) ? $cod_centro : '';
-            $casc_cache_key = "{$cod_empr}_{$cod_centro_query}_{$fecha_ini}_{$fecha_fin}";
+            $casc_row = DB::connection('sqlsrv')->select("
+                SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                WHERE TIPO_KX = 'CASCARILLA'
+                  AND TIPO = 'E'
+                  AND FEC_EMISION BETWEEN ? AND ? 
+                  AND COD_EMPR = ? 
+                  AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                  AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
+                  AND COD_ACTIVO = 1
+            ", [$fecha_ini, $fecha_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
             
-            if (!isset($costo_cascarilla_cache[$casc_cache_key])) {
-                $casc_row = DB::connection('sqlsrv')->select("
-                    SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
-                    FROM ALM.REGISTRO_KARDEX(NOLOCK) 
-                    WHERE TIPO_KX = 'CASCARILLA'
-                      AND FEC_EMISION BETWEEN ? AND ? 
-                      AND COD_EMPR = ? 
-                      AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                      AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
-                      AND COD_ACTIVO = 1
-                ", [$fecha_ini, $fecha_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
-                
-                $costo_cascarilla_cache[$casc_cache_key] = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
-            }
-            
-            $costo_cascarilla_total = $costo_cascarilla_cache[$casc_cache_key];
+            $costo_cascarilla_total = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
             
             if ($costo_cascarilla_total > 0 && $total_kg_producido_mes > 0) {
-                // Prorrateo del descuento de cascarilla para esta OP de Pilado
+                // Prorrateo de cascarilla para esta OP
                 $descuento_casc_op = ($costo_cascarilla_total / $total_kg_producido_mes) * $total_kg_producido;
                 
                 if ($descuento_casc_op > 0) {
                     $nro_item += 1;
                     $costo_unitario_casc_op = $total_kg_producido > 0 ? ($descuento_casc_op / $total_kg_producido) : 0;
-                    // Registramos en WEB.COSTO_PRODUCCION_DETALLE como MPR con valor negativo restando a Materia Prima
-                    $funcion->funciones->GuardarCostoProduccionDetalle(
-                        $codProduccion, "CP", "MPR", 'PRD0000000002138', $nro_item, -$total_kg_producido, $costo_unitario_casc_op, $fec_emision
-                    );
-                    $total_mp -= $descuento_casc_op;
-                    $total_inversion -= $descuento_casc_op;
+                    if ($proc_clean_casc === 'PILADO') {
+                        // En PILADO: Registramos como MPR con valor negativo (descuento)
+                        $funcion->funciones->GuardarCostoProduccionDetalle(
+                            $codProduccion, "CP", "MPR", 'PRD0000000002138', $nro_item, -$total_kg_producido, $costo_unitario_casc_op, $fec_emision
+                        );
+                        $total_mp -= $descuento_casc_op;
+                        $total_inversion -= $descuento_casc_op;
+                    } else {
+                        // En COMPACTADO: Registramos como MPR con valor positivo (materia prima cascarilla consumida)
+                        $funcion->funciones->GuardarCostoProduccionDetalle(
+                            $codProduccion, "CP", "MPR", 'PRD0000000002138', $nro_item, $total_kg_producido, $costo_unitario_casc_op, $fec_emision
+                        );
+                        $total_mp += $descuento_casc_op;
+                        $total_inversion += $descuento_casc_op;
+                    }
                 }
             }
         }
@@ -237,7 +252,7 @@ trait CostoProduccionRecalculoCostoServTraits
             $raw_cif_total += $val;
         }   
 
-        // Materiales Auxiliares
+        // Materiales Auxiliares directos
         $tot_mat_aux = 0;
         foreach ($mat_aux as $item) {    
             $tot_mat_aux += $item['CAN_TOTAL'];
@@ -248,79 +263,125 @@ trait CostoProduccionRecalculoCostoServTraits
         }
         $raw_mat_aux = $factorMatAux * $total_kg_producido;
 
-        $tot_mat_aux_cif = 0;
-        $factorMatAuxCif = 0;
-        $raw_mat_aux_cif = 0;
-        if($codProceso == 'PILADO'){
+        // Materiales Auxiliares CIF desglosados
+        $raw_mat_aux_cif_items = [];
+        $raw_mat_aux_cif_total = 0;
+        if ($codProceso == 'PILADO' && !empty($mat_aux_cif)) {
             foreach ($mat_aux_cif as $item) {    
-                $tot_mat_aux_cif += $item['saldo'];
+                $factorItem = $total_kg_producido_mes > 0 ? ($item['saldo'] / $total_kg_producido_mes) : 0;
+                if (stripos((string)$factorItem, 'e') !== false) {
+                    $factorItem = sprintf('%.10f', $factorItem);
+                }            
+                $valItem = $factorItem * $total_kg_producido;
+                $raw_mat_aux_cif_items[] = [
+                    'nombre' => $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'MAT. AUX. CIF'),
+                    'factor' => $factorItem,
+                    'valor'  => $valItem
+                ];
+                $raw_mat_aux_cif_total += $valItem;
             }   
-            $factorMatAuxCif =  $total_kg_producido_mes > 0 ? ($tot_mat_aux_cif / $total_kg_producido_mes) : 0;
-            if (stripos((string)$factorMatAuxCif, 'e') !== false) {
-                $factorMatAuxCif = sprintf('%.10f', $factorMatAuxCif);
-            }            
-            $raw_mat_aux_cif = $factorMatAuxCif * $total_kg_producido;
         }
-        $raw_ambos_mat_aux = $raw_mat_aux + $raw_mat_aux_cif;
-        $total_factor_mat_aux = $factorMatAux + $factorMatAuxCif;
-        
-        // Flete y Estiba Cif
-        $tot_fle_est_cif = 0;
-        foreach ($fle_est_cif as $item) { 
-            $tot_fle_est_cif += $item['saldo'];
-        }   
-        $factorFleEstCif =  $total_kg_producido_todo_mes > 0 ? ($tot_fle_est_cif / $total_kg_producido_todo_mes) : 0;
-        if (stripos((string)$factorFleEstCif, 'e') !== false) {
-            $factorFleEstCif = sprintf('%.10f', $factorFleEstCif);
-        }
-        $raw_fle_est_cif = ($codProceso === 'COMPACTADO') ? 0 : ($factorFleEstCif * $total_kg_producido);
+        $raw_ambos_mat_aux = $raw_mat_aux + $raw_mat_aux_cif_total;
 
-        // 2. Sumar todos los indirectos + mano de obra brutos del lote
-        $total_indirectos_lote = $raw_energia + $raw_manoobra + $raw_envases + $raw_bobinas + $raw_depreciacion + $raw_cif_total + $raw_ambos_mat_aux + $raw_fle_est_cif;
+        // Flete y Estiba CIF desglosados
+        $raw_fle_est_cif_items = [];
+        $raw_fle_est_cif_total = 0;
+        if ($codProceso !== 'COMPACTADO' && !empty($fle_est_cif)) {
+            foreach ($fle_est_cif as $item) { 
+                $factorItem = $total_kg_producido_todo_mes > 0 ? ($item['saldo'] / $total_kg_producido_todo_mes) : 0;
+                if (stripos((string)$factorItem, 'e') !== false) {
+                    $factorItem = sprintf('%.10f', $factorItem);
+                }
+                $valItem = $factorItem * $total_kg_producido;
+                $raw_fle_est_cif_items[] = [
+                    'nombre' => $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'FLETE Y ESTIBA CIF'),
+                    'factor' => $factorItem,
+                    'valor'  => $valItem
+                ];
+                $raw_fle_est_cif_total += $valItem;
+            }   
+        }
+
+        // 2. Base de descuento solo para ENERGIA, MANO_OBRA y DEPRECIACION
+        $base_descuento = $raw_energia + $raw_manoobra + $raw_depreciacion;
 
         // 3. Hallar el factor de descuento interno
-        $factor_interno = ($total_indirectos_lote > 0) ? ($costo_servicio / $total_indirectos_lote) : 0;
-        $factor_interno = min($factor_interno, 1.0); // Evitar que el descuento supere el 100% de los costos del lote
+        $factor_interno = ($base_descuento > 0) ? ($costo_servicio / $base_descuento) : 0;
+        $factor_interno = min($factor_interno, 1.0); // Evitar que el descuento supere el 100% de los costos elegibles del lote
 
-        // 4. Aplicar el descuento a cada componente de forma proporcional
-        $final_energia = $raw_energia * (1 - $factor_interno);
+        $periodo_calc = $anio . sprintf("%02d", (int)$mes);
+
+        // 4. Aplicar descuento a ENERGIA
+        $desc_energia = $raw_energia * $factor_interno;
+        $final_energia = $raw_energia - $desc_energia;
         $total_cv += $final_energia;
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENE","ENERGIA",$nro_item,$final_energia,$factorEnergia,$fec_emision);
+        if ($desc_energia > 0) {
+            $funcion->funciones->GuardarDescuentoServicioFacturado(
+                $cod_empr, $cod_centro, $periodo_calc, $codProceso, $codProduccion, 'ENERGIA', $desc_energia, $raw_energia, $final_energia, $fec_emision
+            );
+        }
 
-        $final_manoobra = $raw_manoobra * (1 - $factor_interno);
+        // 5. Aplicar descuento a MANO_OBRA
+        $desc_manoobra = $raw_manoobra * $factor_interno;
+        $final_manoobra = $raw_manoobra - $desc_manoobra;
         $total_cv += $final_manoobra;
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","MNO","MANO_OBRA",$nro_item,$final_manoobra,0,$fec_emision);
+        if ($desc_manoobra > 0) {
+            $funcion->funciones->GuardarDescuentoServicioFacturado(
+                $cod_empr, $cod_centro, $periodo_calc, $codProceso, $codProduccion, 'MANO_OBRA', $desc_manoobra, $raw_manoobra, $final_manoobra, $fec_emision
+            );
+        }
 
+        // 6. Envases y Bobinas (sin descuento)
         if ($raw_envases > 0) {
-            $final_envases = $raw_envases * (1 - $factor_interno);
-            $total_cv += $final_envases;
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENV","ENVASES",$nro_item,$final_envases,0,$fec_emision);
+            $total_cv += $raw_envases;
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","ENV","ENVASES",$nro_item,$raw_envases,0,$fec_emision);
         }
 
         if ($raw_bobinas > 0) {
-            $final_bobinas = $raw_bobinas * (1 - $factor_interno);
-            $total_cv += $final_bobinas;
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","BOB","BOBINAS",$nro_item,$final_bobinas,0,$fec_emision);
+            $total_cv += $raw_bobinas;
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","BOB","BOBINAS",$nro_item,$raw_bobinas,0,$fec_emision);
         }
 
-        $final_depreciacion = $raw_depreciacion * (1 - $factor_interno);
+        // 7. Aplicar descuento a DEPRECIACION
+        $desc_depreciacion = $raw_depreciacion * $factor_interno;
+        $final_depreciacion = $raw_depreciacion - $desc_depreciacion;
         $total_cv += $final_depreciacion;
         $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","DEP","DEPRECIACION",$nro_item,$final_depreciacion,0,$fec_emision);
-
-        foreach ($raw_cif_items as $cif_item) {
-            $final_cif_val = $cif_item['valor'] * (1 - $factor_interno);
-            $total_cv += $final_cif_val;
-            $nro_item += 1;
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$cif_item['nombre'],$nro_item,$final_cif_val,$cif_item['factor'],$fec_emision);
+        if ($desc_depreciacion > 0) {
+            $funcion->funciones->GuardarDescuentoServicioFacturado(
+                $cod_empr, $cod_centro, $periodo_calc, $codProceso, $codProduccion, 'DEPRECIACION', $desc_depreciacion, $raw_depreciacion, $final_depreciacion, $fec_emision
+            );
         }
 
-        $final_ambos_mat_aux = $raw_ambos_mat_aux * (1 - $factor_interno);
-        $total_cv += $final_ambos_mat_aux;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX","MATERIALES AUX",$nro_item,$final_ambos_mat_aux,$total_factor_mat_aux,$fec_emision);
+        // 8. Servicios CIF, Materiales Auxiliares, Flete y Estiba (sin descuento)
+        foreach ($raw_cif_items as $cif_item) {
+            $total_cv += $cif_item['valor'];
+            $nro_item += 1;
+            $codServ = $cif_item['COD_SERVICIO'] ?? substr($cif_item['nombre'], 0, 16);
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$codServ,$nro_item,$cif_item['valor'],$cif_item['factor'],$fec_emision,$cif_item['nombre']);
+        }
 
-        $final_fle_est_cif = $raw_fle_est_cif * (1 - $factor_interno);
-        $total_cv += $final_fle_est_cif;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FYE","FLETE Y ESTIBA",$nro_item,$final_fle_est_cif,$factorFleEstCif,$fec_emision);
+        if ($raw_mat_aux > 0) {
+            $total_cv += $raw_mat_aux;
+            $nro_item += 1;
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX","MATERIALES_AUX",$nro_item,$raw_mat_aux,$factorMatAux,$fec_emision,"MATERIALES AUXILIARES DIRECTOS");
+        }
+
+        foreach ($raw_mat_aux_cif_items as $mac_item) {
+            $total_cv += $mac_item['valor'];
+            $nro_item += 1;
+            $codMac = $mac_item['COD_SERVICIO'] ?? substr($mac_item['nombre'], 0, 16);
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX",$codMac,$nro_item,$mac_item['valor'],$mac_item['factor'],$fec_emision,$mac_item['nombre']);
+        }
+
+        foreach ($raw_fle_est_cif_items as $fec_item) {
+            $total_cv += $fec_item['valor'];
+            $nro_item += 1;
+            $codFec = $fec_item['COD_SERVICIO'] ?? substr($fec_item['nombre'], 0, 16);
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FYE",$codFec,$nro_item,$fec_item['valor'],$fec_item['factor'],$fec_emision,$fec_item['nombre']);
+        }
 
         $total_costo_produccion = $total_mp + $total_cv + $total_mo; 
         if($total_costo_produccion < 0 ){

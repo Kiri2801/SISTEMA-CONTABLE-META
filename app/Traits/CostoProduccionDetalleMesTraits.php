@@ -32,12 +32,30 @@ trait CostoProducciondetalleMesTraits
 
     public function GenerarHojaCostoDetallado($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipo)
     {   
+        if ($cod_centro == "TOD") { $cod_centro = ""; }
+        $fecha_ini = date("Y-m-d", strtotime($fecha_ini));
+        $fecha_fin = date("Y-m-d", strtotime($fecha_fin));
+
         $titulo                 = 'DETERMINACIÓN COSTO PRODUCCIÓN DETALLADO - '. $codProceso .' - '. $this->ObtenerNombreEmpCen($cod_empr,$cod_centro) . ' ('.$fecha_ini.' al '.$fecha_fin.')';
-        $costosproduccion       =  $this->ListarDetalleProduccion($cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        
+        if (empty($cod_centro)) {
+            $costosproduccion = [];
+            foreach (['CEN0000000000001', 'CEN0000000000004', 'CEN0000000000006', 'CEN0000000000002'] as $cId) {
+                $cRows = $this->ListarDetalleProduccion($cod_empr, $cId, $fecha_ini, $fecha_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
+                if (!empty($cRows)) {
+                    $costosproduccion = array_merge($costosproduccion, $cRows);
+                }
+            }
+        } else {
+            $costosproduccion = $this->ListarDetalleProduccion($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
+        }
         $columnas = [];
         $filas = [];
 
         foreach ($costosproduccion as $item) {
+            if (isset($item['activo']) && (string)$item['activo'] === '0') {
+                continue;
+            }
             $nro_produccion = $item["NRO_PRDC_USU"] ?? '';
             $fecha = $item["FEC_PRDC"] ?? '';
             
@@ -53,19 +71,29 @@ trait CostoProducciondetalleMesTraits
             $tipo_det = $item["tipo_det"] ?? '';
             
             if( $item["tipo"] == 'CP' ){
-                $isCascarilla = (
+                // Detectar si el producto es CASCARILLA (independiente del proceso)
+                $isCascarillaDetectada = (
                     ($item["producto_id"] ?? '') === 'PRD0000000002138' || 
                     str_contains(strtoupper($item["NOM_PRODUCTO"] ?? ''), 'CASCARILLA') ||
                     ($item["tipo_det"] ?? '') === 'CASCARILLA'
                 );
+                $esProcesoPilado = str_replace(' ', '', strtoupper($codProceso ?? '')) === 'PILADO';
 
-                if ($tipo_det == "MPR" || $tipo_det == "CSV" || $isCascarilla) {
-                    $detalle = $item["NOM_PRODUCTO"] ?? '';
-                    if ($isCascarilla && !str_contains(strtoupper($detalle), 'DESCUENTO')) {
-                        $detalle = 'Consumo Cascarilla (Descuento)';
-                    }
+                // En PILADO: es descuento → negativo y renombrado
+                // En otros procesos (ej. COMPACTADO): es materia prima → positivo
+                $isCascarilla = $esProcesoPilado && $isCascarillaDetectada;
+
+                if (!empty($item["servicio"])) {
+                    $detalle = $item["servicio"];
+                } else if (!empty($item["NOM_PRODUCTO"])) {
+                    $detalle = $item["NOM_PRODUCTO"];
                 } else {
                     $detalle = $item["producto_id"] ?? '';
+                }
+
+                // Solo en PILADO se muestra como "Consumo Cascarilla (Descuento)"
+                if ($isCascarilla && !str_contains(strtoupper($detalle), 'DESCUENTO')) {
+                    $detalle = 'Consumo Cascarilla (Descuento)';
                 }
                 
                 if (!isset($filas[$tipo_det][$detalle][$col_key])) {
@@ -74,6 +102,10 @@ trait CostoProducciondetalleMesTraits
 
                 $valFloat = floatval($item["valor"] ?? 0);
                 if ($isCascarilla && $valFloat > 0) {
+                    // En PILADO: forzar negativo (descuento)
+                    $valFloat = -$valFloat;
+                } elseif ($isCascarillaDetectada && !$esProcesoPilado && $valFloat < 0) {
+                    // En otros procesos (ej. COMPACTADO): forzar positivo (materia prima)
                     $valFloat = -$valFloat;
                 }
 

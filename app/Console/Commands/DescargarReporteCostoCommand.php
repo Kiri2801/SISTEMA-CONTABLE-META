@@ -260,7 +260,7 @@ class DescargarReporteCostoCommand extends Command
                                             $mp_ind[$nombre][$nro_mes] = 0;
                                         }
                                         $mp_ind[$nombre][$nro_mes] += $precio_total;
-                                    } elseif (trim($det['TIPO_KX']) == "CASCARA_UNION") {
+                                    } elseif (trim($det['TIPO_KX']) == "CASCARA_UNION" || strpos(strtoupper($nombre), 'ARROZ CASCARA VALOR') !== false) {
                                         if (!isset($mp_uni[$nombre][$nro_mes])) {
                                             $mp_uni[$nombre][$nro_mes] = 0;
                                         }
@@ -283,11 +283,12 @@ class DescargarReporteCostoCommand extends Command
                                 SELECT MONTH(FEC_EMISION) AS MES, ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
                                 FROM ALM.REGISTRO_KARDEX(NOLOCK) 
                                 WHERE TIPO_KX = 'CASCARILLA'
+                                  AND TIPO = 'E'
                                   AND YEAR(FEC_EMISION) = ?
                                   AND MONTH(FEC_EMISION) BETWEEN ? AND ?
                                   AND COD_EMPR = ? 
                                   AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                                  AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                                  AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
                                   AND COD_ACTIVO = 1
                                 GROUP BY MONTH(FEC_EMISION)
                             ", [$anio, $mes_ini, $mes_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);

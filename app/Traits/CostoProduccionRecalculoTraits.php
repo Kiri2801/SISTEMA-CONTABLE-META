@@ -177,6 +177,13 @@ trait CostoProduccionRecalculoTraits
     public function RecalcularCostoProduccion_Unitario($cod_empr,$cod_centro,$fecha_ini, $fecha_fin, $fec_hora,$codProceso,$codProduccion,$fec_emision, 
                                                             $total_kg_producido_todo_mes, $total_kg_producido_mes,$totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames){
 
+        // Desactivar registros de corridas previas para esta producción en WEB.COSTO_PRODUCCION_DETALLE
+        if (!empty($codProduccion)) {
+            DB::table('WEB.COSTO_PRODUCCION_DETALLE')
+                ->where('produccion_id', $codProduccion)
+                ->delete();
+        }
+
         $anio = date("Y", strtotime($fecha_ini));
         $mes = date("m", strtotime($fecha_ini));
         
@@ -312,6 +319,50 @@ trait CostoProduccionRecalculoTraits
                 $total_kg_producido += $item['CAN_KG'];
             }       
         }    
+
+        // 0. Prorrateo e inserción de Descuento/Materia Prima de Cascarilla si el proceso es PILADO o COMPACTADO (Modo 1)
+        $proc_clean_casc = str_replace(' ', '', strtoupper($codProceso));
+        if ($proc_clean_casc === 'PILADO' || $proc_clean_casc === 'COMPACTADO') {
+            $cod_centro_query = !empty($cod_centro) ? $cod_centro : '';
+            $casc_row = DB::connection('sqlsrv')->select("
+                SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
+                FROM ALM.REGISTRO_KARDEX(NOLOCK) 
+                WHERE TIPO_KX = 'CASCARILLA'
+                  AND TIPO = 'E'
+                  AND FEC_EMISION BETWEEN ? AND ? 
+                  AND COD_EMPR = ? 
+                  AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
+                  AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
+                  AND COD_ACTIVO = 1
+            ", [$fecha_ini, $fecha_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
+            
+            $costo_cascarilla_total = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
+            
+            if ($costo_cascarilla_total > 0 && $total_kg_producido_mes > 0) {
+                // Prorrateo de cascarilla para esta OP
+                $descuento_casc_op = ($costo_cascarilla_total / $total_kg_producido_mes) * $total_kg_producido;
+                
+                if ($descuento_casc_op > 0) {
+                    $nro_item += 1;
+                    $costo_unitario_casc_op = $total_kg_producido > 0 ? ($descuento_casc_op / $total_kg_producido) : 0;
+                    if ($proc_clean_casc === 'PILADO') {
+                        // En PILADO: Registramos como MPR con valor negativo (descuento)
+                        $funcion->funciones->GuardarCostoProduccionDetalle(
+                            $codProduccion, "CP", "MPR", 'PRD0000000002138', $nro_item, -$total_kg_producido, $costo_unitario_casc_op, $fec_emision
+                        );
+                        $total_mp -= $descuento_casc_op;
+                        $total_inversion -= $descuento_casc_op;
+                    } else {
+                        // En COMPACTADO: Registramos como MPR con valor positivo (materia prima cascarilla consumida)
+                        $funcion->funciones->GuardarCostoProduccionDetalle(
+                            $codProduccion, "CP", "MPR", 'PRD0000000002138', $nro_item, $total_kg_producido, $costo_unitario_casc_op, $fec_emision
+                        );
+                        $total_mp += $descuento_casc_op;
+                        $total_inversion += $descuento_casc_op;
+                    }
+                }
+            }
+        }
         
 
         // Procesamos la energia
@@ -381,7 +432,9 @@ trait CostoProduccionRecalculoTraits
             $total_cv = $total_cv + $total_cif;
             $nro_item += 1;    
 
-            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['nombre'],$nro_item,$total_cif,$factor,$fec_emision);
+            $codServ = $item['COD_SERVICIO'] ?? substr($item['nombre'] ?? 'SERVICIO CIF', 0, 16);
+            $nomServ = $item['nombre'] ?? 'SERVICIO CIF';
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$codServ,$nro_item,$total_cif,$factor,$fec_emision,$nomServ);
         }   
         
         // foreach ($cos_vincu as $item) {    
@@ -389,55 +442,54 @@ trait CostoProduccionRecalculoTraits
         //     $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","CSV",$item['COD_SERVICIO'],$nro_item,$item['CAN_TOTAL_SERV'],0);
         // }   
 
-        // Procesmos materiales auxiliares
-        $tot_mat_aux=0;
-        $tot_mat_aux_cif=0;
+        // Procesamos materiales auxiliares directos
+        $tot_mat_aux = 0;
         foreach ($mat_aux as $item) {    
             $tot_mat_aux += $item['CAN_TOTAL'];
         }           
-        $factorMatAux =  $tot_mat_aux / $total_kg_producido_mes;
+        $factorMatAux = $total_kg_producido_mes > 0 ? ($tot_mat_aux / $total_kg_producido_mes) : 0;
         if (stripos((string)$factorMatAux, 'e') !== false) {
             $factorMatAux = sprintf('%.10f', $factorMatAux);
         }
         $total_mat_aux = $factorMatAux * $total_kg_producido;
 
-        // todo que sea CIF a PILADO, es la 90 depende del origen de la orden de compra, está como CIF, es decir se va a prorratear como geneal a otdas las maquilas
-        if($codProceso == 'PILADO'){
+        if ($total_mat_aux > 0) {
+            $total_cv += $total_mat_aux;
+            $nro_item += 1;
+            $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion, "CP", "AUX", "MATERIALES_AUX", $nro_item, $total_mat_aux, $factorMatAux, $fec_emision, "MATERIALES AUXILIARES DIRECTOS");
+        }
+
+        // Materiales Auxiliares CIF desglosados (todo lo que sea CIF a PILADO)
+        if ($codProceso == 'PILADO' && !empty($mat_aux_cif)) {
             foreach ($mat_aux_cif as $item) {    
-                $tot_mat_aux_cif += $item['saldo'];
+                $factorMatAuxCif = $total_kg_producido_mes > 0 ? ($item['saldo'] / $total_kg_producido_mes) : 0;
+                if (stripos((string)$factorMatAuxCif, 'e') !== false) {
+                    $factorMatAuxCif = sprintf('%.10f', $factorMatAuxCif);
+                }            
+                $total_mat_aux_cif = $factorMatAuxCif * $total_kg_producido;
+                $total_cv += $total_mat_aux_cif;
+                $nro_item += 1;
+                $nombreMatAuxCif = $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'MAT. AUX. CIF');
+                $codMatAux = $item['COD_SERVICIO'] ?? substr($nombreMatAuxCif, 0, 16);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion, "CP", "AUX", $codMatAux, $nro_item, $total_mat_aux_cif, $factorMatAuxCif, $fec_emision, $nombreMatAuxCif);
             }   
-            $factorMatAuxCif =  $tot_mat_aux_cif / $total_kg_producido_mes; // es para todos los procesos
-            if (stripos((string)$factorMatAuxCif, 'e') !== false) {
-                $factorMatAuxCif = sprintf('%.10f', $factorMatAuxCif);
-            }            
-            $total_mat_aux_cif = $factorMatAuxCif * $total_kg_producido;
-            $total_ambos_mat_aux = $total_mat_aux + $total_mat_aux_cif;
-            $factorMatAux = $factorMatAux + $factorMatAuxCif;
-        }else{
-            $total_ambos_mat_aux = $total_mat_aux;
         }
 
-        $total_cv = $total_cv + $total_ambos_mat_aux;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","AUX","MATERIALES AUX",$nro_item,$total_ambos_mat_aux,$factorMatAux,$fec_emision);
-        
-        // flete estiba cif
-        $tot_fle_est_cif=0;
-        foreach ($fle_est_cif as $item) { 
-            $tot_fle_est_cif += $item['saldo'];
-        }   
-        $factorFleEstCif =  $total_kg_producido_todo_mes > 0 ? $tot_fle_est_cif / $total_kg_producido_todo_mes : 0;  // es para todos los procesos
-        if (stripos((string)$factorFleEstCif, 'e') !== false) {
-            $factorFleEstCif = sprintf('%.10f', $factorFleEstCif);
+        // Flete y Estiba CIF desglosados (se prorratea a todos los procesos excepto COMPACTADO)
+        if ($codProceso !== 'COMPACTADO' && !empty($fle_est_cif)) {
+            foreach ($fle_est_cif as $item) { 
+                $factorFleEstCif = $total_kg_producido_todo_mes > 0 ? ($item['saldo'] / $total_kg_producido_todo_mes) : 0;
+                if (stripos((string)$factorFleEstCif, 'e') !== false) {
+                    $factorFleEstCif = sprintf('%.10f', $factorFleEstCif);
+                }
+                $total_fle_est_cif = $factorFleEstCif * $total_kg_producido;
+                $total_cv += $total_fle_est_cif;
+                $nro_item += 1;
+                $nombreFleEstCif = $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'FLETE Y ESTIBA CIF');
+                $codFleEst = $item['COD_SERVICIO'] ?? substr($nombreFleEstCif, 0, 16);
+                $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion, "CP", "FYE", $codFleEst, $nro_item, $total_fle_est_cif, $factorFleEstCif, $fec_emision, $nombreFleEstCif);
+            }   
         }
-        $total_fle_est_cif = $factorFleEstCif * $total_kg_producido;
-
-        if ($codProceso === 'COMPACTADO') {
-            $total_fle_est_cif = 0;
-            $factorFleEstCif = 0;
-        }
-
-        $total_cv = $total_cv + $total_fle_est_cif;
-        $funcion->funciones->GuardarCostoProduccionDetalle($codProduccion,"CP","FYE","FLETE Y ESTIBA",$nro_item,$total_fle_est_cif,$factorFleEstCif,$fec_emision);
 
         // ESTIBAS
         // if ($total_estiba <> 0) {  
@@ -466,7 +518,7 @@ trait CostoProduccionRecalculoTraits
         $total_costo_produccion = $total_mp + $total_cv + $total_mo; 
         //VALIDAMOS SI total_costo_produccion SALE NEGACTIVO, MOSTRAMOS ERROR
         if($total_costo_produccion < 0 ){
-            dd("Error el costo de producción salió negativo. Verificar los datos ingresados o comunicarse con el área de sistemas. Costo Producción: ".$total_costo_produccion." - Empresa: ".$cod_empr." - Centro: ".$cod_centro." - Proceso: ".$codProceso." - Producción: ".$codProduccion, $total_mp , $total_cv , $total_mo , $total_serv_fact);
+            dd("Error el costo de producción salió negativo. Verificar los datos ingresados o comunicarse con el área de sistemas. Costo Producción: ".$total_costo_produccion." - Empresa: ".$cod_empr." - Centro: ".$cod_centro." - Proceso: ".$codProceso." - Producción: ".$codProduccion, $total_mp , $total_cv , $total_mo );
         }
 
         // Determinacion Precio de Venta X KG 

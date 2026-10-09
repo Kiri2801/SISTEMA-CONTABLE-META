@@ -117,15 +117,28 @@
             </tr>
             @if(!empty($mp_pt))
                 @foreach($mp_pt as $index => $item)
-                    <tr>
+                    @php
+                        $esPilado = str_replace(' ', '', strtoupper($codProceso ?? '')) === 'PILADO';
+                        $isCascRow = $esPilado && str_contains(strtoupper($index), 'CASCARILLA');
+                        $rowStyle = $isCascRow ? 'background-color: #fef2f2; font-weight: 600; color: #991b1b;' : '';
+                        $tdLabelStyle = $isCascRow ? 'background-color: #fee2e2; color: #991b1b; padding: 6px 12px; font-weight: 600;' : 'background-color: #f8fafc; padding: 6px 12px; font-weight: 500;';
+                        $tdValStyle = $isCascRow ? 'text-align: right; padding: 6px 8px; color: #dc2626; font-weight: 600;' : 'text-align: right; padding: 6px 8px;';
+                        $tdTotalStyle = $isCascRow ? 'background-color: #fecaca; text-align: right; font-weight: 700; padding: 6px 8px; color: #991b1b;' : 'background-color: #f1f5f9; text-align: right; font-weight: 600; padding: 6px 8px; color: #1e293b;';
+                    @endphp
+                    <tr style="{{ $rowStyle }}">
                         <td></td>
-                        <td style="background-color: #f8fafc; padding: 6px 12px; font-weight: 500;">{{ $index }}</td>
+                        <td style="{{ $tdLabelStyle }}">
+                            @if($isCascRow)
+                                <i class="mdi mdi-minus-circle" style="color: #dc2626; margin-right: 4px;"></i>
+                            @endif
+                            {{ $index }}
+                        </td>
                         @for ($i = 1; $i <= 12; $i++)
-                            <td style="text-align: right; padding: 6px 8px;">
+                            <td style="{{ $tdValStyle }}">
                                 {{ isset($item[$i]) ? number_format($item[$i], 2) : '0.00' }}
                             </td>
                         @endfor
-                        <td style="background-color: #f1f5f9; text-align: right; font-weight: 600; padding: 6px 8px; color: #1e293b;">
+                        <td style="{{ $tdTotalStyle }}">
                             {{ number_format(array_sum($item), 2) }}
                         </td>
                     </tr>

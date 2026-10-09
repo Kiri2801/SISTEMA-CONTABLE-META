@@ -122,16 +122,37 @@ class CostoProduccionVs90Controller extends Controller
 
         $total_kardex = isset($kardex_data[0]->total_kardex) ? floatval($kardex_data[0]->total_kardex) : 0.00;
 
-        // Obtener datos para la cuenta 901121 del registro de Kardex (salidas de materiales)
+        // Obtener datos para la cuenta 901121 de las salidas por requerimiento de materiales auxiliares
         $materiales_data = DB::connection('sqlsrv')->select("
-            SELECT SUM(RK.CAN_PRODUCTO * RK.CAN_PRECIO_COSTO) AS total_materiales
-            FROM ALM.REGISTRO_KARDEX (NOLOCK) RK
-            WHERE RK.TIPO = 'S'
-              AND RK.COD_EMPR = ?
-              AND RK.FEC_EMISION BETWEEN ? AND ?
-              AND RK.COD_ACTIVO = 1
-              AND RK.TIPO_KX NOT IN ('ENVASES', 'COMPRAS_ENVASES', 'BOBINAS', 'CASCARA', 'CASCARA_UNION', 'PILADO', 'REPROCESO', 'AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'IMPORTACION', 'COMERCIALIZACION')
-        ", [$empresa_id, $fechainicio, $fechafin]);
+            SELECT SUM(x.CAN_MAT * x.CAN_COSTO) AS total_materiales
+            FROM (
+                SELECT OS.CAN_MAT, OS.CAN_COSTO, CC.PROCESO_COSTO
+                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, 'CEN0000000000001', ?, ?) OS
+                LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
+                WHERE CC.COD_ESTADO = 1 AND OS.MOV NOT LIKE '%EXTORNO%'
+                UNION ALL
+                SELECT OS.CAN_MAT, OS.CAN_COSTO, CC.PROCESO_COSTO
+                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, 'CEN0000000000002', ?, ?) OS
+                LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
+                WHERE CC.COD_ESTADO = 1 AND OS.MOV NOT LIKE '%EXTORNO%'
+                UNION ALL
+                SELECT OS.CAN_MAT, OS.CAN_COSTO, CC.PROCESO_COSTO
+                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, 'CEN0000000000004', ?, ?) OS
+                LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
+                WHERE CC.COD_ESTADO = 1 AND OS.MOV NOT LIKE '%EXTORNO%'
+                UNION ALL
+                SELECT OS.CAN_MAT, OS.CAN_COSTO, CC.PROCESO_COSTO
+                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, 'CEN0000000000006', ?, ?) OS
+                LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
+                WHERE CC.COD_ESTADO = 1 AND OS.MOV NOT LIKE '%EXTORNO%'
+            ) x
+            WHERE x.PROCESO_COSTO IN ('PILADO', 'REPROCESO', 'AÑEJAMIENTO', 'MEZCLA ARTESANAL', 'COMPACTADO', 'MEZCLA INDUSTRIAL', 'CIF')
+        ", [
+            $empresa_id, $fechainicio, $fechafin,
+            $empresa_id, $fechainicio, $fechafin,
+            $empresa_id, $fechainicio, $fechafin,
+            $empresa_id, $fechainicio, $fechafin
+        ]);
 
         $total_materiales = isset($materiales_data[0]->total_materiales) ? floatval($materiales_data[0]->total_materiales) : 0.00;
 
@@ -146,7 +167,7 @@ class CostoProduccionVs90Controller extends Controller
                   AND TIPO_KX IN ('ENVASES', 'COMPRAS_ENVASES')
                   AND RK.FEC_EMISION BETWEEN ? AND ?
                   AND RK.COD_ACTIVO = 1
-                  AND (RK.OPERACION LIKE '%CONSUMO%' OR RK.OPERACION LIKE '%TRANSFERENCIA%' OR RK.OPERACION LIKE '%REQUERIMIENTO%')
+                  AND RK.OPERACION LIKE '%CONSUMO%'
                 UNION
                 SELECT SUM(x.CAN_TOTAL) as total_envases
                 FROM (
@@ -195,7 +216,7 @@ class CostoProduccionVs90Controller extends Controller
             WHERE t2.cod_empresa = ?
               AND t1.anio = ?
               AND t1.mes = ?
-              AND t2.centro_costo COLLATE Latin1_General_CI_AI = 'Produccion'
+              AND LTRIM(RTRIM(t2.centro_costo)) COLLATE Latin1_General_CI_AI = 'Produccion'
             GROUP BY t2.tipo_activo
         ", [$empresa_id, $anio, $mes_ini]);
 
@@ -223,11 +244,11 @@ class CostoProduccionVs90Controller extends Controller
                 } else if ($nro_cuenta === '902232') {
                     $costo_prorateado = isset($depr_map['maquinaria-leasing']) ? $depr_map['maquinaria-leasing'] : 0.00;
                 } else if ($nro_cuenta === '902233') {
-                    $costo_prorateado = isset($depr_map['edificaciones produccion']) ? $depr_map['edificaciones produccion'] : (isset($depr_map['depreciación de edificaciones-produc']) ? $depr_map['depreciación de edificaciones-produc'] : 0.00);
+                    $costo_prorateado = isset($depr_map['edificaciones produccion']) ? $depr_map['edificaciones produccion'] : (isset($depr_map['depreciación de edificaciones-produc']) ? $depr_map['depreciación de edificaciones-produc'] : (isset($depr_map['edificaciones']) ? $depr_map['edificaciones'] : 0.00));
                 } else if ($nro_cuenta === '902234') {
-                    $costo_prorateado = isset($depr_map['maquinaria y equipo de explotacion - prod']) ? $depr_map['maquinaria y equipo de explotacion - prod'] : (isset($depr_map['maquinaria y equipo - prod']) ? $depr_map['maquinaria y equipo - prod'] : 0.00);
+                    $costo_prorateado = isset($depr_map['maquinaria y equipo de explotacion - prod']) ? $depr_map['maquinaria y equipo de explotacion - prod'] : (isset($depr_map['maquinaria y equipo - prod']) ? $depr_map['maquinaria y equipo - prod'] : (isset($depr_map['maq y equipo explotacion']) ? $depr_map['maq y equipo explotacion'] : 0.00));
                 } else if ($nro_cuenta === '902237') {
-                    $costo_prorateado = isset($depr_map['equipos diversos - prod']) ? $depr_map['equipos diversos - prod'] : 0.00;
+                    $costo_prorateado = isset($depr_map['equipos diversos - prod']) ? $depr_map['equipos diversos - prod'] : (isset($depr_map['equipos diversos - otros']) ? $depr_map['equipos diversos - otros'] : (isset($depr_map['equipos diversos - procesamiento']) ? $depr_map['equipos diversos - procesamiento'] : 0.00));
                 } else if ($nro_cuenta === '902238') {
                     $costo_prorateado = isset($depr_map['software - prod']) ? $depr_map['software - prod'] : 0.00;
                 } else {

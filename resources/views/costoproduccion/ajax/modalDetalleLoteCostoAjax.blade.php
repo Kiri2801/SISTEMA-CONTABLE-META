@@ -72,11 +72,15 @@
                                 break;
                             case 'AUX':
                                 $concept = 'Materiales Auxiliares';
-                                $detail = 'Distribución Mat. Aux.';
+                                if (empty($cp['NOM_PRODUCTO']) && empty($cp['producto_id'])) {
+                                    $detail = 'Distribución Mat. Aux.';
+                                }
                                 break;
                             case 'FYE':
                                 $concept = 'Flete y Estiba';
-                                $detail = 'Distribución Flete/Estiba';
+                                if (empty($cp['NOM_PRODUCTO']) && empty($cp['producto_id'])) {
+                                    $detail = 'Distribución Flete/Estiba';
+                                }
                                 break;
                             default:
                                 $concept = 'Otros';

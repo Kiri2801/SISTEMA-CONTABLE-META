@@ -16,6 +16,7 @@ use App\Modelos\WEBCostoMateriaPrima;
 use App\Modelos\WEBKardexSaldo;
 use App\Modelos\WEBKardexSaldoCascara;
 use App\Modelos\WEBCostoProduccionDetalle;
+use App\Modelos\WEBDescuentoServicioFacturado;
 
 
 class Funcion{
@@ -565,9 +566,10 @@ class Funcion{
 	}
 
 	public function ObtenerCostoMPUnitario($empresa_id,$centro_id,$producto_id,$proceso,$produccion_id, $fecha){
+		$prodId16 = substr((string)$producto_id, 0, 16);
 		$costo 		=   WEBCostoMateriaPrima::where('empresa_id','=',$empresa_id)
 							->where('centro_id','=',$centro_id)
-							->where('producto_id','=',$producto_id)
+							->where('producto_id','=',$prodId16)
 							->where('proceso','=',$proceso)
 							->where('produccion_id','=',$produccion_id)
 							->where('fecha','<=',$fecha)
@@ -605,7 +607,7 @@ class Funcion{
 			$costo = new WEBCostoMateriaPrima();
 			$costo->empresa_id = $empresa_id;
 			$costo->centro_id = $centro_id;
-			$costo->producto_id = $producto_id;
+			$costo->producto_id = substr((string)$producto_id, 0, 16);
 			$costo->produccion_id = $produccion_id;
 			$costo->proceso = $proceso;
 			$costo->fecha = $fecha;
@@ -629,7 +631,7 @@ class Funcion{
 			$costo = new WEBCostoMateriaPrima();
 			$costo->empresa_id = $empresa_id;
 			$costo->centro_id = $centro_id;
-			$costo->producto_id = $producto_id;
+			$costo->producto_id = substr((string)$producto_id, 0, 16);
 			$costo->produccion_id = $produccion_id;
 			$costo->proceso = $proceso;
 			$costo->fecha = $fecha;
@@ -654,7 +656,7 @@ class Funcion{
 	}
 
 
-	public function GuardarCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item,$can,$csto,$fecha=null) {
+	public function GuardarCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item,$can,$csto,$fecha=null,$servicio=null) {
 		$val 		= 0;
 		$costo 		=   $this->ObtenerCostoProduccionDetalle($produccion_id,$tipo,$tipo_det,$producto_id,$nro_item);
 	
@@ -682,6 +684,9 @@ class Funcion{
 			if(!is_null($fecha)){
 				$costo->fecha = date('Y-m-d', strtotime($fecha));
 			}
+			if(!is_null($servicio) && $servicio !== ''){
+				$costo->servicio = $servicio;
+			}
 		}else{
 			$costo = new WEBCostoProduccionDetalle();
 			$costo->produccion_id = $produccion_id;
@@ -696,12 +701,48 @@ class Funcion{
 			if(!is_null($fecha)){
 				$costo->fecha = date('Y-m-d', strtotime($fecha));
 			}
+			if(!is_null($servicio) && $servicio !== ''){
+				$costo->servicio = $servicio;
+			}
 		}
 		$costo->fecha_mod = date("d-m-Y H:i:s");
 		$costo->save();
 	}
 
+	public function GuardarDescuentoServicioFacturado($empresa_id, $centro_id, $periodo, $proceso, $produccion_id, $tipo_serv, $monto_descontado, $monto_original=0, $monto_final=0, $fecha=null) {
+		$monto_descontado = $this->formatearDecimal($monto_descontado);
+		$monto_original   = $this->formatearDecimal($monto_original);
+		$monto_final      = $this->formatearDecimal($monto_final);
 
+		$registro = WEBDescuentoServicioFacturado::where('empresa_id', '=', $empresa_id)
+			->where('centro_id', '=', $centro_id)
+			->where('periodo', '=', $periodo)
+			->where('proceso', '=', $proceso)
+			->where('produccion_id', '=', $produccion_id)
+			->where('tipo_serv', '=', $tipo_serv)
+			->where('activo', '=', 1)
+			->first();
+
+		if (!$registro) {
+			$registro = new WEBDescuentoServicioFacturado();
+			$registro->empresa_id = $empresa_id;
+			$registro->centro_id = $centro_id;
+			$registro->periodo = $periodo;
+			$registro->proceso = $proceso;
+			$registro->produccion_id = $produccion_id;
+			$registro->tipo_serv = $tipo_serv;
+			$registro->fecha_crea = date("Y-m-d H:i:s");
+			$registro->activo = 1;
+		}
+
+		$registro->monto_descontado = $monto_descontado;
+		$registro->monto_original = $monto_original;
+		$registro->monto_final = $monto_final;
+		if (!is_null($fecha)) {
+			$registro->fecha = date('Y-m-d', strtotime($fecha));
+		}
+		$registro->save();
+	}
 
 }
 

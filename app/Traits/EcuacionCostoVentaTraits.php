@@ -66,42 +66,65 @@ trait EcuacionCostoVentaTraits
         $g_SalidaDeMaquila = [];
         $g_IngresoDeMaquila = [];
 
-        $mo_query = DB::connection('sqlsrv')->select("
+        $det_rows = DB::connection('sqlsrv')->select("
             SELECT 
-                PROCESO,
-                MONTH(FEC_PERIODO) AS NRO_MES,
-                SUM(IMPORTE) AS CAN_TOTAL
-            FROM dbo.sueldo_proceso (NOLOCK)
-            WHERE (ID_EMPRESA = ? OR ? = '')
-              AND FEC_PERIODO BETWEEN ? AND ?
-            GROUP BY PROCESO, MONTH(FEC_PERIODO)
-        ", [$cod_empr, $cod_empr, $fecha_ini, $fecha_fin]);
+                PRD.TXT_PROCESO_GEN AS PROCESO,
+                MONTH(t1.fecha) AS NRO_MES,
+                t1.tipo_det,
+                t1.valor,
+                t1.producto_id,
+                P.NOM_PRODUCTO
+            FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
+            INNER JOIN PRD.PRODUCCION (NOLOCK) PRD ON t1.produccion_id = PRD.COD_PRODUCCION
+            LEFT JOIN ALM.PRODUCTO (NOLOCK) P ON t1.producto_id = P.COD_PRODUCTO
+            WHERE t1.activo = 1
+              AND (PRD.COD_EMPR = ? OR ? = '')
+              AND (? = '' OR PRD.COD_CENTRO = ?)
+              AND t1.fecha BETWEEN ? AND ?
+        ", [$cod_empr, $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin]);
 
-        foreach ($mo_query as $row) {
-            $proc = trim($row->PROCESO);
-            $nmes = (int)$row->NRO_MES;
-            $mano_obra[$proc][$nmes] = (float)$row->CAN_TOTAL;
+        foreach ($det_rows as $r) {
+            $proc = strtoupper(trim($r->PROCESO ?? ''));
+            $nmes = (int)$r->NRO_MES;
+            $val = floatval($r->valor ?? 0);
+            $tipo_det = strtoupper(trim($r->tipo_det ?? ''));
+
+            // Detectar si el producto es CASCARILLA (independiente del proceso)
+            $isCascarillaDetectada = (
+                ($r->producto_id ?? '') === 'PRD0000000002138' || 
+                str_contains(strtoupper($r->NOM_PRODUCTO ?? ''), 'CASCARILLA') ||
+                $tipo_det === 'CASCARILLA'
+            );
+            $esProcPilado = str_replace(' ', '', $proc) === 'PILADO';
+
+            // En PILADO: es descuento → negativo
+            // En otros procesos (ej. COMPACTADO): es materia prima → positivo
+            $isCascarilla = $esProcPilado && $isCascarillaDetectada;
+
+            if ($isCascarilla && $val > 0) {
+                // En PILADO: forzar negativo (descuento)
+                $val = -$val;
+            } elseif ($isCascarillaDetectada && !$esProcPilado && $val < 0) {
+                // En otros procesos (ej. COMPACTADO): forzar positivo (materia prima)
+                $val = -$val;
+            }
+
+            if ($tipo_det === 'MPR' || $isCascarillaDetectada) {
+                if (!isset($materia_prima[$proc][$nmes])) { $materia_prima[$proc][$nmes] = 0; }
+                $materia_prima[$proc][$nmes] += $val;
+            } elseif ($tipo_det === 'MNO' || $tipo_det === 'MANO_OBRA') {
+                $procMO = ($proc === 'MEZCLAARTESANAL') ? 'COMPACTADO' : $proc;
+                if (!isset($mano_obra[$procMO][$nmes])) { $mano_obra[$procMO][$nmes] = 0; }
+                $mano_obra[$procMO][$nmes] += $val;
+            } else {
+                if (!isset($cif[$proc][$nmes])) { $cif[$proc][$nmes] = 0; }
+                $cif[$proc][$nmes] += $val;
+            }
         }
 
-        $cif_query = DB::connection('sqlsrv')->select("
-            SELECT 
-                PROCESO,
-                mes AS NRO_MES,
-                SUM(saldo) AS CAN_TOTAL
-            FROM dbo.Cif_Produccion (NOLOCK)
-            WHERE (cod_empr = ? OR ? = '')
-              AND anio = ?
-            GROUP BY PROCESO, mes
-        ", [$cod_empr, $cod_empr, (int)$anio]);
-
-        foreach ($cif_query as $row) {
-            $proc = trim($row->PROCESO);
-            $nmes = (int)$row->NRO_MES;
-            $cif[$proc][$nmes] = (float)$row->CAN_TOTAL;
-        }
-        
         for ($i = 0; $i < count($procesos); $i++) {
-            $codProceso = $procesos[$i];            
+            $codProceso = $procesos[$i];
+
             $SaldoInicial           =    $this->ObtenerSaldoIni('I',$cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
             $SaldoFinal             =    $this->ObtenerSaldoIni('T',$cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
 
@@ -116,18 +139,6 @@ trait EcuacionCostoVentaTraits
                 $d_IngresoDeMaquila     =   $this->ListarProduccionPTIngreso('T',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC); 
             }
 
-            try {
-                $mat_prima_list = $this->ListarMateriaPrima($cod_empr, $cod_centro, $fecha_ini, $fecha_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
-                foreach ($mat_prima_list as $mp_item) {
-                    $nro_mes = (int)$mp_item['NRO_MES'];
-                    $val_mp = (float)$mp_item['CAN_PRECIO_TOTAL'];
-                    if (!isset($materia_prima[$codProceso][$nro_mes])) {
-                        $materia_prima[$codProceso][$nro_mes] = 0;
-                    }
-                    $materia_prima[$codProceso][$nro_mes] += $val_mp;
-                }
-            } catch (\Throwable $e) {}
-           
             foreach ($SaldoInicial as $item) {
                 $dSaldoInicial[$item['PROCESO']][$item['NRO_MES']] = $item['CAN_SALDO'];
             }

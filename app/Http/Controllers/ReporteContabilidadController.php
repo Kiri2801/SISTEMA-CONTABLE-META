@@ -278,11 +278,24 @@ class ReporteContabilidadController extends Controller
 
 
                 // 3. Obtener datos de Costo Detalle
-                $costosproduccion = $this->ListarDetalleProduccion($cod_empr, $cod_centro, $f_ini, $f_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
+                if (empty($cod_centro)) {
+                    $costosproduccion = [];
+                    foreach (['CEN0000000000001', 'CEN0000000000004', 'CEN0000000000006', 'CEN0000000000002'] as $cId) {
+                        $cRows = $this->ListarDetalleProduccion($cod_empr, $cId, $f_ini, $f_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
+                        if (!empty($cRows)) {
+                            $costosproduccion = array_merge($costosproduccion, $cRows);
+                        }
+                    }
+                } else {
+                    $costosproduccion = $this->ListarDetalleProduccion($cod_empr, $cod_centro, $f_ini, $f_fin, $codProceso)->fetchAll(PDO::FETCH_ASSOC);
+                }
                 $columnasDetalle = [];
                 $filasDetalle = [];
 
                 foreach ($costosproduccion as $item) {
+                    if (isset($item['activo']) && (string)$item['activo'] === '0') {
+                        continue;
+                    }
                     $nro_produccion = $item["NRO_PRDC_USU"] ?? '';
                     $fecha = $item["FEC_PRDC"] ?? '';
                     
@@ -298,19 +311,29 @@ class ReporteContabilidadController extends Controller
                     $tipo_det = $item["tipo_det"] ?? '';
                     
                     if( $item["tipo"] == 'CP' ){
-                        $isCascarilla = (
+                        // Detectar si el producto es CASCARILLA (independiente del proceso)
+                        $isCascarillaDetectada = (
                             ($item["producto_id"] ?? '') === 'PRD0000000002138' || 
                             str_contains(strtoupper($item["NOM_PRODUCTO"] ?? ''), 'CASCARILLA') ||
                             ($item["tipo_det"] ?? '') === 'CASCARILLA'
                         );
+                        $esProcesoPilado = str_replace(' ', '', strtoupper($codProceso ?? '')) === 'PILADO';
 
-                        if ($tipo_det == "MPR" || $tipo_det == "CSV" || $isCascarilla) {
-                            $detalle = $item["NOM_PRODUCTO"] ?? '';
-                            if ($isCascarilla && !str_contains(strtoupper($detalle), 'DESCUENTO')) {
-                                $detalle = 'Consumo Cascarilla (Descuento)';
-                            }
+                        // En PILADO: es descuento → negativo y renombrado
+                        // En otros procesos (ej. COMPACTADO): es materia prima → positivo
+                        $isCascarilla = $esProcesoPilado && $isCascarillaDetectada;
+
+                        if (!empty($item["servicio"])) {
+                            $detalle = $item["servicio"];
+                        } else if (!empty($item["NOM_PRODUCTO"])) {
+                            $detalle = $item["NOM_PRODUCTO"];
                         } else {
                             $detalle = $item["producto_id"] ?? '';
+                        }
+
+                        // Solo en PILADO se muestra como "Consumo Cascarilla (Descuento)"
+                        if ($isCascarilla && !str_contains(strtoupper($detalle), 'DESCUENTO')) {
+                            $detalle = 'Consumo Cascarilla (Descuento)';
                         }
                         
                         if (!isset($filasDetalle[$tipo_det][$detalle][$col_key])) {
@@ -319,6 +342,10 @@ class ReporteContabilidadController extends Controller
 
                         $valFloat = floatval($item["valor"] ?? 0);
                         if ($isCascarilla && $valFloat > 0) {
+                            // En PILADO: forzar negativo (descuento)
+                            $valFloat = -$valFloat;
+                        } elseif ($isCascarillaDetectada && !$esProcesoPilado && $valFloat < 0) {
+                            // En otros procesos (ej. COMPACTADO): forzar positivo (materia prima)
                             $valFloat = -$valFloat;
                         }
 
@@ -1601,22 +1628,22 @@ class ReporteContabilidadController extends Controller
         if (ob_get_level() == 0) ob_start();
 
         $aEmpresa = [
-            'IACHEM0000007086',
-        //    'IACHEM0000010394'
+           'IACHEM0000007086',
+           // 'IACHEM0000010394'
         ];
 
         $aCentro = [         
             // 'CEN0000000000001',
-            // 'CEN0000000000004',
-            'CEN0000000000006', // falta comercial 
-        //    'CEN0000000000002',
+            //  'CEN0000000000004',
+             'CEN0000000000006', // falta comercial 
+            // 'CEN0000000000002',
         ];      
         
         // Configuración de Control de Pasos a Ejecutar:
         // 0 = Ejecutar ambos pasos (Paso 1 y Paso 2)
         // 1 = Ejecutar únicamente el Paso 1 (Modo Recálculo: 1)
         // 2 = Ejecutar úncamente el Paso 2 (Modo Recálculo: 2 - Servicios Facturados)0
-        $paso_proceso =1; 
+        $paso_proceso =0; 
  
         $anio = 2026;
         
@@ -1626,23 +1653,24 @@ class ReporteContabilidadController extends Controller
 
         try {
             $esPrimeraVezGuardado = true;
-            for ($mes = 9; $mes <= 9; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+            // descomentar restuarr en 2 ------- no te olvidessss
+            for ($mes = 8; $mes <= 9; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
                 // Crear las fechas dinámicamente
                 $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
                 $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
 
                 echo "<br><h3 style='color:#569cd6;'>📅 PERIODO: $anio - MES: $mes ($fecha_ini al $fecha_fin)</h3>";
                 
-                // /*********************** PASO 1 (EJECUCIÓN MODO 1) ************************ */
+                /*********************** PASO 1 (EJECUCIÓN MODO 1) ************************ */
                 if ($paso_proceso == 0 || $paso_proceso == 1) {
-                    if ($esPrimeraVezGuardado) {
+                    //if ($esPrimeraVezGuardado) {
                         echo "<p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Ejecutando GuardarSaldoMes($mes)...</p>";
                         ob_flush(); flush();
-                        $this->GuardarSaldoMes($mes);   
+                        $this->GuardarSaldoMes($mes, $anio, $aEmpresa, $aCentro);   
                         echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Saldo de mes $mes guardado correctamente.</p>";
                         ob_flush(); flush();
-                        $esPrimeraVezGuardado = false;
-                    }
+                     //   $esPrimeraVezGuardado = false;
+                    //}
 
                     $total_combinaciones = count($aEmpresa) * count($aCentro);
                     $idx_comb = 1;
@@ -1677,7 +1705,7 @@ class ReporteContabilidadController extends Controller
                    $this->GuardarSaldoMes2($mes);   
                 }
 
-                // /**************** PASO 2 (EJECUCIÓN MODO 2 - SERVICIOS FACTURADOS) ************** */
+                /**************** PASO 2 (EJECUCIÓN MODO 2 - SERVICIOS FACTURADOS) ************** */
                 if ($paso_proceso == 0 || $paso_proceso == 2) {
                     echo "<p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Consultando ServiciosFacturacionEmpresaSede($fecha_ini)...</p>";
                     ob_flush(); flush();
@@ -1876,12 +1904,123 @@ class ReporteContabilidadController extends Controller
          $stmt->execute();
          return $stmt;
      }
-     public function GuardarSaldoMes($mes){      
+     public function GuardarSaldoMes($mes, $anio = null, $aEmpresa = [], $aCentro = []){      
+         $this->GuardarHistoricoSaldosKardex($mes, $anio, $aEmpresa, $aCentro);
          $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_bk @MES = ?');
 
         $stmt->bindParam(1, $mes  ,PDO::PARAM_STR);
          $stmt->execute();
          return $stmt;
+     }
+
+     public function GuardarHistoricoSaldosKardex($mes, $anio = null, $aEmpresa = [], $aCentro = [])
+     {
+         $nro_mes = (int)$mes;
+         $nro_anio = !empty($anio) ? (int)$anio : (int)date('Y');
+
+         $empList = is_array($aEmpresa) && !empty($aEmpresa) ? $aEmpresa : [''];
+         $cenList = is_array($aCentro) && !empty($aCentro) ? $aCentro : [''];
+
+         foreach ($empList as $emp) {
+             $empStr = trim((string)$emp);
+             foreach ($cenList as $cen) {
+                 $cenStr = trim((string)$cen);
+
+                 $whereEmprAlm = !empty($empStr) ? " AND COD_EMPR = '$empStr'" : "";
+                 $whereCentroAlm = !empty($cenStr) ? " AND COD_CENTRO = '$cenStr'" : "";
+
+                 // 1. Respaldar ALM.SALDO_INICIAL_KARDEX -> ALM.SALDO_INICIAL_KARDEX_HISTORIAL
+                 DB::connection('sqlsrv')->statement("
+                     DELETE FROM ALM.SALDO_INICIAL_KARDEX_HISTORIAL
+                     WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA = {$nro_mes}
+                     {$whereEmprAlm} {$whereCentroAlm};
+                 ");
+
+                 DB::connection('sqlsrv')->statement("
+                     INSERT INTO ALM.SALDO_INICIAL_KARDEX_HISTORIAL
+                     SELECT *, {$nro_anio} AS ANIO_HISTORIA, {$nro_mes} AS MES_HISTORIA, GETDATE() AS FEC_GUARDADO
+                     FROM ALM.SALDO_INICIAL_KARDEX(NOLOCK)
+                     WHERE 1=1 {$whereEmprAlm} {$whereCentroAlm};
+                 ");
+
+                 // 2. Respaldar WEB.KARDEX_SALDO -> WEB.KARDEX_SALDO_HISTORIAL
+                 $whereEmprWeb = !empty($empStr) ? " AND empresa_id = '$empStr'" : "";
+                 $whereCentroWeb = !empty($cenStr) ? " AND centro_id = '$cenStr'" : "";
+
+                 DB::connection('sqlsrv')->statement("
+                     DELETE FROM WEB.KARDEX_SALDO_HISTORIAL
+                     WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA = {$nro_mes}
+                     {$whereEmprWeb} {$whereCentroWeb};
+                 ");
+
+                 DB::connection('sqlsrv')->statement("
+                     INSERT INTO WEB.KARDEX_SALDO_HISTORIAL
+                     SELECT *, {$nro_anio} AS ANIO_HISTORIA, {$nro_mes} AS MES_HISTORIA, GETDATE() AS FEC_GUARDADO
+                     FROM WEB.KARDEX_SALDO(NOLOCK)
+                     WHERE 1=1 {$whereEmprWeb} {$whereCentroWeb};
+                 ");
+             }
+         }
+     }
+
+     public function RestaurarHistoricoSaldosKardex($mes, $anio = null, $cod_empr = '', $cod_centro = '')
+     {
+         $nro_mes = (int)$mes;
+         $nro_anio = !empty($anio) ? (int)$anio : (int)date('Y');
+         $empStr = trim((string)$cod_empr);
+         $cenStr = trim((string)$cod_centro);
+
+         $whereEmprAlmDel = !empty($empStr) ? " WHERE COD_EMPR = '$empStr'" : "";
+         $whereCentroAlmDel = !empty($cenStr) ? (!empty($whereEmprAlmDel) ? " AND COD_CENTRO = '$cenStr'" : " WHERE COD_CENTRO = '$cenStr'") : "";
+
+         // Restaurar ALM.SALDO_INICIAL_KARDEX desde ALM.SALDO_INICIAL_KARDEX_HISTORIAL
+         DB::connection('sqlsrv')->statement("
+             DELETE FROM ALM.SALDO_INICIAL_KARDEX
+             {$whereEmprAlmDel} {$whereCentroAlmDel};
+         ");
+
+         $whereEmprAlmHist = !empty($empStr) ? " AND COD_EMPR = '$empStr'" : "";
+         $whereCentroAlmHist = !empty($cenStr) ? " AND COD_CENTRO = '$cenStr'" : "";
+
+         $colsAlm = DB::connection('sqlsrv')->select("
+             SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = 'ALM' AND TABLE_NAME = 'SALDO_INICIAL_KARDEX'
+         ");
+         $colNamesAlm = implode(', ', array_map(function($c) { return $c->COLUMN_NAME; }, $colsAlm));
+
+         DB::connection('sqlsrv')->statement("
+             INSERT INTO ALM.SALDO_INICIAL_KARDEX ({$colNamesAlm})
+             SELECT {$colNamesAlm}
+             FROM ALM.SALDO_INICIAL_KARDEX_HISTORIAL(NOLOCK)
+             WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA = {$nro_mes}
+             {$whereEmprAlmHist} {$whereCentroAlmHist};
+         ");
+
+         // Restaurar WEB.KARDEX_SALDO desde WEB.KARDEX_SALDO_HISTORIAL
+         $whereEmprWebDel = !empty($empStr) ? " WHERE empresa_id = '$empStr'" : "";
+         $whereCentroWebDel = !empty($cenStr) ? (!empty($whereEmprWebDel) ? " AND centro_id = '$cenStr'" : " WHERE centro_id = '$cenStr'") : "";
+
+         DB::connection('sqlsrv')->statement("
+             DELETE FROM WEB.KARDEX_SALDO
+             {$whereEmprWebDel} {$whereCentroWebDel};
+         ");
+
+         $whereEmprWebHist = !empty($empStr) ? " AND empresa_id = '$empStr'" : "";
+         $whereCentroWebHist = !empty($cenStr) ? " AND centro_id = '$cenStr'" : "";
+
+         $colsWeb = DB::connection('sqlsrv')->select("
+             SELECT COLUMN_NAME FROM INFORMATION_SCHEMA.COLUMNS
+             WHERE TABLE_SCHEMA = 'WEB' AND TABLE_NAME = 'KARDEX_SALDO'
+         ");
+         $colNamesWeb = implode(', ', array_map(function($c) { return $c->COLUMN_NAME; }, $colsWeb));
+
+         DB::connection('sqlsrv')->statement("
+             INSERT INTO WEB.KARDEX_SALDO ({$colNamesWeb})
+             SELECT {$colNamesWeb}
+             FROM WEB.KARDEX_SALDO_HISTORIAL(NOLOCK)
+             WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA = {$nro_mes}
+             {$whereEmprWebHist} {$whereCentroWebHist};
+         ");
      }
      public function GuardarSaldoMes2($mes){      
          $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.guardar_saldo_mes_02 @MES = ?');

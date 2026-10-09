@@ -133,6 +133,8 @@ trait CostoProduccionTraitsContable
                           AND TPL.COD_TABLA_ASOC LIKE '%OS%'
                           AND RFI.COD_ESTADO = 1
                           AND TPL.COD_ESTADO = 1
+                          AND RIS.COD_PRODUCTO = RII.COD_PRODUCTO
+                          AND (RII.COD_LOTE = '0000000000000000' OR RIS.COD_LOTE = RII.COD_LOTE)
                     ", [$codRegistroInventario]);
 
                     if ($tipoKxOrigen && !empty($tipoKxOrigen->TIPO_KX)) {

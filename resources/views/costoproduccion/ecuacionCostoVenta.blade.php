@@ -354,6 +354,15 @@
                         @endfor  
                     </tr>
 
+                    {{-- Fila: Materia Prima (suma todos los procesos) --}}
+                    <tr>
+                        <td></td>
+                        <td style="background-color: #FCE4D6;">Materia Prima</td>
+                        @for($mes = 1; $mes <= 12; $mes++)
+                            <td style="text-align:right;">{{ number_format($resumen_mp[$mes], 4) }}</td>
+                        @endfor  
+                    </tr>
+
 
 
                     {{-- Fila: Mano Obra (suma todos los procesos) --}}
@@ -504,6 +513,15 @@
                         <td style="background-color: #FCE4D6;font-weight:bold;">Io</td>
                         @for ($mes = 1; $mes <= 12; $mes++)
                             <td style="text-align:right;">{{ number_format($ec_io[$mes], 4) }}</td>
+                        @endfor  
+                    </tr>
+
+                    {{-- Fila: Materia Prima – totalizado todos los procesos --}}
+                    <tr>
+                        <td></td>
+                        <td style="background-color: #FCE4D6;font-weight:bold;">Materia Prima</td>
+                        @for($mes = 1; $mes <= 12; $mes++)
+                            <td style="text-align:right;">{{ number_format($ec_mp[$mes], 4) }}</td>
                         @endfor  
                     </tr>
 

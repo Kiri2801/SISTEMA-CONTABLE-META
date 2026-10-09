@@ -250,10 +250,11 @@ class ComparacionHojaValidacionCostoController extends Controller
                         SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
                         FROM ALM.REGISTRO_KARDEX(NOLOCK) 
                         WHERE TIPO_KX = 'CASCARILLA'
+                          AND TIPO = 'E'
                           AND FEC_EMISION BETWEEN ? AND ? 
                           AND COD_EMPR = ? 
                           AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                          AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                          AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
                           AND COD_ACTIVO = 1
                     ", [$f_ini, $f_fin, $cod_empr, $cod_centro, $cod_centro]);
                     $costo_casc_tot = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
@@ -564,10 +565,11 @@ class ComparacionHojaValidacionCostoController extends Controller
                             SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
                             FROM ALM.REGISTRO_KARDEX(NOLOCK) 
                             WHERE TIPO_KX = 'CASCARILLA'
+                              AND TIPO = 'E'
                               AND FEC_EMISION BETWEEN ? AND ? 
                               AND COD_EMPR = ? 
                               AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                              AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                              AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
                               AND COD_ACTIVO = 1
                         ", [$f_ini, $f_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
                         $costo_casc_tot = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;
@@ -1026,10 +1028,11 @@ class ComparacionHojaValidacionCostoController extends Controller
                         SELECT ISNULL(SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO), 0) AS COSTO_CASCARILLA 
                         FROM ALM.REGISTRO_KARDEX(NOLOCK) 
                         WHERE TIPO_KX = 'CASCARILLA'
+                          AND TIPO = 'E'
                           AND FEC_EMISION BETWEEN ? AND ? 
                           AND COD_EMPR = ? 
                           AND COD_CENTRO = IIF(? <> '', ?, COD_CENTRO)
-                          AND OPERACION IN ('INGRESO PRODUCCION', 'CONSUMO CASCARILLA COMPACTADO')
+                          AND OPERACION IN ('INGRESO PRODUCCION', 'INGRESO DE CASCARILLA PARA COMPACTADO')
                           AND COD_ACTIVO = 1
                     ", [$f_ini, $f_fin, $cod_empr, $cod_centro_query, $cod_centro_query]);
                     $costo_casc_tot = !empty($casc_row) ? floatval($casc_row[0]->COSTO_CASCARILLA) : 0.00;

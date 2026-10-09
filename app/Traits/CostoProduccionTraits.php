@@ -406,11 +406,6 @@ trait CostoProduccionTraits
     // Generar Data
     public function LlenarMateriaPrimaKardex($cod_empr,$cod_centro,$fecha_ini,$fecha_fin,$esRecalculo){
    
-        // 0. Cargar cascarilla por empresa y centro en el mes que se está procesando (solo cuando $esRecalculo == "0")
-        if ($esRecalculo == "0") {
-            $this->CargarCascarillaKardex($cod_empr, $cod_centro, $fecha_ini, $fecha_fin);
-        }
-
         $fec_temp_formatted = ""; $fecha_formatted="";$registroKX="";$inicial;
         $fec               = new DateTime($fecha_ini);
         $fec2              = new DateTime($fecha_fin);
@@ -639,6 +634,26 @@ trait CostoProduccionTraits
         }
         $total_kg_producido_todo_mes = array_sum($prod_sin_compactado);
 
+        // 0. Pre-carga completa de cascarilla y compactado en Kardex (ADELANTE, antes del bucle principal de movimientos)
+        if ($esRecalculo == "1" || $esRecalculo == "2" || $esRecalculo == "0") {
+            $this->CargarCascarillaKardex($cod_empr, $cod_centro, $fecha_ini, $fecha_fin);
+            $this->LlenarMateriaPrimaKardexCompactado(
+                $cod_empr,
+                $cod_centro,
+                $fecha_ini,
+                $fecha_fin,
+                $esRecalculo,
+                $total_kg_producido_todo_mes,
+                $man_obra,
+                $depreciacion,
+                $porcenjateEnergia,
+                $total_energia_cif_todo_mes,
+                $totalPorcentajeEnergia,
+                $mat_aux_cif,
+                $fle_est_cif
+            );
+        }
+
         $ordenes_procesadas = [];
         $total_filas_kx = count($datos);
         $idx_row_kx = 0;
@@ -728,6 +743,7 @@ trait CostoProduccionTraits
                           AND RFI.COD_ESTADO = 1
                           AND TPL.COD_ESTADO = 1
                           AND RIS.COD_PRODUCTO = RII.COD_PRODUCTO
+                          AND (RII.COD_LOTE = '0000000000000000' OR RIS.COD_LOTE = RII.COD_LOTE)
                     ", [$codRegistroInventario]);
 
                     if ($kxOrigen) {
@@ -809,7 +825,7 @@ trait CostoProduccionTraits
                     if (in_array($row['COD_PRODUCCION'], $ordenes_procesadas)) {
                         $cost_produccion = true; 
                     } else {
-                        if ($esRecalculo == "1") {
+                        if ($esRecalculo == "1" || $esRecalculo == "2") {
                             $cost_produccion = null; // Forzar recálculo
                         } else {
                             $cost_produccion = WEBCostoProduccionDetalle::Where('produccion_id',$row['COD_PRODUCCION'])->where('activo',1)->first();
@@ -936,8 +952,18 @@ trait CostoProduccionTraits
                     }
                 }
 
-                
-                $registroKX = $this->LlenarRegistroKx($row); 
+                if ($esRecalculo == "2") {
+                    $registroKX = ALMRegistroKardex::Where('COD_REGISTRO_INVENTARIO', $row['COD_REGISTRO_INVENTARIO'])
+                        ->Where('COD_EMPR', $row['COD_EMPR'])
+                        ->Where('COD_CENTRO', $row['COD_CENTRO'])
+                        ->Where('COD_ACTIVO', 1)
+                        ->first();
+                    if (!$registroKX) {
+                        $registroKX = $this->LlenarRegistroKx($row);
+                    }
+                } else {
+                    $registroKX = $this->LlenarRegistroKx($row);
+                }
 
                 $inicialQuery = ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
                                                          ->Where('IND_ACTIVO',1)
@@ -950,6 +976,11 @@ trait CostoProduccionTraits
 
                 if ($row["COD_LOTE"] === "0000000000000000" && $row["OPERACION"] === "INGRESO POR TRANSFERENCIA DE PRODUCTO TERMINADO") {
                     $inicialQuery->Where('NOM_MAQ', 'TEMPORAL');
+                }
+
+                if ($row["COD_LOTE"] === "0000000000000000" && str_contains(strtoupper($row["OPERACION"]), 'TRANSFERENCIA LOCAL')) {
+                    $tipoKxOrigen = !empty($row["TIPO_KX"]) ? str_replace(' ', '', $row["TIPO_KX"]) : (!empty($row["PROCESO"]) ? str_replace(' ', '', $row["PROCESO"]) : 'TEMPORAL');
+                    $inicialQuery->Where('NOM_MAQ', $tipoKxOrigen);
                 }
 
                 if ($row["COD_LOTE"] === "0000000000000000" && $row["COD_CENTRO"] === "CEN0000000000002" && str_replace(' ', '', strtoupper($row["OPERACION"])) === "MEZCLAARTESANAL") {
@@ -1000,7 +1031,9 @@ trait CostoProduccionTraits
                                                                ->first();
                         if ($existeRegistro) {
                             $existeRegistro->COD_FAMILIA = $row["COD_FAMILIA"];
-                            $canActualExiste = isset($existeRegistro->CAN_FIN_MAT) ? floatval($existeRegistro->CAN_FIN_MAT) : 0;
+                            $canActualExiste = ($existeRegistro->IND_ACTIVO == 1 && floatval($existeRegistro->CAN_FIN_MAT) > 0) 
+                                ? floatval($existeRegistro->CAN_FIN_MAT) 
+                                : max(floatval($existeRegistro->CAN_FIN_MAT), $canActual);
                             $existeRegistro->CAN_FIN_MAT = $canActualExiste + $cantidadARestar;
                             $existeRegistro->IND_ACTIVO = 1;
                             $existeRegistro->FEC_MODIF = $this->fechaactual;
@@ -1070,10 +1103,23 @@ trait CostoProduccionTraits
                                                            ->first();
 
                     if ($existeRegistro) {
+                        $ultRegPrevio = ALMSaldoInicialKardex::Where('FEC_ACTIVO', '<=', $fecha_operar)
+                                                               ->Where('COD_EMPR', $row["COD_EMPR"])
+                                                               ->Where('COD_CENTRO', $row["COD_CENTRO"])
+                                                               ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
+                                                               ->Where('COD_LOTE', $row["COD_LOTE"])
+                                                               ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                                                               ->Where('NOM_MAQ', $nom_maq)
+                                                               ->orderBy('FEC_ACTIVO', 'desc')
+                                                               ->first();
+                        $canPrev = $ultRegPrevio ? floatval($ultRegPrevio->CAN_FIN_MAT) : 0;
+                        $canActualExiste = ($existeRegistro->IND_ACTIVO == 1 && floatval($existeRegistro->CAN_FIN_MAT) > 0)
+                            ? floatval($existeRegistro->CAN_FIN_MAT)
+                            : max(floatval($existeRegistro->CAN_FIN_MAT), $canPrev);
                         $existeRegistro->COD_FAMILIA = $row["COD_FAMILIA"];
                         $existeRegistro->NOM_PRODUCTO = $row["NOM_PRODUCTO"];
                         $existeRegistro->NOM_ALMACEN = $row["NOM_ALMACEN"];
-                        $existeRegistro->CAN_FIN_MAT = floatval($existeRegistro->CAN_FIN_MAT) + floatval($row["CAN_PRODUCTO"]);
+                        $existeRegistro->CAN_FIN_MAT = $canActualExiste + floatval($row["CAN_PRODUCTO"]);
                         $existeRegistro->CAN_COSTO = $row["CAN_PRECIO_COSTO"];
                         $existeRegistro->IND_ACTIVO = 1;
                         $existeRegistro->FEC_MODIF = $this->fechaactual;
@@ -1090,14 +1136,24 @@ trait CostoProduccionTraits
                         $registro 			= 	new ALMSaldoInicialKardex();
                         $registro->COD_EMPR = $row["COD_EMPR"];
                         $registro->COD_CENTRO = $row["COD_CENTRO"];
+                        $registro->COD_ALMACEN = $row["COD_ALMACEN"];
+                        $registro->NOM_ALMACEN = $row["NOM_ALMACEN"];
                         $registro->COD_PRODUCTO = $row["COD_PRODUCTO"];
                         $registro->NOM_PRODUCTO = $row["NOM_PRODUCTO"];
                         $registro->COD_FAMILIA = $row["COD_FAMILIA"];
                         $registro->COD_LOTE = $row["COD_LOTE"];
-                        $registro->COD_ALMACEN = $row["COD_ALMACEN"];
-                        $registro->NOM_ALMACEN = $row["NOM_ALMACEN"];
                         $registro->NOM_MAQ = $nom_maq;
-                        $registro->CAN_FIN_MAT = $row["CAN_PRODUCTO"];
+                        $ultRegPrevio = ALMSaldoInicialKardex::Where('FEC_ACTIVO', '<=', $fecha_operar)
+                                                               ->Where('COD_EMPR', $row["COD_EMPR"])
+                                                               ->Where('COD_CENTRO', $row["COD_CENTRO"])
+                                                               ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
+                                                               ->Where('COD_LOTE', $row["COD_LOTE"])
+                                                               ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                                                               ->Where('NOM_MAQ', $nom_maq)
+                                                               ->orderBy('FEC_ACTIVO', 'desc')
+                                                               ->first();
+                        $canPrev = $ultRegPrevio ? floatval($ultRegPrevio->CAN_FIN_MAT) : 0;
+                        $registro->CAN_FIN_MAT = $canPrev + floatval($row["CAN_PRODUCTO"]);
                         $registro->CAN_COSTO = $row["CAN_PRECIO_COSTO"];
                         $registro->IND_ACTIVO = 1;  
                         $registro->FEC_ACTIVO = $fecha_operar;
@@ -1147,7 +1203,15 @@ trait CostoProduccionTraits
                     $fallbackQuery = clone $inicialQuery;
                     $inicial = $inicialQuery->Where('NOM_MAQ', $preferredProceso)->orderBy('FEC_ACTIVO','desc')->first();
                     if (!$inicial || $inicial->CAN_FIN_MAT <= 0) {
-                        $inicial = $fallbackQuery->orderBy('FEC_ACTIVO','desc')->first();
+                        $inicial = $fallbackQuery->where('CAN_FIN_MAT', '>', 0)->orderBy('FEC_ACTIVO','desc')->first();
+                    }
+                    if (!$inicial || $inicial->CAN_FIN_MAT <= 0) {
+                        $inicial = ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
+                                        ->Where('COD_EMPR', $row["COD_EMPR"])
+                                        ->Where('COD_CENTRO', $row["COD_CENTRO"])
+                                        ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                                        ->Where('CAN_FIN_MAT', '>', 0)
+                                        ->orderBy('FEC_ACTIVO','desc')->first();
                     }
                     if (!$inicial) {
                         $inicial = ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
@@ -1233,30 +1297,42 @@ trait CostoProduccionTraits
 
                     $siguientes = [];
                     if (floatval($inicial->CAN_FIN_MAT) < $cantidadPorRestar) {
-                        $siguientesQuery = ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
-                                                                 ->Where('IND_ACTIVO',1)
-                                                                 ->Where('COD_EMPR', $row["COD_EMPR"])
-                                                                 ->Where('COD_CENTRO', $row["COD_CENTRO"])
-                                                                 ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
-                                                                 ->Where('COD_LOTE', $row["COD_LOTE"])
-                                                                 ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
-                                                                 ->Where('COD_FAMILIA', $row["COD_FAMILIA"])
-                                                                 ->orderBy('FEC_ACTIVO', 'asc');
-                        $siguientes = $siguientesQuery->get();
+                        if ($row["COD_CENTRO"] === 'CEN0000000000002') {
+                            // Para Lima (CEN0000000000002): buscar todos los saldos iniciales del producto en Lima que tengan stock > 0
+                            $siguientesQuery = ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
+                                                                     ->Where('COD_EMPR', $row["COD_EMPR"])
+                                                                     ->Where('COD_CENTRO', $row["COD_CENTRO"])
+                                                                     ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                                                                     ->Where('CAN_FIN_MAT', '>', 0)
+                                                                     ->orderBy('FEC_ACTIVO', 'desc')
+                                                                     ->orderBy('CAN_FIN_MAT', 'desc');
+                            $siguientes = $siguientesQuery->get();
+                        } else {
+                            $siguientesQuery = ALMSaldoInicialKardex::Where('FEC_ACTIVO','<=',$fecha_operar)
+                                                                     ->Where('IND_ACTIVO',1)
+                                                                     ->Where('COD_EMPR', $row["COD_EMPR"])
+                                                                     ->Where('COD_CENTRO', $row["COD_CENTRO"])
+                                                                     ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
+                                                                     ->Where('COD_LOTE', $row["COD_LOTE"])
+                                                                     ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                                                                     ->Where('COD_FAMILIA', $row["COD_FAMILIA"])
+                                                                     ->orderBy('FEC_ACTIVO', 'asc');
+                            $siguientes = $siguientesQuery->get();
 
-                        // Si es lote genérico, priorizamos el proceso preferido (usualmente TEMPORAL)
-                        if ($row["COD_LOTE"] === "0000000000000000") {
-                            $siguientes = $siguientes->sort(function($a, $b) use ($preferredProceso) {
-                                $aIsPreferred = (str_replace(' ', '', $a->NOM_MAQ) === $preferredProceso);
-                                $bIsPreferred = (str_replace(' ', '', $b->NOM_MAQ) === $preferredProceso);
-                                if ($aIsPreferred && !$bIsPreferred) {
-                                    return -1;
-                                }
-                                if (!$aIsPreferred && $bIsPreferred) {
-                                    return 1;
-                                }
-                                return strcmp($a->FEC_ACTIVO, $b->FEC_ACTIVO);
-                            });
+                            // Si es lote genérico, priorizamos el proceso preferido (usualmente TEMPORAL)
+                            if ($row["COD_LOTE"] === "0000000000000000") {
+                                $siguientes = $siguientes->sort(function($a, $b) use ($preferredProceso) {
+                                    $aIsPreferred = (str_replace(' ', '', $a->NOM_MAQ) === $preferredProceso);
+                                    $bIsPreferred = (str_replace(' ', '', $b->NOM_MAQ) === $preferredProceso);
+                                    if ($aIsPreferred && !$bIsPreferred) {
+                                        return -1;
+                                    }
+                                    if (!$aIsPreferred && $bIsPreferred) {
+                                        return 1;
+                                    }
+                                    return strcmp($a->FEC_ACTIVO, $b->FEC_ACTIVO);
+                                });
+                            }
                         }
                     }
 
@@ -1286,14 +1362,32 @@ trait CostoProduccionTraits
                         }
 
                         $isLast = ($index === $numTargets - 1);
+                        $proceso_usado = str_replace(' ', '', $record->NOM_MAQ);
+                        $proceso_usado_clean = empty($proceso_usado) ? 'TEMPORAL' : $proceso_usado;
+
                         $canActual = isset($record->CAN_FIN_MAT) ? floatval($record->CAN_FIN_MAT) : 0;
 
-                        if ($isLast) {
-                            $restarAeste = $cantidadPorRestar;
+                        if ($row["COD_CENTRO"] === 'CEN0000000000002') {
+                            if (!$isLast) {
+                                $restarAeste = min(max(0, $canActual), $cantidadPorRestar);
+                                if ($restarAeste <= 0) {
+                                    continue;
+                                }
+                            } else {
+                                if ($canActual >= $cantidadPorRestar) {
+                                    $restarAeste = $cantidadPorRestar;
+                                } else {
+                                    $restarAeste = $canActual > 0 ? min($canActual, $cantidadPorRestar) : $cantidadPorRestar;
+                                }
+                            }
                         } else {
-                            $restarAeste = min($canActual, $cantidadPorRestar);
-                            if ($restarAeste <= 0) {
-                                continue;
+                            if ($isLast) {
+                                $restarAeste = $cantidadPorRestar;
+                            } else {
+                                $restarAeste = min($canActual, $cantidadPorRestar);
+                                if ($restarAeste <= 0) {
+                                    continue;
+                                }
                             }
                         }
 
@@ -1326,12 +1420,21 @@ trait CostoProduccionTraits
                             $registroKX->syncOriginal();
                             $savedCount = 1;
                         } else {
-                            $nuevoRegKx = new ALMRegistroKardex();
-                            $nuevoRegKx->fill($registroKX->getAttributes());
-                            $nuevoRegKx->TIPO_KX = $proceso_usado_clean;
-                            $nuevoRegKx->CAN_PRODUCTO = $restarAeste;
-                            $nuevoRegKx->CAN_PRECIO_COSTO = $costo_unitario_actual;
-                            $nuevoRegKx->save();
+                            // VALIDACIÓN DE NO DUPLICIDAD AL DIVIDIR KARDEX: COD_REGISTRO_INVENTARIO, COD_PRODUCTO, OPERACION, TIPO_KX
+                            $existeRegSplit = ALMRegistroKardex::where('COD_REGISTRO_INVENTARIO', $registroKX->COD_REGISTRO_INVENTARIO)
+                                ->where('COD_PRODUCTO', $registroKX->COD_PRODUCTO)
+                                ->where('OPERACION', $registroKX->OPERACION)
+                                ->where('TIPO_KX', $proceso_usado_clean)
+                                ->first();
+
+                            if (!$existeRegSplit) {
+                                $nuevoRegKx = new ALMRegistroKardex();
+                                $nuevoRegKx->fill($registroKX->getAttributes());
+                                $nuevoRegKx->TIPO_KX = $proceso_usado_clean;
+                                $nuevoRegKx->CAN_PRODUCTO = $restarAeste;
+                                $nuevoRegKx->CAN_PRECIO_COSTO = $costo_unitario_actual;
+                                $nuevoRegKx->save();
+                            }
                             $savedCount++;
                         }
 
@@ -1343,7 +1446,7 @@ trait CostoProduccionTraits
                             $record->CAN_FIN_MAT = $canActual - $restarAeste; 
                             if($record->CAN_FIN_MAT < 0){
                                  if($row['TIP_CON'] == "CPT"){
-                                    // dd("Error: Fecha:Igual, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted , $fecha_formatted, $record, $registroKX, $row, $canActual,$restarAeste);
+                                     dd("Error: Fecha:Igual, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted , $fecha_formatted, $record, $registroKX, $row, $canActual,$restarAeste);
                                  }
                             }
                             $record->IND_ACTIVO = 1;
@@ -1357,20 +1460,22 @@ trait CostoProduccionTraits
         
                             // Buscamos si ya existe un registro para la fecha a operar (para evitar PK violation)
                             $existeRegistro = ALMSaldoInicialKardex::Where('FEC_ACTIVO', $fecha_operar)
-                                                                   ->Where('COD_EMPR', $row["COD_EMPR"])
-                                                                   ->Where('COD_CENTRO', $row["COD_CENTRO"])
-                                                                   ->Where('COD_ALMACEN', $row["COD_ALMACEN"])
-                                                                   ->Where('COD_LOTE', $row["COD_LOTE"])
-                                                                   ->Where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+                                                                   ->Where('COD_EMPR', $record->COD_EMPR)
+                                                                   ->Where('COD_CENTRO', $record->COD_CENTRO)
+                                                                   ->Where('COD_ALMACEN', $record->COD_ALMACEN)
+                                                                   ->Where('COD_LOTE', $record->COD_LOTE)
+                                                                   ->Where('COD_PRODUCTO', $record->COD_PRODUCTO)
                                                                    ->Where('NOM_MAQ', $record->NOM_MAQ)
                                                                    ->first();
                             if ($existeRegistro) {
-                                $existeRegistro->COD_FAMILIA = $row["COD_FAMILIA"];
-                                $canActualExiste = isset($existeRegistro->CAN_FIN_MAT) ? floatval($existeRegistro->CAN_FIN_MAT) : 0;
+                                $existeRegistro->COD_FAMILIA = $record->COD_FAMILIA;
+                                $canActualExiste = ($existeRegistro->IND_ACTIVO == 1 && floatval($existeRegistro->CAN_FIN_MAT) > 0) 
+                                    ? floatval($existeRegistro->CAN_FIN_MAT) 
+                                    : max(floatval($existeRegistro->CAN_FIN_MAT), $canActual);
                                 $existeRegistro->CAN_FIN_MAT = $canActualExiste - $restarAeste;
                                 if($existeRegistro->CAN_FIN_MAT < 0){
                                     if($row['TIP_CON'] == "CPT"){
-                                       // dd("Error: Fecha: Diferente, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted,$fecha_formatted,  $existeRegistro,$record, $row, $canActualExiste,$restarAeste);
+                                        dd("Error: Fecha: Diferente, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted,$fecha_formatted,  $existeRegistro,$record, $row, $canActualExiste,$restarAeste);
                                     }
                                 }
                                 $existeRegistro->IND_ACTIVO = 1;
@@ -1383,7 +1488,7 @@ trait CostoProduccionTraits
                                 $nuevoRegistro->CAN_FIN_MAT = $canActual - $restarAeste; 
                                 if($nuevoRegistro->CAN_FIN_MAT < 0){
                                     if($row['TIP_CON'] == "CPT"){
-                                        // dd("Error: Fecha: Diferente22, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted,$fecha_formatted,  $nuevoRegistro,$record, $row, $canActual,$restarAeste);
+                                         dd("Error: Fecha: Diferente22, La cantidad en saldo de kardex no puede ser menor a cero.",$fec_temp_formatted,$fecha_formatted,  $nuevoRegistro,$record, $row, $canActual,$restarAeste);
                                     }
                                 }
                                 $nuevoRegistro->FEC_ACTIVO = $fecha_operar;
@@ -1391,10 +1496,10 @@ trait CostoProduccionTraits
                                 $nuevoRegistro->FEC_MODIF = $this->fechaactual;
                                 $nuevoRegistro->save();  
                             }
+
                         } 
                                             
-                        // guardamos el salddo en kardex general de producto
-                        $proceso_usado = str_replace(' ', '', $record->NOM_MAQ);
+                                        $proceso_usado = str_replace(' ', '', $record->NOM_MAQ);
                         $proceso_usado_clean = empty($proceso_usado) ? 'TEMPORAL' : $proceso_usado;
                         
                         $kxs   = $this->funciones->ObtenerKardexSaldo($row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $proceso_usado_clean, $row["FEC_EMISION"]);
@@ -1402,31 +1507,76 @@ trait CostoProduccionTraits
                             $fec_mo = $kxs->fecha;
                             $fec_emi = $row["FEC_EMISION"];
                             
+                            $resTotalKxs = DB::connection('sqlsrv')->selectOne("
+                                SELECT SUM(CAN_FIN_MAT) as TOTAL
+                                FROM ALM.SALDO_INICIAL_KARDEX s(NOLOCK)
+                                INNER JOIN (
+                                    SELECT COD_EMPR, COD_CENTRO, COD_ALMACEN, COD_LOTE, COD_PRODUCTO, NOM_MAQ, MAX(FEC_ACTIVO) as MaxFecha
+                                    FROM ALM.SALDO_INICIAL_KARDEX(NOLOCK)
+                                    WHERE COD_EMPR = ? AND COD_CENTRO = ? AND COD_PRODUCTO = ? AND NOM_MAQ = ? AND FEC_ACTIVO <= ?
+                                    GROUP BY COD_EMPR, COD_CENTRO, COD_ALMACEN, COD_LOTE, COD_PRODUCTO, NOM_MAQ
+                                ) m ON s.COD_EMPR = m.COD_EMPR AND s.COD_CENTRO = m.COD_CENTRO AND s.COD_ALMACEN = m.COD_ALMACEN AND s.COD_LOTE = m.COD_LOTE AND s.COD_PRODUCTO = m.COD_PRODUCTO AND s.NOM_MAQ = m.NOM_MAQ AND s.FEC_ACTIVO = m.MaxFecha
+                            ", [$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $proceso_usado_clean, $row["FEC_EMISION"]]);
+
                             if($fec_mo === $fec_emi){
-                                $kxs->cantidad = $kxs->cantidad - $restarAeste;
+                                $canKxsActual = floatval($kxs->cantidad);
+                                if ($canKxsActual <= 0) {
+                                    $prevKxs = WEBKardexSaldo::where('empresa_id', $row["COD_EMPR"])
+                                        ->where('centro_id', $row["COD_CENTRO"])
+                                        ->where('producto_id', $row["COD_PRODUCTO"])
+                                        ->where('proceso', $proceso_usado_clean)
+                                        ->where('fecha', '<', $fec_emi)
+                                        ->where('cantidad', '>', 0)
+                                        ->orderBy('fecha', 'desc')
+                                        ->first();
+                                    if ($prevKxs) {
+                                        $canKxsActual = floatval($prevKxs->cantidad);
+                                    }
+                                }
+                                $kxs->cantidad = ($resTotalKxs && $resTotalKxs->TOTAL !== null) 
+                                    ? floatval($resTotalKxs->TOTAL) 
+                                    : ($canKxsActual - $restarAeste);
                                 if($kxs->cantidad < 0){
-                                    if($row['TIP_CON'] == "CPT"){
-                                        // dd("Error: Fecha:igual: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
-                                    }                                
+                                     if($row['TIP_CON'] == "CPT"){
+                                          dd("Error: Fecha:igual: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
+                                     }                                
                                 }
                                 $kxs->total = $kxs->cantidad * $kxs->costo_uni;
                                 $kxs->fec_mod = $this->fechaactual;
                                 $kxs->save();
 
                             }else{
+                                $canKxsActual = floatval($kxs->cantidad);
+                                if ($canKxsActual <= 0) {
+                                    $prevKxs = WEBKardexSaldo::where('empresa_id', $row["COD_EMPR"])
+                                        ->where('centro_id', $row["COD_CENTRO"])
+                                        ->where('producto_id', $row["COD_PRODUCTO"])
+                                        ->where('proceso', $proceso_usado_clean)
+                                        ->where('fecha', '<', $fec_emi)
+                                        ->where('cantidad', '>', 0)
+                                        ->orderBy('fecha', 'desc')
+                                        ->first();
+                                    if ($prevKxs) {
+                                        $canKxsActual = floatval($prevKxs->cantidad);
+                                    }
+                                }
+
                                 $nuevoKxs = new WEBKardexSaldo();
                                 $nuevoKxs->fill($kxs->getAttributes());  
-                                
-                                $nuevoKxs->cantidad = $kxs->cantidad - $restarAeste;
+                                $nuevoKxs->exists = false;
+
+                                $nuevoKxs->cantidad = ($resTotalKxs && $resTotalKxs->TOTAL !== null) 
+                                    ? floatval($resTotalKxs->TOTAL) 
+                                    : ($canKxsActual - $restarAeste);
                                   if($nuevoKxs->cantidad < 0){
                                      if($row['TIP_CON'] == "CPT"){
-                                       // dd("Error: Fecha:diferente: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
+                                        dd("Error: Fecha:diferente: La cantidad en kardex no puede ser menor a cero.", $kxs, $registroKX);                                    
                                     }  
                                 }
                                 $nuevoKxs->total = $nuevoKxs->cantidad * $kxs->costo_uni;
                                 $nuevoKxs->fec_mod = $this->fechaactual;
                                 $nuevoKxs->fecha = $fec_emi;
-                                $nuevoKxs->save();                 
+                                $nuevoKxs->save();
                             } 
                         }
 
@@ -1447,24 +1597,24 @@ trait CostoProduccionTraits
         } 
         //dd($sinEncontrar);
 
-        // Procesar Compactado y Mezcla Artesanal de pacas (solo cuando esRecalculo = 1)
-        if ($esRecalculo == "1") {
-            $this->LlenarMateriaPrimaKardexCompactado(
-                $cod_empr,
-                $cod_centro,
-                $fecha_ini,
-                $fecha_fin,
-                $esRecalculo,
-                $total_kg_producido_todo_mes,
-                $man_obra,
-                $depreciacion,
-                $porcenjateEnergia,
-                $total_energia_cif_todo_mes,
-                $totalPorcentajeEnergia,
-                $mat_aux_cif,
-                $fle_est_cif
-            );
-        }
+        // Procesar Compactado y Mezcla Artesanal de pacas (cuando esRecalculo = 1 o 2)
+        // if ($esRecalculo == "1" || $esRecalculo == "2") {
+        //     $this->LlenarMateriaPrimaKardexCompactado(
+        //         $cod_empr,
+        //         $cod_centro,
+        //         $fecha_ini,
+        //         $fecha_fin,
+        //         $esRecalculo,
+        //         $total_kg_producido_todo_mes,
+        //         $man_obra,
+        //         $depreciacion,
+        //         $porcenjateEnergia,
+        //         $total_energia_cif_todo_mes,
+        //         $totalPorcentajeEnergia,
+        //         $mat_aux_cif,
+        //         $fle_est_cif
+        //     );
+        // }
     }
 
     public function AgregarServiciosAsociados($row,$registroKX,$inicial){
@@ -1481,17 +1631,26 @@ trait CostoProduccionTraits
                 //dd( $can_total_kg, $item, $row);
                 $can_servicio = ($row['CAN_PRODUCTO'] / $can_total_kg) * $item['CAN_VALOR_VENTA_IGV'];
 
-                // creamos una copia de $registroKX
-                $nuevoRegistro = new ALMRegistroKardex(); 
-                $nuevoRegistro->fill($registroKX->getAttributes());
-                //$nuevoRegistro = $registroKX->replicate();
-                //$nuevoRegistro->COD_PRODUCTO = $item->COD_PRODUCTO;
-                $nuevoRegistro->COD_LOTE = $nuevoRegistro->COD_LOTE . '_SRV' ;
-                $nuevoRegistro->NOM_PRODUCTO = $item['TXT_NOMBRE_PRODUCTO'];
-                $nuevoRegistro->CAN_PRODUCTO = 0; // siempre 1 unidad
-                $nuevoRegistro->CAN_PRECIO_COSTO = $can_servicio;
-                $nuevoRegistro->TIPO = 'E';
-                $nuevoRegistro->save();
+                // VALIDACIÓN DE NO DUPLICIDAD SERVICIOS: COD_REGISTRO_INVENTARIO, COD_PRODUCTO, OPERACION, TIPO_KX
+                $existeRegSrv = ALMRegistroKardex::where('COD_REGISTRO_INVENTARIO', $registroKX->COD_REGISTRO_INVENTARIO)
+                    ->where('COD_PRODUCTO', $registroKX->COD_PRODUCTO)
+                    ->where('OPERACION', $registroKX->OPERACION)
+                    ->where('TIPO_KX', $registroKX->TIPO_KX)
+                    ->first();
+
+                if (!$existeRegSrv) {
+                    // creamos una copia de $registroKX
+                    $nuevoRegistro = new ALMRegistroKardex(); 
+                    $nuevoRegistro->fill($registroKX->getAttributes());
+                    //$nuevoRegistro = $registroKX->replicate();
+                    //$nuevoRegistro->COD_PRODUCTO = $item->COD_PRODUCTO;
+                    $nuevoRegistro->COD_LOTE = $nuevoRegistro->COD_LOTE . '_SRV' ;
+                    $nuevoRegistro->NOM_PRODUCTO = $item['TXT_NOMBRE_PRODUCTO'];
+                    $nuevoRegistro->CAN_PRODUCTO = 0; // siempre 1 unidad
+                    $nuevoRegistro->CAN_PRECIO_COSTO = $can_servicio;
+                    $nuevoRegistro->TIPO = 'E';
+                    $nuevoRegistro->save();
+                }
 
 
                 // actualizamos el saldo en kardex                                
@@ -1559,18 +1718,30 @@ trait CostoProduccionTraits
     public function LlenarKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo,$fecha) {
 
         $kxs   = $this->funciones->ObtenerKardexSaldo($cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $fecha);
+        $resTotalKxs = DB::connection('sqlsrv')->selectOne("
+            SELECT SUM(CAN_FIN_MAT) as TOTAL
+            FROM ALM.SALDO_INICIAL_KARDEX s(NOLOCK)
+            INNER JOIN (
+                SELECT COD_EMPR, COD_CENTRO, COD_ALMACEN, COD_LOTE, COD_PRODUCTO, NOM_MAQ, MAX(FEC_ACTIVO) as MaxFecha
+                FROM ALM.SALDO_INICIAL_KARDEX(NOLOCK)
+                WHERE COD_EMPR = ? AND COD_CENTRO = ? AND COD_PRODUCTO = ? AND NOM_MAQ = ? AND FEC_ACTIVO <= ?
+                GROUP BY COD_EMPR, COD_CENTRO, COD_ALMACEN, COD_LOTE, COD_PRODUCTO, NOM_MAQ
+            ) m ON s.COD_EMPR = m.COD_EMPR AND s.COD_CENTRO = m.COD_CENTRO AND s.COD_ALMACEN = m.COD_ALMACEN AND s.COD_LOTE = m.COD_LOTE AND s.COD_PRODUCTO = m.COD_PRODUCTO AND s.NOM_MAQ = m.NOM_MAQ AND s.FEC_ACTIVO = m.MaxFecha
+        ", [$cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $fecha]);
+
         if($kxs) {
             $fec_mov = $kxs->fecha;
-           // $fec_temp_formatted = DateTime::createFromFormat('Y-m-d', $fec_mov)->format('Y-m-d');
-           // $fecha_formatted = DateTime::createFromFormat('d-m-Y', $fecha)->format('Y-m-d');
             
             if($fec_mov === $fecha){
-                $kxs->cantidad = $kxs->cantidad + $can_producto;
+                $kxs->cantidad = ($resTotalKxs && $resTotalKxs->TOTAL !== null) ? floatval($resTotalKxs->TOTAL) : ($kxs->cantidad + $can_producto);
                 if($kxs->cantidad <= 0){                   
                     $costo_uni = $kxs->costo_uni;  
                 }else{
                     $costo_uni = ($kxs->total + ($can_producto * $can_precio_costo)) / ($kxs->cantidad);  
                 }              
+                if ($costo_uni <= 0 && floatval($kxs->costo_uni) > 0) {
+                    $costo_uni = $kxs->costo_uni;
+                }
                 if (stripos((string)$costo_uni, 'e') !== false) {
                     $costo_uni = sprintf('%.10f', $costo_uni);
                 }
@@ -1583,16 +1754,16 @@ trait CostoProduccionTraits
                 $nuevoRegistro = new WEBKardexSaldo();
                 $nuevoRegistro->fill($kxs->getAttributes());  
                 
-                $nuevoRegistro->cantidad = $kxs->cantidad + $can_producto;
+                $nuevoRegistro->cantidad = ($resTotalKxs && $resTotalKxs->TOTAL !== null) ? floatval($resTotalKxs->TOTAL) : ($kxs->cantidad + $can_producto);
 
-                // if($nuevoRegistro->cantidad <= 0){
-                //     dd("Error: La cantidad en kardex no puede ser menor o igual a cero.", $nuevoRegistro, $nuevoRegistro->cantidad , $kxs->cantidad,$cod_empresa, $cod_centro, $cod_producto, $tipo_kx, $can_producto, $can_precio_costo,$fecha);
-                // }
                  if($nuevoRegistro->cantidad <= 0){                   
                     $costo_uni = $nuevoRegistro->costo_uni;  
                 }else{
                     $costo_uni = ($nuevoRegistro->total + ($can_producto * $can_precio_costo)) / ($nuevoRegistro->cantidad);
                 }  
+                if ($costo_uni <= 0 && floatval($kxs->costo_uni) > 0) {
+                    $costo_uni = $kxs->costo_uni;
+                }
                 
                 if (stripos((string)$costo_uni, 'e') !== false) {
                     $costo_uni = sprintf('%.10f', $costo_uni);
@@ -1670,9 +1841,22 @@ trait CostoProduccionTraits
 
     public function LlenarRegistroKx($row){
 
+        $tipo_kx = empty($row["PROCESO"]) ? 'TEMPORAL' : $row["PROCESO"];
+
+        // VALIDACIÓN DE NO DUPLICIDAD: COD_REGISTRO_INVENTARIO, COD_PRODUCTO, OPERACION, TIPO_KX
+        $registroExistente = ALMRegistroKardex::where('COD_REGISTRO_INVENTARIO', $row["COD_REGISTRO_INVENTARIO"])
+            ->where('COD_PRODUCTO', $row["COD_PRODUCTO"])
+            ->where('OPERACION', $row["OPERACION"])
+            ->where('TIPO_KX', $tipo_kx)
+            ->first();
+
+        if ($registroExistente) {
+            return $registroExistente;
+        }
+
         $registro 	=	new ALMRegistroKardex;
         $registro->TIPO = $row["TIPO"];
-        $registro->TIPO_KX = empty($row["PROCESO"]) ? 'TEMPORAL' : $row["PROCESO"];  
+        $registro->TIPO_KX = $tipo_kx;  
         $registro->MES = $row["MES"];
         $registro->FEC_EMISION = $row["FEC_EMISION"];
         //$registro->TIP_DOC = $row["TIP_DOC"];
@@ -1729,6 +1913,14 @@ trait CostoProduccionTraits
         $NOM_PRODUCTO_CASC    = 'CASCARILLA A GRANEL X TM';
         $PROCESO_COMPACTADO   = 'COMPACTADO';
 
+        // Evitar duplicidad de registros en ALM.REGISTRO_KARDEX para COMPACTADO
+        DB::table('ALM.REGISTRO_KARDEX')
+            ->where('COD_EMPR', $cod_empr)
+            ->where('COD_CENTRO', $cod_centro)
+            ->whereBetween('FEC_EMISION', [$fecha_ini, $fecha_fin])
+            ->whereIn('OPERACION', ['CONSUMO COMPACTADO', 'COMPACTADO', 'INGRESO DE CASCARILLA PARA COMPACTADO', 'CONSUMO CASCARILLA COMPACTADO'])
+            ->delete();
+
         // 1. Obtener movimientos excluidos de pacas y compactado mediante procedimiento almacenado
         $datos = DB::connection('sqlsrv')->select("
             EXEC WEB.MR_LISTAR_KARDEX_INV_PACAS @COD_EMPR = ?, @COD_CENTRO = ?, @FEC_INI = ?, @FEC_FIN = ?
@@ -1762,7 +1954,7 @@ trait CostoProduccionTraits
             }
         }
 
-        $ordenes_procesadas = [];
+        $ordenes_a_recalcular = [];
 
         foreach ($datos_procesados as $row) {
             $fecha_operar = (new DateTime($row['FEC_EMISION']))->format('Y-m-d');
@@ -1884,53 +2076,19 @@ trait CostoProduccionTraits
                     );
                 } else {
 
-                    // Recalcular costo unitario para la OP de Compactado antes de registrar
+                    // Acumular OP de Compactado para recálculo posterior (Fase 2)
                     if (substr($row["COD_OPERACION"], 0, 3) === "PRO" && $row['TIP_CON'] == "CPT") {
-                    
-                    if (in_array($row['COD_PRODUCCION'], $ordenes_procesadas)) {
-                        $cost_produccion = true; 
-                    } else {
-                        if ($esRecalculo == "1") {
-                            $cost_produccion = null; 
-                        } else {
-                            $cost_produccion = WEBCostoProduccionDetalle::Where('produccion_id', $row['COD_PRODUCCION'])->where('activo', 1)->first();
+                        if (!isset($ordenes_a_recalcular[$row['COD_PRODUCCION']])) {
+                            if ($esRecalculo == "1" || $esRecalculo == "2") {
+                                $cost_produccion = null; 
+                            } else {
+                                $cost_produccion = WEBCostoProduccionDetalle::Where('produccion_id', $row['COD_PRODUCCION'])->where('activo', 1)->first();
+                            }
+                            if (!$cost_produccion) {
+                                $ordenes_a_recalcular[$row['COD_PRODUCCION']] = $row;
+                            }
                         }
                     }
-
-                    if (!$cost_produccion) {
-                        $fec_hora = new DateTime($row['FEC_USUARIO_CREA_AUD']);
-                        $fec_hor = $fec_hora->format('Ymd H:i:s');   
-
-                        $total_kg_producido_mes = $produccion_real_compactado;
-                        
-                        // Prorrateo de Mano de Obra para COMPACTADO
-                        $totalsueldopagadomes = 0;
-                        $match = current(array_filter($man_obra, function($item) { return str_replace(' ', '', $item['PROCESO']) == 'COMPACTADO'; }));
-                        $totalsueldopagadomes += $match ? $match['IMPORTE'] : 0;                                   
-                        
-                        // Prorrateo de Depreciación para COMPACTADO
-                        $totaldepreciacionmes = 0;
-                        $match = current(array_filter($depreciacion, function($item) { return str_replace(' ', '', $item['PROCESO']) == 'COMPACTADO'; }));
-                        $totaldepreciacionmes += $match ? $match['CAN_TOTAL'] : 0;
-
-                        // Prorrateo de Energía para COMPACTADO
-                        $totalenergiames = 0; 
-                        $match = current(array_filter($porcenjateEnergia, function($item) { return str_replace(' ', '', $item['PROCESO']) == 'COMPACTADO'; }));
-                        if ($match) {
-                            $totprocentajeproceso = $match['CAN_PORCENTAJE'];   
-                            $totalenergiames = $total_energia_cif_todo_mes * ($totprocentajeproceso / $totalPorcentajeEnergia);
-                        }
-
-                        // Llamar a los recalculadores correspondientes
-                        if ($esRecalculo == "1") {
-                            $this->RecalcularCostoProduccion_Unitario($row['COD_EMPR'], $row['COD_CENTRO'], $fecha_ini, $fecha_fin, $fec_hor, 'COMPACTADO', $row['COD_PRODUCCION'], $row['FEC_EMISION'], $total_kg_producido_todo_mes, $total_kg_producido_mes, $totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames);
-                        } elseif ($esRecalculo == "2") {
-                            $this->RecalcularCostoProduccion_Servicios($row['COD_EMPR'], $row['COD_CENTRO'], $fecha_ini, $fecha_fin, $fec_hor, 'COMPACTADO', $row['COD_PRODUCCION'], $row['FEC_EMISION'], $total_kg_producido_todo_mes, $total_kg_producido_mes, $totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames);
-                        }
-
-                        $ordenes_procesadas[] = $row['COD_PRODUCCION'];
-                    }
-                }
 
                 // Mantener el producto original (PACAS X 25 KG o PACAS X TN) sin sustitución forzada
                 $row['PROCESO'] = $PROCESO_COMPACTADO;
@@ -2075,62 +2233,6 @@ trait CostoProduccionTraits
                     $row['COD_PRODUCTO'], $PROCESO_COMPACTADO,
                     $row['CAN_PRODUCTO'], $row['CAN_PRECIO_COSTO'], $row['FEC_EMISION']
                 );
-
-                // Guardar los desgloses de Costo de Producción de COMPACTADO en WEB.COSTO_PRODUCCION_DETALLE
-                $codProdOp = !empty($row['COD_PRODUCCION']) ? trim($row['COD_PRODUCCION']) : ('COMPACTADO_' . $fecha_operar);
-                $cantKgPaca = floatval($row['CAN_PRODUCTO']);
-                $costoPaca = floatval($row['CAN_PRECIO_COSTO']);
-
-                // 1. Materia Prima (MPR)
-                $this->funciones->GuardarCostoProduccionDetalle(
-                    $codProdOp, "CP", "MPR", $row['COD_PRODUCTO'], 1, $cantKgPaca, $costoPaca, $row['FEC_EMISION']
-                );
-
-                // 2. Energía (ENE)
-                $porcenEnergiaComp = 0;
-                foreach ($porcenjateEnergia as $pItem) {
-                    if (strtoupper(trim($pItem['PROCESO'] ?? '')) === 'COMPACTADO') {
-                        $porcenEnergiaComp += floatval($pItem['CAN_PORCENTAJE'] ?? 0);
-                    }
-                }
-                $totEnergiaProdComp = ($totalPorcentajeEnergia > 0 && $produccion_real_compactado > 0)
-                    ? ($total_energia_cif_todo_mes * ($porcenEnergiaComp / $totalPorcentajeEnergia) / $produccion_real_compactado) * $cantKgPaca
-                    : 0;
-                if ($totEnergiaProdComp > 0) {
-                    $this->funciones->GuardarCostoProduccionDetalle(
-                        $codProdOp, "CP", "ENE", "ENERGIA", 1, $totEnergiaProdComp, 0, $row['FEC_EMISION']
-                    );
-                }
-
-                // 3. Mano de Obra (MNO) - Filtrar únicamente los registros asignados al proceso COMPACTADO
-                $totSueldoComp = 0;
-                foreach ($man_obra as $mItem) {
-                    $prcM = strtoupper(trim($mItem['PROCESO'] ?? ($mItem['NOM_PROCESO'] ?? ($mItem['PLANILLA_KX'] ?? ''))));
-                    if (str_replace(' ', '', $prcM) === 'COMPACTADO') {
-                        $totSueldoComp += floatval($mItem['IMPORTE'] ?? 0);
-                    }
-                }
-                $totManoObraComp = ($produccion_real_compactado > 0) ? ($totSueldoComp / $produccion_real_compactado) * $cantKgPaca : 0;
-                if ($totManoObraComp > 0) {
-                    $this->funciones->GuardarCostoProduccionDetalle(
-                        $codProdOp, "CP", "MNO", "MANO_OBRA", 1, $totManoObraComp, 0, $row['FEC_EMISION']
-                    );
-                }
-
-                // 4. Depreciación (DEP) - Filtrar únicamente los registros asignados al proceso COMPACTADO
-                $totDeprecComp = 0;
-                foreach ($depreciacion as $dItem) {
-                    $prcD = strtoupper(trim($dItem['PROCESO'] ?? ($dItem['NOM_PROCESO'] ?? '')));
-                    if (str_replace(' ', '', $prcD) === 'COMPACTADO') {
-                        $totDeprecComp += floatval($dItem['CAN_TOTAL'] ?? 0);
-                    }
-                }
-                $totDeprecProdComp = ($produccion_real_compactado > 0) ? ($totDeprecComp / $produccion_real_compactado) * $cantKgPaca : 0;
-                if ($totDeprecProdComp > 0) {
-                    $this->funciones->GuardarCostoProduccionDetalle(
-                        $codProdOp, "CP", "DEP", "DEPRECIACION", 1, $totDeprecProdComp, 0, $row['FEC_EMISION']
-                    );
-                }
 
                 // ─────────────────────────────────────────────────────────────
                 // SALIDA SIMULADA: Generar la salida correspondiente de CASCARILLA
@@ -2435,6 +2537,81 @@ trait CostoProduccionTraits
                         $row['COD_PRODUCTO'], $row['PROCESO'],
                         -$row['CAN_PRODUCTO'], $row['CAN_PRECIO_COSTO'], $row['FEC_EMISION']
                     );
+                }
+            }
+        }
+
+        // ─────────────────────────────────────────────────────────────
+        // FASE 2: Recalcular costo de producción (MPR, CIF, MNO, etc.) para las OPs de Compactado
+        // una vez que ALM.REGISTRO_KARDEX ya contiene todas las entradas y consumos del mes (incluyendo cascarilla).
+        // ─────────────────────────────────────────────────────────────
+        if (!empty($ordenes_a_recalcular)) {
+            foreach ($ordenes_a_recalcular as $cod_prod_recalc => $row_op) {
+                $fec_hora = new DateTime($row_op['FEC_USUARIO_CREA_AUD']);
+                $fec_hor = $fec_hora->format('Ymd H:i:s');   
+
+                $total_kg_producido_mes = $produccion_real_compactado;
+                
+                // Prorrateo de Mano de Obra para COMPACTADO
+                $totalsueldopagadomes = 0;
+                $match = current(array_filter($man_obra, function($item) { return str_replace(' ', '', $item['PROCESO']) == 'COMPACTADO'; }));
+                $totalsueldopagadomes += $match ? $match['IMPORTE'] : 0;                                   
+                
+                // Prorrateo de Depreciación para COMPACTADO
+                $totaldepreciacionmes = 0;
+                $match = current(array_filter($depreciacion, function($item) { return str_replace(' ', '', $item['PROCESO']) == 'COMPACTADO'; }));
+                $totaldepreciacionmes += $match ? $match['CAN_TOTAL'] : 0;
+
+                // Prorrateo de Energía para COMPACTADO
+                $totalenergiames = 0; 
+                $match = current(array_filter($porcenjateEnergia, function($item) { return str_replace(' ', '', $item['PROCESO']) == 'COMPACTADO'; }));
+                if ($match) {
+                    $totprocentajeproceso = $match['CAN_PORCENTAJE'];   
+                    $totalenergiames = $total_energia_cif_todo_mes * ($totprocentajeproceso / $totalPorcentajeEnergia);
+                }
+
+                // Llamar a los recalculadores correspondientes
+                if ($esRecalculo == "1") {
+                    $this->RecalcularCostoProduccion_Unitario(
+                        $row_op['COD_EMPR'], $row_op['COD_CENTRO'], $fecha_ini, $fecha_fin, $fec_hor,
+                        'COMPACTADO', $row_op['COD_PRODUCCION'], $row_op['FEC_EMISION'],
+                        $total_kg_producido_todo_mes, $total_kg_producido_mes,
+                        $totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames
+                    );
+                } elseif ($esRecalculo == "2") {
+                    $this->RecalcularCostoProduccion_Servicios(
+                        $row_op['COD_EMPR'], $row_op['COD_CENTRO'], $fecha_ini, $fecha_fin, $fec_hor,
+                        'COMPACTADO', $row_op['COD_PRODUCCION'], $row_op['FEC_EMISION'],
+                        $total_kg_producido_todo_mes, $total_kg_producido_mes,
+                        $totalsueldopagadomes, $totaldepreciacionmes, $mat_aux_cif, $fle_est_cif, $totalenergiames
+                    );
+                }
+
+                // Actualizar costo unitario recalculado en ALM.REGISTRO_KARDEX y WEBKardexSaldo
+                $costo = $this->funciones->ObtenerCostoMPUnitario(
+                    $row_op["COD_EMPR"], $row_op["COD_CENTRO"], $row_op["COD_PRODUCTO"],
+                    $PROCESO_COMPACTADO, $row_op['COD_PRODUCCION'], $row_op['FEC_EMISION']
+                );
+                if ($costo && floatval($costo->costounitario) > 0) {
+                    $nuevoCostoUnit = floatval($costo->costounitario);
+                    DB::table('ALM.REGISTRO_KARDEX')
+                        ->where('COD_EMPR', $row_op['COD_EMPR'])
+                        ->where('COD_CENTRO', $row_op['COD_CENTRO'])
+                        ->where('COD_PRODUCCION', $row_op['COD_PRODUCCION'])
+                        ->where('TIPO_KX', $PROCESO_COMPACTADO)
+                        ->where('TIPO', 'E')
+                        ->update(['CAN_PRECIO_COSTO' => $nuevoCostoUnit]);
+
+                    $kxs = $this->funciones->ObtenerKardexSaldo(
+                        $row_op['COD_EMPR'], $row_op['COD_CENTRO'],
+                        $row_op['COD_PRODUCTO'], $PROCESO_COMPACTADO, $row_op['FEC_EMISION']
+                    );
+                    if ($kxs) {
+                        $kxs->costo_uni = $nuevoCostoUnit;
+                        $kxs->total = $kxs->cantidad * $kxs->costo_uni;
+                        $kxs->fec_mod = $this->fechaactual;
+                        $kxs->save();
+                    }
                 }
             }
         }
