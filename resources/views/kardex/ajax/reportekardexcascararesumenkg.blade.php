@@ -30,6 +30,7 @@
                     $cos_prom       =  0;
 
                     $tot_saldo      =  0;
+                    $can_saldo      =  0;
                     
                     foreach ($item as $centros) {            
                         foreach ($centros as $det) {
@@ -43,7 +44,7 @@
                         }
                     }
 
-                    if($tip_rep == 'SOLES'){
+                    if($tip_rep != 'KG'){
                         $cos_prom = ($tot_can == 0) ? 0 : ($stck_ini / $tot_can);
                         $tot_saldo = $stck_ini;
                         $can_saldo  = $tot_can;

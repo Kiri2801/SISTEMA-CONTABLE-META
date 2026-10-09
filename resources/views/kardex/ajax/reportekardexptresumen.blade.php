@@ -48,6 +48,7 @@
                     $cos_prom       =  0;
 
                     $tot_saldo      =  0;
+                    $can_saldo      =  0;
                     
                     foreach ($item as $centros) {            
                         foreach ($centros as $det) {
@@ -61,7 +62,7 @@
                         }
                     }
 
-                    if($tip_rep == 'SOLES'){
+                    if($tip_rep != 'KG'){
                         $cos_prom = ($tot_can == 0) ? 0 : ($stck_ini / $tot_can);
                         $tot_saldo = $stck_ini;
                         $can_saldo  = $tot_can;
@@ -206,7 +207,7 @@
                     $estilosMes = [];
                     for ($i = 1; $i <= 12; $i++) {
                         $val_calc = isset($sumaPorMes[$i]["FIN"]) ? floatval($sumaPorMes[$i]["FIN"]) : 0.0;
-                        $val_db   = isset($saldos_db[$index][$i]['RESUMEN']) ? floatval($saldos_db[$index][$i]['RESUMEN']) : null;
+                        $val_db   = isset($saldos_db[$index][$i][$tip_rep]) ? floatval($saldos_db[$index][$i][$tip_rep]) : (isset($saldos_db[$index][$i]['RESUMEN']) ? floatval($saldos_db[$index][$i]['RESUMEN']) : (isset($saldos_db[$index][$i]['SOLES']) ? floatval($saldos_db[$index][$i]['SOLES']) : null));
 
                         if ($val_db === null && !isset($sumaPorMes[$i]["FIN"])) {
                             // Sin datos en ninguno: estilo neutro
@@ -236,7 +237,7 @@
                     <td style="border: 1px solid #000;"></td>
                     @for ($i = 1; $i <= 12; $i++)
                         @php
-                            $val_saldo_db = isset($saldos_db[$index][$i]['RESUMEN']) ? $saldos_db[$index][$i]['RESUMEN'] : null;
+                            $val_saldo_db = isset($saldos_db[$index][$i][$tip_rep]) ? $saldos_db[$index][$i][$tip_rep] : (isset($saldos_db[$index][$i]['RESUMEN']) ? $saldos_db[$index][$i]['RESUMEN'] : (isset($saldos_db[$index][$i]['SOLES']) ? $saldos_db[$index][$i]['SOLES'] : null));
                         @endphp
                         <td style="{{ $estilosMes[$i] }}">{{ $val_saldo_db !== null ? number_format($val_saldo_db, 4, '.', '') : '-' }}</td>
                     @endfor

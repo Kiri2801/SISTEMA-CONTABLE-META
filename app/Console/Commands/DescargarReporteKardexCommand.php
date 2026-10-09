@@ -200,7 +200,7 @@ class DescargarReporteKardexCommand extends Command
                 foreach ($rows as $r) {
                     $saldos_db[$r->producto_id][$m]['KG']      = floatval($r->cantidad_total);
                     $saldos_db[$r->producto_id][$m]['SOLES']   = floatval($r->total_soles);
-                    $saldos_db[$r->producto_id][$m]['RESUMEN'] = floatval($r->cantidad_total);
+                    $saldos_db[$r->producto_id][$m]['RESUMEN'] = floatval($r->total_soles);
                 }
             } catch (\Exception $e) {}
         }
@@ -257,7 +257,7 @@ class DescargarReporteKardexCommand extends Command
             $sheet->loadView('kardex/ajax/reportekardexptresumen')->with('lsData', $g_producto)
                                                                          ->with('lsMov', $datos)
                                                                          ->with('mes', $mes)
-                                                                         ->with('tip_rep', $titulo)
+                                                                         ->with('tip_rep', ($titulo == 'RESUMEN' ? 'SOLES' : $titulo))
                                                                          ->with('saldos_db', $saldos_db);
         });
     }

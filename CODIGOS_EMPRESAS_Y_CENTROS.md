@@ -11,11 +11,11 @@ Este documento contiene el mapeo estándar de códigos utilizados en las consult
 
 ---
 
-## 🏬 Centros de Costo / Sedes
+## 🏬 Centros de Costo / Sedes (`ALM.CENTRO`)
 
 | Nombre del Centro | Código ID (`COD_CENTRO`) |
 | :--- | :--- |
 | **Centro Chiclayo** | `CEN0000000000001` |
 | **Centro Lima** | `CEN0000000000002` |
-| **Centro Bellavista** | `CEN0000000000006` |
 | **Centro Rioja** | `CEN0000000000004` |
+| **Centro Bellavista** | `CEN0000000000006` |
