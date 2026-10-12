@@ -1654,7 +1654,7 @@ class ReporteContabilidadController extends Controller
         try {
             $esPrimeraVezGuardado = true;
             // descomentar restuarr en 2 ------- no te olvidessss
-            for ($mes = 8; $mes <= 9; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+            for ($mes = 7; $mes <= 9; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
                 // Crear las fechas dinámicamente
                 $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
                 $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes

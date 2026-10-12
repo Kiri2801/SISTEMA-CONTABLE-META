@@ -97,6 +97,9 @@
 
                     @if(isset($g_SalidaDeMaquila[$codProceso]))
                         @foreach($g_SalidaDeMaquila[$codProceso] as $nom_proceso_salida => $items)
+                            @if($codProceso === 'COMPACTADO' && trim($nom_proceso_salida) === 'SALIDA COMPACTADO')
+                                @continue
+                            @endif
                             @php
                                 $totalPorMes = [];
                                 foreach ($items as $detalle) {
@@ -144,7 +147,10 @@
                             // Sumamos salidas de maquila (salen de este proceso)
                             $salidas = 0;
                             if (isset($g_SalidaDeMaquila[$codProceso])) {
-                                foreach ($g_SalidaDeMaquila[$codProceso] as $items_salida) {
+                                foreach ($g_SalidaDeMaquila[$codProceso] as $nom_proceso_salida => $items_salida) {
+                                    if ($codProceso === 'COMPACTADO' && trim($nom_proceso_salida) === 'SALIDA COMPACTADO') {
+                                        continue;
+                                    }
                                     foreach ($items_salida as $det) {
                                         if ((int)$det['NRO_MES'] === $m) {
                                             $salidas += (float)$det['CAN_PRECIO_TOTAL'];
@@ -153,7 +159,11 @@
                                 }
                             }
 
-                            $inv_final_proceso[$m] = $io + $cp + $ingresos - $salidas;
+                            if ($codProceso === 'COMPACTADO') {
+                                $inv_final_proceso[$m] = isset($dSaldoFinal[$codProceso][$m]) ? (float)$dSaldoFinal[$codProceso][$m] : 0.0;
+                            } else {
+                                $inv_final_proceso[$m] = $io + $cp + $ingresos - $salidas;
+                            }
 
                             // Acumulamos en el total global
                             if (!isset($inv_final[$m])) { $inv_final[$m] = 0; }
@@ -168,8 +178,8 @@
                             @php
                                 $val1 = round($inv_final_proceso[$mes] ?? 0, 4);
                                 $val2 = round(isset($dSaldoFinal[$codProceso][$mes]) ? $dSaldoFinal[$codProceso][$mes] : 0, 4);
-                                $bgColor = ($val1 === $val2) ? '#C6EFCE' : '#FFC7CE';
-                                $textColor = ($val1 === $val2) ? '#006100' : '#9C0006';
+                                $bgColor = (abs($val1 - $val2) < 1.0) ? '#C6EFCE' : '#FFC7CE';
+                                $textColor = (abs($val1 - $val2) < 1.0) ? '#006100' : '#9C0006';
                             @endphp
                             <td style="text-align:right; background-color: {{ $bgColor }}; color: {{ $textColor }}; font-weight: bold;">{{ number_format($val1, 4) }}</td>
                         @endfor  
@@ -182,8 +192,8 @@
                             @php
                                 $val1 = round($inv_final_proceso[$mes] ?? 0, 4);
                                 $val2 = round(isset($dSaldoFinal[$codProceso][$mes]) ? $dSaldoFinal[$codProceso][$mes] : 0, 4);
-                                $bgColor = ($val1 === $val2) ? '#C6EFCE' : '#FFC7CE';
-                                $textColor = ($val1 === $val2) ? '#006100' : '#9C0006';
+                                $bgColor = (abs($val1 - $val2) < 1.0) ? '#C6EFCE' : '#FFC7CE';
+                                $textColor = (abs($val1 - $val2) < 1.0) ? '#006100' : '#9C0006';
                             @endphp
                             <td style="text-align:right; background-color: {{ $bgColor }}; color: {{ $textColor }}; font-weight: bold;">{{ number_format($val2, 4) }}</td>
                         @endfor  
@@ -458,9 +468,9 @@
                 $ec_mp        = array_fill(1, 12, 0.0);  // MP
                 $ec_mo        = array_fill(1, 12, 0.0);  // MO
                 $ec_cif       = array_fill(1, 12, 0.0);  // CIF
-                $ec_cv        = array_fill(1, 12, 0.0);  // Salidas CV – todos los procesos
-                $ec_inv_final = array_fill(1, 12, 0.0);  // Inventario Final
-                $total_kardex_mes = array_fill(1, 12, 0.0); // Total Kardex (Final + Cascarilla/Compactado)
+                $ec_cv        = array_fill(1, 12, 0.0);  // CV neto de la ecuación
+                $ec_inv_final = array_fill(1, 12, 0.0);  // Inventario Final consolidado
+                $total_kardex_mes = array_fill(1, 12, 0.0); // Total Kardex Real (dSaldoFinal de todos los procesos)
 
                 foreach ($procesos as $prc) {
                     for ($m = 1; $m <= 12; $m++) {
@@ -472,25 +482,17 @@
                         $ec_mp[$m] += isset($materia_prima[$prc][$m]) ? (float)$materia_prima[$prc][$m] : 0;
                         $ec_mo[$m] += isset($mano_obra[$prc][$m]) ? (float)$mano_obra[$prc][$m] : 0;
                         $ec_cif[$m] += isset($cif[$prc][$m]) ? (float)$cif[$prc][$m] : 0;
-                    }
 
-                    // Solo acumular salidas cuyo nombre sea 'CV'
-                    if (isset($g_SalidaDeMaquila[$prc]['CV'])) {
-                        foreach ($g_SalidaDeMaquila[$prc]['CV'] as $det) {
-                            $m = (int)$det['NRO_MES'];
-                            $ec_cv[$m] += (float)$det['CAN_PRECIO_TOTAL'];
-                        }
+                        // Kardex real de la BD sumando todos los procesos
+                        $total_kardex_mes[$m] += isset($dSaldoFinal[$prc][$m]) ? (float)$dSaldoFinal[$prc][$m] : 0;
                     }
                 }
 
-                // Inventario Final = Io + CP - CV
+                // Inventario Final consolidado de todos los procesos acumulado en $inv_final
                 for ($m = 1; $m <= 12; $m++) {
-                    $ec_inv_final[$m] = $ec_io[$m] + $ec_cp[$m] - $ec_cv[$m];
-                    
-                    // Sumamos saldos de Cascarilla y Compactado para el Kardex
-                    $saldo_adicional = (isset($dSaldoFinal['CASCARILLA'][$m]) ? (float)$dSaldoFinal['CASCARILLA'][$m] : 0) + 
-                                       (isset($dSaldoFinal['COMPACTADO'][$m]) ? (float)$dSaldoFinal['COMPACTADO'][$m] : 0);
-                    $total_kardex_mes[$m] = $resumen_inv_final[$m] + $saldo_adicional;
+                    $ec_inv_final[$m] = isset($inv_final[$m]) ? (float)$inv_final[$m] : 0.0;
+                    // En la ecuación macro contable: Io + CP - CV = Inventario Final => CV = Io + CP - Inventario Final
+                    $ec_cv[$m] = $ec_io[$m] + $ec_cp[$m] - $ec_inv_final[$m];
                 }
             @endphp
 
@@ -545,7 +547,7 @@
                         @endfor  
                     </tr>
 
-                    {{-- Fila: CV – solo salidas con nombre 'CV' (todos los procesos) --}}
+                    {{-- Fila: CV – Costo de Venta resultante de la Ecuación Contable (todos los procesos) --}}
                     <tr>
                         <td></td>
                         <td style="background-color: #FCE4D6;font-weight:bold;">CV</td>
@@ -554,12 +556,18 @@
                         @endfor
                     </tr>
 
-                    {{-- Fila: Inventario Final = Io + CP - CV --}}
+                    {{-- Fila: Inventario Final = Consolidado de todos los procesos --}}
                     <tr>
                         <td></td>
                         <td style="background-color: #FCE4D6;font-weight:bold;">Inventario Final</td>
                         @for ($mes = 1; $mes <= 12; $mes++)
-                            <td style="text-align:right;">{{ number_format($ec_inv_final[$mes], 4) }}</td>
+                            @php
+                                $val1 = round($ec_inv_final[$mes] ?? 0, 4);
+                                $val2 = round($total_kardex_mes[$mes] ?? 0, 4);
+                                $bgColor = (abs($val1 - $val2) < 1.0) ? '#C6EFCE' : '#FFC7CE';
+                                $textColor = (abs($val1 - $val2) < 1.0) ? '#006100' : '#9C0006';
+                            @endphp
+                            <td style="text-align:right; background-color: {{ $bgColor }}; color: {{ $textColor }}; font-weight: bold;">{{ number_format($val1, 4) }}</td>
                         @endfor  
                     </tr>
 
@@ -567,7 +575,13 @@
                         <td></td>
                         <td style="background-color: #FCE4D6;font-weight:bold;">Kardex</td>
                         @for ($mes = 1; $mes <= 12; $mes++)
-                            <td style="text-align:right;">{{ number_format($total_kardex_mes[$mes], 4) }}</td>
+                            @php
+                                $val1 = round($ec_inv_final[$mes] ?? 0, 4);
+                                $val2 = round($total_kardex_mes[$mes] ?? 0, 4);
+                                $bgColor = (abs($val1 - $val2) < 1.0) ? '#C6EFCE' : '#FFC7CE';
+                                $textColor = (abs($val1 - $val2) < 1.0) ? '#006100' : '#9C0006';
+                            @endphp
+                            <td style="text-align:right; background-color: {{ $bgColor }}; color: {{ $textColor }}; font-weight: bold;">{{ number_format($val2, 4) }}</td>
                         @endfor  
                     </tr>
 

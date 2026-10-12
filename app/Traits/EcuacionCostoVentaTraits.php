@@ -73,10 +73,17 @@ trait EcuacionCostoVentaTraits
                 t1.tipo_det,
                 t1.valor,
                 t1.producto_id,
-                P.NOM_PRODUCTO
+                P.NOM_PRODUCTO,
+                PROD_OUT.NOM_PRODUCTO_SALIDA
             FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
             INNER JOIN PRD.PRODUCCION (NOLOCK) PRD ON t1.produccion_id = PRD.COD_PRODUCCION
             LEFT JOIN ALM.PRODUCTO (NOLOCK) P ON t1.producto_id = P.COD_PRODUCTO
+            OUTER APPLY (
+                SELECT TOP 1 PR_OUT.NOM_PRODUCTO AS NOM_PRODUCTO_SALIDA
+                FROM PRD.REGISTRO_PRODUCCION_PRODUCTO RPP (NOLOCK)
+                INNER JOIN ALM.PRODUCTO PR_OUT (NOLOCK) ON RPP.COD_PRODUCTO_COMP = PR_OUT.COD_PRODUCTO
+                WHERE RPP.COD_PRODUCCION = PRD.COD_PRODUCCION AND RPP.IND_IN_OUT = 'O'
+            ) PROD_OUT
             WHERE t1.activo = 1
               AND (PRD.COD_EMPR = ? OR ? = '')
               AND (? = '' OR PRD.COD_CENTRO = ?)
@@ -89,13 +96,18 @@ trait EcuacionCostoVentaTraits
             $val = floatval($r->valor ?? 0);
             $tipo_det = strtoupper(trim($r->tipo_det ?? ''));
 
+            // Detectar si la orden de MEZCLAARTESANAL corresponde a PACAS (COMPACTADO)
+            $nomProdSalida = strtoupper(trim($r->NOM_PRODUCTO_SALIDA ?? ''));
+            $esPacaMezcla = ($proc === 'MEZCLAARTESANAL' && str_contains($nomProdSalida, 'PACA'));
+            $procDestino = $esPacaMezcla ? 'COMPACTADO' : $proc;
+
             // Detectar si el producto es CASCARILLA (independiente del proceso)
             $isCascarillaDetectada = (
                 ($r->producto_id ?? '') === 'PRD0000000002138' || 
                 str_contains(strtoupper($r->NOM_PRODUCTO ?? ''), 'CASCARILLA') ||
                 $tipo_det === 'CASCARILLA'
             );
-            $esProcPilado = str_replace(' ', '', $proc) === 'PILADO';
+            $esProcPilado = str_replace(' ', '', $procDestino) === 'PILADO';
 
             // En PILADO: es descuento → negativo
             // En otros procesos (ej. COMPACTADO): es materia prima → positivo
@@ -110,15 +122,14 @@ trait EcuacionCostoVentaTraits
             }
 
             if ($tipo_det === 'MPR' || $isCascarillaDetectada) {
-                if (!isset($materia_prima[$proc][$nmes])) { $materia_prima[$proc][$nmes] = 0; }
-                $materia_prima[$proc][$nmes] += $val;
+                if (!isset($materia_prima[$procDestino][$nmes])) { $materia_prima[$procDestino][$nmes] = 0; }
+                $materia_prima[$procDestino][$nmes] += $val;
             } elseif ($tipo_det === 'MNO' || $tipo_det === 'MANO_OBRA') {
-                $procMO = ($proc === 'MEZCLAARTESANAL') ? 'COMPACTADO' : $proc;
-                if (!isset($mano_obra[$procMO][$nmes])) { $mano_obra[$procMO][$nmes] = 0; }
-                $mano_obra[$procMO][$nmes] += $val;
+                if (!isset($mano_obra[$procDestino][$nmes])) { $mano_obra[$procDestino][$nmes] = 0; }
+                $mano_obra[$procDestino][$nmes] += $val;
             } else {
-                if (!isset($cif[$proc][$nmes])) { $cif[$proc][$nmes] = 0; }
-                $cif[$proc][$nmes] += $val;
+                if (!isset($cif[$procDestino][$nmes])) { $cif[$procDestino][$nmes] = 0; }
+                $cif[$procDestino][$nmes] += $val;
             }
         }
 
@@ -158,7 +169,7 @@ trait EcuacionCostoVentaTraits
                 $g_IngresoDeMaquila[$proceso][$proceso_ingreso][] = $item;    
             }
 
-            if (in_array($codProceso, ['AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'PILADO', 'REPROCESO'])) {
+            if (in_array($codProceso, ['AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'PILADO', 'REPROCESO', 'COMPACTADO'])) {
                 $kardex_sum_query = DB::connection('sqlsrv')->select("
                     SELECT 
                         MONTH(FEC_EMISION) AS NRO_MES,

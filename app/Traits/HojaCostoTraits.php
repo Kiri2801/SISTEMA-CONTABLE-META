@@ -99,9 +99,33 @@ trait HojaCostoTraits
         $energia                =   $this->ListarServiciosCif('F',$cod_empr,$cod_centro,$fecha_ini,'ENERGIA',$fecha_ini, $fecha_fin)->fetchAll(PDO::FETCH_ASSOC); ;  
         
         $procesoNormClean = str_replace(' ', '', strtoupper($codProceso));
-        if ($procesoNormClean === 'COMPACTADO' || $procesoNormClean === 'MEZCLAARTESANAL') {
-            $sqlProcFiltro = "AND (? = '' OR LOWER(t2.TXT_PROCESO_GEN) IN ('compactado', 'mezclaartesanal', 'pro0000000000010', 'pro0000000000015') OR LOWER(t2.COD_PROCESO_GEN) IN ('compactado', 'mezclaartesanal', 'pro0000000000010', 'pro0000000000015'))";
-            $bindingsProcFiltro = [$codProceso];
+        if ($procesoNormClean === 'COMPACTADO') {
+            // COMPACTADO: incluye producciones de compactado y las de mezcla artesanal que producen PACAS (cambio a TN)
+            $sqlProcFiltro = "AND (
+                LOWER(t2.TXT_PROCESO_GEN) IN ('compactado', 'pro000000000010') 
+                OR LOWER(t2.COD_PROCESO_GEN) IN ('compactado', 'pro000000000010')
+                OR (
+                    (LOWER(t2.TXT_PROCESO_GEN) IN ('mezclaartesanal', 'pro000000000015') OR LOWER(t2.COD_PROCESO_GEN) IN ('mezclaartesanal', 'pro000000000015'))
+                    AND (t2.TXT_GLOSA LIKE '%CAMBIO A TN%' OR EXISTS (
+                        SELECT 1 FROM PRD.REGISTRO_PRODUCCION_PRODUCTO rpp (NOLOCK)
+                        INNER JOIN ALM.PRODUCTO p (NOLOCK) ON rpp.COD_PRODUCTO_COMP = p.COD_PRODUCTO
+                        WHERE rpp.COD_PRODUCCION = t2.COD_PRODUCCION AND rpp.IND_IN_OUT = 'O' AND p.NOM_PRODUCTO LIKE '%PACA%'
+                    ))
+                )
+            )";
+            $bindingsProcFiltro = [];
+        } else if ($procesoNormClean === 'MEZCLAARTESANAL') {
+            // MEZCLAARTESANAL: incluye mezcla artesanal propia (arroz), excluyendo las PACAS que van a compactado
+            $sqlProcFiltro = "AND (
+                (LOWER(t2.TXT_PROCESO_GEN) IN ('mezclaartesanal', 'pro000000000015') OR LOWER(t2.COD_PROCESO_GEN) IN ('mezclaartesanal', 'pro000000000015'))
+                AND ISNULL(t2.TXT_GLOSA, '') NOT LIKE '%CAMBIO A TN%'
+                AND NOT EXISTS (
+                    SELECT 1 FROM PRD.REGISTRO_PRODUCCION_PRODUCTO rpp (NOLOCK)
+                    INNER JOIN ALM.PRODUCTO p (NOLOCK) ON rpp.COD_PRODUCTO_COMP = p.COD_PRODUCTO
+                    WHERE rpp.COD_PRODUCCION = t2.COD_PRODUCCION AND rpp.IND_IN_OUT = 'O' AND p.NOM_PRODUCTO LIKE '%PACA%'
+                )
+            )";
+            $bindingsProcFiltro = [];
         } else {
             $sqlProcFiltro = "AND (? = '' OR LOWER(t2.TXT_PROCESO_GEN) = LOWER(?) OR LOWER(t2.COD_PROCESO_GEN) = LOWER(?))";
             $bindingsProcFiltro = [$codProceso, $codProceso, $codProceso];
@@ -480,12 +504,10 @@ trait HojaCostoTraits
             $depreciacion_mes[$i] =  ($g_depreciacion_mes[$i] ?? 0); 
         }
 
-        if ($codProceso == 'PILADO') {
-            foreach ($mat_aux_cif as $item) {
-                $cod_pro = $item['COD_SERVICIO'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? 'MATERIALES AUXILIARES');
-                $cod_cen = $item['COD_CENTRO'] ?? '';
-                $g_productoCV[$cod_pro][$cod_cen][] = $item;
-            }  
+        foreach ($mat_aux_cif as $item) {
+            $cod_pro = $item['COD_SERVICIO'] ?? ($item['TXT_NOMBRE_SERVICIO'] ?? 'MATERIALES AUXILIARES');
+            $cod_cen = $item['COD_CENTRO'] ?? '';
+            $g_productoCV[$cod_pro][$cod_cen][] = $item;
         }
 
         foreach ($fle_est_cif as $item) {            
