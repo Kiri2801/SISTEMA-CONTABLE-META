@@ -108,7 +108,7 @@
         <th rowspan="2" class='center background-th-azul' style="vertical-align: middle; text-align: center;">Nombre Cuenta</th>
         <th rowspan="2" class='center background-th-azul' style="vertical-align: middle; text-align: center;">Acción</th>
         <th colspan="4" class='center background-th-azul' style="text-align: center;">Hojas de Trabajo</th>
-        <th colspan="2" class='center background-th-azul' style="text-align: center;">Soles</th>
+        <th colspan="3" class='center background-th-azul' style="text-align: center;">Soles</th>
         <th colspan="2" class='center background-th-azul' style="text-align: center;">Diferencias (Soles)</th>
     </tr>
     <tr>
@@ -116,6 +116,7 @@
         <th class='center background-th-azul' style="text-align: center;">Ingresos</th>
         <th class='center background-th-azul' style="text-align: center;">Salidas</th>
         <th class='center background-th-azul' style="text-align: center;">Saldo</th>
+        <th class='center background-th-azul' style="text-align: center;">Saldo Inicial Contable</th>
         <th class='center background-th-azul' style="text-align: center;">BC</th>
         <th class='center background-th-azul' style="text-align: center;">EEFF</th>
         <th class='center background-th-azul' style="text-align: center;">HT vs BC</th>
@@ -129,6 +130,7 @@
         $tot_soles_ingresos = 0;
         $tot_soles_salidas = 0;
         $tot_soles_ht = 0;
+        $tot_soles_ini_contable = 0;
         $tot_soles_bc = 0;
         $tot_soles_eeff = 0;
         $tot_diff_bc = 0;
@@ -143,6 +145,7 @@
             $tot_soles_ingresos += $item['soles_ingresos'];
             $tot_soles_salidas += $item['soles_salidas'];
             $tot_soles_ht += $item['soles_ht'];
+            $tot_soles_ini_contable += $item['soles_ini_contable'];
             $tot_soles_bc += $item['soles_bc'];
             $tot_soles_eeff += $item['soles_eeff'];
             $tot_diff_bc += $item['diferencia_bc'];
@@ -165,6 +168,7 @@
             <td class="formatonumero">{{number_format($item['soles_ingresos'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item['soles_salidas'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item['soles_ht'], $redondeo, '.', ',')}}</td>
+            <td class="formatonumero">{{number_format($item['soles_ini_contable'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item['soles_bc'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item['soles_eeff'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero @if($diff_bc == 0) verde-celda @else warning @endif">{{number_format($item['diferencia_bc'], $redondeo, '.', ',')}}</td>
@@ -180,6 +184,7 @@
         <td class="formatonumero">{{number_format($tot_soles_ingresos, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_salidas, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_ht, $redondeo, '.', ',')}}</td>
+        <td class="formatonumero">{{number_format($tot_soles_ini_contable, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_bc, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_eeff, $redondeo, '.', ',')}}</td>
         <td class="formatonumero @if(round($tot_diff_bc, 2) == 0) verde-celda @else warning @endif">{{number_format($tot_diff_bc, $redondeo, '.', ',')}}</td>

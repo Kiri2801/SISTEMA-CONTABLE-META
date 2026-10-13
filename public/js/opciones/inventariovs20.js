@@ -63,7 +63,8 @@ $(document).ready(function () {
             return false;
         }
 
-        $('#formdescargar').attr('action', carpeta + '/descargar-inventario-vs-20-excel');
+        let urlDescarga = $('#formdescargar').attr('action') || (carpeta + '/descargar-inventario-vs-20-excel');
+        $('#formdescargar').attr('action', urlDescarga);
         $('#formdescargar').submit();
     });
 

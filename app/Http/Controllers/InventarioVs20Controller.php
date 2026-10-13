@@ -79,12 +79,35 @@ class InventarioVs20Controller extends Controller
         $listabalancecomprobaciondetail = $this->generar_balance_general($anio, $empresa_id, 1, $mes_fin, 'D', 6);
 
         // 2. Mapear saldos del BC
+        $mapa_excedentes = [
+            '201111' => '201116',
+            '201113' => '201117',
+            '211111' => '211117',
+            '241111' => '241112',
+            '261111' => '261113',
+            '261112' => '261116',
+        ];
+
+        $bc_raw = [];
+        foreach ($listabalancecomprobaciondetail as $detalle) {
+            $bc_raw[trim($detalle[0])] = $detalle;
+        }
+
         $bc_map = [];
         foreach ($listabalancecomprobaciondetail as $detalle) {
             $cta = trim($detalle[0]);
             $nombre_cta = trim($detalle[1]);
+            $ini_bruto = floatval($detalle[2]) - floatval($detalle[3]);
+            $cta_exc = $mapa_excedentes[$cta] ?? null;
+            $monto_exc = 0.00;
+            if ($cta_exc && isset($bc_raw[$cta_exc])) {
+                $monto_exc = max(floatval($bc_raw[$cta_exc][2]), floatval($bc_raw[$cta_exc][4]), floatval($bc_raw[$cta_exc][6]));
+            }
+            $soles_ini_contable = max(0.00, $ini_bruto - $monto_exc);
+
             $bc_map[$cta] = [
                 'nombre' => $nombre_cta,
+                'soles_ini_contable' => $soles_ini_contable,
                 'soles_bc' => floatval($detalle[6]), // Saldo Final Deudor (BC)
                 'soles_eeff' => floatval($detalle[8]), // Balance Activo (EEFF)
             ];
@@ -122,12 +145,35 @@ class InventarioVs20Controller extends Controller
 
         $listabalancecomprobaciondetail = $this->generar_balance_general($anio, $empresa_id, 1, $mes_fin, 'D', 6);
 
+        $mapa_excedentes = [
+            '201111' => '201116',
+            '201113' => '201117',
+            '211111' => '211117',
+            '241111' => '241112',
+            '261111' => '261113',
+            '261112' => '261116',
+        ];
+
+        $bc_raw = [];
+        foreach ($listabalancecomprobaciondetail as $detalle) {
+            $bc_raw[trim($detalle[0])] = $detalle;
+        }
+
         $bc_map = [];
         foreach ($listabalancecomprobaciondetail as $detalle) {
             $cta = trim($detalle[0]);
             $nombre_cta = trim($detalle[1]);
+            $ini_bruto = floatval($detalle[2]) - floatval($detalle[3]);
+            $cta_exc = $mapa_excedentes[$cta] ?? null;
+            $monto_exc = 0.00;
+            if ($cta_exc && isset($bc_raw[$cta_exc])) {
+                $monto_exc = max(floatval($bc_raw[$cta_exc][2]), floatval($bc_raw[$cta_exc][4]), floatval($bc_raw[$cta_exc][6]));
+            }
+            $soles_ini_contable = max(0.00, $ini_bruto - $monto_exc);
+
             $bc_map[$cta] = [
                 'nombre' => $nombre_cta,
+                'soles_ini_contable' => $soles_ini_contable,
                 'soles_bc' => floatval($detalle[6]),
                 'soles_eeff' => floatval($detalle[8]),
             ];
@@ -137,12 +183,26 @@ class InventarioVs20Controller extends Controller
 
         $titulo = 'INVENTARIO_VS_20_' . $textoempresa . '_' . $fechafin;
 
-        Excel::create($titulo, function ($excel) use ($comparativa, $fechafin, $textoempresa) {
-            $excel->sheet('Comparativa', function ($sheet) use ($comparativa, $fechafin, $textoempresa) {
+        Excel::create($titulo, function ($excel) use ($comparativa, $fechainicio, $fechafin, $textoempresa) {
+            $excel->sheet('Comparativa', function ($sheet) use ($comparativa, $fechainicio, $fechafin, $textoempresa) {
                 $sheet->loadView('reporte/excel/listainventariovs20', [
                     'comparativa' => $comparativa,
+                    'fechainicio' => $fechainicio,
                     'fechafin' => $fechafin,
                     'empresa' => $textoempresa,
+                ]);
+                $sheet->mergeCells('A6:A7');
+                $sheet->mergeCells('B6:B7');
+                $sheet->setColumnFormat([
+                    'C' => '#,##0.00',
+                    'D' => '#,##0.00',
+                    'E' => '#,##0.00',
+                    'F' => '#,##0.00',
+                    'G' => '#,##0.00',
+                    'H' => '#,##0.00',
+                    'I' => '#,##0.00',
+                    'J' => '#,##0.00',
+                    'K' => '#,##0.00',
                 ]);
             });
         })->export('xls');
@@ -197,7 +257,7 @@ class InventarioVs20Controller extends Controller
 
                 case 'pilado':
                     // Saldo Kardex físico
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL'], false, false, true);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL'], false, false, true);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_ingresos = $res['soles_ingresos'];
@@ -312,6 +372,7 @@ class InventarioVs20Controller extends Controller
             }
 
             // Datos contables del BC y EEFF
+            $soles_ini_contable = isset($bc_map[$cta]) ? $bc_map[$cta]['soles_ini_contable'] : 0.00;
             $soles_bc = isset($bc_map[$cta]) ? $bc_map[$cta]['soles_bc'] : 0.00;
             $soles_eeff = isset($bc_map[$cta]) ? $bc_map[$cta]['soles_eeff'] : 0.00;
 
@@ -326,6 +387,7 @@ class InventarioVs20Controller extends Controller
                 'soles_ingresos' => $soles_ingresos,
                 'soles_salidas' => $soles_salidas,
                 'soles_ht' => $soles_ht,
+                'soles_ini_contable' => $soles_ini_contable,
                 'soles_bc' => $soles_bc,
                 'soles_eeff' => $soles_eeff,
                 'diferencia_bc' => $diferencia_bc,
@@ -546,7 +608,7 @@ class InventarioVs20Controller extends Controller
             '261112' => ['BOBINAS'],
             '241111' => ['CASCARA', 'CASCARA_UNION'],
             '284101' => ['CASCARA', 'CASCARA_UNION'],
-            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL'],
+            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL'],
             '201111' => ['COMERCIALIZACION', 'IMPORTACION'],
             '201113' => ['FERTILIZANTES'],
             '221102' => ['CASCARILLA', 'COMPACTADO'],

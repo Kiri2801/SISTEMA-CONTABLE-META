@@ -393,7 +393,7 @@ trait HojaCostoTraits
             }   
 
             foreach ($g_energia_mes as $mes => $valor) {
-                $g_energia_mes[$mes] = $valor * ($porcentajeenergia_proceso_actual / $porcentajeenergia_proceso_todo); 
+                $g_energia_mes[$mes] = $valor * $factor_energia; 
             }
             $total_energia_prod = array_sum($g_energia_mes);
         }

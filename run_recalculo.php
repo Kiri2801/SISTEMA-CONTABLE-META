@@ -10,7 +10,7 @@ echo "=== INICIANDO REPROCESO DE COSTOS (ENERO - MARZO 2026) ===\n";
 $controller = new ReporteContabilidadController();
 try {
     $controller->ProcesarKardex_CostoProduccion();
-} catch (\Exception $e) {
+} catch (\Throwable $e) {
     if (strpos($e->getMessage(), 'terminó todo') !== false) {
         echo "¡Reproceso finalizado con éxito! (Mensaje: " . $e->getMessage() . ")\n";
     } else {

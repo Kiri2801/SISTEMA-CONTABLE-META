@@ -1628,15 +1628,15 @@ class ReporteContabilidadController extends Controller
         if (ob_get_level() == 0) ob_start();
 
         $aEmpresa = [
-           'IACHEM0000007086',
-           // 'IACHEM0000010394'
+           //'IACHEM0000007086',
+            'IACHEM0000010394'
         ];
 
         $aCentro = [         
             // 'CEN0000000000001',
             //  'CEN0000000000004',
-             'CEN0000000000006', // falta comercial 
-            // 'CEN0000000000002',
+            // 'CEN0000000000006', // falta comercial 
+             'CEN0000000000002',
         ];      
         
         // Configuración de Control de Pasos a Ejecutar:
@@ -1654,7 +1654,7 @@ class ReporteContabilidadController extends Controller
         try {
             $esPrimeraVezGuardado = true;
             // descomentar restuarr en 2 ------- no te olvidessss
-            for ($mes = 7; $mes <= 9; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+            for ($mes = 4; $mes <= 4; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
                 // Crear las fechas dinámicamente
                 $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
                 $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
@@ -1760,6 +1760,12 @@ class ReporteContabilidadController extends Controller
                 }
                 
                 /************************************ */
+                // Sincronizar saldos de cierre y consistencia de ecuación de costos para cada combinación procesada
+                for ($i = 0; $i < count($aEmpresa); $i++) {
+                    for ($j = 0; $j < count($aCentro); $j++) {
+                        $this->SincronizarCierreMesKardex($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin);
+                    }
+                }
             }
 
             echo "<br><h2 style='color:#4ec9b0;'>🎉 [" . date('H:i:s') . "] PROCESO COMPLETADO EXITOSAMENTE. TODOS LOS PASOS FINALIZARON.</h2>";
