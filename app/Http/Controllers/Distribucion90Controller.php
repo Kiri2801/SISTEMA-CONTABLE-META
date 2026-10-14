@@ -1,0 +1,287 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Facades\Response;
+use App\Traits\GeneralesTraits;
+use App\Traits\PlanContableTraits;
+use App\Traits\ArchivoTraits;
+use App\Traits\ReporteTraits;
+use App\Modelos\Distribucion90;
+use View;
+use Session;
+use Hashids;
+use Maatwebsite\Excel\Facades\Excel;
+use DateTime;
+use Validator;
+
+class Distribucion90Controller extends Controller
+{
+    use GeneralesTraits;
+    use PlanContableTraits;
+    use ArchivoTraits;
+    use ReporteTraits;
+
+    /**
+     * Muestra la vista principal de Distribución 90
+     */
+    public function actionGestionDistribucion90($idopcion)
+    {
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Ver');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+
+        View::share('titulo', 'Distribución 90');
+
+        // Periodo por defecto (mes actual o mes anterior)
+        $fechainicio = date('Y-m-01');
+        $fechafin    = date('Y-m-t');
+
+        // Combo de Centros / Sedes
+        $combo_centro = [
+            'TOD' => 'TODOS',
+            'CEN0000000000001' => 'CHICLAYO',
+            'CEN0000000000004' => 'RIOJA',
+            'CEN0000000000006' => 'BELLAVISTA',
+            'CEN0000000000002' => 'LIMA'
+        ];
+
+        $empresa = Session::get('empresas_meta');
+
+        return View::make('reporte/listadistribucion90', [
+            'fechainicio'  => $fechainicio,
+            'fechafin'     => $fechafin,
+            'combo_centro' => $combo_centro,
+            'empresa'      => $empresa,
+            'idopcion'     => $idopcion,
+        ]);
+    }
+
+    /**
+     * Procesa la consulta asíncrona de Distribución 90
+     */
+    public function actionAjaxBuscarDistribucion90(Request $request)
+    {
+        // 1. Validación Backend
+        $rules = [
+            'fechainicio' => 'required|date_format:Y-m-d',
+            'fechafin'    => 'required|date_format:Y-m-d|after_or_equal:fechainicio',
+            'idopcion'    => 'required',
+        ];
+
+        $messages = [
+            'fechainicio.required' => 'La fecha de inicio es obligatoria.',
+            'fechainicio.date_format' => 'El formato de fecha de inicio debe ser YYYY-MM-DD.',
+            'fechafin.required' => 'La fecha fin es obligatoria.',
+            'fechafin.date_format' => 'El formato de fecha fin debe ser YYYY-MM-DD.',
+            'fechafin.after_or_equal' => 'La fecha fin debe ser posterior o igual a la fecha de inicio.',
+        ];
+
+        $validator = Validator::make($request->all(), $rules, $messages);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first()
+            ]);
+        }
+
+        $fechainicio = $request->input('fechainicio');
+        $fechafin    = $request->input('fechafin');
+        $cod_centro  = $request->input('cod_centro', 'TOD');
+        $idopcion    = $request->input('idopcion');
+
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+        // 2. Obtener matriz de distribución
+        $matriz = $this->obtenerMatrizDistribucion($fechainicio, $fechafin, $empresa_id, $cod_centro);
+
+        // 3. Renderizar vista AJAX
+        $html = View::make('reporte/ajax/listadistribucion90', [
+            'servicios'        => $matriz['servicios'],
+            'procesos'         => $matriz['procesos'],
+            'totales_procesos' => $matriz['totales_procesos'],
+            'gran_total'       => $matriz['gran_total'],
+            'idopcion'         => $idopcion,
+            'ajax'             => true
+        ])->render();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Carga de datos exitosa.',
+            'data'    => $html
+        ]);
+    }
+
+    /**
+     * Exporta la matriz de Distribución 90 a Excel
+     */
+    public function actionDescargarDistribucion90Excel(Request $request)
+    {
+        $fechainicio = $request->input('fechainicio');
+        $fechafin    = $request->input('fechafin');
+        $cod_centro  = $request->input('cod_centro', 'TOD');
+        $idopcion    = $request->input('idopcion');
+
+        $empresa_id   = Session::get('empresas_meta')->COD_EMPR;
+        $textoempresa = Session::get('empresas_meta')->NOM_EMPR;
+
+        $matriz = $this->obtenerMatrizDistribucion($fechainicio, $fechafin, $empresa_id, $cod_centro);
+
+        $combo_centro = [
+            'TOD' => 'TODOS',
+            'CEN0000000000001' => 'CHICLAYO',
+            'CEN0000000000004' => 'RIOJA',
+            'CEN0000000000006' => 'BELLAVISTA',
+            'CEN0000000000002' => 'LIMA'
+        ];
+        $nombre_centro = $combo_centro[$cod_centro] ?? 'TODOS';
+
+        $titulo = 'DISTRIBUCION_90_' . str_replace(' ', '_', $textoempresa) . '_' . $fechafin;
+
+        Excel::create($titulo, function ($excel) use ($matriz, $fechainicio, $fechafin, $textoempresa, $nombre_centro) {
+            $excel->sheet('Distribucion 90', function ($sheet) use ($matriz, $fechainicio, $fechafin, $textoempresa, $nombre_centro) {
+                $sheet->loadView('reporte/excel/listadistribucion90', [
+                    'servicios'        => $matriz['servicios'],
+                    'procesos'         => $matriz['procesos'],
+                    'totales_procesos' => $matriz['totales_procesos'],
+                    'gran_total'       => $matriz['gran_total'],
+                    'fechainicio'      => $fechainicio,
+                    'fechafin'         => $fechafin,
+                    'empresa'          => $textoempresa,
+                    'centro'           => $nombre_centro,
+                ]);
+            });
+        })->export('xls');
+    }
+
+    /**
+     * Vista de formulario compartida para registro / edición (Cumplimiento de estándar de opciones)
+     */
+    public function actionAgregarDistribucion90($idopcion, Request $request)
+    {
+        /******************* validar url **********************/
+        $validarurl = $this->funciones->getUrl($idopcion, 'Anadir');
+        if ($validarurl <> 'true') {
+            return $validarurl;
+        }
+        /******************************************************/
+
+        View::share('titulo', 'Formulario Distribución 90');
+
+        return View::make('reporte/agregardistribucion90', [
+            'idopcion' => $idopcion,
+        ]);
+    }
+
+    /**
+     * Consulta y construye la matriz de servicios (filas) vs procesos (columnas)
+     */
+    private function obtenerMatrizDistribucion($fechainicio, $fechafin, $empresa_id, $cod_centro)
+    {
+        $query = "
+            SELECT 
+                t1.servicio,
+                ISNULL(NULLIF(LTRIM(RTRIM(prd.TXT_PROCESO_GEN)), ''), 'SIN_PROCESO') as proceso,
+                SUM(t1.valor) as total_costo
+            FROM WEB.COSTO_PRODUCCION_DETALLE t1 WITH (NOLOCK)
+            INNER JOIN PRD.PRODUCCION prd WITH (NOLOCK) ON t1.produccion_id = prd.COD_PRODUCCION
+            WHERE t1.activo = 1
+              AND t1.tipo = 'CP'
+              AND ISNULL(t1.servicio, '') <> ''
+              AND prd.COD_EMPR = ?
+              AND t1.fecha BETWEEN ? AND ?
+        ";
+
+        $params = [$empresa_id, $fechainicio, $fechafin];
+
+        if (!empty($cod_centro) && $cod_centro !== 'TOD') {
+            $query .= " AND prd.COD_CENTRO = ? ";
+            $params[] = $cod_centro;
+        }
+
+        $query .= " GROUP BY t1.servicio, prd.TXT_PROCESO_GEN ORDER BY t1.servicio ASC, prd.TXT_PROCESO_GEN ASC";
+
+        $rows = DB::connection('sqlsrv')->select($query, $params);
+
+        // Recolectar lista única de procesos y armar la matriz
+        $procesos_set = [];
+        $servicios_raw = [];
+
+        foreach ($rows as $r) {
+            $serv = trim($r->servicio);
+            $proc = trim($r->proceso);
+            $monto = floatval($r->total_costo);
+
+            if (!isset($procesos_set[$proc])) {
+                $procesos_set[$proc] = true;
+            }
+
+            if (!isset($servicios_raw[$serv])) {
+                $servicios_raw[$serv] = [];
+            }
+
+            $servicios_raw[$serv][$proc] = $monto;
+        }
+
+        // Orden de procesos prioritario estándar contable
+        $orden_estandar = [
+            'PILADO',
+            'AÑEJAMIENTO',
+            'MEZCLAARTESANAL',
+            'MEZCLAINDUSTRIAL',
+            'REPROCESO',
+            'EMBOLSADO',
+            'COMPACTADO',
+            'SECADO'
+        ];
+
+        $procesos_ordenados = [];
+        foreach ($orden_estandar as $p) {
+            if (isset($procesos_set[$p])) {
+                $procesos_ordenados[] = $p;
+                unset($procesos_set[$p]);
+            }
+        }
+        // Agregar cualquier otro proceso adicional que aparezca dinámicamente
+        foreach (array_keys($procesos_set) as $p) {
+            $procesos_ordenados[] = $p;
+        }
+
+        // Armar estructura final de filas con totales por fila y por columna
+        $servicios = [];
+        $totales_procesos = array_fill_keys($procesos_ordenados, 0.00);
+        $gran_total = 0.00;
+
+        foreach ($servicios_raw as $serv => $valoresPorProceso) {
+            $fila = [
+                'servicio' => $serv,
+                'valores'  => [],
+                'total'    => 0.00
+            ];
+
+            foreach ($procesos_ordenados as $proc) {
+                $monto = $valoresPorProceso[$proc] ?? 0.00;
+                $fila['valores'][$proc] = $monto;
+                $fila['total'] += $monto;
+                $totales_procesos[$proc] += $monto;
+            }
+
+            $gran_total += $fila['total'];
+            $servicios[] = $fila;
+        }
+
+        return [
+            'procesos'         => $procesos_ordenados,
+            'servicios'        => $servicios,
+            'totales_procesos' => $totales_procesos,
+            'gran_total'       => $gran_total
+        ];
+    }
+}

@@ -463,6 +463,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-inventario-vs-20-excel', 'InventarioVs20Controller@actionDescargarInventarioVs20Excel');
     Route::any('/ajax-ver-compras-cuenta-vs-20', 'InventarioVs20Controller@actionAjaxVerComprasCuenta');
 
+    // Rutas para Distribución 90
+    Route::any('/gestion-distribucion-90/{idopcion}', 'Distribucion90Controller@actionGestionDistribucion90');
+    Route::any('/ajax-buscar-distribucion-90', 'Distribucion90Controller@actionAjaxBuscarDistribucion90');
+    Route::any('/descargar-distribucion-90-excel', 'Distribucion90Controller@actionDescargarDistribucion90Excel');
+
     Route::any('/gestion-situacion-financiera/{idopcion}', 'ReporteController@actionGestionSituacionFinanciera');
     Route::any('/ajax-buscar-situacion-financiera', 'ReporteController@actionAjaxBuscarSituacionFinanciera');
     Route::any('/descargar-situacion-financiera-excel', 'ReporteController@actionSituacionFinancieraExcel');

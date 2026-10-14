@@ -213,6 +213,7 @@ class InventarioVs20Controller extends Controller
         $cuentas = [
             '201111' => ['nombre' => 'Producto Terminado Y Subproducto-Mercadería', 'tipo' => 'mercaderia'],
             '201113' => ['nombre' => 'Fertilizantes-Mercadería', 'tipo' => 'fertilizante_merc'],
+            '201118' => ['nombre' => 'Mercadería', 'tipo' => 'mercaderia_201118'],
             '211111' => ['nombre' => 'PRODUCTO TERMINADO - PILADO', 'tipo' => 'pilado'],
             '221102' => ['nombre' => 'Pacas y Cascarilla', 'tipo' => 'pacas_cascarilla'],
             '241111' => ['nombre' => 'Arroz Cáscara', 'tipo' => 'arroz_cascara'],
@@ -253,6 +254,10 @@ class InventarioVs20Controller extends Controller
                     $soles_ingresos = $res['soles_ingresos'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
+                    break;
+
+                case 'mercaderia_201118':
+                    // Cuenta 201118 (Sin movimientos físicos directos de Kardex u operativa contable)
                     break;
 
                 case 'pilado':
@@ -379,9 +384,11 @@ class InventarioVs20Controller extends Controller
             $diferencia_bc = $soles_ht - $soles_bc;
             $diferencia_eeff = $soles_ht - $soles_eeff;
 
+            $nombre_cuenta_final = (!empty($bc_map[$cta]['nombre'])) ? $bc_map[$cta]['nombre'] : $info['nombre'];
+
             $result[] = [
                 'nro_cuenta' => $cta,
-                'nombre' => $info['nombre'],
+                'nombre' => $nombre_cuenta_final,
                 'unidades' => $unidades,
                 'soles_ini' => $soles_ini,
                 'soles_ingresos' => $soles_ingresos,
@@ -587,6 +594,7 @@ class InventarioVs20Controller extends Controller
         $nombres_cuentas = [
             '201111' => 'Producto Terminado Y Subproducto-Mercadería',
             '201113' => 'Fertilizantes-Mercadería',
+            '201118' => 'Mercadería',
             '211111' => 'PRODUCTO TERMINADO - PILADO',
             '221102' => 'Pacas y Cascarilla',
             '241111' => 'Arroz Cáscara',
