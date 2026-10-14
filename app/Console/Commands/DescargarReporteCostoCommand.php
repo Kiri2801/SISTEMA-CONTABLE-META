@@ -356,32 +356,34 @@ class DescargarReporteCostoCommand extends Command
                         }
 
                         for ($i = 1; $i <= 12; $i++) {
-                            if (isset($sumaTotalPorMesCV[$i])) {
+                            $monto = ($energia_mes[$i] ?? 0);
+                            if ($monto <> 0) {
                                 $nombre = "SERVICIO DE ELECTRICIDAD";
-                                $monto = ($energia_mes[$i] ?? 0);
-                                if ($monto <> 0) {
-                                    $sumaTotalPorMesCV[$i] += $monto;
-                                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                                        $sumaProductoMesCV[$nombre][$i] = 0;
-                                    }
-                                    $sumaProductoMesCV[$nombre][$i] += $monto;
-                                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+                                if (!isset($sumaTotalPorMesCV[$i])) {
+                                    $sumaTotalPorMesCV[$i] = 0;
                                 }
+                                $sumaTotalPorMesCV[$i] += $monto;
+                                if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                                    $sumaProductoMesCV[$nombre][$i] = 0;
+                                }
+                                $sumaProductoMesCV[$nombre][$i] += $monto;
+                                $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
                             }
                         }
 
                         for ($i = 1; $i <= 12; $i++) {
-                            if (isset($sumaTotalPorMesCV[$i])) {
+                            $monto = ($depreciacion_mes[$i] ?? 0);
+                            if ($monto <> 0) {
                                 $nombre = "DEPRECIACIÓN";
-                                $monto = ($depreciacion_mes[$i] ?? 0);
-                                if ($monto <> 0) {
-                                    $sumaTotalPorMesCV[$i] += $monto;
-                                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                                        $sumaProductoMesCV[$nombre][$i] = 0;
-                                    }
-                                    $sumaProductoMesCV[$nombre][$i] += $monto;
-                                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+                                if (!isset($sumaTotalPorMesCV[$i])) {
+                                    $sumaTotalPorMesCV[$i] = 0;
                                 }
+                                $sumaTotalPorMesCV[$i] += $monto;
+                                if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                                    $sumaProductoMesCV[$nombre][$i] = 0;
+                                }
+                                $sumaProductoMesCV[$nombre][$i] += $monto;
+                                $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
                             }
                         }
 

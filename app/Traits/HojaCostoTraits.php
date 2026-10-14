@@ -368,6 +368,39 @@ trait HojaCostoTraits
                 $g_energia_mes[$nro_mes] = floatval($ene_r->IMPORTE ?? 0);
             }
             $total_energia_prod = array_sum($g_energia_mes);
+
+            // Poblar detalle de energía prorrateada para la pestaña Costos Indirectos ($d_energia)
+            $bindingsENE_det = array_merge([$codProceso, $cod_empr, $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin], $bindingsProcFiltro);
+            $d_energia_rows = DB::connection('sqlsrv')->select("
+                SELECT 
+                    MONTH(t1.fecha) AS NRO_MES,
+                    t1.fecha AS FEC_EMISION_DOC,
+                    t1.fecha AS FEC_EMISION,
+                    '' AS SERIE_DOC,
+                    t2.COD_PRODUCCION AS NUMERO_DOC,
+                    '' AS RUC_PROVEEDOR,
+                    'ENERGÍA ELÉCTRICA' AS PROVEEDOR,
+                    COALESCE(NULLIF(t2.TXT_GLOSA, ''), 'ENERGÍA ELÉCTRICA') AS GLOSA_DOC,
+                    'ENERGÍA ELÉCTRICA' AS TXT_NOMBRE_SERVICIO,
+                    t2.COD_PRODUCCION AS referencia,
+                    t1.valor AS CAN_TOTAL_SERV,
+                    ? AS PROCESO
+                FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
+                INNER JOIN prd.PRODUCCION (NOLOCK) t2 ON t1.produccion_id = t2.COD_PRODUCCION
+                WHERE t1.activo = 1
+                  AND (t2.COD_EMPR = ? OR ? = '')
+                  AND (? = '' OR t2.COD_CENTRO = ?)
+                  AND t1.fecha BETWEEN ? AND ?
+                  {$sqlProcFiltro}
+                  AND t1.tipo = 'CP'
+                  AND t1.tipo_det IN ('ENE', 'ENERGIA')
+                ORDER BY t1.fecha, t2.COD_PRODUCCION
+            ", $bindingsENE_det);
+
+            $d_energia = [];
+            foreach ($d_energia_rows as $ene_row) {
+                $d_energia[] = (array)$ene_row;
+            }
         } else {
             $porcentajeenergia_proceso_actual = 0;
             $porcentajeenergia_proceso_todo = 0;
@@ -409,10 +442,45 @@ trait HojaCostoTraits
 
 
         if (!empty($depreciacion_cif)) {
+            $g_depreciacion_mes = [];
             foreach ($depreciacion_cif as $item) { 
                 $nro_mes = (int)$item["NRO_MES"];   
                 if (!isset($g_depreciacion_mes[$nro_mes])) { $g_depreciacion_mes[$nro_mes] = 0; }  
                 $g_depreciacion_mes[$nro_mes] += floatval($item['CAN_TOTAL_SERV']); 
+            }
+
+            // Poblar detalle de depreciación prorrateada para la pestaña Costos Indirectos ($depreciacion)
+            $bindingsDEP_det = array_merge([$codProceso, $cod_empr, $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin], $bindingsProcFiltro);
+            $depreciacion_rows = DB::connection('sqlsrv')->select("
+                SELECT 
+                    'DPR000000000001' AS COD_SERVICIO,
+                    'DEPRECIACIÓN DE ACTIVO FIJO' AS TXT_NOMBRE_PRODUCTO,
+                    t1.valor AS CAN_TOTAL,
+                    t2.COD_CENTRO,
+                    t1.fecha AS FEC_SERVICIO,
+                    t1.fecha AS FEC_EMISION_DOC,
+                    COALESCE(NULLIF(t2.TXT_GLOSA, ''), 'DEPRECIACIÓN DE ACTIVO FIJO') AS REFERENCIA,
+                    'SOLES' AS MONEDA,
+                    0 AS CAN_TIPO_CAMBIO,
+                    t2.COD_PRODUCCION AS DOC,
+                    MONTH(t1.fecha) AS NRO_MES,
+                    0 AS CAN_PORCENTAJE,
+                    ? AS PROCESO
+                FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
+                INNER JOIN prd.PRODUCCION (NOLOCK) t2 ON t1.produccion_id = t2.COD_PRODUCCION
+                WHERE t1.activo = 1
+                  AND (t2.COD_EMPR = ? OR ? = '')
+                  AND (? = '' OR t2.COD_CENTRO = ?)
+                  AND t1.fecha BETWEEN ? AND ?
+                  {$sqlProcFiltro}
+                  AND t1.tipo = 'CP'
+                  AND t1.tipo_det = 'DEP'
+                ORDER BY t1.fecha, t2.COD_PRODUCCION
+            ", $bindingsDEP_det);
+
+            $depreciacion = [];
+            foreach ($depreciacion_rows as $dep_row) {
+                $depreciacion[] = (array)$dep_row;
             }
         } else {
             foreach ($depreciacion as $item) { 
@@ -665,38 +733,38 @@ trait HojaCostoTraits
         }
 
          for ($i = 1; $i <= 12; $i++){ 
-            if (isset($sumaTotalPorMesCV[$i])) {
+            $monto = ($energia_mes[$i] ?? 0);
+            if ($monto <> 0) {
                 $nombre = "SERVICIO DE ELECTRICIDAD";
-                $monto = ($energia_mes[$i] ?? 0);
+                if (!isset($sumaTotalPorMesCV[$i])) {
+                    $sumaTotalPorMesCV[$i] = 0;
+                }
+                $sumaTotalPorMesCV[$i] += $monto;     
 
-                if($monto <> 0){
-                    $sumaTotalPorMesCV[$i] += $monto;     
+                if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                    $sumaProductoMesCV[$nombre][$i] = 0;
+                }
+                $sumaProductoMesCV[$nombre][$i] += $monto;
 
-                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                        $sumaProductoMesCV[$nombre][$i] = 0;
-                    }
-                    $sumaProductoMesCV[$nombre][$i] += $monto;
-
-                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
-                }                    
+                $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
             }
         }
 
          for ($i = 1; $i <= 12; $i++){ 
-            if (isset($sumaTotalPorMesCV[$i])) {
+            $monto = ($depreciacion_mes[$i] ?? 0);
+            if ($monto <> 0) {
                 $nombre = "DEPRECIACIÓN";
-                $monto = ($depreciacion_mes[$i] ?? 0);
+                if (!isset($sumaTotalPorMesCV[$i])) {
+                    $sumaTotalPorMesCV[$i] = 0;
+                }
+                $sumaTotalPorMesCV[$i] += $monto;     
 
-                if($monto <> 0){
-                    $sumaTotalPorMesCV[$i] += $monto;     
+                if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                    $sumaProductoMesCV[$nombre][$i] = 0;
+                }
+                $sumaProductoMesCV[$nombre][$i] += $monto;
 
-                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                        $sumaProductoMesCV[$nombre][$i] = 0;
-                    }
-                    $sumaProductoMesCV[$nombre][$i] += $monto;
-
-                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
-                }                    
+                $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
             }
         }
 
@@ -921,39 +989,39 @@ trait HojaCostoTraits
 
             // Agreamos la energia
             for ($i = 1; $i <= 12; $i++) {
-                if (isset($sumaTotalPorMesCV[$i])) {
+                $monto = ($energia_mes[$i] ?? 0);
+                if ($monto <> 0) {
                     $nombre = "SERVICIO DE ELECTRICIDAD";
-                    $monto = ($energia_mes[$i] ?? 0);
-
-                    if ($monto <> 0) {
-                        $sumaTotalPorMesCV[$i] += $monto;
-
-                        if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                            $sumaProductoMesCV[$nombre][$i] = 0;
-                        }
-                        $sumaProductoMesCV[$nombre][$i] += $monto;
-
-                        $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+                    if (!isset($sumaTotalPorMesCV[$i])) {
+                        $sumaTotalPorMesCV[$i] = 0;
                     }
+                    $sumaTotalPorMesCV[$i] += $monto;
+
+                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                        $sumaProductoMesCV[$nombre][$i] = 0;
+                    }
+                    $sumaProductoMesCV[$nombre][$i] += $monto;
+
+                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
                 }
             }
 
             // Agreamos la depreciacion
-             for ($i = 1; $i <= 12; $i++){
-                if (isset($sumaTotalPorMesCV[$i])) {
+            for ($i = 1; $i <= 12; $i++){
+                $monto = ($depreciacion_mes[$i] ?? 0);
+                if ($monto <> 0) {
                     $nombre = "DEPRECIACIÓN";
-                    $monto = ($depreciacion_mes[$i] ?? 0);
-
-                    if($monto <> 0){
-                        $sumaTotalPorMesCV[$i] += $monto;
-
-                        if (!isset($sumaProductoMesCV[$nombre][$i])) {
-                            $sumaProductoMesCV[$nombre][$i] = 0;
-                        }
-                        $sumaProductoMesCV[$nombre][$i] += $monto;
-
-                        $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
+                    if (!isset($sumaTotalPorMesCV[$i])) {
+                        $sumaTotalPorMesCV[$i] = 0;
                     }
+                    $sumaTotalPorMesCV[$i] += $monto;
+
+                    if (!isset($sumaProductoMesCV[$nombre][$i])) {
+                        $sumaProductoMesCV[$nombre][$i] = 0;
+                    }
+                    $sumaProductoMesCV[$nombre][$i] += $monto;
+
+                    $sumaTotalPorProductoCV[] = ["producto" => $nombre, "total" => $monto];
                 }
             }
 

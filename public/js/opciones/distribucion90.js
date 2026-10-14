@@ -1,24 +1,20 @@
 $(document).ready(function () {
 
-    let idopcion = $('#idopcion').val();
-    let _token = $('input[name="_token"]').val();
-    let carpeta = $('#carpeta').val() || ''; // Ruta base (ej. /meta)
-
     // Inicializar Select2 en el combo de centros si está disponible
     if ($.fn.select2) {
-        $('#cod_centro').select2();
+        $('#cod_centro').select2({ width: '100%' });
     }
 
-    // Botón Buscar Reporte
-    $(".distribucion90").on('click', '.buscarreporte', function (event) {
+    // Botón Buscar Reporte (con delegación al documento para máxima compatibilidad)
+    $(document).on('click', '.buscarreporte', function (event) {
         event.preventDefault();
 
         let fechainicio = $('#fechainicio').val();
-        let fechafin = $('#fechafin').val();
-        let cod_centro = $('#cod_centro').val();
+        let fechafin    = $('#fechafin').val();
+        let cod_centro  = $('#cod_centro').val() || 'TOD';
 
         // Validaciones en cliente
-        if (fechainicio === '') {
+        if (!fechainicio) {
             if (typeof alerterrorajax === 'function') {
                 alerterrorajax("Seleccione una fecha de inicio.");
             } else {
@@ -27,7 +23,7 @@ $(document).ready(function () {
             return false;
         }
 
-        if (fechafin === '') {
+        if (!fechafin) {
             if (typeof alerterrorajax === 'function') {
                 alerterrorajax("Seleccione una fecha fin.");
             } else {
@@ -45,6 +41,25 @@ $(document).ready(function () {
             return false;
         }
 
+        // Obtener idopcion dinámicamente
+        let idopcion = $('#idopcion').val();
+        if (!idopcion) {
+            let pathParts = window.location.pathname.split('/');
+            idopcion = pathParts[pathParts.length - 1];
+        }
+
+        // Obtener token CSRF dinámicamente
+        let _token = $('#token').val() || $('input[name="_token"]').val();
+
+        // Obtener y normalizar carpeta base (ej. /meta)
+        let carpeta = $('#carpeta').val() || '';
+        if (carpeta.endsWith('/')) {
+            carpeta = carpeta.slice(0, -1);
+        }
+        if (!carpeta && window.location.pathname.startsWith('/meta')) {
+            carpeta = '/meta';
+        }
+
         let data = {
             _token: _token,
             fechainicio: fechainicio,
@@ -57,9 +72,11 @@ $(document).ready(function () {
             abrircargando();
         }
 
+        let urlAjax = carpeta + "/ajax-buscar-distribucion-90";
+
         $.ajax({
             type: "POST",
-            url: carpeta + "/ajax-buscar-distribucion-90",
+            url: urlAjax,
             data: data,
             dataType: "json",
             success: function (response) {
@@ -80,23 +97,26 @@ $(document).ready(function () {
                 if (typeof cerrarcargando === 'function') {
                     cerrarcargando();
                 }
+                console.error("Error AJAX distribucion 90:", xhr.status, xhr.responseText);
                 if (typeof error500 === 'function') {
                     error500(xhr);
+                } else if (typeof alerterrorajax === 'function') {
+                    alerterrorajax("Ocurrió un error al procesar la solicitud (Código " + xhr.status + ").");
                 } else {
-                    alert("Ocurrió un error al procesar la solicitud (Error 500).");
+                    alert("Ocurrió un error al procesar la solicitud (Código " + xhr.status + ").");
                 }
             }
         });
     });
 
-    // Botón Exportar Excel
-    $(".distribucion90").on('click', '.descargararchivo', function (event) {
+    // Botón Exportar Excel (con delegación al documento)
+    $(document).on('click', '.descargararchivo', function (event) {
         event.preventDefault();
 
         let fechainicio = $('#fechainicio').val();
-        let fechafin = $('#fechafin').val();
+        let fechafin    = $('#fechafin').val();
 
-        if (fechainicio === '') {
+        if (!fechainicio) {
             if (typeof alerterrorajax === 'function') {
                 alerterrorajax("Seleccione una fecha de inicio.");
             } else {
@@ -105,13 +125,21 @@ $(document).ready(function () {
             return false;
         }
 
-        if (fechafin === '') {
+        if (!fechafin) {
             if (typeof alerterrorajax === 'function') {
                 alerterrorajax("Seleccione una fecha fin.");
             } else {
                 alert("Seleccione una fecha fin.");
             }
             return false;
+        }
+
+        let carpeta = $('#carpeta').val() || '';
+        if (carpeta.endsWith('/')) {
+            carpeta = carpeta.slice(0, -1);
+        }
+        if (!carpeta && window.location.pathname.startsWith('/meta')) {
+            carpeta = '/meta';
         }
 
         let urlDescarga = $('#formdescargar').attr('action') || (carpeta + '/descargar-distribucion-90-excel');

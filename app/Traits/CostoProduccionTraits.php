@@ -922,53 +922,53 @@ trait CostoProduccionTraits
                 }
 
 
-                // Prorrateo de Gastos Vinculados (ALM.GASTOS_VINCULADOS_KARDEX) para Compras
-                if ($row['COD_OPERACION'] == "CPR") {
-                    static $sp_poblado_cache = [];
-                    $periodo_gv = date('Y-m', strtotime($fecha_operar));
-                    $key_sp = $row['COD_EMPR'] . '_' . $periodo_gv;
-
-                    if (!isset($sp_poblado_cache[$key_sp])) {
-                        $sp_poblado_cache[$key_sp] = true;
-                        try {
-                            \Illuminate\Support\Facades\DB::select("EXEC ALM.PA_POBLAR_GASTOS_VINCULADOS_KARDEX @COD_EMPR = ?, @FEC_INI = ?, @FEC_FIN = ?, @NRO_CUENTA = '201111'", [
-                                $row['COD_EMPR'],
-                                $fecha_ini,
-                                $fecha_fin
-                            ]);
-                        } catch (\Exception $eSp) {}
-                    }
-
-                    static $gv_cache = [];
-                    $key_gv = $row['COD_EMPR'] . '_' . $periodo_gv . '_' . str_replace(' ', '', $row["PROCESO"]);
-
-                    if (!isset($gv_cache[$key_gv])) {
-                        $gv_cache[$key_gv] = \Illuminate\Support\Facades\DB::table('ALM.GASTOS_VINCULADOS_KARDEX')
-                            ->where('COD_EMPR', $row['COD_EMPR'])
-                            ->where('PERIODO', $periodo_gv)
-                            ->where('PROCESO_KARDEX', str_replace(' ', '', $row["PROCESO"]))
-                            ->where('IND_ACTIVO', 1)
-                            ->sum('MONTO_TOTAL');
-                    }
-
-
-                    $total_monto_gv = floatval($gv_cache[$key_gv]);
-                    if ($total_monto_gv > 0) {
-                        static $total_kg_compras_cache = [];
-                        if (!isset($total_kg_compras_cache[$key_gv])) {
-                            $total_kg_compras_cache[$key_gv] = \Illuminate\Support\Facades\DB::table('dbo.tb_DatosKardex')
-                                ->where('COD_EMPR', $row['COD_EMPR'])
-                                ->where('COD_OPERACION', 'CPR')
-                                ->whereRaw("FORMAT(FEC_EMISION, 'yyyy-MM') = ?", [$periodo_gv])
-                                ->sum('CAN_PRODUCTO');
-                        }
-                        $total_kg_compras = floatval($total_kg_compras_cache[$key_gv]);
-                        if ($total_kg_compras > 0) {
-                            $factor_flete_unitario = $total_monto_gv / $total_kg_compras;
-                            $row["CAN_PRECIO_COSTO"] = floatval($row["CAN_PRECIO_COSTO"]) + $factor_flete_unitario;
-                        }
-                    }
-                }
+                // Prorrateo de Gastos Vinculados (ALM.GASTOS_VINCULADOS_KARDEX) para Compras (DESACTIVADO A SOLICITUD DE USUARIO)
+                // if ($row['COD_OPERACION'] == "CPR") {
+                //     static $sp_poblado_cache = [];
+                //     $periodo_gv = date('Y-m', strtotime($fecha_operar));
+                //     $key_sp = $row['COD_EMPR'] . '_' . $periodo_gv;
+                // 
+                //     if (!isset($sp_poblado_cache[$key_sp])) {
+                //         $sp_poblado_cache[$key_sp] = true;
+                //         try {
+                //             \Illuminate\Support\Facades\DB::select("EXEC ALM.PA_POBLAR_GASTOS_VINCULADOS_KARDEX @COD_EMPR = ?, @FEC_INI = ?, @FEC_FIN = ?, @NRO_CUENTA = '201111'", [
+                //                 $row['COD_EMPR'],
+                //                 $fecha_ini,
+                //                 $fecha_fin
+                //             ]);
+                //         } catch (\Exception $eSp) {}
+                //     }
+                // 
+                //     static $gv_cache = [];
+                //     $key_gv = $row['COD_EMPR'] . '_' . $periodo_gv . '_' . str_replace(' ', '', $row["PROCESO"]);
+                // 
+                //     if (!isset($gv_cache[$key_gv])) {
+                //         $gv_cache[$key_gv] = \Illuminate\Support\Facades\DB::table('ALM.GASTOS_VINCULADOS_KARDEX')
+                //             ->where('COD_EMPR', $row['COD_EMPR'])
+                //             ->where('PERIODO', $periodo_gv)
+                //             ->where('PROCESO_KARDEX', str_replace(' ', '', $row["PROCESO"]))
+                //             ->where('IND_ACTIVO', 1)
+                //             ->sum('MONTO_TOTAL');
+                //     }
+                // 
+                // 
+                //     $total_monto_gv = floatval($gv_cache[$key_gv]);
+                //     if ($total_monto_gv > 0) {
+                //         static $total_kg_compras_cache = [];
+                //         if (!isset($total_kg_compras_cache[$key_gv])) {
+                //             $total_kg_compras_cache[$key_gv] = \Illuminate\Support\Facades\DB::table('dbo.tb_DatosKardex')
+                //                 ->where('COD_EMPR', $row['COD_EMPR'])
+                //                 ->where('COD_OPERACION', 'CPR')
+                //                 ->whereRaw("FORMAT(FEC_EMISION, 'yyyy-MM') = ?", [$periodo_gv])
+                //                 ->sum('CAN_PRODUCTO');
+                //         }
+                //         $total_kg_compras = floatval($total_kg_compras_cache[$key_gv]);
+                //         if ($total_kg_compras > 0) {
+                //             $factor_flete_unitario = $total_monto_gv / $total_kg_compras;
+                //             $row["CAN_PRECIO_COSTO"] = floatval($row["CAN_PRECIO_COSTO"]) + $factor_flete_unitario;
+                //         }
+                //     }
+                // }
 
                 if ($esRecalculo == "2") {
                     $registroKX = ALMRegistroKardex::Where('COD_REGISTRO_INVENTARIO', $row['COD_REGISTRO_INVENTARIO'])
