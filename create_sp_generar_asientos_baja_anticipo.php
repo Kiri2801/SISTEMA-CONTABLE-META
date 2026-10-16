@@ -59,10 +59,18 @@ BEGIN
         OUTER APPLY (
             SELECT AST.COD_ASIENTO 
             FROM WEB.asientos (NOLOCK) AS AST 
-            WHERE AST.NRO_SERIE = LIQ.NRO_SERIE 
-              AND TRY_CAST(AST.NRO_DOC AS INTEGER) = TRY_CAST(LIQ.NRO_DOC AS INTEGER) 
-              AND AST.COD_EMPR_CLI = LIQ.COD_EMPR_EMISOR 
-              AND AST.COD_ESTADO = 1
+            WHERE AST.COD_ESTADO = 1
+              AND AST.COD_EMPR = LIQ.COD_EMPR
+              AND LTRIM(RTRIM(AST.NRO_SERIE)) = LTRIM(RTRIM(LIQ.NRO_SERIE)) 
+              AND LTRIM(RTRIM(AST.COD_EMPR_CLI)) = LTRIM(RTRIM(LIQ.COD_EMPR_EMISOR))
+              AND (
+                  LTRIM(RTRIM(AST.NRO_DOC)) = LTRIM(RTRIM(LIQ.NRO_DOC))
+                  OR (
+                      TRY_CAST(RTRIM(LTRIM(AST.NRO_DOC)) AS BIGINT) IS NOT NULL 
+                      AND TRY_CAST(RTRIM(LTRIM(LIQ.NRO_DOC)) AS BIGINT) IS NOT NULL 
+                      AND TRY_CAST(RTRIM(LTRIM(AST.NRO_DOC)) AS BIGINT) = TRY_CAST(RTRIM(LTRIM(LIQ.NRO_DOC)) AS BIGINT)
+                  )
+              )
         ) AS AST3
         WHERE LIQ.COD_ESTADO = 1 
           AND LIQ.COD_CATEGORIA_TIPO_DOC = 'TDO0000000000004'
@@ -83,6 +91,28 @@ BEGIN
             UNION
             SELECT AST3_COD_ASIENTO AS COD_ASIENTO FROM #LIQUIDACIONES_RAW WHERE AST3_COD_ASIENTO IS NOT NULL AND AST3_COD_ASIENTO <> ''
         ) AS T;
+
+        -- Inactivar además cualquier asiento previo que coincida por serie, doc y emisor
+        INSERT INTO #ASIENTOS_INACTIVAR (COD_ASIENTO)
+        SELECT DISTINCT AST.COD_ASIENTO
+        FROM WEB.asientos (NOLOCK) AST
+        INNER JOIN #LIQUIDACIONES_RAW LIQ ON AST.COD_EMPR = LIQ.COD_EMPR
+        WHERE AST.COD_ESTADO = 1
+          AND (
+              AST.TXT_REFERENCIA = LIQ.COD_DOCUMENTO_CTBLE
+              OR (
+                  LTRIM(RTRIM(AST.NRO_SERIE)) = LTRIM(RTRIM(LIQ.NRO_SERIE)) 
+                  AND LTRIM(RTRIM(AST.COD_EMPR_CLI)) = LTRIM(RTRIM(LIQ.COD_EMPR_EMISOR))
+                  AND (
+                      LTRIM(RTRIM(AST.NRO_DOC)) = LTRIM(RTRIM(LIQ.NRO_DOC))
+                      OR (
+                          TRY_CAST(RTRIM(LTRIM(AST.NRO_DOC)) AS BIGINT) IS NOT NULL 
+                          AND TRY_CAST(RTRIM(LTRIM(LIQ.NRO_DOC)) AS BIGINT) IS NOT NULL 
+                          AND TRY_CAST(RTRIM(LTRIM(AST.NRO_DOC)) AS BIGINT) = TRY_CAST(RTRIM(LTRIM(LIQ.NRO_DOC)) AS BIGINT)
+                      )
+                  )
+              )
+          );
 
         UPDATE WEB.asientos
         SET COD_ESTADO = 0

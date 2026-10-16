@@ -28,6 +28,7 @@ class Kernel extends ConsoleKernel
         DescargarReporteKardexCommand::class,
         \App\Console\Commands\AuditarRHDiario::class,
         \App\Console\Commands\GenerarAsientosLiquidacionesCommand::class,
+        \App\Console\Commands\AuditarCuadreEstadosFinancierosCommand::class,
     ];
 
     /**
@@ -39,6 +40,7 @@ class Kernel extends ConsoleKernel
     protected function schedule(Schedule $schedule)
     {
         $schedule->command('rh:auditar-diario')->dailyAt('17:00');
+        $schedule->command('finanzas:auditar-cuadre')->dailyAt('06:00');
     }
 
     /**

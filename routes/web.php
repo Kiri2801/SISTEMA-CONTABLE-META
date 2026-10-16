@@ -226,7 +226,16 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/exportar-excel-historial-migrar-operacion-caja', 'HistorialMigrarOperacionCajaController@actionExportarExcelHistorialMigrarOperacionCaja');
     Route::any('/ajax-modal-detalle-historial-migrar-operacion-caja', 'HistorialMigrarOperacionCajaController@actionAjaxModalDetalleHistorialMigrarOperacionCaja');
 
-    Route::any('/gestion-historial-migrar-ventas/{idopcion?}', 'HistorialMigrarVentasController@actionListarHistorialMigrarVentas');
+    Route::any('/gestion-asientos-ventas/{idopcion?}', 'VentaAsientoController@actionListarAsientosVentas');
+    Route::any('/ajax-listar-asientos-ventas', 'VentaAsientoController@actionAjaxListarAsientosVentas');
+    Route::any('/ajax-modal-detalle-asiento-venta', 'VentaAsientoController@actionAjaxModalDetalleAsientoVenta');
+    Route::any('/ajax-modal-configurar-cuenta-producto-venta', 'VentaAsientoController@actionAjaxModalConfigurarCuentaProductoVenta');
+    Route::any('/ajax-guardar-cuenta-producto-venta', 'VentaAsientoController@actionAjaxGuardarCuentaProductoVenta');
+    Route::any('/ajax-generar-asiento-venta', 'VentaAsientoController@actionAjaxGenerarAsientoVenta');
+    Route::any('/ajax-generar-asientos-ventas-masivo', 'VentaAsientoController@actionAjaxGenerarAsientosVentasMasivo');
+    Route::any('/exportar-excel-asientos-ventas', 'VentaAsientoController@actionExportarExcelAsientosVentas');
+
+    Route::any('/gestion-historial-migrar-ventas/{idopcion?}', 'VentaAsientoController@actionListarAsientosVentas');
     Route::any('/ajax-listar-historial-migrar-ventas', 'HistorialMigrarVentasController@actionAjaxListarHistorialMigrarVentas');
     Route::any('/exportar-excel-historial-migrar-ventas', 'HistorialMigrarVentasController@actionExportarExcelHistorialMigrarVentas');
     Route::any('/ajax-modal-detalle-historial-migrar-ventas', 'HistorialMigrarVentasController@actionAjaxModalDetalleHistorialMigrarVentas');

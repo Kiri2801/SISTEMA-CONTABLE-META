@@ -1,0 +1,289 @@
+<?php
+require 'vendor/autoload.php';
+$app = require_once 'bootstrap/app.php';
+$kernel = $app->make(Illuminate\Contracts\Console\Kernel::class);
+$kernel->bootstrap();
+
+use Illuminate\Support\Facades\DB;
+
+$sp1 = "
+IF OBJECT_ID('[WEB].[REVERTIR_ASIENTO_COMPRA_POR_DIARIO]', 'P') IS NOT NULL
+    DROP PROCEDURE [WEB].[REVERTIR_ASIENTO_COMPRA_POR_DIARIO];
+";
+
+$sp1_create = "
+CREATE PROCEDURE [WEB].[REVERTIR_ASIENTO_COMPRA_POR_DIARIO]
+    @COD_ASIENTO_ORIGEN   VARCHAR(16),
+    @COD_USUARIO          VARCHAR(50) = 'ADMIN',
+    @PREFIJO_ASIENTO      VARCHAR(10) = 'ASIADI',
+    @PREFIJO_MOVIMIENTO   VARCHAR(10) = 'ASMOIA',
+    @COD_ASIENTO_GENERADO VARCHAR(16) OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF NOT EXISTS (
+        SELECT 1 
+        FROM WEB.asientos WITH (NOLOCK)
+        WHERE COD_ASIENTO = @COD_ASIENTO_ORIGEN
+          AND COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000004'
+          AND COD_ESTADO = 1
+          AND ISNULL(IND_EXTORNO, '0') <> '1'
+    )
+    BEGIN
+        SET @COD_ASIENTO_GENERADO = '';
+        RETURN;
+    END
+
+    DECLARE @MAX_AST INT = 0;
+    SELECT @MAX_AST = ISNULL(MAX(CAST(RIGHT(COD_ASIENTO, 10) AS INT)), 0)
+    FROM WEB.asientos WITH (NOLOCK)
+    WHERE COD_ASIENTO LIKE @PREFIJO_ASIENTO + '%';
+
+    SET @MAX_AST = @MAX_AST + 1;
+    SET @COD_ASIENTO_GENERADO = @PREFIJO_ASIENTO + RIGHT('0000000000' + CAST(@MAX_AST AS VARCHAR(10)), 10);
+
+    INSERT INTO WEB.asientos (
+        COD_ASIENTO,
+        COD_EMPR,
+        COD_CENTRO,
+        COD_PERIODO,
+        COD_CATEGORIA_TIPO_ASIENTO,
+        TXT_CATEGORIA_TIPO_ASIENTO,
+        NRO_ASIENTO,
+        FEC_ASIENTO,
+        TXT_GLOSA,
+        COD_CATEGORIA_ESTADO_ASIENTO,
+        TXT_CATEGORIA_ESTADO_ASIENTO,
+        COD_CATEGORIA_MONEDA,
+        TXT_CATEGORIA_MONEDA,
+        CAN_TIPO_CAMBIO,
+        CAN_TOTAL_DEBE,
+        CAN_TOTAL_HABER,
+        COD_ASIENTO_EXTORNO,
+        COD_ASIENTO_EXTORNADO,
+        IND_EXTORNO,
+        COD_ASIENTO_MODELO,
+        TXT_TIPO_REFERENCIA,
+        TXT_REFERENCIA,
+        COD_ESTADO,
+        COD_USUARIO_CREA_AUD,
+        FEC_USUARIO_CREA_AUD,
+        COD_MOTIVO_EXTORNO,
+        GLOSA_EXTORNO,
+        COD_EMPR_CLI,
+        TXT_EMPR_CLI,
+        COD_CATEGORIA_TIPO_DOCUMENTO,
+        TXT_CATEGORIA_TIPO_DOCUMENTO,
+        NRO_SERIE,
+        NRO_DOC,
+        FEC_DETRACCION,
+        NRO_DETRACCION,
+        CAN_DESCUENTO_DETRACCION,
+        CAN_TOTAL_DETRACCION,
+        COD_CATEGORIA_TIPO_DOCUMENTO_REF,
+        TXT_CATEGORIA_TIPO_DOCUMENTO_REF,
+        NRO_SERIE_REF,
+        NRO_DOC_REF,
+        FEC_VENCIMIENTO,
+        IND_AFECTO
+    )
+    SELECT 
+        @COD_ASIENTO_GENERADO,
+        A.COD_EMPR,
+        A.COD_CENTRO,
+        A.COD_PERIODO,
+        'TAS0000000000007',
+        'DIARIO',
+        '',
+        A.FEC_ASIENTO,
+        'REVERSION DE COMPRA: ' + ISNULL(A.TXT_GLOSA, ''),
+        'IACHTE0000000025',
+        'CONFIRMADO',
+        A.COD_CATEGORIA_MONEDA,
+        A.TXT_CATEGORIA_MONEDA,
+        A.CAN_TIPO_CAMBIO,
+        A.CAN_TOTAL_HABER,
+        A.CAN_TOTAL_DEBE,
+        '',
+        @COD_ASIENTO_ORIGEN,
+        '1',
+        A.COD_ASIENTO_MODELO,
+        'WEB.asientos',
+        @COD_ASIENTO_ORIGEN,
+        1,
+        @COD_USUARIO,
+        GETDATE(),
+        '',
+        '',
+        A.COD_EMPR_CLI,
+        A.TXT_EMPR_CLI,
+        A.COD_CATEGORIA_TIPO_DOCUMENTO,
+        A.TXT_CATEGORIA_TIPO_DOCUMENTO,
+        A.NRO_SERIE,
+        A.NRO_DOC,
+        A.FEC_DETRACCION,
+        A.NRO_DETRACCION,
+        A.CAN_DESCUENTO_DETRACCION,
+        A.CAN_TOTAL_DETRACCION,
+        A.COD_CATEGORIA_TIPO_DOCUMENTO_REF,
+        A.TXT_CATEGORIA_TIPO_DOCUMENTO_REF,
+        A.NRO_SERIE_REF,
+        A.NRO_DOC_REF,
+        A.FEC_VENCIMIENTO,
+        A.IND_AFECTO
+    FROM WEB.asientos A WITH (NOLOCK)
+    WHERE A.COD_ASIENTO = @COD_ASIENTO_ORIGEN;
+
+    DECLARE @MAX_MOV INT = 0;
+    SELECT @MAX_MOV = ISNULL(MAX(CAST(RIGHT(COD_ASIENTO_MOVIMIENTO, 10) AS INT)), 0)
+    FROM WEB.asientomovimientos WITH (NOLOCK)
+    WHERE COD_ASIENTO_MOVIMIENTO LIKE @PREFIJO_MOVIMIENTO + '%';
+
+    INSERT INTO WEB.asientomovimientos (
+        COD_ASIENTO_MOVIMIENTO,
+        COD_EMPR,
+        COD_CENTRO,
+        COD_ASIENTO,
+        COD_CUENTA_CONTABLE,
+        TXT_CUENTA_CONTABLE,
+        TXT_GLOSA,
+        CAN_DEBE_MN,
+        CAN_HABER_MN,
+        CAN_DEBE_ME,
+        CAN_HABER_ME,
+        NRO_LINEA,
+        COD_CUO,
+        IND_EXTORNO,
+        TXT_TIPO_REFERENCIA,
+        TXT_REFERENCIA,
+        COD_ESTADO,
+        COD_USUARIO_CREA_AUD,
+        FEC_USUARIO_CREA_AUD,
+        COD_DOC_CTBLE_REF,
+        COD_ORDEN_REF,
+        COD_EMPR_CLI_REF,
+        TXT_EMPR_CLI_REF,
+        DOCUMENTO_REF
+    )
+    SELECT 
+        @PREFIJO_MOVIMIENTO + RIGHT('0000000000' + CAST(@MAX_MOV + ROW_NUMBER() OVER (ORDER BY M.NRO_LINEA, M.COD_ASIENTO_MOVIMIENTO) AS VARCHAR(10)), 10),
+        M.COD_EMPR,
+        M.COD_CENTRO,
+        @COD_ASIENTO_GENERADO,
+        M.COD_CUENTA_CONTABLE,
+        M.TXT_CUENTA_CONTABLE,
+        'REVERSION: ' + ISNULL(M.TXT_GLOSA, ''),
+        M.CAN_HABER_MN,
+        M.CAN_DEBE_MN,
+        M.CAN_HABER_ME,
+        M.CAN_DEBE_ME,
+        M.NRO_LINEA,
+        M.COD_CUO,
+        '1',
+        'WEB.asientomovimientos',
+        M.COD_ASIENTO_MOVIMIENTO,
+        1,
+        @COD_USUARIO,
+        GETDATE(),
+        M.COD_DOC_CTBLE_REF,
+        M.COD_ORDEN_REF,
+        M.COD_EMPR_CLI_REF,
+        M.TXT_EMPR_CLI_REF,
+        M.DOCUMENTO_REF
+    FROM WEB.asientomovimientos M WITH (NOLOCK)
+    WHERE M.COD_ASIENTO = @COD_ASIENTO_ORIGEN
+      AND M.COD_ESTADO = 1;
+
+    UPDATE WEB.asientos
+    SET IND_EXTORNO = '1',
+        COD_ASIENTO_EXTORNO = @COD_ASIENTO_GENERADO,
+        COD_USUARIO_MODIF_AUD = @COD_USUARIO,
+        FEC_USUARIO_MODIF_AUD = GETDATE()
+    WHERE COD_ASIENTO = @COD_ASIENTO_ORIGEN;
+
+END
+";
+
+$sp2 = "
+IF OBJECT_ID('[WEB].[REVERTIR_MASIVO_ASIENTOS_COMPRAS_DIARIO]', 'P') IS NOT NULL
+    DROP PROCEDURE [WEB].[REVERTIR_MASIVO_ASIENTOS_COMPRAS_DIARIO];
+";
+
+$sp2_create = "
+CREATE PROCEDURE [WEB].[REVERTIR_MASIVO_ASIENTOS_COMPRAS_DIARIO]
+    @COD_USUARIO             VARCHAR(50) = 'ADMIN',
+    @CANTIDAD_PROCESADOS     INT OUTPUT
+AS
+BEGIN
+    SET NOCOUNT ON;
+
+    IF OBJECT_ID('tempdb..#COMPRAS_REVERTIR') IS NOT NULL DROP TABLE #COMPRAS_REVERTIR;
+
+    SELECT DISTINCT A.COD_ASIENTO
+    INTO #COMPRAS_REVERTIR
+    FROM WEB.asientos A WITH (NOLOCK)
+    WHERE A.COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000004'
+      AND A.COD_ESTADO = 1
+      AND ISNULL(A.IND_EXTORNO, '0') <> '1'
+      AND EXISTS (
+          SELECT 1 
+          FROM WEB.asientomovimientos M1 WITH (NOLOCK)
+          WHERE M1.COD_ASIENTO = A.COD_ASIENTO
+            AND M1.COD_ESTADO = 1
+            AND (M1.TXT_CUENTA_CONTABLE LIKE '455110%' OR M1.TXT_CUENTA_CONTABLE LIKE '451110%' OR M1.TXT_CUENTA_CONTABLE LIKE '45111%')
+            AND (M1.CAN_DEBE_MN > 0 OR M1.CAN_DEBE_ME > 0)
+      )
+      AND EXISTS (
+          SELECT 1 
+          FROM WEB.asientomovimientos M2 WITH (NOLOCK)
+          WHERE M2.COD_ASIENTO = A.COD_ASIENTO
+            AND M2.COD_ESTADO = 1
+            AND M2.TXT_CUENTA_CONTABLE LIKE '4551%'
+            AND (M2.CAN_HABER_MN > 0 OR M2.CAN_HABER_ME > 0)
+      );
+
+    SET @CANTIDAD_PROCESADOS = 0;
+
+    DECLARE @COD_ASIENTO_ACTUAL VARCHAR(16);
+    DECLARE @NUEVO_ASIENTO_GENERADO VARCHAR(16);
+
+    DECLARE cur_reversion CURSOR LOCAL FAST_FORWARD FOR
+    SELECT COD_ASIENTO FROM #COMPRAS_REVERTIR;
+
+    OPEN cur_reversion;
+    FETCH NEXT FROM cur_reversion INTO @COD_ASIENTO_ACTUAL;
+
+    WHILE @@FETCH_STATUS = 0
+    BEGIN
+        EXEC WEB.REVERTIR_ASIENTO_COMPRA_POR_DIARIO 
+            @COD_ASIENTO_ORIGEN   = @COD_ASIENTO_ACTUAL,
+            @COD_USUARIO          = @COD_USUARIO,
+            @COD_ASIENTO_GENERADO = @NUEVO_ASIENTO_GENERADO OUTPUT;
+
+        IF @NUEVO_ASIENTO_GENERADO IS NOT NULL AND @NUEVO_ASIENTO_GENERADO <> ''
+        BEGIN
+            SET @CANTIDAD_PROCESADOS = @CANTIDAD_PROCESADOS + 1;
+        END
+
+        FETCH NEXT FROM cur_reversion INTO @COD_ASIENTO_ACTUAL;
+    END
+
+    CLOSE cur_reversion;
+    DEALLOCATE cur_reversion;
+
+END
+";
+
+try {
+    DB::connection('sqlsrv')->statement($sp1);
+    DB::connection('sqlsrv')->statement($sp1_create);
+    echo "Stored Procedure [WEB].[REVERTIR_ASIENTO_COMPRA_POR_DIARIO] creado exitosamente.\n";
+
+    DB::connection('sqlsrv')->statement($sp2);
+    DB::connection('sqlsrv')->statement($sp2_create);
+    echo "Stored Procedure [WEB].[REVERTIR_MASIVO_ASIENTOS_COMPRAS_DIARIO] creado exitosamente.\n";
+
+} catch (\Exception $e) {
+    echo "ERROR: " . $e->getMessage() . "\n";
+}

@@ -13,3 +13,7 @@ yarn-error.log
 /public/js/app.js
 /resources/assets/js/app.js
 /app/Console/Kernel.php
+scratch/
+*.log
+~$*
+/storage/**/*.xlsx
