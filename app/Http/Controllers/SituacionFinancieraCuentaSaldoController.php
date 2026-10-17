@@ -73,47 +73,64 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         return $map;
     }
 
-    private function buildAgrupado($datos_view, $pa_colec)
+    private function buildAgrupado($rows_sf, $pa_colec, $periodo_fin_id)
     {
         $pa_map = $this->buildPaMap($pa_colec);
         $agrupado = [];
 
-        // 1. Single pass aggregation using native arrays (100x faster than Laravel Collections)
-        foreach ($datos_view as $item) {
-            $n1 = $item->nivel1;
-            $n2 = $item->nivel2;
-            $n3 = $item->nivel3;
-            $emp = $item->nom_empresa;
+        $curN1 = '';
+        $curN2 = '';
+        $curN3 = '';
+
+        foreach ($rows_sf as $item) {
+            $cab = trim($item['IND_CAB'] ?? '');
+            $tit = trim($item['TITULO'] ?? '');
             
-            $monto = $this->toFloat($item->CAN_DEBE_MN) - $this->toFloat($item->CAN_HABER_MN);
-            
-            if (!isset($agrupado[$n1])) {
-                $agrupado[$n1] = ['total' => 0.0, 'grupos' => []];
+            if ($cab === 'B') {
+                $curN1 = $tit;
+                $curN2 = '';
+                $curN3 = '';
+            } elseif ($cab === 'C') {
+                $curN2 = $tit;
+                $curN3 = '';
+            } elseif ($cab === 'D') {
+                $curN3 = $tit;
+            } elseif ($cab === 'E') {
+                $emp = $tit;
+                $monto = $this->toFloat($item[$periodo_fin_id] ?? 0);
+
+                if (empty($curN1) || empty($curN2) || empty($curN3)) {
+                    continue;
+                }
+
+                if (!isset($agrupado[$curN1])) {
+                    $agrupado[$curN1] = ['total' => 0.0, 'grupos' => []];
+                }
+                $agrupado[$curN1]['total'] += $monto;
+
+                if (!isset($agrupado[$curN1]['grupos'][$curN2])) {
+                    $agrupado[$curN1]['grupos'][$curN2] = ['total' => 0.0, 'subgrupos' => []];
+                }
+                $agrupado[$curN1]['grupos'][$curN2]['total'] += $monto;
+
+                if (!isset($agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3])) {
+                    $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3] = ['total' => 0.0, 'empresas' => []];
+                }
+                $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['total'] += $monto;
+
+                if (!isset($agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp])) {
+                    $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp] = [
+                        'monto_view' => 0.0,
+                        'monto_pa' => 0.0,
+                        'diferencia' => 0.0,
+                        'txt_cuenta_contable' => ''
+                    ];
+                }
+                $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp]['monto_view'] += $monto;
             }
-            $agrupado[$n1]['total'] += $monto;
-            
-            if (!isset($agrupado[$n1]['grupos'][$n2])) {
-                $agrupado[$n1]['grupos'][$n2] = ['total' => 0.0, 'subgrupos' => []];
-            }
-            $agrupado[$n1]['grupos'][$n2]['total'] += $monto;
-            
-            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3])) {
-                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3] = ['total' => 0.0, 'empresas' => []];
-            }
-            $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['total'] += $monto;
-            
-            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp])) {
-                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp] = [
-                    'monto_view' => 0.0,
-                    'monto_pa' => 0.0,
-                    'diferencia' => 0.0,
-                    'txt_cuenta_contable' => $item->TXT_CUENTA_CONTABLE ?? ''
-                ];
-            }
-            $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp]['monto_view'] += $monto;
         }
 
-        // 2. Post-process to calculate PA and differences
+        // Post-process to calculate PA and differences
         foreach ($agrupado as $n1 => &$dataN1) {
             $nivel1_text = strtoupper($n1);
             $ind_cp_val  = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
@@ -133,68 +150,66 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         return collect($agrupado);
     }
 
-    private function buildAgrupadoMensual($agrupado, $datos_view, $pa_colec, $cod_periodo)
+    private function buildAgrupadoMensual($rows_sf, $pa_por_periodo, $listaperiodos)
     {
-        $pa_map = $this->buildPaMap($pa_colec);
+        $agrupado = [];
+        $curN1 = '';
+        $curN2 = '';
+        $curN3 = '';
 
-        foreach ($datos_view as $item) {
-            $n1 = $item->nivel1;
-            $n2 = $item->nivel2;
-            $n3 = $item->nivel3;
-            $emp = $item->nom_empresa;
+        foreach ($rows_sf as $item) {
+            $cab = trim($item['IND_CAB'] ?? '');
+            $tit = trim($item['TITULO'] ?? '');
             
-            $monto = $this->toFloat($item->CAN_DEBE_MN) - $this->toFloat($item->CAN_HABER_MN);
-            
-            if (!isset($agrupado[$n1])) {
-                $agrupado[$n1] = ['grupos' => []];
-            }
-            if (!isset($agrupado[$n1]['grupos'][$n2])) {
-                $agrupado[$n1]['grupos'][$n2] = ['subgrupos' => []];
-            }
-            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3])) {
-                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3] = ['empresas' => []];
-            }
-            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp])) {
-                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp] = [
-                    'txt_cuenta_contable' => $item->TXT_CUENTA_CONTABLE ?? '',
-                    'periodos' => []
-                ];
-            }
-            if (!isset($agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp]['periodos'][$cod_periodo])) {
-                $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp]['periodos'][$cod_periodo] = [
-                    'monto_view' => 0.0,
-                    'monto_pa' => 0.0,
-                    'diferencia' => 0.0
-                ];
-            }
-            $agrupado[$n1]['grupos'][$n2]['subgrupos'][$n3]['empresas'][$emp]['periodos'][$cod_periodo]['monto_view'] += $monto;
-        }
+            if ($cab === 'B') {
+                $curN1 = $tit;
+                $curN2 = '';
+                $curN3 = '';
+            } elseif ($cab === 'C') {
+                $curN2 = $tit;
+                $curN3 = '';
+            } elseif ($cab === 'D') {
+                $curN3 = $tit;
+            } elseif ($cab === 'E') {
+                $emp = $tit;
 
-        // 2. Post-process to calculate PA and differences for this period
-        foreach ($agrupado as $n1 => &$dataN1) {
-            $nivel1_text = strtoupper($n1);
-            $ind_cp_val  = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
-            $agrupado_pa_rel = $pa_map[$ind_cp_val] ?? [];
-            
-            foreach ($dataN1['grupos'] as $n2 => &$dataN2) {
-                foreach ($dataN2['subgrupos'] as $n3 => &$dataN3) {
-                    foreach ($dataN3['empresas'] as $emp => &$datos) {
-                        // Only add PA if this period was processed in the loop
-                        if (!isset($datos['periodos'][$cod_periodo])) {
-                            $datos['periodos'][$cod_periodo] = [
-                                'monto_view' => 0.0,
-                                'monto_pa' => 0.0,
-                                'diferencia' => 0.0
-                            ];
-                        }
-                        $monto_pa = (float) ($agrupado_pa_rel[$emp] ?? 0);
-                        $datos['periodos'][$cod_periodo]['monto_pa'] = $monto_pa;
-                        $datos['periodos'][$cod_periodo]['diferencia'] = (float) ($datos['periodos'][$cod_periodo]['monto_view'] - $monto_pa);
-                    }
+                if (empty($curN1) || empty($curN2) || empty($curN3)) {
+                    continue;
+                }
+
+                if (!isset($agrupado[$curN1])) {
+                    $agrupado[$curN1] = ['grupos' => []];
+                }
+                if (!isset($agrupado[$curN1]['grupos'][$curN2])) {
+                    $agrupado[$curN1]['grupos'][$curN2] = ['subgrupos' => []];
+                }
+                if (!isset($agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3])) {
+                    $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3] = ['empresas' => []];
+                }
+                if (!isset($agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp])) {
+                    $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp] = [
+                        'txt_cuenta_contable' => '',
+                        'periodos' => []
+                    ];
+                }
+
+                $nivel1_text = strtoupper($curN1);
+                $ind_cp_val  = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
+
+                foreach ($listaperiodos as $p_mes) {
+                    $cp = $p_mes->COD_PERIODO;
+                    $monto_view = $this->toFloat($item[$cp] ?? 0);
+                    $monto_pa = (float)($pa_por_periodo[$cp][$ind_cp_val][$emp] ?? 0);
+
+                    $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp]['periodos'][$cp] = [
+                        'monto_view' => $monto_view,
+                        'monto_pa'   => $monto_pa,
+                        'diferencia' => (float)($monto_view - $monto_pa)
+                    ];
                 }
             }
         }
-        
+
         return $agrupado;
     }
 
@@ -241,28 +256,18 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         
         $letras = array("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN");
 
-        // Lógica de exportación
-        $agrupado = [];
-        
-        // Para "Cuenta Saldo", los saldos son acumulativos, por lo que cada mes debe incluir los movimientos 
-        // desde enero hasta ese mes.
-            foreach ($listaperiodos as $p_mes) {
-                // Obtener todos los periodos desde el inicio del año hasta este mes
-                $periodos_hasta_mes = DB::table('CON.Periodo')
-                    ->where('COD_ANIO', '=', $anio)
-                    ->where('COD_EMPR', '=', $cod_empr)
-                    ->where('CON.PERIODO.COD_MES', '<=', $p_mes->COD_MES)
-                    ->pluck('COD_PERIODO')->toArray();
-                    
-                $p_str = implode(',', $periodos_hasta_mes); // Sin comillas simples para OBTENER_DATOS_SF
-                
-                $datos_view = collect(DB::select("SET NOCOUNT ON; EXEC WEB.OBTENER_DATOS_SF @COD_EMPR=?, @PERIODOS=?, @ANIO=?, @EMPRESA_ID=?", [$cod_empr, $p_str, $anio, $cod_empr]));
-                
-                $f_habilitacion = date('Y-m-d', strtotime($p_mes->FEC_FIN));
-                $pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
-                
-                $agrupado = $this->buildAgrupadoMensual($agrupado, $datos_view, collect($pa_raw), $p_mes->COD_PERIODO);
-            }
+        // Lógica de exportación con WEB.GENERAR_ESTADO_FINANCIERO_AUXILIAR
+        $periodos_quoted = "'" . implode("','", $periodo_array) . "'";
+        $rows_sf = $this->generar_estado_situacion_financiera($cod_empr, $periodos_quoted, 'D');
+
+        $pa_por_periodo = [];
+        foreach ($listaperiodos as $p_mes) {
+            $f_habilitacion = date('Y-m-d', strtotime($p_mes->FEC_FIN));
+            $pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
+            $pa_por_periodo[$p_mes->COD_PERIODO] = $this->buildPaMap(collect($pa_raw));
+        }
+
+        $agrupado = $this->buildAgrupadoMensual($rows_sf, $pa_por_periodo, $listaperiodos);
 
             $nombre_archivo = 'SF_MENSUAL_PA_' . date('Ymd_His');
             ob_end_clean(); ob_start();
@@ -432,13 +437,11 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             ->toArray();
         \Log::info('[CSC] PASO 2 - Lista periodos', ['count'=>count($lista_periodos), 't'=>round(microtime(true)-$__t0,2).'s']);
 
-        // 2. Consulta contable via SP optimizado
+        // 2. Consulta contable via SP WEB.GENERAR_ESTADO_FINANCIERO_AUXILIAR
         $__t2 = microtime(true);
-        $periodos_str = implode(',', $lista_periodos);
-        $datos_view = collect(DB::select("SET NOCOUNT ON; EXEC WEB.OBTENER_DATOS_SF
-            @COD_EMPR=?, @PERIODOS=?, @ANIO=?, @EMPRESA_ID=?",
-            [$cod_empr, $periodos_str, $anio, $cod_empr]));
-        \Log::info('[CSC] PASO 3 - SP OBTENER_DATOS_SF', ['rows'=>count($datos_view), 't_paso'=>round(microtime(true)-$__t2,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
+        $periodos_quoted = "'" . implode("','", $lista_periodos) . "'";
+        $rows_sf = $this->generar_estado_situacion_financiera($cod_empr, $periodos_quoted, 'D');
+        \Log::info('[CSC] PASO 3 - SP GENERAR_ESTADO_FINANCIERO_AUXILIAR', ['rows'=>count($rows_sf), 't_paso'=>round(microtime(true)-$__t2,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
         // 3. Obtener datos Gestión (DESDE CACHE)
         $__t3 = microtime(true);
@@ -452,7 +455,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
 
         // 4. Agrupación
         $__t4 = microtime(true);
-        $agrupado = $this->buildAgrupado($datos_view, $pa_colec);
+        $agrupado = $this->buildAgrupado($rows_sf, $pa_colec, $periodo_fin_id);
         \Log::info('[CSC] PASO 6 - buildAgrupado', ['t_paso'=>round(microtime(true)-$__t4,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
         // 5. Caché y respuesta
