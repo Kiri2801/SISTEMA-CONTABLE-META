@@ -130,8 +130,7 @@
                             <tr class="empresa-row child-{{ $id1 }} child-{{ $id2 }} child-{{ $id3 }} @if(abs($datos['diferencia']) > 0.01) has-diff @endif"
                                 data-empresa="{{ $empresa }}"
                                 data-nivel1="{{ $nivel1 }}"
-                                style="cursor: pointer; display: none;"
-                                title="Doble clic para ver detalle comparativo por documento">
+                                style="display: none;">
                                 <td class="searchable">{{ $empresa }} <span style="color: #94a3b8; font-size: 10px; margin-left: 5px;">{{ $datos['txt_cuenta_contable'] ?? '' }}</span></td>
                                 <td class="col-monto @if($datos['monto_view'] < 0) negative @endif">
                                     {{ number_format($datos['monto_view'], 2) }}
@@ -185,7 +184,8 @@
             }
         });
 
-        // DOBLE CLICK PARA DETALLE COMPARATIVO
+        /*
+        // DOBLE CLICK PARA DETALLE COMPARATIVO (DESHABILITADO POR AHORA)
         $('#tabla-cuenta-saldo').on('dblclick', '.empresa-row', function() {
             var nomEmpresa = $(this).data('empresa');
             var nivel1 = $(this).data('nivel1');
@@ -201,5 +201,6 @@
             
             $('#formDescargarDetalleComparativo').submit();
         });
+        */
     });
 </script>
