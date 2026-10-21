@@ -17,3 +17,7 @@ scratch/
 *.log
 ~$*
 /storage/**/*.xlsx
+*.docx
+*.doc
+INFORME_*
+Informe_*
