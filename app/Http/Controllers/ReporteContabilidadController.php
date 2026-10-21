@@ -1628,14 +1628,14 @@ class ReporteContabilidadController extends Controller
         if (ob_get_level() == 0) ob_start();
 
         $aEmpresa = [
-           //'IACHEM0000007086',
+           'IACHEM0000007086',
             'IACHEM0000010394'
         ];
 
         $aCentro = [         
-            // 'CEN0000000000001',
-            //  'CEN0000000000004',
-            // 'CEN0000000000006', // falta comercial 
+            'CEN0000000000001',
+             'CEN0000000000004',
+            'CEN0000000000006', // falta comercial 
              'CEN0000000000002',
         ];      
         

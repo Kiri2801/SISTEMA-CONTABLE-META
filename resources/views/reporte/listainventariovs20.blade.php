@@ -85,6 +85,7 @@
                                         </div>
 
                                         <input type="hidden" name="idopcion" id="idopcion" value="{{$idopcion}}">
+                                        <input type="hidden" name="carpeta" id="carpeta" value="{{$capeta}}">
                                     </form>
                                 </div>
                             </div>
@@ -101,8 +102,56 @@
         <div class="modal-dialog modal-lg" style="width: 94%; max-width: 1400px; margin: 30px auto;">
             <div class="modal-content" id="modal-ver-compras-content" style="border-radius: 8px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.3);">
                 <div class="modal-body text-center" style="padding: 40px;">
-                    <i class="fa fa-spinner fa-spin fa-3x fa-fw style="color: #3498db;"></i>
+                    <i class="fa fa-spinner fa-spin fa-3x fa-fw" style="color: #3498db;"></i>
                     <p style="margin-top: 15px; font-weight: bold; color: #34495e;">Cargando comparativa de compras...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ver Ventas con Comprobante por Cuenta -->
+    <div class="modal fade" id="modal-ver-ventas-cuenta" tabindex="-1" role="dialog" aria-labelledby="modalVentasHeader" aria-hidden="true" style="z-index: 1050;">
+        <div class="modal-dialog modal-lg" style="width: 94%; max-width: 1400px; margin: 30px auto;">
+            <div class="modal-content" id="modal-ver-ventas-content" style="border-radius: 8px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.3);">
+                <div class="modal-body text-center" style="padding: 40px;">
+                    <i class="fa fa-spinner fa-spin fa-3x fa-fw" style="color: #27ae60;"></i>
+                    <p style="margin-top: 15px; font-weight: bold; color: #34495e;">Cargando salidas de venta con comprobante...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ver Ingresos Internos por Cuenta -->
+    <div class="modal fade" id="modal-ver-ingresos-internos-cuenta" tabindex="-1" role="dialog" aria-labelledby="modalIngresosInternosHeader" aria-hidden="true" style="z-index: 1050;">
+        <div class="modal-dialog modal-lg" style="width: 94%; max-width: 1400px; margin: 30px auto;">
+            <div class="modal-content" id="modal-ver-ingresos-internos-content" style="border-radius: 8px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.3);">
+                <div class="modal-body text-center" style="padding: 40px;">
+                    <i class="fa fa-spinner fa-spin fa-3x fa-fw" style="color: #2980b9;"></i>
+                    <p style="margin-top: 15px; font-weight: bold; color: #34495e;">Cargando detalle de ingresos internos...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ver Salidas Internas por Cuenta -->
+    <div class="modal fade" id="modal-ver-salidas-internas-cuenta" tabindex="-1" role="dialog" aria-labelledby="modalSalidasInternasHeader" aria-hidden="true" style="z-index: 1050;">
+        <div class="modal-dialog modal-lg" style="width: 94%; max-width: 1400px; margin: 30px auto;">
+            <div class="modal-content" id="modal-ver-salidas-internas-content" style="border-radius: 8px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.3);">
+                <div class="modal-body text-center" style="padding: 40px;">
+                    <i class="fa fa-spinner fa-spin fa-3x fa-fw" style="color: #c0392b;"></i>
+                    <p style="margin-top: 15px; font-weight: bold; color: #34495e;">Cargando detalle de salidas internas...</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ver Salidas Contables (Haber) por Cuenta -->
+    <div class="modal fade" id="modal-ver-salidas-contables-cuenta" tabindex="-1" role="dialog" aria-labelledby="modalSalidasContablesHeader" aria-hidden="true" style="z-index: 1050;">
+        <div class="modal-dialog modal-lg" style="width: 94%; max-width: 1400px; margin: 30px auto;">
+            <div class="modal-content" id="modal-ver-salidas-contables-content" style="border-radius: 8px; overflow: hidden; box-shadow: 0 5px 25px rgba(0,0,0,0.3);">
+                <div class="modal-body text-center" style="padding: 40px;">
+                    <i class="fa fa-spinner fa-spin fa-3x fa-fw" style="color: #1b4f72;"></i>
+                    <p style="margin-top: 15px; font-weight: bold; color: #34495e;">Cargando detalle de salidas contables...</p>
                 </div>
             </div>
         </div>

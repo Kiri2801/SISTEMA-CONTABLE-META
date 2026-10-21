@@ -81,7 +81,7 @@
                     <!-- Operativo -->
                     <th style="background: #244978;">Centro</th>
                     <th style="background: #244978;">Fecha</th>
-                    <th style="background: #244978;">Proveedor / RUC</th>
+                    <th style="background: #244978;">{{ $nro_cuenta == '211111' ? 'Proceso' : 'Proveedor / RUC' }}</th>
                     <th class="text-right" style="background: #244978;">Total Soles</th>
                     <!-- Contable -->
                     <th style="background: #5b2c6f;">Asiento / Libro</th>
@@ -125,7 +125,11 @@
                     </td>
                     <td style="background-color: rgba(52, 152, 219, 0.03); max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" title="{{ $item['kardex']['PROVEEDOR'] ?? '' }}">
                         @if($item['kardex'])
-                            <strong>{{ $item['kardex']['RUC'] ?? '' }}</strong> - {{ $item['kardex']['PROVEEDOR'] ?? '' }}
+                            @if(!empty(trim($item['kardex']['RUC'] ?? '')))
+                                <strong>{{ $item['kardex']['RUC'] }}</strong> - {{ $item['kardex']['PROVEEDOR'] ?? '' }}
+                            @else
+                                <span style="font-weight: 600; color: #1f3a60;">{{ $item['kardex']['PROVEEDOR'] ?? '' }}</span>
+                            @endif
                         @else
                             <span class="text-muted" style="font-style: italic;">-</span>
                         @endif

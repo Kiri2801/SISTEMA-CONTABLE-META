@@ -117,6 +117,7 @@
         <th class='center tablaho border'>Sumas Debe</th>
         <th class='center tablaho border'>Sumas Haber</th>
         <th class='center tablaho border'>Costo Prorateado</th>
+        <th class='center tablaho border'>Costo Calculado</th>
         <th class='center tablaho border'>Diferencia</th>
     </tr>
     </thead>
@@ -128,6 +129,7 @@
             <td width="15" class="formatonumero border">{{number_format($item[4], 2, '.', '')}}</td>
             <td width="15" class="formatonumero border">{{number_format($item[5], 2, '.', '')}}</td>
             <td width="15" class="formatonumero border">{{number_format($item[14], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item[16], 2, '.', '')}}</td>
             <td width="15" class="formatonumero border">{{number_format($item[15], 2, '.', '')}}</td>
         </tr>
     @endforeach
@@ -140,6 +142,7 @@
             <td width="15" class="formatonumero border">{{number_format($item2[4], 2, '.', '')}}</td>
             <td width="15" class="formatonumero border">{{number_format($item2[5], 2, '.', '')}}</td>
             <td width="15" class="formatonumero border">{{number_format($item2[14], 2, '.', '')}}</td>
+            <td width="15" class="formatonumero border">{{number_format($item2[16], 2, '.', '')}}</td>
             <td width="15" class="formatonumero border">{{number_format($item2[15], 2, '.', '')}}</td>
         </tr>
     @endforeach

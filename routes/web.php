@@ -471,6 +471,10 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-buscar-inventario-vs-20', 'InventarioVs20Controller@actionAjaxBuscarInventarioVs20');
     Route::any('/descargar-inventario-vs-20-excel', 'InventarioVs20Controller@actionDescargarInventarioVs20Excel');
     Route::any('/ajax-ver-compras-cuenta-vs-20', 'InventarioVs20Controller@actionAjaxVerComprasCuenta');
+    Route::any('/ajax-ver-ventas-cuenta-vs-20', 'InventarioVs20Controller@actionAjaxVerVentasCuenta');
+    Route::any('/ajax-ver-ingresos-internos-cuenta-vs-20', 'InventarioVs20Controller@actionAjaxVerIngresosInternosCuenta');
+    Route::any('/ajax-ver-salidas-internas-cuenta-vs-20', 'InventarioVs20Controller@actionAjaxVerSalidasInternasCuenta');
+    Route::any('/ajax-ver-salidas-contables-cuenta-vs-20', 'InventarioVs20Controller@actionAjaxVerSalidasContablesCuenta');
 
     // Rutas para Distribución 90
     Route::any('/gestion-distribucion-90/{idopcion}', 'Distribucion90Controller@actionGestionDistribucion90');

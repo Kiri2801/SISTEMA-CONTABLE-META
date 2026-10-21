@@ -122,37 +122,13 @@ class CostoProduccionVs90Controller extends Controller
 
         $total_kardex = isset($kardex_data[0]->total_kardex) ? floatval($kardex_data[0]->total_kardex) : 0.00;
 
-        // Obtener datos para la cuenta 901121 de las salidas por requerimiento de materiales auxiliares
+        // Obtener datos para la cuenta 901121 del consumo de materiales auxiliares desde dbo.tb_ConsumoMatAux
         $materiales_data = DB::connection('sqlsrv')->select("
-            SELECT SUM(x.CAN_MAT * x.CAN_COSTO) AS total_materiales
-            FROM (
-                SELECT OS.CAN_MAT, OS.CAN_COSTO, CC.PROCESO_COSTO
-                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, 'CEN0000000000001', ?, ?) OS
-                LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
-                WHERE CC.COD_ESTADO = 1 AND OS.MOV NOT LIKE '%EXTORNO%'
-                UNION ALL
-                SELECT OS.CAN_MAT, OS.CAN_COSTO, CC.PROCESO_COSTO
-                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, 'CEN0000000000002', ?, ?) OS
-                LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
-                WHERE CC.COD_ESTADO = 1 AND OS.MOV NOT LIKE '%EXTORNO%'
-                UNION ALL
-                SELECT OS.CAN_MAT, OS.CAN_COSTO, CC.PROCESO_COSTO
-                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, 'CEN0000000000004', ?, ?) OS
-                LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
-                WHERE CC.COD_ESTADO = 1 AND OS.MOV NOT LIKE '%EXTORNO%'
-                UNION ALL
-                SELECT OS.CAN_MAT, OS.CAN_COSTO, CC.PROCESO_COSTO
-                FROM RPS.FN_SALIDA_REQUERIMIENTO(?, 'CEN0000000000006', ?, ?) OS
-                LEFT JOIN CON.CENTRO_COSTO(NOLOCK) CC ON OS.COD_CEN_COS = CC.COD_CENTRO_COSTO
-                WHERE CC.COD_ESTADO = 1 AND OS.MOV NOT LIKE '%EXTORNO%'
-            ) x
-            WHERE x.PROCESO_COSTO IN ('PILADO', 'REPROCESO', 'AÑEJAMIENTO', 'MEZCLA ARTESANAL', 'COMPACTADO', 'MEZCLA INDUSTRIAL', 'CIF')
-        ", [
-            $empresa_id, $fechainicio, $fechafin,
-            $empresa_id, $fechainicio, $fechafin,
-            $empresa_id, $fechainicio, $fechafin,
-            $empresa_id, $fechainicio, $fechafin
-        ]);
+            SELECT SUM(CANTIDAD_CONSUMIDA * CAN_COSTO) AS total_materiales
+            FROM dbo.tb_ConsumoMatAux (NOLOCK)
+            WHERE COD_EMPR = ?
+              AND FEC_MOV BETWEEN ? AND ?
+        ", [$empresa_id, $fechainicio, $fechafin]);
 
         $total_materiales = isset($materiales_data[0]->total_materiales) ? floatval($materiales_data[0]->total_materiales) : 0.00;
 
@@ -226,6 +202,9 @@ class CostoProduccionVs90Controller extends Controller
             $depr_map[$tipo] = floatval($row->total);
         }
 
+        // Obtener mapa de Costo Calculado desde web.costo_produccion_detalle
+        $costo_calculado_map = $this->obtenerCostoCalculadoPorCuenta($empresa_id, $fechainicio, $fechafin, $depr_map);
+
         // Filtrar las cuentas que contienen "90"
         $filtered_details = [];
         foreach ($listabalancecomprobaciondetail as $detalle) {
@@ -255,11 +234,14 @@ class CostoProduccionVs90Controller extends Controller
                     $costo_prorateado = isset($cif_map[$nro_cuenta]) ? $cif_map[$nro_cuenta] : 0.00;
                 }
 
+                $costo_calculado = isset($costo_calculado_map[$nro_cuenta]) ? round($costo_calculado_map[$nro_cuenta], 4) : 0.00;
+
                 $sumas_debe = floatval($detalle[4]);
                 $diferencia = round($sumas_debe - $costo_prorateado, 4);
 
                 $detalle[14] = $costo_prorateado;
                 $detalle[15] = $diferencia;
+                $detalle[16] = $costo_calculado;
                 $filtered_details[] = $detalle;
             }
         }
@@ -279,6 +261,7 @@ class CostoProduccionVs90Controller extends Controller
         $sum_12 = 0.0000;
         $sum_cif = 0.0000;
         $sum_diff = 0.0000;
+        $sum_calculado = 0.0000;
 
         foreach ($filtered_details as $detalle) {
             $sum_01 += $detalle[2];
@@ -295,6 +278,7 @@ class CostoProduccionVs90Controller extends Controller
             $sum_12 += $detalle[13];
             $sum_cif += $detalle[14];
             $sum_diff += $detalle[15];
+            $sum_calculado += $detalle[16];
         }
 
         $filtered_footers = [
@@ -314,7 +298,8 @@ class CostoProduccionVs90Controller extends Controller
                 $sum_11,
                 $sum_12,
                 $sum_cif,
-                $sum_diff
+                $sum_diff,
+                $sum_calculado
             ]
         ];
 
@@ -390,15 +375,12 @@ class CostoProduccionVs90Controller extends Controller
 
         $total_kardex = isset($kardex_data[0]->total_kardex) ? floatval($kardex_data[0]->total_kardex) : 0.00;
 
-        // Obtener datos para la cuenta 901121 del registro de Kardex (salidas de materiales)
+        // Obtener datos para la cuenta 901121 del consumo de materiales auxiliares desde dbo.tb_ConsumoMatAux
         $materiales_data = DB::connection('sqlsrv')->select("
-            SELECT SUM(RK.CAN_PRODUCTO * RK.CAN_PRECIO_COSTO) AS total_materiales
-            FROM ALM.REGISTRO_KARDEX (NOLOCK) RK
-            WHERE RK.TIPO = 'S'
-              AND RK.COD_EMPR = ?
-              AND RK.FEC_EMISION BETWEEN ? AND ?
-              AND RK.COD_ACTIVO = 1
-              AND RK.TIPO_KX NOT IN ('ENVASES', 'COMPRAS_ENVASES', 'BOBINAS', 'CASCARA', 'CASCARA_UNION', 'PILADO', 'REPROCESO', 'AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'IMPORTACION', 'COMERCIALIZACION')
+            SELECT SUM(CANTIDAD_CONSUMIDA * CAN_COSTO) AS total_materiales
+            FROM dbo.tb_ConsumoMatAux (NOLOCK)
+            WHERE COD_EMPR = ?
+              AND FEC_MOV BETWEEN ? AND ?
         ", [$empresa_id, $fechainicio, $fechafin]);
 
         $total_materiales = isset($materiales_data[0]->total_materiales) ? floatval($materiales_data[0]->total_materiales) : 0.00;
@@ -449,6 +431,9 @@ class CostoProduccionVs90Controller extends Controller
             $depr_map[$tipo] = floatval($row->total);
         }
 
+        // Obtener mapa de Costo Calculado desde web.costo_produccion_detalle
+        $costo_calculado_map = $this->obtenerCostoCalculadoPorCuenta($empresa_id, $fechainicio, $fechafin, $depr_map);
+
         // Filtrar las cuentas que contienen "90"
         $filtered_details = [];
         foreach ($listabalancecomprobaciondetail as $detalle) {
@@ -478,11 +463,14 @@ class CostoProduccionVs90Controller extends Controller
                     $costo_prorateado = isset($cif_map[$nro_cuenta]) ? $cif_map[$nro_cuenta] : 0.00;
                 }
 
+                $costo_calculado = isset($costo_calculado_map[$nro_cuenta]) ? round($costo_calculado_map[$nro_cuenta], 4) : 0.00;
+
                 $sumas_debe = floatval($detalle[4]);
                 $diferencia = round($sumas_debe - $costo_prorateado, 4);
 
                 $detalle[14] = $costo_prorateado;
                 $detalle[15] = $diferencia;
+                $detalle[16] = $costo_calculado;
                 $filtered_details[] = $detalle;
             }
         }
@@ -502,6 +490,7 @@ class CostoProduccionVs90Controller extends Controller
         $sum_12 = 0.0000;
         $sum_cif = 0.0000;
         $sum_diff = 0.0000;
+        $sum_calculado = 0.0000;
 
         foreach ($filtered_details as $detalle) {
             $sum_01 += $detalle[2];
@@ -518,6 +507,7 @@ class CostoProduccionVs90Controller extends Controller
             $sum_12 += $detalle[13];
             $sum_cif += $detalle[14];
             $sum_diff += $detalle[15];
+            $sum_calculado += $detalle[16];
         }
 
         $filtered_footers = [
@@ -537,7 +527,8 @@ class CostoProduccionVs90Controller extends Controller
                 $sum_11,
                 $sum_12,
                 $sum_cif,
-                $sum_diff
+                $sum_diff,
+                $sum_calculado
             ]
         ];
 
@@ -553,10 +544,10 @@ class CostoProduccionVs90Controller extends Controller
                     ]
                 ]);
 
-                $sheet->mergeCells('A1:F1');
-                $sheet->mergeCells('A2:F2');
-                $sheet->mergeCells('A3:F3');
-                $sheet->mergeCells('A4:F4');
+                $sheet->mergeCells('A1:G1');
+                $sheet->mergeCells('A2:G2');
+                $sheet->mergeCells('A3:G3');
+                $sheet->mergeCells('A4:G4');
 
                 $sheet->cell('A1:A4', function ($cell) {
                     $cell->setFont([
@@ -577,5 +568,169 @@ class CostoProduccionVs90Controller extends Controller
                     ->with('subtitulo', $textoalal);
             });
         })->export('xlsx');
+    }
+
+    /**
+     * Extrae y asigna el Costo Calculado desde web.costo_produccion_detalle agrupado por cuenta contable
+     */
+    private function obtenerCostoCalculadoPorCuenta($empresa_id, $fechainicio, $fechafin, $depr_map = [])
+    {
+        // 1. Obtener mapeo dinámico desde Cif_Produccion (nombre de servicio -> cuenta contable)
+        $cif_map = DB::connection('sqlsrv')->select("
+            SELECT DISTINCT LTRIM(RTRIM(nombre)) as nombre, LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) as cta
+            FROM dbo.Cif_Produccion (NOLOCK)
+            WHERE ISNULL(nombre, '') <> ''
+        ");
+        $map_nombre_cta = [];
+        foreach ($cif_map as $cm) {
+            $map_nombre_cta[mb_strtoupper(trim($cm->nombre), 'UTF-8')] = trim($cm->cta);
+        }
+
+        // 2. Mapeos fijos estándar para servicios y rubros de web.costo_produccion_detalle
+        $map_fijos = [
+            'COSTO POR ESTIBA Y DESESTIBA DE PRODUCTO' => '901144',
+            'COSTO POR ESTIBA Y DESESTIBA DE PRODUCTO TERMINADO' => '901144',
+            'COSTO POR ESTIBA Y DESESTIBA DE PRODUCTO TERMINADO Y SUBPRODUCTO TERMINADO' => '901144',
+            'COSTO POR ESTIBA Y DESESTIBA DE PRODUCTO TERMINADO Y SUBPRODUCTO TERMINADO ' => '901144',
+            'COSTO POR FLETE - PRODUCTOS TERMINADOS Y' => '901141',
+            'COSTO POR FLETE - PRODUCTOS TERMINADOS Y SUBPRODUCTOS' => '901141',
+            'COSTO - TRANSPORTE DE ARR' => '901141',
+            'COSTOS POR ESTIBA' => '901153',
+            'COSTO POR ESTIBA Y DESESTIBA DE ARROZ CA' => '901152',
+            'COSTO POR ESTIBA Y DESESTIBA DE ARROZ CASCARA' => '901152',
+            'POR SERVICIO DE ESTIBA DE ARROZ CASCARA' => '901152',
+            'COSTO POR FLETE DE ARROZ CASCARA' => '901151',
+            'COSTO POR SECADO EN PAMPA' => '901311',
+            'SERVICIO DE BALANZA' => '901312',
+            'SERVICIO SECADO INDUSTRIAL DE ARROZ CASCARA' => '901313',
+            'SERVICIO DE PILADO DE ARROZ' => '901314',
+            'SERVICIO DE SELECTORA' => '901315',
+            'SERVICIO DE REPROCESO' => '901318',
+            'SERVICIO DE AÑEJAMIENTO' => '901321',
+            'POR SERVICIO DE AÑEJAMIENTO POR SACO DE' => '901321',
+            'SERVICIO DE AÑEJAMIENTO DE 49KG' => '901321',
+            'SERVICIO DE AÑEJAMIENTO POR SACO DE 49 K' => '901321',
+            'SERVICIO DE AÑEJAMIENTO POR SACO DE 49 Y' => '901321',
+            'SERVICIO DE AÑEJAMIENTO POR SACO DE 49KG' => '901321',
+            'SERVICIO DE ENVASADO DE ARROZ CASCARA' => '901323',
+            'GASTOS DE SERVICIOS PREST' => '901327',
+            'SERVICIO DE ENVASADO DE PACAS Y CASCARIL' => '901327',
+            'SERVICIO DE ENVASADO DE PACAS Y CASCARILLA' => '901327',
+            'ASESORIA Y CONSULTORIA DE PRODUCCION' => '901411',
+            'SERVICIO DE TRANSPORTE PERSONAL - VIAJE' => '901412',
+            'ALOJAMIENTO - PRODUCCION' => '901413',
+            'ALIMENTACION - PRODUCCION' => '901415',
+            'ESTACIONAMIENTO DE VEHICULOS' => '901415',
+            '**ANULADO**' => '901415',
+            'OTROS SERVICIOS DE PRODUCCION' => '901911',
+            'ANALISIS DE AFLATOXINAS Y PESTICIDAS EN' => '902212',
+            'ANALISIS DE AFLATOXINAS Y PESTICIDAS EN ARROZ' => '902212',
+            'ANALISIS MICROBIOLOGICO-CALIDAD' => '902214',
+            'SEGURO DE EDIFICACIONES' => '902218',
+            'MANTENIMIENTO DE INMUEBLE' => '902221',
+            'MANTENIMIENTO DE INMUEBLES - PRODUCCION' => '902221',
+            'MANTENIMIENTO DE INMUEBLES - PRODUCCIÓN' => '902221',
+            'MANTENIMIENTO DE MAQUINAR' => '902222',
+            'MANTENIMIENTO DE MAQUINARIA' => '902222',
+            'ALQUILER DE TERRENOS' => '902241',
+            'ALQUILER DE EDIFICACIONES - PRODUCCIÓN' => '902242',
+            'ALQUILER DE EDIFICACIONES - PRODUCCION' => '902242',
+            'ALQUILER DE MAQ. Y EQUIP' => '902242',
+            'ALQUILER DE MAQUINARIAS Y EQUIPOS DE EXP' => '902242',
+            'ALQUILER DE MAQUINARIAS Y EQUIPOS DE EXPLOTACION' => '902243',
+            'SUMINISTROS INM, MAQ Y E' => '902251',
+            'SUMINISTROS INM, MAQ Y EQ' => '902251',
+            'GAS PARA AÑEJADORA' => '903511',
+        ];
+
+        // 3. Consultar datos de web.costo_produccion_detalle cruzando con alm.PRODUCTO
+        $rows = DB::connection('sqlsrv')->select("
+            SELECT 
+                d.tipo_det,
+                d.producto_id,
+                p_alm.NOM_PRODUCTO,
+                d.servicio,
+                SUM(d.valor) as total
+            FROM web.costo_produccion_detalle d (NOLOCK)
+            INNER JOIN prd.PRODUCCION p (NOLOCK) ON d.produccion_id = p.COD_PRODUCCION
+            LEFT JOIN alm.PRODUCTO p_alm (NOLOCK) ON d.producto_id = p_alm.COD_PRODUCTO
+            WHERE p.COD_EMPR = ?
+              AND d.fecha BETWEEN ? AND ?
+              AND d.tipo = 'CP'
+              AND d.activo = 1
+            GROUP BY d.tipo_det, d.producto_id, p_alm.NOM_PRODUCTO, d.servicio
+        ", [$empresa_id, $fechainicio, $fechafin]);
+
+        $costo_calculado_map = [];
+        $depreciacion_total_cpd = 0.00;
+
+        foreach ($rows as $r) {
+            $tipo_det = trim($r->tipo_det);
+            $prod = trim($r->producto_id ?? '');
+            $nom_prod = mb_strtoupper(trim($r->NOM_PRODUCTO ?? ''), 'UTF-8');
+            $serv = trim($r->servicio ?? '');
+            $serv_upper = mb_strtoupper($serv, 'UTF-8');
+            $monto = floatval($r->total);
+
+            $cta = null;
+            if ($tipo_det == 'MPR') {
+                // Para la cuenta 901111, solo considerar los que en alm.producto tienen nombre con 'CASCARA'
+                if (strpos($nom_prod, 'CASCARA') !== false) {
+                    $cta = '901111'; // Consumo Arroz Cáscara
+                }
+            } elseif ($tipo_det == 'BOB') {
+                $cta = '901125'; // Bobinas
+            } elseif ($tipo_det == 'ENV') {
+                $cta = '901124'; // Envases
+            } elseif ($tipo_det == 'AUX' && ($prod == 'MATERIALES_AUX' || $serv == 'MATERIALES AUXILIARES DIRECTOS')) {
+                $cta = '901121'; // Materiales Auxiliares
+            } elseif ($tipo_det == 'MNO') {
+                $cta = '902111'; // Mano de Obra / Remuneración
+            } elseif ($tipo_det == 'ENE') {
+                $cta = '902211'; // Energía Eléctrica Producción
+            } elseif ($tipo_det == 'DEP') {
+                $depreciacion_total_cpd += $monto;
+                continue;
+            } elseif (isset($map_fijos[$serv_upper])) {
+                $cta = $map_fijos[$serv_upper];
+            } elseif (isset($map_nombre_cta[$serv_upper])) {
+                $cta = $map_nombre_cta[$serv_upper];
+            } else {
+                // Búsqueda aproximada si no coincide exacto
+                foreach ($map_nombre_cta as $nom_cif => $cta_cif) {
+                    if (strpos($serv_upper, $nom_cif) !== false || strpos($nom_cif, $serv_upper) !== false) {
+                        $cta = $cta_cif;
+                        break;
+                    }
+                }
+            }
+
+            if ($cta) {
+                if (!isset($costo_calculado_map[$cta])) {
+                    $costo_calculado_map[$cta] = 0.00;
+                }
+                $costo_calculado_map[$cta] += $monto;
+            }
+        }
+
+        // 4. Asignar depreciación calculada proporcionalmente a cuentas 90223X
+        $depr_lea = floatval($depr_map['maquinaria-leasing'] ?? 0.00);
+        $depr_edi = floatval($depr_map['edificaciones produccion'] ?? ($depr_map['depreciación de edificaciones-produc'] ?? ($depr_map['edificaciones'] ?? 0.00)));
+        $depr_maq = floatval($depr_map['maquinaria y equipo de explotacion - prod'] ?? ($depr_map['maquinaria y equipo - prod'] ?? ($depr_map['maq y equipo explotacion'] ?? 0.00)));
+        $depr_div = floatval($depr_map['equipos diversos - prod'] ?? ($depr_map['equipos diversos - otros'] ?? ($depr_map['equipos diversos - procesamiento'] ?? 0.00)));
+        $depr_sof = floatval($depr_map['software - prod'] ?? 0.00);
+
+        $sum_base_depr = $depr_lea + $depr_edi + $depr_maq + $depr_div + $depr_sof;
+        $factor_depr = ($sum_base_depr > 0 && $depreciacion_total_cpd > 0) ? ($depreciacion_total_cpd / $sum_base_depr) : 1;
+
+        if ($depreciacion_total_cpd > 0) {
+            $costo_calculado_map['902232'] = ($depr_lea > 0) ? ($depr_lea * $factor_depr) : 0.00;
+            $costo_calculado_map['902233'] = ($depr_edi > 0) ? ($depr_edi * $factor_depr) : 0.00;
+            $costo_calculado_map['902234'] = ($depr_maq > 0) ? ($depr_maq * $factor_depr) : 0.00;
+            $costo_calculado_map['902237'] = ($depr_div > 0) ? ($depr_div * $factor_depr) : 0.00;
+            $costo_calculado_map['902238'] = ($depr_sof > 0) ? ($depr_sof * $factor_depr) : 0.00;
+        }
+
+        return $costo_calculado_map;
     }
 }
