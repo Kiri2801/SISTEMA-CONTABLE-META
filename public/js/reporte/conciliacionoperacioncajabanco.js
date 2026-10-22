@@ -1,6 +1,23 @@
 $(document).ready(function () {
     let _token = $('#token').val();
 
+    // Toggle Modo de Conciliación
+    $(document).on('click', '.btn-tipo-vista', function (e) {
+        e.preventDefault();
+        let $btn = $(this);
+        let tipo = $btn.attr('data-tipo');
+        $('#tipo_vista').val(tipo);
+
+        $('.btn-tipo-vista').removeClass('btn-primary active').addClass('btn-default');
+        $btn.removeClass('btn-default').addClass('btn-primary active');
+
+        // Cerrar detalle si está abierto
+        $("#seccion-detalle-operacion").slideUp(200);
+
+        // Realizar búsqueda automáticamente
+        $('#buscar_conciliacion').trigger('click');
+    });
+
     // Trigger Search
     $(document).on('click', '#buscar_conciliacion', function (e) {
         e.preventDefault();
@@ -10,6 +27,7 @@ $(document).ready(function () {
         let txt_referencia = $('#txt_referencia').val();
         let cod_caja_banco = $('#cod_caja_banco').val();
         let idopcion = $('#idopcion').val();
+        let tipo_vista = $('#tipo_vista').val() || 'operativo_vs_contable';
         let _token = $('#token').val();
 
         if (!fechainicio || !fechafin) {
@@ -30,7 +48,8 @@ $(document).ready(function () {
                 cod_centro: cod_centro,
                 txt_referencia: txt_referencia,
                 cod_caja_banco: cod_caja_banco,
-                idopcion: idopcion
+                idopcion: idopcion,
+                tipo_vista: tipo_vista
             },
             success: function (response) {
                 cerrarcargando();
@@ -41,6 +60,18 @@ $(document).ready(function () {
                 alerterrorajax("Ocurrió un error al realizar la búsqueda de conciliación.");
             }
         });
+    });
+
+    // Descargar Excel
+    $(document).on('click', '#descargar_excel', function (e) {
+        e.preventDefault();
+        let fechainicio = $('#fechainicio').val();
+        let fechafin = $('#fechafin').val();
+        if (!fechainicio || !fechafin) {
+            alerterrorajax("Debe seleccionar un rango de fechas válido antes de exportar.");
+            return;
+        }
+        $('#formdescargar').submit();
     });
 
     // Dynamic Filter Change
@@ -104,11 +135,82 @@ $(document).ready(function () {
         });
     });
 
+    // Single-Page Open Operation / Asiento Detail (Modo Contable)
+    $(document).on('click', '.fila-asiento-clickable', function (e) {
+        e.preventDefault();
+        let $row = $(this);
+        let cod_operacion = $row.attr('data-cod-operacion');
+        let cod_asiento = $row.attr('data-cod-asiento');
+        let _token = $('#token').val();
+
+        $row.addClass('info').siblings().removeClass('info');
+
+        if (cod_operacion && cod_operacion !== '' && cod_operacion !== '-') {
+            // Cargar detalle de la operación vinculada (que muestra la op y todos sus asientos)
+            let url_ajax = typeof url_detalle_operacion !== 'undefined' ? url_detalle_operacion : '/ajax-detalle-operacion-caja-banco';
+
+            abrircargando();
+            $.ajax({
+                type: "POST",
+                url: url_ajax,
+                data: {
+                    _token: _token,
+                    cod_operacion: cod_operacion
+                },
+                success: function (response) {
+                    cerrarcargando();
+                    $("#seccion-detalle-operacion .panel-body-detalle-inline").html(response);
+                    $("#seccion-detalle-operacion").slideDown(300);
+
+                    $('html, body').animate({
+                        scrollTop: $("#seccion-detalle-operacion").offset().top - 70
+                    }, 500);
+                },
+                error: function (response) {
+                    cerrarcargando();
+                    alerterrorajax("Error al cargar el detalle de la operación.");
+                }
+            });
+        } else if (cod_asiento && cod_asiento !== '') {
+            // Asiento directo sin operación (ej. SIN_OPERATIVO)
+            let url_ajax = typeof url_form_editar_asiento !== 'undefined' ? url_form_editar_asiento : '/ajax-formulario-editar-asiento-contable';
+
+            abrircargando();
+            $.ajax({
+                type: "POST",
+                url: url_ajax,
+                data: {
+                    _token: _token,
+                    cod_asiento: cod_asiento
+                },
+                success: function (response) {
+                    cerrarcargando();
+                    $("#seccion-detalle-operacion .panel-body-detalle-inline").html(
+                        '<div class="row" style="margin-bottom: 12px;">' +
+                        '<div class="col-xs-12 text-right">' +
+                        '<button type="button" class="btn btn-default btn-sm btn-cerrar-detalle-inline"><i class="mdi mdi-close"></i> Cerrar Detalle</button>' +
+                        '</div></div>' +
+                        response
+                    );
+                    $("#seccion-detalle-operacion").slideDown(300);
+
+                    $('html, body').animate({
+                        scrollTop: $("#seccion-detalle-operacion").offset().top - 70
+                    }, 500);
+                },
+                error: function (response) {
+                    cerrarcargando();
+                    alerterrorajax("Asiento directo " + cod_asiento + " sin operación vinculada.");
+                }
+            });
+        }
+    });
+
     // Close Detail Section
     $(document).on('click', '.btn-cerrar-detalle-inline', function (e) {
         e.preventDefault();
         $("#seccion-detalle-operacion").slideUp(200);
-        $(".tabla-conciliacion-custom tbody tr").removeClass('info');
+        $(".tabla-conciliacion-custom tbody tr, .tabla-conciliacion-contable-custom tbody tr").removeClass('info');
     });
 
     // Invert Debe / Haber action

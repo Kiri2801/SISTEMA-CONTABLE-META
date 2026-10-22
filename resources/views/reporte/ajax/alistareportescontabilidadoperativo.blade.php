@@ -1,9 +1,86 @@
+<style>
+    #reporteasientos tbody tr.fila-repetida td {
+        background-color: inherit !important;
+    }
+    #reporteasientos tbody tr.fila-repetida:hover td {
+        filter: brightness(0.96);
+    }
+    .badge-repetido {
+        display: inline-block;
+        padding: 2px 5px;
+        font-size: 9px;
+        font-weight: 700;
+        line-height: 1;
+        color: #fff;
+        background-color: #f39c12;
+        border-radius: 3px;
+        margin-left: 4px;
+        vertical-align: middle;
+    }
+</style>
+
 <table id="reporteasientos"
        class="table table-striped table-bordered table-hover td-color-borde td-padding-7 display nowrap"
        cellspacing="0" width="100%">
     @php
         $total_debe = 0.0000;
         $total_haber = 0.0000;
+
+        // Paleta de colores pastel para asientos/documentos repetidos
+        $pastel_colors = [
+            '#FFD1D1', '#FFE0B2', '#FFF9C4', '#C8E6C9', '#B2EBF2', '#BBDEFB',
+            '#C5CAE9', '#D1C4E9', '#F8BBD0', '#E0F2F1', '#E8EAF6', '#FFECB3',
+            '#F0F4C3', '#DCEDC8', '#E0F7FA', '#FFEBEE'
+        ];
+
+        // Conteo de repeticiones por COD_ASIENTO
+        $asiento_counts = [];
+        foreach ($lista_asiento as $it) {
+            $ast = trim($it['COD_ASIENTO'] ?? '');
+            if ($ast !== '') {
+                $asiento_counts[$ast] = ($asiento_counts[$ast] ?? 0) + 1;
+            }
+        }
+
+        // Conteo de repeticiones por Documento válido (SERIE - CORRELATIVO - RUC)
+        $invalidSeries = [
+            'BAJA ANT', 'RECLASIF', 'EXTORNO', 'AJUSTE', 'G', 'P', 'REGULARI',
+            'REV IGV', 'REV FT F', 'ACTIVAC', 'ITF BBVA', 'ITF BCP', 'CARTA 06',
+            'CARTA 11', 'CARTA 12', '10.2025', '10.2026'
+        ];
+        $doc_counts = [];
+        foreach ($lista_asiento as $it) {
+            $serie = trim($it['SERIE'] ?? '');
+            $corr = trim($it['CORRELATIVO'] ?? '');
+            $ruc = trim($it['RUC_PROVEEDOR'] ?? '');
+            if (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries)) {
+                $docKey = $serie . '-' . $corr . '-' . $ruc;
+                $doc_counts[$docKey] = ($doc_counts[$docKey] ?? 0) + 1;
+            }
+        }
+
+        // Asignar color pastel único a cada grupo repetido
+        $color_map = [];
+        $color_idx = 0;
+        foreach ($lista_asiento as $it) {
+            $ast = trim($it['COD_ASIENTO'] ?? '');
+            $serie = trim($it['SERIE'] ?? '');
+            $corr = trim($it['CORRELATIVO'] ?? '');
+            $ruc = trim($it['RUC_PROVEEDOR'] ?? '');
+            $docKey = (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries)) ? ($serie . '-' . $corr . '-' . $ruc) : '';
+
+            $groupKey = '';
+            if (!empty($docKey) && ($doc_counts[$docKey] ?? 0) > 1) {
+                $groupKey = 'DOC:' . $docKey;
+            } elseif (!empty($ast) && ($asiento_counts[$ast] ?? 0) > 1) {
+                $groupKey = 'AST:' . $ast;
+            }
+
+            if ($groupKey !== '' && !isset($color_map[$groupKey])) {
+                $color_map[$groupKey] = $pastel_colors[$color_idx % count($pastel_colors)];
+                $color_idx++;
+            }
+        }
     @endphp
 
     <thead class="background-th-azul">
@@ -54,43 +131,112 @@
 
     <tbody>
     @foreach($lista_asiento as $item)
-        <tr>
+        @php
+            $ast = trim($item['COD_ASIENTO'] ?? '');
+            $serie = trim($item['SERIE'] ?? '');
+            $corr = trim($item['CORRELATIVO'] ?? '');
+            $ruc = trim($item['RUC_PROVEEDOR'] ?? '');
+            $docKey = (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries)) ? ($serie . '-' . $corr . '-' . $ruc) : '';
+
+            $groupKey = '';
+            if (!empty($docKey) && ($doc_counts[$docKey] ?? 0) > 1) {
+                $groupKey = 'DOC:' . $docKey;
+            } elseif (!empty($ast) && ($asiento_counts[$ast] ?? 0) > 1) {
+                $groupKey = 'AST:' . $ast;
+            }
+
+            $is_repetido = ($groupKey !== '' && isset($color_map[$groupKey]));
+            $row_bg = $is_repetido ? $color_map[$groupKey] : '';
+            $row_style = $is_repetido ? ('background-color: ' . $row_bg . ' !important;') : '';
+
+            // Resolución de cuenta contable y montos (Elemento 6: 60, 61-69, o 18, 33, 2, 4)
+            $nro_cuenta = $item["NRO_CUENTA_CONTABLE"] 
+                ?? (!empty($item["CTA_60"]) ? $item["CTA_60"] : (!empty($item["CTA_61_69"]) ? $item["CTA_61_69"] : (!empty($item["CTA_18"]) ? $item["CTA_18"] : (!empty($item["CTA_33"]) ? $item["CTA_33"] : (!empty($item["CTA_2"]) ? $item["CTA_2"] : (!empty($item["CTA_4"]) ? $item["CTA_4"] : ''))))));
+
+            $nombre_cuenta = $item["NOMBRE_CUENTA_CONTABLE"] 
+                ?? (!empty($item["CTA_60"]) ? $item["NOM_CTA_60"] : (!empty($item["CTA_61_69"]) ? $item["NOM_CTA_61_69"] : (!empty($item["CTA_18"]) ? $item["NOM_CTA_18"] : (!empty($item["CTA_33"]) ? $item["NOM_CTA_33"] : (!empty($item["CTA_2"]) ? $item["NOM_CTA_2"] : (!empty($item["CTA_4"]) ? $item["NOM_CTA_4"] : ''))))));
+
+            $debe = $item["DEBE"] 
+                ?? (!empty($item["CTA_60"]) ? $item["DEBE_60"] : (!empty($item["CTA_61_69"]) ? $item["DEBE_61_69"] : (!empty($item["CTA_18"]) ? $item["DEBE_18"] : (!empty($item["CTA_33"]) ? $item["DEBE_33"] : (!empty($item["CTA_2"]) ? $item["DEBE_2"] : (!empty($item["CTA_4"]) ? $item["DEBE_4"] : 0))))));
+
+            $haber = $item["HABER"] 
+                ?? (!empty($item["CTA_60"]) ? $item["HABER_60"] : (!empty($item["CTA_61_69"]) ? $item["HABER_61_69"] : (!empty($item["CTA_18"]) ? $item["HABER_18"] : (!empty($item["CTA_33"]) ? $item["HABER_33"] : (!empty($item["CTA_2"]) ? $item["HABER_2"] : (!empty($item["CTA_4"]) ? $item["HABER_4"] : 0))))));
+
+            $base_imponible = $item["BASE_IMPONIBLE"] ?? (
+                isset($item["B18"]) && $item["B18"] != 0 ? $item["B18"] : (
+                    isset($item["B10"]) && $item["B10"] != 0 ? $item["B10"] : (
+                        isset($item["BINA"]) && $item["BINA"] != 0 ? $item["BINA"] : (
+                            isset($item["BEXO"]) && $item["BEXO"] != 0 ? $item["BEXO"] : ($item["TOTAL"] ?? 0)
+                        )
+                    )
+                )
+            );
+
+            // Destino 01
+            $cta_dest_01 = $item["CTA_DEST_01"] ?? ($item["CTA_9"] ?? '');
+            $nom_cta_dest_01 = $item["NOM_CTA_DEST_01"] ?? ($item["NOM_CTA_9"] ?? '');
+            $debe_dest_01 = $item["DEBE_DEST_01"] ?? ($item["DEBE_9"] ?? 0);
+            $haber_dest_01 = $item["HABER_DEST_01"] ?? ($item["HABER_9"] ?? 0);
+
+            // Destino 02
+            $dist_dest_02 = $item["DIST_DEST_02"] ?? 0;
+            $cta_dest_02 = $item["CTA_DEST_02"] ?? '';
+            $nom_cta_dest_02 = $item["NOM_CTA_DEST_02"] ?? '';
+            $debe_dest_02 = $item["DEBE_DEST_02"] ?? 0;
+            $haber_dest_02 = $item["HABER_DEST_02"] ?? 0;
+
+            // Contra Cuenta
+            $cta_contra = $item["CTA_DEST_HABER"] ?? ($item["CTA_7"] ?? '');
+            $nom_cta_contra = $item["NOM_CTA_DEST_HABER"] ?? ($item["NOM_CTA_7"] ?? '');
+            $debe_contra = $item["DEBE_DEST_HABER"] ?? ($item["DEBE_7"] ?? 0);
+            $haber_contra = $item["HABER_DEST_HABER"] ?? ($item["HABER_7"] ?? 0);
+
+            // Validaciones
+            $val_debe = $item["VALIDACION_DEBE"] ?? ($base_imponible - (($debe_dest_01 + $haber_dest_01) + ($debe_dest_02 + $haber_dest_02)));
+            $val_haber = $item["VALIDACION_HABER"] ?? ((($debe_dest_01 + $haber_dest_01) + ($debe_dest_02 + $haber_dest_02)) - ($debe_contra + $haber_contra));
+        @endphp
+        <tr class="{{ $is_repetido ? 'fila-repetida' : '' }}" style="{{ $row_style }}" title="{{ $is_repetido ? 'Asiento / Documento con distribución en cuentas de Elemento 6' : '' }}">
             <td>{{ $item["PERIODO"] ?? '' }}</td>
             <td class="align-center-tb">{{ $item["FECHA_EMISION"] ?? '' }}</td>
             <td>{{ $item["TABLA_10"] ?? '' }}</td>
             <td>{{ $item["SERIE"] ?? '' }}</td>
-            <td>{{ $item["CORRELATIVO"] ?? '' }}</td>
+            <td>
+                {{ $item["CORRELATIVO"] ?? '' }}
+                @if($is_repetido)
+                    <span class="badge-repetido" title="Asiento repetido / distribuido">Rep</span>
+                @endif
+            </td>
             <td>{{ $item["RUC_PROVEEDOR"] ?? '' }}</td>
             <td>{{ $item["PROVEEDOR"] ?? '' }}</td>
             <td>{{ $item["DESCRIPCION"] ?? $item["OPERACION"] ?? '' }}</td>
-            <td class="align-right-tb">{{ number_format($item["BASE_IMPONIBLE"] ?? $item["B18"] ?? 0, 2, '.', ',') }}</td>
-            <td>{{ $item["NRO_CUENTA_CONTABLE"] ?? $item["CTA_18"] ?? '' }}</td>
-            <td>{{ $item["NOMBRE_CUENTA_CONTABLE"] ?? $item["NOM_CTA_18"] ?? '' }}</td>
-            <td class="align-right-tb">{{ number_format($item["DEBE"] ?? $item["DEBE_18"] ?? 0, 2, '.', ',') }}</td>
-            <td class="align-right-tb">{{ number_format($item["HABER"] ?? $item["HABER_18"] ?? 0, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($base_imponible, 2, '.', ',') }}</td>
+            <td>{{ $nro_cuenta }}</td>
+            <td>{{ $nombre_cuenta }}</td>
+            <td class="align-right-tb">{{ number_format($debe, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($haber, 2, '.', ',') }}</td>
             <td class="align-right-tb">{{ number_format($item["DIST_DEST_01"] ?? 0, 2, '.', ',') }}</td>
-            <td>{{ $item["CTA_DEST_01"] ?? '' }}</td>
-            <td>{{ $item["NOM_CTA_DEST_01"] ?? '' }}</td>
-            <td class="align-right-tb">{{ number_format($item["DEBE_DEST_01"] ?? 0, 2, '.', ',') }}</td>
-            <td class="align-right-tb">{{ number_format($item["HABER_DEST_01"] ?? 0, 2, '.', ',') }}</td>
-            <td class="align-right-tb">{{ number_format($item["DIST_DEST_02"] ?? 0, 2, '.', ',') }}</td>
-            <td>{{ $item["CTA_DEST_02"] ?? '' }}</td>
-            <td>{{ $item["NOM_CTA_DEST_02"] ?? '' }}</td>
-            <td class="align-right-tb">{{ number_format($item["DEBE_DEST_02"] ?? 0, 2, '.', ',') }}</td>
-            <td class="align-right-tb">{{ number_format($item["HABER_DEST_02"] ?? 0, 2, '.', ',') }}</td>
-            <td>{{ $item["CTA_DEST_HABER"] ?? '' }}</td>
-            <td>{{ $item["NOM_CTA_DEST_HABER"] ?? '' }}</td>
-            <td class="align-right-tb">{{ number_format($item["DEBE_DEST_HABER"] ?? 0, 2, '.', ',') }}</td>
-            <td class="align-right-tb">{{ number_format($item["HABER_DEST_HABER"] ?? 0, 2, '.', ',') }}</td>
-            <td class="align-right-tb">{{ number_format($item["VALIDACION_DEBE"] ?? 0, 2, '.', ',') }}</td>
-            <td class="align-right-tb">{{ number_format($item["VALIDACION_HABER"] ?? 0, 2, '.', ',') }}</td>
+            <td>{{ $cta_dest_01 }}</td>
+            <td>{{ $nom_cta_dest_01 }}</td>
+            <td class="align-right-tb">{{ number_format($debe_dest_01, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($haber_dest_01, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($dist_dest_02, 2, '.', ',') }}</td>
+            <td>{{ $cta_dest_02 }}</td>
+            <td>{{ $nom_cta_dest_02 }}</td>
+            <td class="align-right-tb">{{ number_format($debe_dest_02, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($haber_dest_02, 2, '.', ',') }}</td>
+            <td>{{ $cta_contra }}</td>
+            <td>{{ $nom_cta_contra }}</td>
+            <td class="align-right-tb">{{ number_format($debe_contra, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($haber_contra, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($val_debe, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($val_haber, 2, '.', ',') }}</td>
             <td>{{ $item["IND_REPARABLE"] ?? '' }}</td>
             <td>{{ $item["IND_REV_REPARABLE"] ?? '' }}</td>
             <td>{{ $item["USUARIO_APROBACION"] ?? '' }}</td>
         </tr>
         @php
-            $total_debe += $item['DEBE'] ?? $item['DEBE_18'] ?? 0;
-            $total_haber += $item['HABER'] ?? $item['HABER_18'] ?? 0;
+            $total_debe += $debe;
+            $total_haber += $haber;
         @endphp
     @endforeach
     </tbody>

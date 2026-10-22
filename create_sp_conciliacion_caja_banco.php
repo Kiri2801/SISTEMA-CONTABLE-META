@@ -21,6 +21,7 @@ $sql = "CREATE PROCEDURE [WEB].[SP_GESTION_CONCILIACION_OPERACION_CAJA_BANCO]
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET DATEFORMAT ymd;
 
     -- PRE-TABLA 1: TOTALES DE OPERACION CAJA ANTERIORES A LA FECHA DE INICIO (SINICIAL OPERATIVO)
     CREATE TABLE #TEMP_OC_SINICIAL (
@@ -47,6 +48,12 @@ BEGIN
       AND OC.COD_EMPR = IIF(@COD_EMPR <> '', @COD_EMPR, OC.COD_EMPR)
       AND OC.FEC_MOVIMIENTO_CAJABANCO < @PERIODO_INI
       AND OC.COD_CENTRO = IIF(@COD_CENTRO <> '', @COD_CENTRO, OC.COD_CENTRO)
+      AND (@COD_CONCEPTO_CUENTA = '' OR RTRIM(OC.COD_CAJA_BANCO) = @COD_CONCEPTO_CUENTA)
+      AND (@TXT_REFERENCIA = '' OR EXISTS (
+            SELECT 1 FROM TES.CAJA_BANCO (NOLOCK) cb 
+            WHERE cb.COD_CAJA_BANCO = OC.COD_CAJA_BANCO AND cb.COD_EMPR = OC.COD_EMPR 
+              AND cb.TXT_REFERENCIA LIKE '%' + @TXT_REFERENCIA + '%'
+      ))
     GROUP BY OC.COD_EMPR, OC.COD_CAJA_BANCO;
 
     -- PRE-TABLA 2: TOTALES DE ASIENTOS POR OPERACION (MOVIMIENTOS PERIODO)
@@ -72,9 +79,10 @@ BEGIN
       AND ast.TXT_REFERENCIA IS NOT NULL AND ast.TXT_REFERENCIA <> ''
       AND ast.COD_EMPR = IIF(@COD_EMPR <> '', @COD_EMPR, ast.COD_EMPR)
       AND ast.FEC_ASIENTO BETWEEN DATEADD(day, -60, @PERIODO_INI) AND DATEADD(day, 60, @PERIODO_FIN)
+      AND (@TXT_REFERENCIA = '' OR astmov.TXT_CUENTA_CONTABLE LIKE '%' + @TXT_REFERENCIA + '%')
     GROUP BY ast.TXT_REFERENCIA;
 
-    -- PRE-TABLA 3: TOTALES SALDO INICIAL CONTABLE POR EMPRESA Y CUENTA (APERTURA)
+    -- PRE-TABLA 3: TOTALES SALDO INICIAL CONTABLE POR EMPRESA Y CUENTA (APERTURA Y PREVIOS AL PERIODO)
     CREATE TABLE #TEMP_ASIENTOS_SINICIAL (
         COD_EMPR VARCHAR(16),
         TXT_CUENTA_CONTABLE VARCHAR(50),
@@ -98,8 +106,11 @@ BEGIN
         ON astmov.COD_ASIENTO = ast.COD_ASIENTO AND astmov.COD_ESTADO = 1
     WHERE ast.COD_ESTADO = 1
       AND ast.COD_EMPR = IIF(@COD_EMPR <> '', @COD_EMPR, ast.COD_EMPR)
-      AND ast.COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000000'
-      AND YEAR(ast.FEC_ASIENTO) = YEAR(@PERIODO_INI)
+      AND (
+            (ast.COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000000' AND YEAR(ast.FEC_ASIENTO) = YEAR(@PERIODO_INI))
+            OR
+            (ast.COD_CATEGORIA_TIPO_ASIENTO <> 'TAS0000000000000' AND YEAR(ast.FEC_ASIENTO) = YEAR(@PERIODO_INI) AND ast.FEC_ASIENTO < @PERIODO_INI)
+      )
     GROUP BY ast.COD_EMPR, astmov.TXT_CUENTA_CONTABLE;
 
     -- 1. SALDO DE APERTURA / ANTERIOR (SINICIAL)
@@ -110,12 +121,30 @@ BEGIN
            CC.TXT_REFERENCIA,
            RTRIM(CC.TXT_CAJA_BANCO) AS COD_CONCEPTO_CUENTA,
            'SINICIAL' AS COD_OPERACION,
-           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', (oc_s.sum_debe_mn - oc_s.sum_haber_mn), (oc_s.sum_debe_me - oc_s.sum_haber_me)), 0.00) AS CAN_INGRESO,
-           0.00 AS CAN_EGRESO,
-           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', e.debe_mn, e.debe_me), 0.00) AS ingreso,
-           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', e.haber_mn, e.haber_me), 0.00) AS egreso,
-           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', (oc_s.sum_debe_mn - oc_s.sum_haber_mn), (oc_s.sum_debe_me - oc_s.sum_haber_me)), 0.00) - ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', e.debe_mn, e.debe_me), 0.00) AS saldo_i,
-           0.00 - ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', e.haber_mn, e.haber_me), 0.00) AS saldo_e,
+           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', 
+                IIF((oc_s.sum_debe_mn - oc_s.sum_haber_mn) >= 0, (oc_s.sum_debe_mn - oc_s.sum_haber_mn), 0.00),
+                IIF((oc_s.sum_debe_me - oc_s.sum_haber_me) >= 0, (oc_s.sum_debe_me - oc_s.sum_haber_me), 0.00)), 0.00) AS CAN_INGRESO,
+           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', 
+                IIF((oc_s.sum_debe_mn - oc_s.sum_haber_mn) < 0, ABS(oc_s.sum_debe_mn - oc_s.sum_haber_mn), 0.00),
+                IIF((oc_s.sum_debe_me - oc_s.sum_haber_me) < 0, ABS(oc_s.sum_debe_me - oc_s.sum_haber_me), 0.00)), 0.00) AS CAN_EGRESO,
+           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', 
+                IIF((e.debe_mn - e.haber_mn) >= 0, (e.debe_mn - e.haber_mn), 0.00),
+                IIF((e.debe_me - e.haber_me) >= 0, (e.debe_me - e.haber_me), 0.00)), 0.00) AS ingreso,
+           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', 
+                IIF((e.debe_mn - e.haber_mn) < 0, ABS(e.debe_mn - e.haber_mn), 0.00),
+                IIF((e.debe_me - e.haber_me) < 0, ABS(e.debe_me - e.haber_me), 0.00)), 0.00) AS egreso,
+           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', 
+                IIF((oc_s.sum_debe_mn - oc_s.sum_haber_mn) >= 0, (oc_s.sum_debe_mn - oc_s.sum_haber_mn), 0.00),
+                IIF((oc_s.sum_debe_me - oc_s.sum_haber_me) >= 0, (oc_s.sum_debe_me - oc_s.sum_haber_me), 0.00)), 0.00) - 
+           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', 
+                IIF((e.debe_mn - e.haber_mn) >= 0, (e.debe_mn - e.haber_mn), 0.00),
+                IIF((e.debe_me - e.haber_me) >= 0, (e.debe_me - e.haber_me), 0.00)), 0.00) AS saldo_i,
+           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', 
+                IIF((oc_s.sum_debe_mn - oc_s.sum_haber_mn) < 0, ABS(oc_s.sum_debe_mn - oc_s.sum_haber_mn), 0.00),
+                IIF((oc_s.sum_debe_me - oc_s.sum_haber_me) < 0, ABS(oc_s.sum_debe_me - oc_s.sum_haber_me), 0.00)), 0.00) - 
+           ISNULL(IIF(CC.COD_CATEGORIA_MONEDA = 'MON0000000000001', 
+                IIF((e.debe_mn - e.haber_mn) < 0, ABS(e.debe_mn - e.haber_mn), 0.00),
+                IIF((e.debe_me - e.haber_me) < 0, ABS(e.debe_me - e.haber_me), 0.00)), 0.00) AS saldo_e,
            'SINICIAL' AS TIPO,
            ' Saldo Anterior ( ' + RTRIM(CC.TXT_CAJA_BANCO) + ' )' AS TXT_GLOSA,
            CC.TXT_NRO_CCI,
@@ -130,7 +159,7 @@ BEGIN
 
     UNION ALL
 
-    -- 2. DETALLE DE MOVIMIENTOS DENTRO DEL PERIODO
+    -- 2. DETALLE DE MOVIMIENTOS DENTRO DEL PERIODO (OPERACION_CAJA OSIRIS)
     SELECT CC.TXT_CATEGORIA_MONEDA,
            CC.COD_CAJA_BANCO,
            CC.TXT_BANCO,
@@ -188,10 +217,82 @@ BEGIN
       AND RTRIM(OC.COD_BANCO) LIKE IIF(@COD_CONCEPTO_CUENTA <> '', @COD_CONCEPTO_CUENTA, RTRIM(OC.COD_BANCO))
       AND ISNULL(CC.TXT_REFERENCIA, '') LIKE IIF(@TXT_REFERENCIA <> '', '%' + @TXT_REFERENCIA + '%', ISNULL(CC.TXT_REFERENCIA, ''))
       AND ISNULL(OC.COD_OPERACION_CAJA, '') = ''
+
+    UNION ALL
+
+    -- 4. ASIENTOS Y MOVIMIENTOS CONTABLES CON CUENTA 10 NO RELACIONADOS A OSIRIS
+    SELECT 
+        ISNULL(CC.TXT_CATEGORIA_MONEDA, 'SOLES') AS TXT_CATEGORIA_MONEDA,
+        ISNULL(CC.COD_CAJA_BANCO, '') AS COD_CAJA_BANCO,
+        ISNULL(CC.TXT_BANCO, 'ASIENTO DIRECTO') AS TXT_BANCO,
+        ISNULL(CC.COD_CATEGORIA_MONEDA, 'MON0000000000001') AS COD_CATEGORIA_MONEDA,
+        astmov.TXT_CUENTA_CONTABLE AS TXT_REFERENCIA,
+        ISNULL(RTRIM(CC.TXT_CAJA_BANCO), astmov.TXT_CUENTA_CONTABLE) AS COD_CONCEPTO_CUENTA,
+        ast.COD_ASIENTO AS COD_OPERACION,
+        0.00 AS CAN_INGRESO,
+        0.00 AS CAN_EGRESO,
+        SUM(ISNULL(IIF(ISNULL(CC.COD_CATEGORIA_MONEDA, 'MON0000000000001') = 'MON0000000000001', astmov.CAN_DEBE_MN, astmov.CAN_DEBE_ME), 0.00)) AS ingreso,
+        SUM(ISNULL(IIF(ISNULL(CC.COD_CATEGORIA_MONEDA, 'MON0000000000001') = 'MON0000000000001', astmov.CAN_HABER_MN, astmov.CAN_HABER_ME), 0.00)) AS egreso,
+        0.00 - SUM(ISNULL(IIF(ISNULL(CC.COD_CATEGORIA_MONEDA, 'MON0000000000001') = 'MON0000000000001', astmov.CAN_DEBE_MN, astmov.CAN_DEBE_ME), 0.00)) AS saldo_i,
+        0.00 - SUM(ISNULL(IIF(ISNULL(CC.COD_CATEGORIA_MONEDA, 'MON0000000000001') = 'MON0000000000001', astmov.CAN_HABER_MN, astmov.CAN_HABER_ME), 0.00)) AS saldo_e,
+        'ASIENTO_SIN_OP' AS TIPO,
+        ISNULL(NULLIF(RTRIM(ast.TXT_GLOSA), ''), 'Asiento contable directo') AS TXT_GLOSA,
+        ISNULL(CC.TXT_NRO_CCI, '') AS TXT_NRO_CCI,
+        ast.COD_EMPR
+    FROM web.asientos ast (NOLOCK)
+    INNER JOIN web.asientomovimientos astmov (NOLOCK) 
+        ON astmov.COD_ASIENTO = ast.COD_ASIENTO AND astmov.COD_ESTADO = 1
+    OUTER APPLY (
+        SELECT TOP 1 
+            c.COD_CAJA_BANCO,
+            c.TXT_BANCO,
+            c.TXT_CAJA_BANCO,
+            c.COD_CATEGORIA_MONEDA,
+            c.TXT_CATEGORIA_MONEDA,
+            c.TXT_NRO_CCI
+        FROM TES.CAJA_BANCO c (NOLOCK)
+        WHERE c.COD_EMPR = ast.COD_EMPR
+          AND c.COD_ESTADO = 1
+          AND c.TXT_REFERENCIA = astmov.TXT_CUENTA_CONTABLE
+        ORDER BY IIF(c.COD_CAJA_BANCO = @COD_CONCEPTO_CUENTA, 0, 1), c.COD_CAJA_BANCO ASC
+    ) CC
+    WHERE ast.COD_ESTADO = 1
+      AND ast.COD_EMPR = IIF(@COD_EMPR <> '', @COD_EMPR, ast.COD_EMPR)
+      AND ast.FEC_ASIENTO BETWEEN @PERIODO_INI AND @PERIODO_FIN
+      AND ast.COD_CATEGORIA_TIPO_ASIENTO <> 'TAS0000000000000'
+      AND astmov.TXT_CUENTA_CONTABLE LIKE '10%'
+      AND (@COD_CENTRO = '' OR ast.COD_CENTRO = @COD_CENTRO)
+      AND ISNULL(astmov.TXT_CUENTA_CONTABLE, '') LIKE IIF(@TXT_REFERENCIA <> '', '%' + @TXT_REFERENCIA + '%', ISNULL(astmov.TXT_CUENTA_CONTABLE, ''))
+      AND (@COD_CONCEPTO_CUENTA = '' OR EXISTS (
+            SELECT 1 FROM TES.CAJA_BANCO (NOLOCK) c 
+            WHERE c.COD_EMPR = ast.COD_EMPR AND c.COD_ESTADO = 1 
+              AND c.COD_CAJA_BANCO = @COD_CONCEPTO_CUENTA 
+              AND c.TXT_REFERENCIA = astmov.TXT_CUENTA_CONTABLE
+      ))
+      AND NOT EXISTS (
+            SELECT 1 FROM TES.OPERACION_CAJA (NOLOCK) oc 
+            WHERE oc.COD_OPERACION_CAJA = ast.TXT_REFERENCIA AND oc.COD_ESTADO = 1
+      )
+      AND NOT EXISTS (
+            SELECT 1 FROM TES.MOV_BANCO_REGULARIZAR (NOLOCK) mbr 
+            WHERE mbr.COD_MOV_BANCO_REGULARIZAR = ast.TXT_REFERENCIA AND mbr.COD_ESTADO = 1
+      )
+    GROUP BY 
+        ISNULL(CC.TXT_CATEGORIA_MONEDA, 'SOLES'),
+        ISNULL(CC.COD_CAJA_BANCO, ''),
+        ISNULL(CC.TXT_BANCO, 'ASIENTO DIRECTO'),
+        ISNULL(CC.COD_CATEGORIA_MONEDA, 'MON0000000000001'),
+        astmov.TXT_CUENTA_CONTABLE,
+        ISNULL(RTRIM(CC.TXT_CAJA_BANCO), astmov.TXT_CUENTA_CONTABLE),
+        ast.COD_ASIENTO,
+        ast.TXT_GLOSA,
+        ISNULL(CC.TXT_NRO_CCI, ''),
+        ast.COD_EMPR
+
     ORDER BY TIPO DESC, COD_OPERACION ASC;
 END;";
 
-echo "Recreating SP with fixed SINICIAL prior filter...\n";
+echo "Recreating SP with ASIENTO_SIN_OP and optimized filters...\n";
 try {
     DB::unprepared($sql);
     echo "SP created successfully!\n";

@@ -1,14 +1,4 @@
 @php
-    // Contar repeticiones de Nro CUO (COD_ASIENTO)
-    $cuo_counts = [];
-    foreach ($lista_asiento as $item) {
-        $cuo = $item['COD_ASIENTO'];
-        if (!isset($cuo_counts[$cuo])) {
-            $cuo_counts[$cuo] = 0;
-        }
-        $cuo_counts[$cuo]++;
-    }
-
     // Paleta de colores pastel premium
     $pastel_colors = [
         '#FFD1D1', '#FFE0B2', '#FFF9C4', '#C8E6C9', '#B2EBF2', '#BBDEFB',
@@ -16,12 +6,51 @@
         '#F0F4C3', '#DCEDC8', '#E0F7FA', '#FFEBEE'
     ];
 
-    // Asignar un color único a cada grupo de CUO repetido
-    $cuo_colors = [];
+    // Conteo de repeticiones por COD_ASIENTO
+    $asiento_counts = [];
+    foreach ($lista_asiento as $it) {
+        $ast = trim($it['COD_ASIENTO'] ?? '');
+        if ($ast !== '') {
+            $asiento_counts[$ast] = ($asiento_counts[$ast] ?? 0) + 1;
+        }
+    }
+
+    // Conteo de repeticiones por Documento válido
+    $invalidSeries = [
+        'BAJA ANT', 'RECLASIF', 'EXTORNO', 'AJUSTE', 'G', 'P', 'REGULARI',
+        'REV IGV', 'REV FT F', 'ACTIVAC', 'ITF BBVA', 'ITF BCP', 'CARTA 06',
+        'CARTA 11', 'CARTA 12', '10.2025', '10.2026'
+    ];
+    $doc_counts = [];
+    foreach ($lista_asiento as $it) {
+        $serie = trim($it['SERIE'] ?? '');
+        $corr = trim($it['CORRELATIVO'] ?? '');
+        $ruc = trim($it['RUC_PROVEEDOR'] ?? '');
+        if (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries)) {
+            $docKey = $serie . '-' . $corr . '-' . $ruc;
+            $doc_counts[$docKey] = ($doc_counts[$docKey] ?? 0) + 1;
+        }
+    }
+
+    // Asignar un color único a cada grupo de asiento/documento repetido
+    $group_colors = [];
     $color_idx = 0;
-    foreach ($cuo_counts as $cuo => $count) {
-        if ($count > 1 && !empty($cuo)) {
-            $cuo_colors[$cuo] = $pastel_colors[$color_idx % count($pastel_colors)];
+    foreach ($lista_asiento as $it) {
+        $ast = trim($it['COD_ASIENTO'] ?? '');
+        $serie = trim($it['SERIE'] ?? '');
+        $corr = trim($it['CORRELATIVO'] ?? '');
+        $ruc = trim($it['RUC_PROVEEDOR'] ?? '');
+        $docKey = (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries)) ? ($serie . '-' . $corr . '-' . $ruc) : '';
+
+        $groupKey = '';
+        if (!empty($docKey) && ($doc_counts[$docKey] ?? 0) > 1) {
+            $groupKey = 'DOC:' . $docKey;
+        } elseif (!empty($ast) && ($asiento_counts[$ast] ?? 0) > 1) {
+            $groupKey = 'AST:' . $ast;
+        }
+
+        if ($groupKey !== '' && !isset($group_colors[$groupKey])) {
+            $group_colors[$groupKey] = $pastel_colors[$color_idx % count($pastel_colors)];
             $color_idx++;
         }
     }
@@ -132,14 +161,25 @@
     <tbody>
     @foreach($lista_asiento as $item)
         @php
-            $row_style = '';
-            if (isset($cuo_colors[$item['COD_ASIENTO']])) {
-                $row_style = 'style="background-color: ' . $cuo_colors[$item['COD_ASIENTO']] . ';"';
+            $ast = trim($item['COD_ASIENTO'] ?? '');
+            $serie = trim($item['SERIE'] ?? '');
+            $corr = trim($item['CORRELATIVO'] ?? '');
+            $ruc = trim($item['RUC_PROVEEDOR'] ?? '');
+            $docKey = (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries)) ? ($serie . '-' . $corr . '-' . $ruc) : '';
+
+            $groupKey = '';
+            if (!empty($docKey) && ($doc_counts[$docKey] ?? 0) > 1) {
+                $groupKey = 'DOC:' . $docKey;
+            } elseif (!empty($ast) && ($asiento_counts[$ast] ?? 0) > 1) {
+                $groupKey = 'AST:' . $ast;
             }
+
+            $is_repetido = ($groupKey !== '' && isset($group_colors[$groupKey]));
+            $row_style = $is_repetido ? ('style="background-color: ' . $group_colors[$groupKey] . ';"') : '';
         @endphp
         <tr>
             <td class="border" {!! $row_style !!}>{{ $item['PERIODO'] }}</td>
-            <td class="border" {!! $row_style !!}>{{ $item['COD_ASIENTO'] }}{{ $cuo_counts[$item['COD_ASIENTO']] > 1 ? ' (Repetido)' : '' }}</td>
+            <td class="border" {!! $row_style !!}>{{ $item['COD_ASIENTO'] }}{{ $is_repetido ? ' (Repetido)' : '' }}</td>
             <td class="border" {!! $row_style !!}>{{ $item['CUO'] }}</td>
             <td class="border" {!! $row_style !!}>{{ $item['OPERACION'] }}</td>
 

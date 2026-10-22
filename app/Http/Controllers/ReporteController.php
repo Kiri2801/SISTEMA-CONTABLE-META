@@ -7873,23 +7873,47 @@ class ReporteController extends Controller
 
         $combo_centro = $this->gn_array_centro();
 
-        $array_caja_banco = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
+        $cajas_bancos = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
             ->where('COD_ESTADO', '=', 1)
-            ->pluck('TXT_CAJA_BANCO', 'COD_CAJA_BANCO')
-            ->toArray();
-        $combo_caja_banco = ['' => 'TODOS'] + $array_caja_banco;
+            ->orderBy('TXT_BANCO', 'ASC')
+            ->orderBy('TXT_CAJA_BANCO', 'ASC')
+            ->get();
 
-        $array_cuenta_contable = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
+        $combo_caja_banco = ['' => 'TODOS'];
+        foreach ($cajas_bancos as $cb) {
+            $nombre_banco = trim($cb->TXT_BANCO);
+            $nombre_caja = trim($cb->TXT_CAJA_BANCO);
+            $label = (!empty($nombre_banco) ? $nombre_banco . ' - ' : '') . $nombre_caja;
+            $combo_caja_banco[$cb->COD_CAJA_BANCO] = $label;
+        }
+
+        $cuentas_ref = TESCajaBanco::where('COD_EMPR', '=', $empresa_id)
             ->where('COD_ESTADO', '=', 1)
             ->whereNotNull('TXT_REFERENCIA')
             ->where('TXT_REFERENCIA', '<>', '')
-            ->select('TXT_REFERENCIA')
-            ->distinct()
-            ->orderBy('TXT_REFERENCIA', 'ASC')
-            ->get()
-            ->pluck('TXT_REFERENCIA', 'TXT_REFERENCIA')
-            ->toArray();
-        $combo_cuenta_contable = ['' => 'TODOS'] + $array_cuenta_contable;
+            ->get();
+
+        $combo_cuenta_contable = ['' => 'TODOS'];
+        $cuentas_procesadas = [];
+        foreach ($cuentas_ref as $cb) {
+            $ref = trim($cb->TXT_REFERENCIA);
+            if (!empty($ref) && !isset($cuentas_procesadas[$ref])) {
+                $cuentas_procesadas[$ref] = true;
+                $cc = DB::table('WEB.cuentacontables')
+                    ->where('nro_cuenta', $ref)
+                    ->where(function($q) use ($empresa_id) {
+                        $q->where('empresa_id', $empresa_id)->orWhereNull('empresa_id')->orWhere('empresa_id', '');
+                    })
+                    ->orderBy('anio', 'desc')
+                    ->first();
+                $nombre_cuenta = $cc ? trim($cc->nombre) : '';
+                if (empty($nombre_cuenta)) {
+                    $nombre_cuenta = trim((!empty($cb->TXT_BANCO) ? $cb->TXT_BANCO . ' - ' : '') . $cb->TXT_CAJA_BANCO);
+                }
+                $combo_cuenta_contable[$ref] = $ref . ' - ' . $nombre_cuenta;
+            }
+        }
+        ksort($combo_cuenta_contable);
 
         $anio_defecto = date('Y');
         $array_anio = $this->pc_array_anio_cuentas_contable($empresa_id);
@@ -7956,6 +7980,26 @@ class ReporteController extends Controller
         $cod_concepto_cuenta = $request['cod_caja_banco'] ?? '';
         $txt_referencia = $request['txt_referencia'] ?? '';
         $idopcion = $request['idopcion'];
+        $tipo_vista = $request['tipo_vista'] ?? 'operativo_vs_contable';
+
+        if ($tipo_vista === 'contable_vs_operativo') {
+            $listadatos = DB::connection('sqlsrv')->select(
+                "SET NOCOUNT ON; EXEC WEB.SP_GESTION_CONCILIACION_CONTABLE_VS_OPERATIVO 
+                    @COD_EMPR = ?, 
+                    @PERIODO_INI = ?, 
+                    @PERIODO_FIN = ?, 
+                    @COD_CENTRO = ?, 
+                    @COD_CONCEPTO_CUENTA = ?, 
+                    @TXT_REFERENCIA = ?",
+                [$empresa, $periodo_ini, $periodo_fin, $cod_centro, $cod_concepto_cuenta, $txt_referencia]
+            );
+
+            return View::make('reporte/ajax/alinstaconciliacioncontableoperativo', [
+                'listadatos' => $listadatos,
+                'idopcion' => $idopcion,
+                'ajax' => true
+            ]);
+        }
 
         $listadatos = DB::connection('sqlsrv')->select(
             "SET NOCOUNT ON; EXEC WEB.SP_GESTION_CONCILIACION_OPERACION_CAJA_BANCO 
@@ -7987,6 +8031,101 @@ class ReporteController extends Controller
         $cod_centro = $request['cod_centro'] ?? '';
         $cod_concepto_cuenta = $request['cod_caja_banco'] ?? '';
         $txt_referencia = $request['txt_referencia'] ?? '';
+        $tipo_vista = $request['tipo_vista'] ?? 'operativo_vs_contable';
+
+        if ($tipo_vista === 'contable_vs_operativo') {
+            $listadatos = DB::connection('sqlsrv')->select(
+                "SET NOCOUNT ON; EXEC WEB.SP_GESTION_CONCILIACION_CONTABLE_VS_OPERATIVO 
+                    @COD_EMPR = ?, 
+                    @PERIODO_INI = ?, 
+                    @PERIODO_FIN = ?, 
+                    @COD_CENTRO = ?, 
+                    @COD_CONCEPTO_CUENTA = ?, 
+                    @TXT_REFERENCIA = ?",
+                [$empresa, $periodo_ini, $periodo_fin, $cod_centro, $cod_concepto_cuenta, $txt_referencia]
+            );
+
+            $lista_cuadrados = [];
+            $lista_asiento_de_mas = [];
+            $lista_sin_operativo = [];
+            $lista_op_anulada = [];
+            $lista_monto_difiere = [];
+            $lista_fecha_cruzada = [];
+
+            foreach ($listadatos as $item) {
+                $est = $item->ESTADO_CONCILIACION ?? 'CUADRADO';
+                if ($est === 'CUADRADO' || $est === 'MULTIASIENTO_CUADRADO' || $est === 'APERTURA') {
+                    $lista_cuadrados[] = $item;
+                } elseif ($est === 'ASIENTO_DE_MAS') {
+                    $lista_asiento_de_mas[] = $item;
+                } elseif ($est === 'SIN_OPERATIVO') {
+                    $lista_sin_operativo[] = $item;
+                } elseif ($est === 'OP_ANULADA') {
+                    $lista_op_anulada[] = $item;
+                } elseif ($est === 'MONTO_DIFIERE') {
+                    $lista_monto_difiere[] = $item;
+                } elseif ($est === 'FECHA_CRUZADA') {
+                    $lista_fecha_cruzada[] = $item;
+                }
+            }
+
+            $titulo = 'CONCILIACION_CONTABLE_VS_OPERATIVO_' . Session::get('empresas_meta')->NOM_EMPR;
+
+            return Excel::create($titulo, function ($excel) use (
+                $listadatos, 
+                $lista_cuadrados, 
+                $lista_asiento_de_mas, 
+                $lista_sin_operativo, 
+                $lista_op_anulada, 
+                $lista_monto_difiere, 
+                $lista_fecha_cruzada, 
+                $titulo
+            ) {
+                $excel->sheet('Todos los Asientos', function ($sheet) use ($listadatos, $titulo) {
+                    $sheet->loadView('reporte/excel/listaconciliacioncontableoperativo')
+                        ->with('listadatos', $listadatos)
+                        ->with('titulo', $titulo . ' - TODOS LOS ASIENTOS');
+                });
+
+                $excel->sheet('Cuadrados', function ($sheet) use ($lista_cuadrados, $titulo) {
+                    $sheet->loadView('reporte/excel/listaconciliacioncontableoperativo')
+                        ->with('listadatos', $lista_cuadrados)
+                        ->with('titulo', $titulo . ' - CUADRADOS');
+                });
+
+                $excel->sheet('Asientos de Mas', function ($sheet) use ($lista_asiento_de_mas, $titulo) {
+                    $sheet->loadView('reporte/excel/listaconciliacioncontableoperativo')
+                        ->with('listadatos', $lista_asiento_de_mas)
+                        ->with('titulo', $titulo . ' - ASIENTOS DE MAS / DUPLICADOS');
+                });
+
+                $excel->sheet('Sin Op Osiris', function ($sheet) use ($lista_sin_operativo, $titulo) {
+                    $sheet->loadView('reporte/excel/listaconciliacioncontableoperativo')
+                        ->with('listadatos', $lista_sin_operativo)
+                        ->with('titulo', $titulo . ' - SIN OPERATIVO OSIRIS (DIRECTOS)');
+                });
+
+                $excel->sheet('Op Anulada Osiris', function ($sheet) use ($lista_op_anulada, $titulo) {
+                    $sheet->loadView('reporte/excel/listaconciliacioncontableoperativo')
+                        ->with('listadatos', $lista_op_anulada)
+                        ->with('titulo', $titulo . ' - OPERACION ANULADA EN OSIRIS');
+                });
+
+                $excel->sheet('Monto Difiere', function ($sheet) use ($lista_monto_difiere, $titulo) {
+                    $sheet->loadView('reporte/excel/listaconciliacioncontableoperativo')
+                        ->with('listadatos', $lista_monto_difiere)
+                        ->with('titulo', $titulo . ' - MONTO DIFIERE');
+                });
+
+                if (count($lista_fecha_cruzada) > 0) {
+                    $excel->sheet('Fecha Cruzada', function ($sheet) use ($lista_fecha_cruzada, $titulo) {
+                        $sheet->loadView('reporte/excel/listaconciliacioncontableoperativo')
+                            ->with('listadatos', $lista_fecha_cruzada)
+                            ->with('titulo', $titulo . ' - FECHA CRUZADA');
+                    });
+                }
+            })->export('xls');
+        }
 
         $listadatos = DB::connection('sqlsrv')->select(
             "SET NOCOUNT ON; EXEC WEB.SP_GESTION_CONCILIACION_OPERACION_CAJA_BANCO 
@@ -8001,7 +8140,8 @@ class ReporteController extends Controller
 
         $lista_sin_saldo = [];
         $lista_no_concuerda = [];
-        $lista_con_saldo = [];
+        $lista_sin_asiento = [];
+        $lista_asiento_sin_op = [];
 
         foreach ($listadatos as $item) {
             $can_ingreso = (float)$item->CAN_INGRESO;
@@ -8010,21 +8150,32 @@ class ReporteController extends Controller
             $egreso      = (float)$item->egreso;
             $saldo_i     = (float)$item->saldo_i;
             $saldo_e     = (float)$item->saldo_e;
+            $tipo        = $item->TIPO ?? '';
 
-            if (abs($saldo_i) < 0.0001 && abs($saldo_e) < 0.0001) {
+            $has_op = (abs($can_ingreso) > 0.0001 || abs($can_egreso) > 0.0001);
+            $has_asiento = (abs($ingreso) > 0.0001 || abs($egreso) > 0.0001);
+
+            // 1. Asientos directos sin operativo Osiris
+            if ($tipo === 'ASIENTO_SIN_OP') {
+                $lista_asiento_sin_op[] = $item;
+            }
+            // 2. Saldo en Cero (Cuadrados con asiento o apertura)
+            elseif (abs($saldo_i) < 0.0001 && abs($saldo_e) < 0.0001 && ($has_asiento || $tipo === 'SINICIAL')) {
                 $lista_sin_saldo[] = $item;
             }
-            if (abs($can_ingreso - $ingreso) > 0.0001 || abs($can_egreso - $egreso) > 0.0001) {
+            // 3. Operativo con asiento pero montos difieren
+            elseif ($has_op && $has_asiento && (abs($can_ingreso - $ingreso) > 0.0001 || abs($can_egreso - $egreso) > 0.0001)) {
                 $lista_no_concuerda[] = $item;
             }
-            if (abs($saldo_i) > 0.0001 || abs($saldo_e) > 0.0001) {
-                $lista_con_saldo[] = $item;
+            // 4. Operativo sin asiento generado
+            elseif ($has_op && !$has_asiento && $tipo !== 'SINICIAL') {
+                $lista_sin_asiento[] = $item;
             }
         }
 
         $titulo = 'CONCILIACION_OPERACIONES_CAJA_BANCO_' . Session::get('empresas_meta')->NOM_EMPR;
 
-        return Excel::create($titulo, function ($excel) use ($listadatos, $lista_sin_saldo, $lista_no_concuerda, $lista_con_saldo, $titulo) {
+        return Excel::create($titulo, function ($excel) use ($listadatos, $lista_sin_saldo, $lista_no_concuerda, $lista_sin_asiento, $lista_asiento_sin_op, $titulo) {
             $excel->sheet('Todos', function ($sheet) use ($listadatos, $titulo) {
                 $sheet->loadView('reporte/excel/listaconciliacionoperacioncajabanco')
                     ->with('listadatos', $listadatos)
@@ -8034,7 +8185,7 @@ class ReporteController extends Controller
             $excel->sheet('Saldo en Cero', function ($sheet) use ($lista_sin_saldo, $titulo) {
                 $sheet->loadView('reporte/excel/listaconciliacionoperacioncajabanco')
                     ->with('listadatos', $lista_sin_saldo)
-                    ->with('titulo', $titulo . ' - SALDO EN CERO');
+                    ->with('titulo', $titulo . ' - SALDO EN CERO (CUADRADOS)');
             });
 
             $excel->sheet('No Concuerda', function ($sheet) use ($lista_no_concuerda, $titulo) {
@@ -8043,10 +8194,16 @@ class ReporteController extends Controller
                     ->with('titulo', $titulo . ' - OP VS ASIENTO NO CONCUERDA');
             });
 
-            $excel->sheet('Con Saldo', function ($sheet) use ($lista_con_saldo, $titulo) {
+            $excel->sheet('Sin Asiento', function ($sheet) use ($lista_sin_asiento, $titulo) {
                 $sheet->loadView('reporte/excel/listaconciliacionoperacioncajabanco')
-                    ->with('listadatos', $lista_con_saldo)
-                    ->with('titulo', $titulo . ' - CON SALDO PENDIENTE');
+                    ->with('listadatos', $lista_sin_asiento)
+                    ->with('titulo', $titulo . ' - OP SIN ASIENTO GENERADO');
+            });
+
+            $excel->sheet('Asientos Sin Op', function ($sheet) use ($lista_asiento_sin_op, $titulo) {
+                $sheet->loadView('reporte/excel/listaconciliacionoperacioncajabanco')
+                    ->with('listadatos', $lista_asiento_sin_op)
+                    ->with('titulo', $titulo . ' - ASIENTOS SIN OPERATIVO OSIRIS');
             });
         })->export('xls');
     }
@@ -8063,8 +8220,14 @@ class ReporteController extends Controller
             $query->where('TXT_REFERENCIA', '=', $txt_referencia);
         }
 
-        $array_caja_banco = $query->pluck('TXT_CAJA_BANCO', 'COD_CAJA_BANCO')->toArray();
-        $combo_caja_banco = ['' => 'TODOS'] + $array_caja_banco;
+        $cajas_bancos = $query->orderBy('TXT_BANCO', 'ASC')->orderBy('TXT_CAJA_BANCO', 'ASC')->get();
+        $combo_caja_banco = ['' => 'TODOS'];
+        foreach ($cajas_bancos as $cb) {
+            $nombre_banco = trim($cb->TXT_BANCO);
+            $nombre_caja = trim($cb->TXT_CAJA_BANCO);
+            $label = (!empty($nombre_banco) ? $nombre_banco . ' - ' : '') . $nombre_caja;
+            $combo_caja_banco[$cb->COD_CAJA_BANCO] = $label;
+        }
 
         return View::make('general/combo/cajabancoreferencia', [
             'combo_caja_banco' => $combo_caja_banco,
@@ -8120,6 +8283,14 @@ class ReporteController extends Controller
             ->where('ast.COD_ESTADO', 1)
             ->select('ast.COD_ASIENTO', 'ast.NRO_ASIENTO', 'ast.FEC_ASIENTO', 'ast.TXT_GLOSA', 'ast.CAN_TOTAL_DEBE', 'ast.CAN_TOTAL_HABER')
             ->get();
+
+        if (count($web_asientos) === 0) {
+            $web_asientos = DB::table('WEB.asientos as ast')
+                ->where('ast.COD_ASIENTO', $cod_operacion)
+                ->where('ast.COD_ESTADO', 1)
+                ->select('ast.COD_ASIENTO', 'ast.NRO_ASIENTO', 'ast.FEC_ASIENTO', 'ast.TXT_GLOSA', 'ast.CAN_TOTAL_DEBE', 'ast.CAN_TOTAL_HABER')
+                ->get();
+        }
 
         $web_asientos_detalle = [];
         foreach ($web_asientos as $ast) {
@@ -9549,25 +9720,51 @@ class ReporteController extends Controller
                 // Usa inserción directa en vez de parsear HTML, reduciendo el tiempo de
                 // generación de >90 segundos a ~10 segundos sin perder ninguna columna.
 
-                // Calcular CUO duplicados para resaltado pastel
-                $cuo_counts_dl = [];
+                // Calcular asientos y documentos duplicados para resaltado pastel
+                $invalidSeries_dl = [
+                    'BAJA ANT', 'RECLASIF', 'EXTORNO', 'AJUSTE', 'G', 'P', 'REGULARI',
+                    'REV IGV', 'REV FT F', 'ACTIVAC', 'ITF BBVA', 'ITF BCP', 'CARTA 06',
+                    'CARTA 11', 'CARTA 12', '10.2025', '10.2026'
+                ];
+                $asiento_counts_dl = [];
+                $doc_counts_dl = [];
                 foreach ($listaasiento as $item) {
-                    $cuo = $item['COD_ASIENTO'];
-                    if (!isset($cuo_counts_dl[$cuo])) {
-                        $cuo_counts_dl[$cuo] = 0;
+                    $ast = trim($item['COD_ASIENTO'] ?? '');
+                    if ($ast !== '') {
+                        $asiento_counts_dl[$ast] = ($asiento_counts_dl[$ast] ?? 0) + 1;
                     }
-                    $cuo_counts_dl[$cuo]++;
+                    $serie = trim($item['SERIE'] ?? '');
+                    $corr = trim($item['CORRELATIVO'] ?? '');
+                    $ruc = trim($item['RUC_PROVEEDOR'] ?? '');
+                    if (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries_dl)) {
+                        $docKey = $serie . '-' . $corr . '-' . $ruc;
+                        $doc_counts_dl[$docKey] = ($doc_counts_dl[$docKey] ?? 0) + 1;
+                    }
                 }
+
                 $pastel_colors_dl = [
                     'FFD1D1', 'FFE0B2', 'FFF9C4', 'C8E6C9', 'B2EBF2', 'BBDEFB',
                     'C5CAE9', 'D1C4E9', 'F8BBD0', 'E0F2F1', 'E8EAF6', 'FFECB3',
                     'F0F4C3', 'DCEDC8', 'E0F7FA', 'FFEBEE'
                 ];
-                $cuo_colors_dl = [];
+                $group_colors_dl = [];
                 $color_idx_dl = 0;
-                foreach ($cuo_counts_dl as $cuo => $count) {
-                    if ($count > 1 && !empty($cuo)) {
-                        $cuo_colors_dl[$cuo] = $pastel_colors_dl[$color_idx_dl % count($pastel_colors_dl)];
+                foreach ($listaasiento as $item) {
+                    $ast = trim($item['COD_ASIENTO'] ?? '');
+                    $serie = trim($item['SERIE'] ?? '');
+                    $corr = trim($item['CORRELATIVO'] ?? '');
+                    $ruc = trim($item['RUC_PROVEEDOR'] ?? '');
+                    $docKey = (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries_dl)) ? ($serie . '-' . $corr . '-' . $ruc) : '';
+
+                    $g = '';
+                    if (!empty($docKey) && ($doc_counts_dl[$docKey] ?? 0) > 1) {
+                        $g = 'DOC:' . $docKey;
+                    } elseif (!empty($ast) && ($asiento_counts_dl[$ast] ?? 0) > 1) {
+                        $g = 'AST:' . $ast;
+                    }
+
+                    if ($g !== '' && !isset($group_colors_dl[$g])) {
+                        $group_colors_dl[$g] = $pastel_colors_dl[$color_idx_dl % count($pastel_colors_dl)];
                         $color_idx_dl++;
                     }
                 }
@@ -9597,10 +9794,24 @@ class ReporteController extends Controller
                 $rowIdx_dl = 2; // fila 1 es encabezado
 
                 foreach ($listaasiento as $item) {
-                    $cuoStr = $item['COD_ASIENTO'] . ($cuo_counts_dl[$item['COD_ASIENTO']] > 1 ? ' (Repetido)' : '');
-                    if (isset($cuo_colors_dl[$item['COD_ASIENTO']])) {
-                        $rowColorMap_dl[$rowIdx_dl] = $cuo_colors_dl[$item['COD_ASIENTO']];
+                    $ast = trim($item['COD_ASIENTO'] ?? '');
+                    $serie = trim($item['SERIE'] ?? '');
+                    $corr = trim($item['CORRELATIVO'] ?? '');
+                    $ruc = trim($item['RUC_PROVEEDOR'] ?? '');
+                    $docKey = (!empty($serie) && !empty($corr) && $corr !== '00000000' && !empty($ruc) && !in_array(strtoupper($serie), $invalidSeries_dl)) ? ($serie . '-' . $corr . '-' . $ruc) : '';
+
+                    $g = '';
+                    if (!empty($docKey) && ($doc_counts_dl[$docKey] ?? 0) > 1) {
+                        $g = 'DOC:' . $docKey;
+                    } elseif (!empty($ast) && ($asiento_counts_dl[$ast] ?? 0) > 1) {
+                        $g = 'AST:' . $ast;
                     }
+
+                    $isRep = ($g !== '' && isset($group_colors_dl[$g]));
+                    if ($isRep) {
+                        $rowColorMap_dl[$rowIdx_dl] = $group_colors_dl[$g];
+                    }
+                    $cuoStr = $item['COD_ASIENTO'] . ($isRep ? ' (Repetido)' : '');
                     $fechaEmision = !empty($item['FECHA_EMISION']) ? date('Y-m-d', strtotime($item['FECHA_EMISION'])) : '';
 
                     $rows_dl[] = [

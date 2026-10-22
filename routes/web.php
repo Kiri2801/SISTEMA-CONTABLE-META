@@ -804,6 +804,13 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/gastos-vinculados-kardex/guardar', 'GastosVinculadosKardexController@actionGuardar');
     Route::any('/gastos-vinculados-kardex/eliminar/{id}', 'GastosVinculadosKardexController@actionEliminar');
 
+    // Reporte de Servicios en Planilla y Cuentas Contables
+    Route::any('/reporte-servicios-planilla/{idopcion?}', 'ReporteServicioPlanillaController@actionListarServiciosPlanilla');
+    Route::any('/ajax-reporte-servicios-planilla', 'ReporteServicioPlanillaController@actionAjaxListarServiciosPlanilla');
+    Route::any('/descargar-reporte-servicios-planilla', 'ReporteServicioPlanillaController@actionDescargarExcel');
+    Route::any('/ajax-modal-cambiar-cuenta-gasto', 'ReporteServicioPlanillaController@actionAjaxModalCambiarCuentaGasto');
+    Route::any('/ajax-guardar-cuenta-gasto', 'ReporteServicioPlanillaController@actionAjaxGuardarCuentaGasto');
+
 });
 
 

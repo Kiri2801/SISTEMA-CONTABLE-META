@@ -26,20 +26,22 @@
 <body>
     <table>
         <tr>
-            <td colspan="13" style="font-size: 16px; font-weight: bold; text-align: center;">{{ $titulo }}</td>
+            <td colspan="15" style="font-size: 16px; font-weight: bold; text-align: center;">{{ $titulo }}</td>
         </tr>
-        <tr><td colspan="13"></td></tr>
+        <tr><td colspan="15"></td></tr>
     </table>
 
     <table class="tabla">
         <thead>
             <tr>
                 <th>#</th>
+                <th>Tipo</th>
                 <th>Moneda</th>
                 <th>Caja / Banco ID</th>
                 <th>Banco</th>
-                <th>Referencia</th>
+                <th>Cuenta / Ref.</th>
                 <th>Concepto / Cuenta</th>
+                <th>Glosa / Descripción</th>
                 <th>Cod. Operación</th>
                 <th>Ingreso (Op)</th>
                 <th>Egreso (Op)</th>
@@ -70,11 +72,13 @@
                 @endphp
                 <tr>
                     <td class="text-center">{{ $index + 1 }}</td>
+                    <td class="text-center">{{ $item->TIPO }}</td>
                     <td class="text-center">{{ $item->TXT_CATEGORIA_MONEDA }}</td>
                     <td class="text-center">{{ $item->COD_CAJA_BANCO }}</td>
                     <td>{{ $item->TXT_BANCO }}</td>
                     <td class="text-center">{{ $item->TXT_REFERENCIA }}</td>
                     <td>{{ $item->COD_CONCEPTO_CUENTA }}</td>
+                    <td>{{ $item->TXT_GLOSA }}</td>
                     <td class="text-center">{{ $item->COD_OPERACION }}</td>
                     <td class="text-right">{{ number_format($item->CAN_INGRESO, 2, '.', '') }}</td>
                     <td class="text-right">{{ number_format($item->CAN_EGRESO, 2, '.', '') }}</td>
@@ -87,7 +91,7 @@
         </tbody>
         <tfoot>
             <tr class="negrita" style="background-color: #e2efda;">
-                <td colspan="7" class="text-right">TOTALES:</td>
+                <td colspan="9" class="text-right">TOTALES:</td>
                 <td class="text-right">{{ number_format($tot_can_ingreso, 2, '.', '') }}</td>
                 <td class="text-right">{{ number_format($tot_can_egreso, 2, '.', '') }}</td>
                 <td class="text-right">{{ number_format($tot_ingreso, 2, '.', '') }}</td>
