@@ -29,6 +29,7 @@ class Kernel extends ConsoleKernel
         \App\Console\Commands\AuditarRHDiario::class,
         \App\Console\Commands\GenerarAsientosLiquidacionesCommand::class,
         \App\Console\Commands\AuditarCuadreEstadosFinancierosCommand::class,
+        \App\Console\Commands\GenerarAsientosRetencionesCommand::class,
     ];
 
     /**

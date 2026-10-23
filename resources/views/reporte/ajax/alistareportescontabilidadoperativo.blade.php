@@ -25,6 +25,12 @@
     @php
         $total_debe = 0.0000;
         $total_haber = 0.0000;
+        $total_b18 = 0.0000;
+        $total_b10 = 0.0000;
+        $total_bina = 0.0000;
+        $total_bexo = 0.0000;
+        $total_igv = 0.0000;
+        $total_total = 0.0000;
 
         // Paleta de colores pastel para asientos/documentos repetidos
         $pastel_colors = [
@@ -85,7 +91,7 @@
 
     <thead class="background-th-azul">
     <tr>
-        <th colspan="9">OPERACIONES DE COMPRA</th>
+        <th colspan="14">OPERACIONES DE COMPRA</th>
         <th colspan="4">DETALLE COMPRA</th>
         <th colspan="5">DESTINO 01</th>
         <th colspan="5">DESTINO 02</th>
@@ -102,7 +108,12 @@
         <th>RUC PROVEEDOR</th>
         <th>PROVEEDOR</th>
         <th>DESCRIPCIÓN</th>
-        <th>BASE IMPONIBLE</th>
+        <th>BASE IMPONIBLE 18</th>
+        <th>BASE IMPONIBLE 10</th>
+        <th>BASE INAFECTA</th>
+        <th>BASE EXONERADA</th>
+        <th>TOTAL IGV</th>
+        <th>TOTAL</th>
         <th>NRO. CUENTA CONTABLE</th>
         <th>NOMBRE</th>
         <th>DEBE</th>
@@ -162,15 +173,13 @@
             $haber = $item["HABER"] 
                 ?? (!empty($item["CTA_60"]) ? $item["HABER_60"] : (!empty($item["CTA_61_69"]) ? $item["HABER_61_69"] : (!empty($item["CTA_18"]) ? $item["HABER_18"] : (!empty($item["CTA_33"]) ? $item["HABER_33"] : (!empty($item["CTA_2"]) ? $item["HABER_2"] : (!empty($item["CTA_4"]) ? $item["HABER_4"] : 0))))));
 
-            $base_imponible = $item["BASE_IMPONIBLE"] ?? (
-                isset($item["B18"]) && $item["B18"] != 0 ? $item["B18"] : (
-                    isset($item["B10"]) && $item["B10"] != 0 ? $item["B10"] : (
-                        isset($item["BINA"]) && $item["BINA"] != 0 ? $item["BINA"] : (
-                            isset($item["BEXO"]) && $item["BEXO"] != 0 ? $item["BEXO"] : ($item["TOTAL"] ?? 0)
-                        )
-                    )
-                )
-            );
+            $b18 = floatval($item["B18"] ?? $item["BASE_IMPONIBLE_18"] ?? 0);
+            $b10 = floatval($item["B10"] ?? $item["BASE_IMPONIBLE_10"] ?? 0);
+            $bina = floatval($item["BINA"] ?? $item["BASE_INAFECTA"] ?? 0);
+            $bexo = floatval($item["BEXO"] ?? $item["BASE_EXONERADA"] ?? 0);
+            $igv = floatval($item["IGV"] ?? $item["TOTAL_IGV"] ?? 0);
+            $total_doc = floatval($item["TOTAL"] ?? ($b18 + $b10 + $bina + $bexo + $igv));
+            $base_imponible = floatval($item["BASE_IMPONIBLE"] ?? (($b18 + $b10 + $bina + $bexo) != 0 ? ($b18 + $b10 + $bina + $bexo) : $total_doc));
 
             // Destino 01
             $cta_dest_01 = $item["CTA_DEST_01"] ?? ($item["CTA_9"] ?? '');
@@ -209,7 +218,12 @@
             <td>{{ $item["RUC_PROVEEDOR"] ?? '' }}</td>
             <td>{{ $item["PROVEEDOR"] ?? '' }}</td>
             <td>{{ $item["DESCRIPCION"] ?? $item["OPERACION"] ?? '' }}</td>
-            <td class="align-right-tb">{{ number_format($base_imponible, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($b18, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($b10, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($bina, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($bexo, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($igv, 2, '.', ',') }}</td>
+            <td class="align-right-tb">{{ number_format($total_doc, 2, '.', ',') }}</td>
             <td>{{ $nro_cuenta }}</td>
             <td>{{ $nombre_cuenta }}</td>
             <td class="align-right-tb">{{ number_format($debe, 2, '.', ',') }}</td>
@@ -235,6 +249,12 @@
             <td>{{ $item["USUARIO_APROBACION"] ?? '' }}</td>
         </tr>
         @php
+            $total_b18 += $b18;
+            $total_b10 += $b10;
+            $total_bina += $bina;
+            $total_bexo += $bexo;
+            $total_igv += $igv;
+            $total_total += $total_doc;
             $total_debe += $debe;
             $total_haber += $haber;
         @endphp
@@ -243,10 +263,17 @@
 
     <tfoot>
     <tr style="background: #4285f4; color: white; text-align: left">
-        <th colspan="11" class="center footerho">TOTAL GENERAL</th>
+        <th colspan="8" class="center footerho">TOTAL GENERAL</th>
+        <th class="align-right-tb">{{ number_format($total_b18, 2, '.', ',') }}</th>
+        <th class="align-right-tb">{{ number_format($total_b10, 2, '.', ',') }}</th>
+        <th class="align-right-tb">{{ number_format($total_bina, 2, '.', ',') }}</th>
+        <th class="align-right-tb">{{ number_format($total_bexo, 2, '.', ',') }}</th>
+        <th class="align-right-tb">{{ number_format($total_igv, 2, '.', ',') }}</th>
+        <th class="align-right-tb">{{ number_format($total_total, 2, '.', ',') }}</th>
+        <th colspan="2"></th>
         <th class="align-right-tb">{{ number_format($total_debe, 2, '.', ',') }}</th>
         <th class="align-right-tb">{{ number_format($total_haber, 2, '.', ',') }}</th>
-        <th colspan="17"></th>
+        <th colspan="19"></th>
     </tr>
     </tfoot>
 </table>

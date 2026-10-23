@@ -103,12 +103,12 @@
             <td class="border">{{ '="'.$item['RUC_PROVEEDOR'].'"' }}</td>
             <td class="border">{{ $item['PROVEEDOR'] }}</td>
             <td class="border">{{ $item['DESCRIPCION'] }}</td>
-            <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE'], 2, '.', '') }}</td>
-            <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE_10'], 2, '.', '') }}</td>
-            <td class="border align-right">{{ number_format($item['BASE_INAFECTA'], 2, '.', '') }}</td>
-            <td class="border align-right">{{ number_format($item['BASE_EXONERADA'], 2, '.', '') }}</td>
-            <td class="border align-right">{{ number_format($item['TOTAL_IGV'], 2, '.', '') }}</td>
-            <td class="border align-right">{{ number_format($item['TOTAL'], 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE_18'] ?? $item['B18'] ?? $item['BASE_IMPONIBLE'] ?? 0, 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_IMPONIBLE_10'] ?? $item['B10'] ?? 0, 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_INAFECTA'] ?? $item['BINA'] ?? 0, 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['BASE_EXONERADA'] ?? $item['BEXO'] ?? 0, 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['TOTAL_IGV'] ?? $item['IGV'] ?? 0, 2, '.', '') }}</td>
+            <td class="border align-right">{{ number_format($item['TOTAL'] ?? 0, 2, '.', '') }}</td>
             <td class="border">{{ $item['NRO_CUENTA_CONTABLE'] }}</td>
             <td class="border">{{ $item['NOMBRE_CUENTA_CONTABLE'] }}</td>
             <td class="border align-right">{{ number_format($item['DEBE'], 2, '.', '') }}</td>

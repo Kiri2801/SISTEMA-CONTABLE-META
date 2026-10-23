@@ -405,10 +405,25 @@ trait MigrarCompraTraits
                                                             @COD_MES = ?,
                                                             @COD_CATEGORIA_TIPO_ASIENTO = ?');
 
-        $stmt->bindParam(1, $COD_ANIO, PDO::PARAM_STR);
-        $stmt->bindParam(2, $COD_MES, PDO::PARAM_STR);
-        $stmt->bindParam(3, $COD_EMPR, PDO::PARAM_STR);
+        $stmt->bindParam(1, $COD_EMPR, PDO::PARAM_STR);
+        $stmt->bindParam(2, $COD_ANIO, PDO::PARAM_STR);
+        $stmt->bindParam(3, $COD_MES, PDO::PARAM_STR);
         $stmt->bindParam(4, $COD_CATEGORIA_TIPO_ASIENTO, PDO::PARAM_STR);
+        $stmt->execute();
+    }
+
+    public function ejecutar_asientos_retenciones_masivo($COD_ANIO, $COD_MES, $COD_EMPR = '', $REGENERAR = 0)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[SP_GENERAR_ASIENTOS_RETENCIONES_MASIVO]
+                                                            @COD_EMPR = ?,
+                                                            @COD_ANIO = ?,
+                                                            @COD_MES = ?,
+                                                            @REGENERAR = ?');
+
+        $stmt->bindParam(1, $COD_EMPR, PDO::PARAM_STR);
+        $stmt->bindParam(2, $COD_ANIO, PDO::PARAM_STR);
+        $stmt->bindParam(3, $COD_MES, PDO::PARAM_STR);
+        $stmt->bindParam(4, $REGENERAR, PDO::PARAM_INT);
         $stmt->execute();
     }
 

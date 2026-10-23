@@ -1490,8 +1490,21 @@ trait ComprasTraits
         $stmt->bindParam(2, $cod_anio, PDO::PARAM_STR);
         $stmt->bindParam(3, $cod_mes, PDO::PARAM_STR);
         $stmt->bindParam(4, $cod_categoria, PDO::PARAM_STR);
-        $stmt->bindParam(5, $cod_categoria, PDO::PARAM_STR);
-        $stmt->bindParam(6, $cod_cantable, PDO::PARAM_STR);
+        $stmt->bindParam(5, $cod_cantable, PDO::PARAM_STR);
+        $stmt->execute();
+
+        return true;
+    }
+
+    public function recalcular_asiento_retencion($cod_empr, $cod_contable)
+    {
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC [WEB].[SP_GENERAR_ASIENTOS_RETENCIONES_MASIVO] 
+                                                                    @COD_EMPR = ?,
+                                                                    @COD_DOCUMENTO = ?,
+                                                                    @REGENERAR = 1');
+
+        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+        $stmt->bindParam(2, $cod_contable, PDO::PARAM_STR);
         $stmt->execute();
 
         return true;
