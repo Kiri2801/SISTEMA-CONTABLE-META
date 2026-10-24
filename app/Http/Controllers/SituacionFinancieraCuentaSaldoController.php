@@ -27,21 +27,27 @@ class SituacionFinancieraCuentaSaldoController extends Controller
      * - Fecha corte = Fecha fin del periodo final
      * - Tipo Reporte = 'A' (X Cobrar)
      * - FECHA_DOC dentro del rango [$f_inicio, $f_fin]
-     * - Agrupado y sumado POR_COBRAR por TITULAR_DIV
+    /**
+     * Obtiene y cachea los datos de WEB.REPORTE_DIV_SALDOS
+     * Guarda en caché:
+     * 1) El mapa total de saldos por titular: 'div_saldos_map_...'
+     * 2) El desglose completo de filas por titular: 'div_saldos_detalle_...'
      */
-    private function getDivSaldosMap($cod_empr, $f_inicio, $f_fin, $force = false)
+    private function getDivSaldosData($cod_empr, $f_inicio, $f_fin, $force = false)
     {
-        $cacheKey = 'div_saldos_' . $cod_empr . '_' . str_replace('-', '', $f_inicio) . '_' . str_replace('-', '', $f_fin);
+        $cacheKey = 'div_saldos_bundle_' . $cod_empr . '_' . str_replace('-', '', $f_inicio) . '_' . str_replace('-', '', $f_fin);
 
         if ($force) {
             Cache::forget($cacheKey);
         }
 
-        return Cache::remember($cacheKey, 60, function () use ($cod_empr, $f_inicio, $f_fin) {
+        return Cache::remember($cacheKey, 120, function () use ($cod_empr, $f_inicio, $f_fin) {
             // fecha_inicio = $f_fin, fecha_fin = $f_fin (fecha de corte), tipo = 'A' (X Cobrar)
             $rows = $this->obtener_tabla_div_saldos($f_fin, $f_fin, $cod_empr, 'A');
 
-            $map = [];
+            $map_totales = [];
+            $detalle_por_titular = [];
+
             foreach ($rows as $item) {
                 $fdoc_str = trim($item['FECHA_DOC'] ?? '');
                 if ($fdoc_str === 'NO EXISTE DOC ASOCIADO' || empty($fdoc_str)) {
@@ -58,15 +64,47 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                     $titular = trim($item['TITULAR_DIV'] ?? '');
                     $por_cobrar = $this->toFloat($item['POR_COBRAR'] ?? 0);
 
-                    if (!isset($map[$titular])) {
-                        $map[$titular] = 0.0;
+                    if (!isset($map_totales[$titular])) {
+                        $map_totales[$titular] = 0.0;
                     }
-                    $map[$titular] += $por_cobrar;
+                    $map_totales[$titular] += $por_cobrar;
+
+                    $titular_key = mb_strtoupper($titular, 'UTF-8');
+                    $detalle_por_titular[$titular_key][] = (object) [
+                        'NRO_CONTRATO'           => $item['NRO_CONTRATO'] ?? '',
+                        'COD_DIV'                => $item['COD_DIV'] ?? '',
+                        'NRO_DIV'                => $item['NRO_DIV'] ?? '',
+                        'FECHA_DIV'              => $item['FECHA_DIV'] ?? '',
+                        'FECHA_VEN_DIV'          => $item['FECHA_VEN_DIV'] ?? '',
+                        'TITULAR_DIV'            => $item['TITULAR_DIV'] ?? '',
+                        'IMPORTE_DIV'            => $this->toFloat($item['IMPORTE_DIV'] ?? 0),
+                        'TOTAL_NCI'              => $this->toFloat($item['TOTAL_NCI'] ?? 0),
+                        'COBRADO'                => $this->toFloat($item['COBRADO'] ?? 0),
+                        'POR_COBRAR'             => $por_cobrar,
+                        'COD_DOCUMENTO_CTBLE'    => $item['COD_DOCUMENTO_CTBLE'] ?? '',
+                        'TXT_CATEGORIA_TIPO_DOC' => $item['TXT_CATEGORIA_TIPO_DOC'] ?? '',
+                        'NRO_SERIE'              => trim($item['NRO_SERIE'] ?? ''),
+                        'NRO_DOC'                => trim($item['NRO_DOC'] ?? ''),
+                        'FECHA_DOC'              => $item['FECHA_DOC'] ?? '',
+                        'FECHA_VEN_DOC'          => $item['FECHA_VEN_DOC'] ?? '',
+                        'TITULAR_DOC'            => $item['TITULAR_DOC'] ?? '',
+                        'TOTAL_DOC'              => $this->toFloat($item['TOTAL_DOC'] ?? 0),
+                        'CAN_AMORTIZADO'         => $this->toFloat($item['CAN_AMORTIZADO'] ?? 0),
+                    ];
                 }
             }
 
-            return $map;
+            return [
+                'totales' => $map_totales,
+                'detalle' => $detalle_por_titular,
+            ];
         });
+    }
+
+    private function getDivSaldosMap($cod_empr, $f_inicio, $f_fin, $force = false)
+    {
+        $data = $this->getDivSaldosData($cod_empr, $f_inicio, $f_fin, $force);
+        return $data['totales'] ?? [];
     }
 
     private function getCachedReporteAdmin($cod_empr, $f_habilitacion, $force = false)
@@ -362,145 +400,52 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $nivel1 = $request['nivel1'];
         $cod_empr = Session::get('empresas_meta')->COD_EMPR;
 
-        $p_fin = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_fin_id)->first();
-        $p_ini = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_inicio_id)->first();
+        $periodos_obj = DB::table('CON.Periodo')
+            ->whereIn('COD_PERIODO', [$periodo_inicio_id, $periodo_fin_id])
+            ->get()
+            ->keyBy('COD_PERIODO');
+
+        $p_ini = $periodos_obj[$periodo_inicio_id] ?? null;
+        $p_fin = $periodos_obj[$periodo_fin_id] ?? null;
+
+        if (!$p_fin || !$p_ini) {
+            return "Periodo no encontrado.";
+        }
+
         $f_inicio_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
         $f_fin_ymd = date('Y-m-d', strtotime($p_fin->FEC_FIN));
 
-        $lista_periodos_pluck = DB::table('CON.Periodo')
-            ->where('COD_EMPR', $cod_empr)
-            ->where('FEC_INICIO', '>=', date('Ymd', strtotime($p_ini->FEC_INICIO)))
-            ->where('FEC_FIN', '<=', date('Ymd', strtotime($p_fin->FEC_FIN)))
-            ->pluck('COD_PERIODO')->toArray();
+        // 1. Obtener datos de DIV Saldos (Gestión) DIRECTAMENTE DESDE LA MEMORIA (getDivSaldosData)
+        // Ya calculada y guardada al momento de presionar GENERAR
+        $divData = $this->getDivSaldosData($cod_empr, $f_inicio_ymd, $f_fin_ymd, false);
+        $nom_empresa_key = mb_strtoupper(trim($nom_empresa), 'UTF-8');
+        $detalle_pa = $divData['detalle'][$nom_empresa_key] ?? [];
 
-        // 1. Datos Contables detallados (si existen en WEB_DATOS_SF)
-        $detalle_view = DB::table('WEB_DATOS_SF')
-            ->where('COD_EMPR', $cod_empr)
-            ->whereIn('COD_PERIODO', $lista_periodos_pluck)
-            ->where('nom_empresa', $nom_empresa)
-            ->where('nivel1', $nivel1)
-            ->where('anio_cuenta', $anio)
-            ->where('empresa_id_cuenta', $cod_empr)
-            ->where('anio', $anio)
-            ->where('empresa_id', $cod_empr)
-            ->get();
-
-        // 2. Obtener datos de DIV Saldos (Gestión) usando cache y filtrando por la empresa/titular
-        $cacheKeyRaw = 'div_saldos_raw_' . $cod_empr . '_' . str_replace('-', '', $f_fin_ymd);
-        $raw_div_saldos = Cache::remember($cacheKeyRaw, 60, function () use ($cod_empr, $f_fin_ymd) {
-            return $this->obtener_tabla_div_saldos($f_fin_ymd, $f_fin_ymd, $cod_empr, 'A');
-        });
-
-        // Filtrar por TITULAR_DIV = $nom_empresa y FECHA_DOC en rango [$f_inicio_ymd, $f_fin_ymd]
-        $detalle_pa = [];
-        foreach ($raw_div_saldos as $item) {
-            $titular = trim($item['TITULAR_DIV'] ?? '');
-            if (strcasecmp($titular, trim($nom_empresa)) !== 0) {
-                continue;
-            }
-
-            $fdoc_str = trim($item['FECHA_DOC'] ?? '');
-            if ($fdoc_str === 'NO EXISTE DOC ASOCIADO' || empty($fdoc_str)) {
-                continue;
-            }
-
-            $dt = \DateTime::createFromFormat('d/m/Y', $fdoc_str);
-            if (!$dt) {
-                continue;
-            }
-
-            $fdoc_ymd = $dt->format('Y-m-d');
-            if ($fdoc_ymd >= $f_inicio_ymd && $fdoc_ymd <= $f_fin_ymd) {
-                $detalle_pa[] = (object) [
-                    'NRO_CONTRATO'           => $item['NRO_CONTRATO'] ?? '',
-                    'COD_DIV'                => $item['COD_DIV'] ?? '',
-                    'NRO_DIV'                => $item['NRO_DIV'] ?? '',
-                    'FECHA_DIV'              => $item['FECHA_DIV'] ?? '',
-                    'FECHA_VEN_DIV'          => $item['FECHA_VEN_DIV'] ?? '',
-                    'TITULAR_DIV'            => $item['TITULAR_DIV'] ?? '',
-                    'IMPORTE_DIV'            => $this->toFloat($item['IMPORTE_DIV'] ?? 0),
-                    'TOTAL_NCI'              => $this->toFloat($item['TOTAL_NCI'] ?? 0),
-                    'COBRADO'                => $this->toFloat($item['COBRADO'] ?? 0),
-                    'POR_COBRAR'             => $this->toFloat($item['POR_COBRAR'] ?? 0),
-                    'COD_DOCUMENTO_CTBLE'    => $item['COD_DOCUMENTO_CTBLE'] ?? '',
-                    'TXT_CATEGORIA_TIPO_DOC' => $item['TXT_CATEGORIA_TIPO_DOC'] ?? '',
-                    'NRO_SERIE'              => trim($item['NRO_SERIE'] ?? ''),
-                    'NRO_DOC'                => trim($item['NRO_DOC'] ?? ''),
-                    'FECHA_DOC'              => $item['FECHA_DOC'] ?? '',
-                    'FECHA_VEN_DOC'          => $item['FECHA_VEN_DOC'] ?? '',
-                    'TITULAR_DOC'            => $item['TITULAR_DOC'] ?? '',
-                    'TOTAL_DOC'              => $this->toFloat($item['TOTAL_DOC'] ?? 0),
-                    'CAN_AMORTIZADO'         => $this->toFloat($item['CAN_AMORTIZADO'] ?? 0),
-                ];
+        if (empty($detalle_pa)) {
+            // Intento por coincidencia sin espacios extras o formato
+            foreach ($divData['detalle'] as $k => $rows) {
+                if (strcasecmp(trim($k), trim($nom_empresa)) === 0) {
+                    $detalle_pa = $rows;
+                    break;
+                }
             }
         }
 
-        if ($detalle_view->isEmpty() && empty($detalle_pa)) {
-            return "No se encontraron datos comparativos ni de gestión para " . $nom_empresa;
+        if (empty($detalle_pa)) {
+            return "No se encontraron documentos en DIV Saldos para " . $nom_empresa;
         }
 
-        // Cruce con Normalización de Llave: SERIE-NUMERO (8 dígitos)
-        $cruce = [];
-        $view_map = [];
-        foreach ($detalle_view as $v) {
-            $serie = trim($v->nro_serie ?? '');
-            $doc_full = str_pad(trim($v->nro_doc ?? ''), 8, '0', STR_PAD_LEFT);
-            $doc_8 = substr($doc_full, -8);
-            $key = (!empty($serie) && !empty($v->nro_doc)) ? ($serie . '-' . $doc_8) : ('DOC-' . ($v->COD_ASIENTO ?? uniqid()));
-            $view_map[$key][] = $v;
-        }
-
-        $pa_map = [];
-        $unmatched_pa = [];
-        foreach ($detalle_pa as $p) {
-            $serie = trim($p->NRO_SERIE);
-            $doc_raw = trim($p->NRO_DOC);
-            if (!empty($serie) && $serie !== 'NO EXIST' && !empty($doc_raw) && $doc_raw !== 'NO EXISTE DOC AS') {
-                $doc_full = str_pad($doc_raw, 8, '0', STR_PAD_LEFT);
-                $doc_8 = substr($doc_full, -8);
-                $key = $serie . '-' . $doc_8;
-                $pa_map[$key][] = $p;
-            } else {
-                $unmatched_pa[] = $p;
-            }
-        }
-
-        $todas_las_llaves = array_unique(array_merge(array_keys($view_map), array_keys($pa_map)));
-
-        foreach ($todas_las_llaves as $key) {
-            $views = isset($view_map[$key]) ? $view_map[$key] : [null];
-            $pas = isset($pa_map[$key]) ? $pa_map[$key] : [null];
-            
-            $max = max(count($views), count($pas));
-            for ($i = 0; $i < $max; $i++) {
-                $cruce[] = [
-                    'key'  => $key,
-                    'view' => isset($views[$i]) ? $views[$i] : null,
-                    'pa'   => isset($pas[$i]) ? $pas[$i] : null,
-                ];
-            }
-        }
-
-        // Documentos de gestión sin llave o sin correlativo
-        foreach ($unmatched_pa as $p) {
-            $cruce[] = [
-                'key'  => $p->NRO_DIV ?: ($p->NRO_CONTRATO ?: 'SIN-DOC'),
-                'view' => null,
-                'pa'   => $p,
-            ];
-        }
-
-        $nombre_archivo = 'DETALLE_COMPARATIVO_' . str_slug($nom_empresa) . '_' . date('Ymd');
+        $nombre_archivo = 'SALDOS_DIV_' . str_slug($nom_empresa) . '_' . date('Ymd_His');
 
         ob_end_clean();
         ob_start();
-        return Excel::create($nombre_archivo, function ($excel) use ($nom_empresa, $cruce) {
-            $excel->sheet('Detalle', function ($sheet) use ($nom_empresa, $cruce) {
+        return Excel::create($nombre_archivo, function ($excel) use ($nom_empresa, $detalle_pa) {
+            $excel->sheet('Saldos', function ($sheet) use ($nom_empresa, $detalle_pa) {
                 $sheet->loadView('reporte.excel.adetallecomparativoempresa_excel')
                     ->with('nom_empresa', $nom_empresa)
-                    ->with('cruce', $cruce);
+                    ->with('detalle_pa', $detalle_pa);
             });
-        })->export('xls');
+        })->export('xlsx');
     }
 
     public function actionAjaxBuscarSituacionFinancieraCuentaSaldo(Request $request)
