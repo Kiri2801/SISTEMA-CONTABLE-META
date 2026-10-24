@@ -91,22 +91,32 @@ $(document).ready(function () {
     });
 
 
-    // PRECARGA EN SEGUNDO PLANO: Cuando el usuario cambia el periodo, vamos calculando el SP pesado
-    $(".sfcuentasaldo").on('change', '#periodo_fin_id', function () {
-        let periodo_fin_id = $(this).val();
-        if(periodo_fin_id === '') return;
+    // PRECARGA EN SEGUNDO PLANO: Cuando el usuario cambia los periodos, vamos calculando DIV Saldos en background
+    function preloadDivSaldos() {
+        let periodo_inicio_id = $('#periodo_inicio_id').val();
+        let periodo_fin_id = $('#periodo_fin_id').val();
+        if(!periodo_fin_id) return;
 
         $.ajax({
             type: 'POST',
             url: carpeta + '/ajax-preload-situacion-financiera-cuenta-saldo',
             data: {
                 _token: _token,
+                periodo_inicio_id: periodo_inicio_id,
                 periodo_fin_id: periodo_fin_id
             },
             success: function(response) {
-                console.log("Precarga de SP completada en background.");
+                console.log("Precarga completada en background.");
             }
         });
+    }
+
+    $(".sfcuentasaldo").on('change', '#periodo_fin_id', function () {
+        preloadDivSaldos();
+    });
+
+    $(".sfcuentasaldo").on('change', '#periodo_inicio_id', function () {
+        preloadDivSaldos();
     });
 
 });

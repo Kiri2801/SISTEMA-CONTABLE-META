@@ -6,7 +6,7 @@
             <tr>
                 <th colspan="12" style="text-align: center; background-color: #1e3a8a; color: #ffffff; font-weight: bold; font-size: 14px;">DATOS DE LA VISTA (CONTABILIDAD)</th>
                 <th style="width: 5; background-color: #ffffff;"></th>
-                <th colspan="6" style="text-align: center; background-color: #065f46; color: #ffffff; font-weight: bold; font-size: 14px;">DATOS DEL PROCEDIMIENTO (GESTIÓN)</th>
+                <th colspan="11" style="text-align: center; background-color: #065f46; color: #ffffff; font-weight: bold; font-size: 14px;">DATOS DEL REPORTE DIV SALDOS (GESTIÓN)</th>
             </tr>
             <tr>
                 {{-- HEADERS CONTABILIDAD --}}
@@ -25,13 +25,18 @@
                 
                 <th style="background-color: #ffffff;"></th>
 
-                {{-- HEADERS GESTION --}}
-                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 30;">NOM. CLIENTE</th>
-                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 10;">IND CP</th>
-                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15;">FECHA DOC.</th>
-                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15;">TIPO DOC.</th>
-                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 25;">NRO. DOCUMENTO</th>
-                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15; text-align: right;">SALDO GEST.</th>
+                {{-- HEADERS GESTION (DIV SALDOS) --}}
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 30;">TITULAR DIV</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 18;">NRO. CONTRATO</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 18;">NRO. DIV</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15;">FECHA DIV</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 20;">TIPO DOC</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15;">SERIE-DOC</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15;">FECHA DOC</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15; text-align: right;">IMPORTE DIV</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15; text-align: right;">COBRADO</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15; text-align: right;">AMORTIZADO</th>
+                <th style="background-color: #10b981; color: #ffffff; font-weight: bold; width: 15; text-align: right;">POR COBRAR</th>
             </tr>
         </thead>
         <tbody>
@@ -39,8 +44,9 @@
                 @php
                     $v = $row['view'];
                     $p = $row['pa'];
-                    $monto_v = $v ? ($v->CAN_DEBE_MN - $v->CAN_HABER_MN) : 0;
-                    $monto_p = $p ? $p->CAN_SALDO : 0;
+                    $monto_v = $v ? ($v->CAN_DEBE_MN - $v->CAN_HABER_MN) : null;
+                    $monto_p = $p ? $p->POR_COBRAR : null;
+                    $doc_p = $p ? (trim($p->NRO_SERIE) . '-' . trim($p->NRO_DOC)) : '';
                 @endphp
                 <tr>
                     {{-- CONTABILIDAD BODY --}}
@@ -52,23 +58,28 @@
                     <td style="@if($v) background-color: #eff6ff; @endif text-align: center;">{{ $v ? $v->COD_ASIENTO : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif text-align: center;">{{ $v ? $v->TXT_CATEGORIA_TIPO_ASIENTO : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif">{{ $v ? $v->COD_ASIENTO_MOVIMIENTO : '' }}</td>
-                    <td style="@if($v) background-color: #eff6ff; @endif font-weight: bold;">{{ $row['key'] }}</td>
-                    <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? $v->CAN_DEBE_MN : '' }}</td>
-                    <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? $v->CAN_HABER_MN : '' }}</td>
+                    <td style="@if($v) background-color: #eff6ff; @endif font-weight: bold;">{{ $v ? $row['key'] : '' }}</td>
+                    <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? number_format($v->CAN_DEBE_MN, 2, '.', '') : '' }}</td>
+                    <td style="@if($v) background-color: #eff6ff; @endif text-align: right;">{{ $v ? number_format($v->CAN_HABER_MN, 2, '.', '') : '' }}</td>
                     <td style="@if($v) background-color: #eff6ff; @endif text-align: right; font-weight: bold; @if($monto_v < 0) color: #ef4444; @endif">
-                        {{ $v ? $monto_v : '' }}
+                        {{ $v ? number_format($monto_v, 2, '.', '') : '' }}
                     </td>
 
                     <td style="background-color: #ffffff;"></td>
 
-                    {{-- GESTION BODY --}}
-                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->NOM_CLIENTE : '' }}</td>
-                    <td style="@if($p) background-color: #f0fdf4; @endif text-align: center;">{{ $p ? $p->IND_CP : '' }}</td>
-                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? date('d/m/Y', strtotime($p->FecDocumento)) : '' }}</td>
-                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->TipoDocumento : '' }}</td>
-                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->NroDocumento : '' }}</td>
+                    {{-- GESTION BODY (DIV SALDOS) --}}
+                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->TITULAR_DIV : '' }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->NRO_CONTRATO : '' }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->NRO_DIV : '' }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->FECHA_DIV : '' }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->TXT_CATEGORIA_TIPO_DOC : '' }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif font-weight: bold;">{{ $doc_p }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif">{{ $p ? $p->FECHA_DOC : '' }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif text-align: right;">{{ $p ? number_format($p->IMPORTE_DIV, 2, '.', '') : '' }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif text-align: right;">{{ $p ? number_format($p->COBRADO, 2, '.', '') : '' }}</td>
+                    <td style="@if($p) background-color: #f0fdf4; @endif text-align: right;">{{ $p ? number_format($p->CAN_AMORTIZADO, 2, '.', '') : '' }}</td>
                     <td style="@if($p) background-color: #f0fdf4; @endif text-align: right; font-weight: bold; @if($monto_p < 0) color: #ef4444; @endif">
-                        {{ $p ? $monto_p : '' }}
+                        {{ $p ? number_format($monto_p, 2, '.', '') : '' }}
                     </td>
                 </tr>
             @endforeach
