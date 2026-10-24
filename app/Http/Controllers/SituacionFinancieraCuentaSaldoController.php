@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Traits\GeneralesTraits;
 use App\Traits\CuentaSaldosTraits;
 use App\Traits\PlanContableTraits;
+use App\Traits\ReporteVentaTraits;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Facades\Excel;
 use Carbon\Carbon;
@@ -18,6 +19,55 @@ class SituacionFinancieraCuentaSaldoController extends Controller
     use GeneralesTraits;
     use CuentaSaldosTraits;
     use PlanContableTraits;
+    use ReporteVentaTraits;
+
+    /**
+     * Obtiene el mapa de saldos desde WEB.REPORTE_DIV_SALDOS
+     * Filtros:
+     * - Fecha corte = Fecha fin del periodo final
+     * - Tipo Reporte = 'A' (X Cobrar)
+     * - FECHA_DOC dentro del rango [$f_inicio, $f_fin]
+     * - Agrupado y sumado POR_COBRAR por TITULAR_DIV
+     */
+    private function getDivSaldosMap($cod_empr, $f_inicio, $f_fin, $force = false)
+    {
+        $cacheKey = 'div_saldos_' . $cod_empr . '_' . str_replace('-', '', $f_inicio) . '_' . str_replace('-', '', $f_fin);
+
+        if ($force) {
+            Cache::forget($cacheKey);
+        }
+
+        return Cache::remember($cacheKey, 60, function () use ($cod_empr, $f_inicio, $f_fin) {
+            // fecha_inicio = $f_fin, fecha_fin = $f_fin (fecha de corte), tipo = 'A' (X Cobrar)
+            $rows = $this->obtener_tabla_div_saldos($f_fin, $f_fin, $cod_empr, 'A');
+
+            $map = [];
+            foreach ($rows as $item) {
+                $fdoc_str = trim($item['FECHA_DOC'] ?? '');
+                if ($fdoc_str === 'NO EXISTE DOC ASOCIADO' || empty($fdoc_str)) {
+                    continue;
+                }
+
+                $dt = \DateTime::createFromFormat('d/m/Y', $fdoc_str);
+                if (!$dt) {
+                    continue;
+                }
+
+                $fdoc_ymd = $dt->format('Y-m-d');
+                if ($fdoc_ymd >= $f_inicio && $fdoc_ymd <= $f_fin) {
+                    $titular = trim($item['TITULAR_DIV'] ?? '');
+                    $por_cobrar = $this->toFloat($item['POR_COBRAR'] ?? 0);
+
+                    if (!isset($map[$titular])) {
+                        $map[$titular] = 0.0;
+                    }
+                    $map[$titular] += $por_cobrar;
+                }
+            }
+
+            return $map;
+        });
+    }
 
     private function getCachedReporteAdmin($cod_empr, $f_habilitacion, $force = false)
     {
@@ -73,9 +123,9 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         return $map;
     }
 
-    private function buildAgrupado($rows_sf, $pa_colec, $periodo_fin_id)
+    private function buildAgrupado($rows_sf, $pa_colec, $periodo_fin_id, $div_saldos_map = null)
     {
-        $pa_map = $this->buildPaMap($pa_colec);
+        $pa_map = !empty($pa_colec) ? $this->buildPaMap($pa_colec) : ['C' => [], 'P' => []];
         $agrupado = [];
 
         $curN1 = '';
@@ -139,7 +189,11 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             foreach ($dataN1['grupos'] as $n2 => &$dataN2) {
                 foreach ($dataN2['subgrupos'] as $n3 => &$dataN3) {
                     foreach ($dataN3['empresas'] as $emp => &$datos) {
-                        $monto_pa = (float) ($agrupado_pa_rel[$emp] ?? 0);
+                        if ($div_saldos_map !== null) {
+                            $monto_pa = (float) ($div_saldos_map[$emp] ?? 0);
+                        } else {
+                            $monto_pa = (float) ($agrupado_pa_rel[$emp] ?? 0);
+                        }
                         $datos['monto_pa'] = $monto_pa;
                         $datos['diferencia'] = (float) ($datos['monto_view'] - $monto_pa);
                     }
@@ -150,7 +204,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         return collect($agrupado);
     }
 
-    private function buildAgrupadoMensual($rows_sf, $pa_por_periodo, $listaperiodos)
+    private function buildAgrupadoMensual($rows_sf, $pa_por_periodo, $listaperiodos, $div_saldos_por_periodo = null)
     {
         $agrupado = [];
         $curN1 = '';
@@ -199,7 +253,11 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                 foreach ($listaperiodos as $p_mes) {
                     $cp = $p_mes->COD_PERIODO;
                     $monto_view = $this->toFloat($item[$cp] ?? 0);
-                    $monto_pa = (float)($pa_por_periodo[$cp][$ind_cp_val][$emp] ?? 0);
+                    if ($div_saldos_por_periodo !== null) {
+                        $monto_pa = (float)($div_saldos_por_periodo[$cp][$emp] ?? 0);
+                    } else {
+                        $monto_pa = (float)($pa_por_periodo[$cp][$ind_cp_val][$emp] ?? 0);
+                    }
 
                     $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp]['periodos'][$cp] = [
                         'monto_view' => $monto_view,
@@ -260,14 +318,14 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $periodos_quoted = "'" . implode("','", $periodo_array) . "'";
         $rows_sf = $this->generar_estado_situacion_financiera($cod_empr, $periodos_quoted, 'D');
 
-        $pa_por_periodo = [];
+        $div_saldos_por_periodo = [];
+        $f_ini_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
         foreach ($listaperiodos as $p_mes) {
-            $f_habilitacion = date('Y-m-d', strtotime($p_mes->FEC_FIN));
-            $pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
-            $pa_por_periodo[$p_mes->COD_PERIODO] = $this->buildPaMap(collect($pa_raw));
+            $f_fin_mes = date('Y-m-d', strtotime($p_mes->FEC_FIN));
+            $div_saldos_por_periodo[$p_mes->COD_PERIODO] = $this->getDivSaldosMap($cod_empr, $f_ini_ymd, $f_fin_mes);
         }
 
-        $agrupado = $this->buildAgrupadoMensual($rows_sf, $pa_por_periodo, $listaperiodos);
+        $agrupado = $this->buildAgrupadoMensual($rows_sf, [], $listaperiodos, $div_saldos_por_periodo);
 
             $nombre_archivo = 'SF_MENSUAL_PA_' . date('Ymd_His');
             ob_end_clean(); ob_start();
@@ -306,7 +364,8 @@ class SituacionFinancieraCuentaSaldoController extends Controller
 
         $p_fin = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_fin_id)->first();
         $p_ini = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_inicio_id)->first();
-        $f_habilitacion = date('Y-m-d', strtotime($p_fin->FEC_FIN));
+        $f_inicio_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
+        $f_fin_ymd = date('Y-m-d', strtotime($p_fin->FEC_FIN));
 
         $lista_periodos_pluck = DB::table('CON.Periodo')
             ->where('COD_EMPR', $cod_empr)
@@ -314,7 +373,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             ->where('FEC_FIN', '<=', date('Ymd', strtotime($p_fin->FEC_FIN)))
             ->pluck('COD_PERIODO')->toArray();
 
-        // 1. Datos Contables detallados
+        // 1. Datos Contables detallados (si existen en WEB_DATOS_SF)
         $detalle_view = DB::table('WEB_DATOS_SF')
             ->where('COD_EMPR', $cod_empr)
             ->whereIn('COD_PERIODO', $lista_periodos_pluck)
@@ -326,68 +385,109 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             ->where('empresa_id', $cod_empr)
             ->get();
 
-        if($detalle_view->isEmpty()) return "No hay datos contables para esta empresa.";
+        // 2. Obtener datos de DIV Saldos (Gestión) usando cache y filtrando por la empresa/titular
+        $cacheKeyRaw = 'div_saldos_raw_' . $cod_empr . '_' . str_replace('-', '', $f_fin_ymd);
+        $raw_div_saldos = Cache::remember($cacheKeyRaw, 60, function () use ($cod_empr, $f_fin_ymd) {
+            return $this->obtener_tabla_div_saldos($f_fin_ymd, $f_fin_ymd, $cod_empr, 'A');
+        });
 
-        // Determinar IND_CP basado en nivel1 del primer registro
-        $nivel1_v = strtoupper($detalle_view->first()->nivel1);
-        $ind_cp_v = (strpos($nivel1_v, 'ACTIVO') !== false) ? 'C' : 'P';
+        // Filtrar por TITULAR_DIV = $nom_empresa y FECHA_DOC en rango [$f_inicio_ymd, $f_fin_ymd]
+        $detalle_pa = [];
+        foreach ($raw_div_saldos as $item) {
+            $titular = trim($item['TITULAR_DIV'] ?? '');
+            if (strcasecmp($titular, trim($nom_empresa)) !== 0) {
+                continue;
+            }
 
-        // 2. Obtener datos Gestión (DESDE CACHE) filtrando por nombre y Naturaleza (IND_CP)
-        $datos_pa_all = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion);
-        $detalle_pa = collect($datos_pa_all)
-            ->where('NOM_CLIENTE', $nom_empresa)
-            ->where('IND_CP', $ind_cp_v)
-            ->map(function($item) {
-                $monto = $this->toFloat($item->CAN_SALDO);
-                if($item->COD_MONEDA == 'MON0000000000002') {
-                    $monto = $monto * $this->toFloat($item->Tcambio);
-                }
-                $item->CAN_SALDO = $monto;
-                return $item;
-            });
+            $fdoc_str = trim($item['FECHA_DOC'] ?? '');
+            if ($fdoc_str === 'NO EXISTE DOC ASOCIADO' || empty($fdoc_str)) {
+                continue;
+            }
 
-        // Cruce Maestro con Normalización de Llave
+            $dt = \DateTime::createFromFormat('d/m/Y', $fdoc_str);
+            if (!$dt) {
+                continue;
+            }
+
+            $fdoc_ymd = $dt->format('Y-m-d');
+            if ($fdoc_ymd >= $f_inicio_ymd && $fdoc_ymd <= $f_fin_ymd) {
+                $detalle_pa[] = (object) [
+                    'NRO_CONTRATO'           => $item['NRO_CONTRATO'] ?? '',
+                    'COD_DIV'                => $item['COD_DIV'] ?? '',
+                    'NRO_DIV'                => $item['NRO_DIV'] ?? '',
+                    'FECHA_DIV'              => $item['FECHA_DIV'] ?? '',
+                    'FECHA_VEN_DIV'          => $item['FECHA_VEN_DIV'] ?? '',
+                    'TITULAR_DIV'            => $item['TITULAR_DIV'] ?? '',
+                    'IMPORTE_DIV'            => $this->toFloat($item['IMPORTE_DIV'] ?? 0),
+                    'TOTAL_NCI'              => $this->toFloat($item['TOTAL_NCI'] ?? 0),
+                    'COBRADO'                => $this->toFloat($item['COBRADO'] ?? 0),
+                    'POR_COBRAR'             => $this->toFloat($item['POR_COBRAR'] ?? 0),
+                    'COD_DOCUMENTO_CTBLE'    => $item['COD_DOCUMENTO_CTBLE'] ?? '',
+                    'TXT_CATEGORIA_TIPO_DOC' => $item['TXT_CATEGORIA_TIPO_DOC'] ?? '',
+                    'NRO_SERIE'              => trim($item['NRO_SERIE'] ?? ''),
+                    'NRO_DOC'                => trim($item['NRO_DOC'] ?? ''),
+                    'FECHA_DOC'              => $item['FECHA_DOC'] ?? '',
+                    'FECHA_VEN_DOC'          => $item['FECHA_VEN_DOC'] ?? '',
+                    'TITULAR_DOC'            => $item['TITULAR_DOC'] ?? '',
+                    'TOTAL_DOC'              => $this->toFloat($item['TOTAL_DOC'] ?? 0),
+                    'CAN_AMORTIZADO'         => $this->toFloat($item['CAN_AMORTIZADO'] ?? 0),
+                ];
+            }
+        }
+
+        if ($detalle_view->isEmpty() && empty($detalle_pa)) {
+            return "No se encontraron datos comparativos ni de gestión para " . $nom_empresa;
+        }
+
+        // Cruce con Normalización de Llave: SERIE-NUMERO (8 dígitos)
         $cruce = [];
         $view_map = [];
-        foreach($detalle_view as $v) {
-            // Normalizar llave contable: F083-00003248 (siempre 8 a la derecha)
-            $serie = trim($v->nro_serie);
-            $doc_full = str_pad(trim($v->nro_doc), 8, '0', STR_PAD_LEFT);
-            $doc_8 = substr($doc_full, -8); // Asegurar solo 8 caracteres
-            $key = $serie . '-' . $doc_8;
+        foreach ($detalle_view as $v) {
+            $serie = trim($v->nro_serie ?? '');
+            $doc_full = str_pad(trim($v->nro_doc ?? ''), 8, '0', STR_PAD_LEFT);
+            $doc_8 = substr($doc_full, -8);
+            $key = (!empty($serie) && !empty($v->nro_doc)) ? ($serie . '-' . $doc_8) : ('DOC-' . ($v->COD_ASIENTO ?? uniqid()));
             $view_map[$key][] = $v;
         }
 
         $pa_map = [];
-        foreach($detalle_pa as $p) {
-            // Normalizar llave gestión: NroDocumento split and force 8 correlativo
-            $key_raw = trim($p->NroDocumento);
-            $parts = explode('-', $key_raw);
-            if(count($parts) == 2) {
-                $serie = trim($parts[0]);
-                $doc_full = str_pad(trim($parts[1]), 8, '0', STR_PAD_LEFT);
-                $doc_8 = substr($doc_full, -8); // Forzar solo 8 caracteres (ej: 0000011065 -> 00011065)
-                $key_norm = $serie . '-' . $doc_8;
+        $unmatched_pa = [];
+        foreach ($detalle_pa as $p) {
+            $serie = trim($p->NRO_SERIE);
+            $doc_raw = trim($p->NRO_DOC);
+            if (!empty($serie) && $serie !== 'NO EXIST' && !empty($doc_raw) && $doc_raw !== 'NO EXISTE DOC AS') {
+                $doc_full = str_pad($doc_raw, 8, '0', STR_PAD_LEFT);
+                $doc_8 = substr($doc_full, -8);
+                $key = $serie . '-' . $doc_8;
+                $pa_map[$key][] = $p;
             } else {
-                $key_norm = $key_raw;
+                $unmatched_pa[] = $p;
             }
-            $pa_map[$key_norm][] = $p;
         }
 
         $todas_las_llaves = array_unique(array_merge(array_keys($view_map), array_keys($pa_map)));
 
-        foreach($todas_las_llaves as $key) {
+        foreach ($todas_las_llaves as $key) {
             $views = isset($view_map[$key]) ? $view_map[$key] : [null];
             $pas = isset($pa_map[$key]) ? $pa_map[$key] : [null];
             
             $max = max(count($views), count($pas));
-            for($i=0; $i<$max; $i++) {
+            for ($i = 0; $i < $max; $i++) {
                 $cruce[] = [
-                    'key' => $key,
+                    'key'  => $key,
                     'view' => isset($views[$i]) ? $views[$i] : null,
-                    'pa' => isset($pas[$i]) ? $pas[$i] : null
+                    'pa'   => isset($pas[$i]) ? $pas[$i] : null,
                 ];
             }
+        }
+
+        // Documentos de gestión sin llave o sin correlativo
+        foreach ($unmatched_pa as $p) {
+            $cruce[] = [
+                'key'  => $p->NRO_DIV ?: ($p->NRO_CONTRATO ?: 'SIN-DOC'),
+                'view' => null,
+                'pa'   => $p,
+            ];
         }
 
         $nombre_archivo = 'DETALLE_COMPARATIVO_' . str_slug($nom_empresa) . '_' . date('Ymd');
@@ -443,19 +543,24 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $rows_sf = $this->generar_estado_situacion_financiera($cod_empr, $periodos_quoted, 'D');
         \Log::info('[CSC] PASO 3 - SP GENERAR_ESTADO_FINANCIERO_AUXILIAR', ['rows'=>count($rows_sf), 't_paso'=>round(microtime(true)-$__t2,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
-        // 3. Obtener datos Gestión (DESDE CACHE)
+        // 3. Obtener datos Gestión desde DIV Saldos (DESDE CACHE)
         $__t3 = microtime(true);
         $cacheKeyFilters  = 'sf_cuenta_saldo_filtros_'  . $cod_empr . '_' . Session::getId();
         $cachedFilters    = Cache::get($cacheKeyFilters);
-        $force = !$cachedFilters || $cachedFilters['periodo_fin_id'] !== $periodo_fin_id;
-        \Log::info('[CSC] PASO 4 - Llamando SP Admin (force='.(int)$force.')', ['t'=>round(microtime(true)-$__t0,2).'s']);
-        $datos_pa_raw = $this->getCachedReporteAdmin($cod_empr, $f_habilitacion, $force);
-        $pa_colec = collect($datos_pa_raw);
-        \Log::info('[CSC] PASO 5 - SP Admin completado', ['rows'=>count($pa_colec), 't_paso'=>round(microtime(true)-$__t3,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
+        $force = !$cachedFilters 
+            || $cachedFilters['periodo_inicio_id'] !== $periodo_inicio_id
+            || $cachedFilters['periodo_fin_id'] !== $periodo_fin_id;
+
+        $f_ini_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
+        $f_fin_ymd = date('Y-m-d', strtotime($p_fin->FEC_FIN));
+
+        \Log::info('[CSC] PASO 4 - Obteniendo DIV Saldos (force='.(int)$force.')', ['f_ini'=>$f_ini_ymd, 'f_fin'=>$f_fin_ymd, 't'=>round(microtime(true)-$__t0,2).'s']);
+        $div_saldos_map = $this->getDivSaldosMap($cod_empr, $f_ini_ymd, $f_fin_ymd, $force);
+        \Log::info('[CSC] PASO 5 - DIV Saldos completado', ['titulares'=>count($div_saldos_map), 't_paso'=>round(microtime(true)-$__t3,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
         // 4. Agrupación
         $__t4 = microtime(true);
-        $agrupado = $this->buildAgrupado($rows_sf, $pa_colec, $periodo_fin_id);
+        $agrupado = $this->buildAgrupado($rows_sf, [], $periodo_fin_id, $div_saldos_map);
         \Log::info('[CSC] PASO 6 - buildAgrupado', ['t_paso'=>round(microtime(true)-$__t4,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
         // 5. Caché y respuesta
@@ -511,29 +616,40 @@ class SituacionFinancieraCuentaSaldoController extends Controller
 
     public function actionAjaxPreloadReporteAdmin(Request $request)
     {
-        $cod_empr       = Session::get('empresas_meta')->COD_EMPR;
-        $periodo_fin_id = $request['periodo_fin_id'];
+        $cod_empr          = Session::get('empresas_meta')->COD_EMPR;
+        $periodo_inicio_id = $request['periodo_inicio_id'] ?? '';
+        $periodo_fin_id    = $request['periodo_fin_id'] ?? '';
 
-        $p_fin = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_fin_id)->first();
+        if (empty($periodo_fin_id)) {
+            return response()->json(['status' => 'error', 'message' => 'Periodo fin requerido']);
+        }
+
+        $periodos_ids = array_filter([$periodo_inicio_id, $periodo_fin_id]);
+        $periodos_obj = DB::table('CON.Periodo')->whereIn('COD_PERIODO', $periodos_ids)->get()->keyBy('COD_PERIODO');
+
+        $p_fin = $periodos_obj[$periodo_fin_id] ?? null;
+        $p_ini = !empty($periodo_inicio_id) ? ($periodos_obj[$periodo_inicio_id] ?? $p_fin) : $p_fin;
+
         if (!$p_fin) {
             return response()->json(['status' => 'error', 'message' => 'Periodo no encontrado']);
         }
 
-        $f_habilitacion = date('Y-m-d', strtotime($p_fin->FEC_FIN));
+        $f_ini_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
+        $f_fin_ymd = date('Y-m-d', strtotime($p_fin->FEC_FIN));
 
         $cacheKeyFilters  = 'sf_cuenta_saldo_filtros_'  . $cod_empr . '_' . Session::getId();
         $cachedFilters    = Cache::get($cacheKeyFilters);
 
-        $force = !$cachedFilters || $cachedFilters['periodo_fin_id'] !== $periodo_fin_id;
+        $force = !$cachedFilters 
+            || ($cachedFilters['periodo_inicio_id'] ?? '') !== $periodo_inicio_id
+            || ($cachedFilters['periodo_fin_id'] ?? '') !== $periodo_fin_id;
 
-        // Si es necesario, ejecutamos el SP en segundo plano. Esto demorará, 
-        // pero como es asíncrono desde el frontend, no bloquea la UI.
         if ($force) {
-            \Log::info('[CSC] PRELOAD START - Background caching for SP Admin', ['empr' => $cod_empr, 'p_fin' => $periodo_fin_id]);
-            $this->getCachedReporteAdmin($cod_empr, $f_habilitacion, true);
-            \Log::info('[CSC] PRELOAD END - SP Admin cached');
+            \Log::info('[CSC] PRELOAD START - Background caching for DIV Saldos', ['empr' => $cod_empr, 'f_ini' => $f_ini_ymd, 'f_fin' => $f_fin_ymd]);
+            $this->getDivSaldosMap($cod_empr, $f_ini_ymd, $f_fin_ymd, true);
+            \Log::info('[CSC] PRELOAD END - DIV Saldos cached');
         } else {
-            \Log::info('[CSC] PRELOAD SKIP - SP Admin already cached', ['empr' => $cod_empr, 'p_fin' => $periodo_fin_id]);
+            \Log::info('[CSC] PRELOAD SKIP - DIV Saldos already cached', ['empr' => $cod_empr, 'f_fin' => $f_fin_ymd]);
         }
 
         return response()->json(['status' => 'success']);
