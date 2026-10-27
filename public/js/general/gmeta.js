@@ -260,14 +260,18 @@ function validarrelleno_otro(accion, name, estado, check, token, tabla) {
 
 function validarrelleno(accion, name, estado, check, token) {
     if (accion == 'todas_asignar') {
-
-        var table = $('.listatabla').DataTable();
-        $(".listatabla tr").each(function () {
-            nombre = $(this).find('.input_asignar').attr('id');
-            if (nombre != 'todo_asignar') {
-                $(this).find('.input_asignar').prop("checked", estado);
-            }
-        });
+        if ($.fn.DataTable.isDataTable('.listatabla')) {
+            var table = $('.listatabla').DataTable();
+            var rows = table.rows().nodes();
+            $(rows).find('.input_asignar').prop("checked", estado);
+        } else {
+            $(".listatabla tr").each(function () {
+                var nombre = $(this).find('.input_asignar').attr('id');
+                if (nombre != 'todo_asignar') {
+                    $(this).find('.input_asignar').prop("checked", estado);
+                }
+            });
+        }
     } else {
 
         sw = 0;

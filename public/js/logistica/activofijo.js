@@ -415,6 +415,17 @@ $(document).ready(function(){
 		debugger;
 		event.preventDefault();
 
+		var baseCalculo = parseFloat($('#basedecalculo').val()) || 0;
+		if ($('#tipoactivo option:selected').text() == 'COMPUESTO') {
+			baseCalculo = parseFloat($('#basedecalculocompuesto').val()) || 0;
+		}
+		var saldoInicial = parseFloat($('#saldoiniciodepreciacionacumulada').val()) || 0;
+
+		if (saldoInicial > 0 && saldoInicial >= baseCalculo) {
+			alerterrorajax('El Saldo Inicial de Depreciación Acumulada (' + saldoInicial.toFixed(2) + ') no puede ser mayor o igual a la Base de Cálculo (' + baseCalculo.toFixed(2) + ').');
+			return false;
+		}
+
 		$.confirm({
 			title: '¿Confirma Asignacion de Activo?',
 			content: 'Guardar Registro',
@@ -504,10 +515,10 @@ function  ValidarCategoriaProdAF(selectedValue)
 				$('#numero_serie').attr("required", true);
 				$('#descripcion').attr("required", true);
 
-				$('#marca').show(300);
-				$('#modelo').show(300);
-				$('#numero_serie').show(300);
-				$('#descripcion').show(300);
+				$('#marca').closest('.form-group').show(300);
+				$('#modelo').closest('.form-group').show(300);
+				$('#numero_serie').closest('.form-group').show(300);
+				$('#descripcion').closest('.form-group').show(300);
 
 			}
 			else
@@ -517,10 +528,10 @@ function  ValidarCategoriaProdAF(selectedValue)
 				$('#numero_serie').attr("required", false);
 				$('#descripcion').attr("required", false);
 				
-				$('#marca').hide(300);
-				$('#modelo').hide(300);
-				$('#numero_serie').hide(300);
-				$('#descripcion').hide(300);
+				$('#marca').closest('.form-group').hide(300);
+				$('#modelo').closest('.form-group').hide(300);
+				$('#numero_serie').closest('.form-group').hide(300);
+				$('#descripcion').closest('.form-group').hide(300);
 
 			}
 		}

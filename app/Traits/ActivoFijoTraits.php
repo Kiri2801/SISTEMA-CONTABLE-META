@@ -92,6 +92,7 @@ trait ActivoFijoTraits
 						  ->where('WEB.activosfijos.estado_depreciacion','<>','DEPRECIADO')
 						  ->where('WEB.activosfijos.estado','<>','BAJA')
 						  ->where('WEB.activosfijos.tipo_activo','<>','COMPUESTO')
+						  ->where('WEB.activosfijos.base_de_calculo','>', 0)
 						  ->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
                           ->whereNotNull('WEB.activosfijos.fecha_inicio_depreciacion')
                           // ->select('id', DB::raw("CONCAT(item_ple, ' - ', nombre) AS nom_activo"))
@@ -160,7 +161,6 @@ trait ActivoFijoTraits
 		$idactivofijo			=	$activofijo->id;
 		$consulta				=	WEBDepreciacionActivosFijosAnio::where('activo_fijo_id','=',$activofijo->id)
 									->where('anio','=',$anio)
-									->where('activo','=',1)
 									->first();
 		$depreciacionprim		=	WEBDepreciacionActivoFijo::where('activo_fijo_id','=',$activofijo->id)->where('anio','=',$anio)->orderby('mes','asc')->first();
 		$depreciacionult		=	WEBDepreciacionActivoFijo::where('activo_fijo_id','=',$activofijo->id)->where('anio','=',$anio)->orderby('mes','desc')->first();
@@ -177,12 +177,18 @@ trait ActivoFijoTraits
 			$registro->fecha_fin			=	(is_null($fecha_fin))?$activofijo->fecha_inicio_depreciacion:$fecha_fin;
 			$registro->tasa_depreciacion	=	$tipo_activo->tasa_depreciacion;
 			$registro->condicion			=	$condicion;
+			$registro->activo				=	1;
 			$registro->usuario_id			= 	Session::get('usuario_meta')->id;
 			$registro->save();
 			$rpta=$registro;
 		}
 		else{
-			//UPDATE
+			// UPDATE existente
+			$consulta->fecha_fin			=	(is_null($fecha_fin))?$activofijo->fecha_inicio_depreciacion:$fecha_fin;
+			$consulta->condicion			=	$condicion;
+			$consulta->activo				=	1;
+			$consulta->usuario_id			= 	Session::get('usuario_meta')->id;
+			$consulta->save();
 			$rpta = $consulta;
 		}
 		return $rpta;

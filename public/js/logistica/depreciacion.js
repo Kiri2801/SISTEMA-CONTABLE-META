@@ -50,16 +50,18 @@ $(document).ready(function(){
 	// });
 	function marcarTodosActivos(){
 		debugger;
-		$(".listatabla tr").each(function(){
-			nombre          = $(this).find('.input_asignar').attr('id');
-			// if(nombre != 'todo_asignar'){
-			check  = $(this).find('.input_asignar');
-			if(!$(check).is(':checked')){
-				$(check).prop('checked', true);
-				$(check).trigger('change');
-			}
-			// }
-		});
+		if ($.fn.DataTable.isDataTable('#table1')) {
+			var table = $('#table1').DataTable();
+			var rows = table.rows().nodes();
+			$(rows).find('.input_asignar').prop('checked', true);
+		} else {
+			$(".listatabla tr").each(function(){
+				check = $(this).find('.input_asignar');
+				if(!$(check).is(':checked')){
+					$(check).prop('checked', true);
+				}
+			});
+		}
 	}
 
 	function selecionarElemento(idselectcombo,posicion){
@@ -128,40 +130,74 @@ $(document).ready(function(){
 	
 	function dataenviaractivos(){
 		var data = [];
-		// var datos = '';
-		$(".listatabla tr").each(function(){
-			nombre          = $(this).find('.input_asignar').attr('id');
-			if(nombre != 'todo_asignar'){
-
-				check            = $(this).find('.input_asignar');
-				data_cod_activo     = $(this).attr('data_cod_activo').trim();
-
-				if($(check).is(':checked')){
-					// datos = datos + '&&&'+data_cod_activo;
-					data.push({
-						data_cod_activo     : data_cod_activo
-					});
-				}               
-			}
-		});
+		if ($.fn.DataTable.isDataTable('#table1')) {
+			var table = $('#table1').DataTable();
+			var rows = table.rows().nodes();
+			$(rows).each(function(){
+				var nombre = $(this).find('.input_asignar').attr('id');
+				if(nombre != 'todo_asignar'){
+					var check = $(this).find('.input_asignar');
+					var data_cod_activo = $(this).attr('data_cod_activo');
+					if(data_cod_activo){
+						data_cod_activo = data_cod_activo.trim();
+					}
+					if($(check).is(':checked') && data_cod_activo){
+						data.push({
+							data_cod_activo : data_cod_activo
+						});
+					}               
+				}
+			});
+		} else {
+			$(".listatabla tr").each(function(){
+				var nombre = $(this).find('.input_asignar').attr('id');
+				if(nombre != 'todo_asignar'){
+					var check = $(this).find('.input_asignar');
+					var data_cod_activo = $(this).attr('data_cod_activo');
+					if(data_cod_activo){
+						data_cod_activo = data_cod_activo.trim();
+					}
+					if($(check).is(':checked') && data_cod_activo){
+						data.push({
+							data_cod_activo : data_cod_activo
+						});
+					}               
+				}
+			});
+		}
 		return data;
-		// return datos;
 	}
 
 	function dataenviaractivosasientos(){
 		var data = [];
-		// var datos = '';
-		$(".listatabla tr").each(function(){
-			nombre          = $(this).find('.input_asignar').attr('id');
-			if(nombre != 'todo_asignar'){
-				data_cod_activo     = $(this).attr('data_cod_activo').trim();
-				data.push({
-					data_cod_activo     : data_cod_activo
-				});
-			}
-		});
+		if ($.fn.DataTable.isDataTable('#table1')) {
+			var table = $('#table1').DataTable();
+			var rows = table.rows().nodes();
+			$(rows).each(function(){
+				var nombre = $(this).find('.input_asignar').attr('id');
+				if(nombre != 'todo_asignar'){
+					var data_cod_activo = $(this).attr('data_cod_activo');
+					if(data_cod_activo){
+						data.push({
+							data_cod_activo : data_cod_activo.trim()
+						});
+					}
+				}
+			});
+		} else {
+			$(".listatabla tr").each(function(){
+				var nombre = $(this).find('.input_asignar').attr('id');
+				if(nombre != 'todo_asignar'){
+					var data_cod_activo = $(this).attr('data_cod_activo');
+					if(data_cod_activo){
+						data.push({
+							data_cod_activo : data_cod_activo.trim()
+						});
+					}
+				}
+			});
+		}
 		return data;
-		// return datos;
 	}
 
 

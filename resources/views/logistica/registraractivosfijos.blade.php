@@ -19,10 +19,12 @@
     <div class="row">
       <div class="col-md-12">
         <div class="panel panel-default panel-border-color panel-border-color-default">
-          <div class="panel-heading panel-heading-divider" >Registro de Activo Fijo
+          <div class="panel-heading panel-heading-divider" >
             @if (isset($producto))
+              Transferencia de Activo
               <span class="panel-subtitle">Registro de Activo Fijo transferido desde Almacén de Activos</span></div>
             @else
+              Registro de Activo Fijo
               <span class="panel-subtitle">Registro de Obra</span></div>
             @endif
           <div  id="activos-fijos" class="panel-body">
