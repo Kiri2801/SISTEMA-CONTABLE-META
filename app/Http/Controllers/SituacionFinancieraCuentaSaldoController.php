@@ -62,12 +62,17 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                 $fdoc_ymd = $dt->format('Y-m-d');
                 if ($fdoc_ymd >= $f_inicio && $fdoc_ymd <= $f_fin) {
                     $titular = trim($item['TITULAR_DIV'] ?? '');
-                    $por_cobrar = $this->toFloat($item['POR_COBRAR'] ?? 0);
+
+                    $total_doc       = $this->toFloat($item['TOTAL_DOC'] ?? 0);
+                    $total_nc        = $this->toFloat($item['TOTAL NC'] ?? $item['TOTAL_NC'] ?? 0);
+                    $total_nd        = $this->toFloat($item['TOTAL ND'] ?? $item['TOTAL_ND'] ?? 0);
+                    $can_amortizado  = $this->toFloat($item['CAN_AMORTIZADO'] ?? 0);
+                    $por_cobrar_doc  = (float) ($total_doc - $total_nc + $total_nd - $can_amortizado);
 
                     if (!isset($map_totales[$titular])) {
                         $map_totales[$titular] = 0.0;
                     }
-                    $map_totales[$titular] += $por_cobrar;
+                    $map_totales[$titular] += $por_cobrar_doc;
 
                     $titular_key = mb_strtoupper($titular, 'UTF-8');
                     $detalle_por_titular[$titular_key][] = (object) [
@@ -80,7 +85,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                         'IMPORTE_DIV'            => $this->toFloat($item['IMPORTE_DIV'] ?? 0),
                         'TOTAL_NCI'              => $this->toFloat($item['TOTAL_NCI'] ?? 0),
                         'COBRADO'                => $this->toFloat($item['COBRADO'] ?? 0),
-                        'POR_COBRAR'             => $por_cobrar,
+                        'POR_COBRAR'             => $this->toFloat($item['POR_COBRAR'] ?? 0),
                         'COD_DOCUMENTO_CTBLE'    => $item['COD_DOCUMENTO_CTBLE'] ?? '',
                         'TXT_CATEGORIA_TIPO_DOC' => $item['TXT_CATEGORIA_TIPO_DOC'] ?? '',
                         'NRO_SERIE'              => trim($item['NRO_SERIE'] ?? ''),
@@ -88,8 +93,11 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                         'FECHA_DOC'              => $item['FECHA_DOC'] ?? '',
                         'FECHA_VEN_DOC'          => $item['FECHA_VEN_DOC'] ?? '',
                         'TITULAR_DOC'            => $item['TITULAR_DOC'] ?? '',
-                        'TOTAL_DOC'              => $this->toFloat($item['TOTAL_DOC'] ?? 0),
-                        'CAN_AMORTIZADO'         => $this->toFloat($item['CAN_AMORTIZADO'] ?? 0),
+                        'TOTAL_DOC'              => $total_doc,
+                        'TOTAL_NC'               => $total_nc,
+                        'TOTAL_ND'               => $total_nd,
+                        'CAN_AMORTIZADO'         => $can_amortizado,
+                        'POR_COBRAR_DOC'         => $por_cobrar_doc,
                     ];
                 }
             }
