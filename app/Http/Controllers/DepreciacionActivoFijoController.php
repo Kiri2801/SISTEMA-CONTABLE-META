@@ -292,7 +292,7 @@ class DepreciacionActivoFijoController extends Controller
 			$estado_depreciacion = "DEPRECIANDOSE";
 
 			if ($depreciacion_acumulada_actualizada >= $base_de_calculo) {
-				$monto_depreciar = $base_de_calculo -  $depreciacion_acumulada;
+				$monto_depreciar = max(0, (float)$base_de_calculo - (float)$depreciacion_acumulada);
 				$depreciacion_acumulada_actualizada = $base_de_calculo;
 				$estado_depreciacion = "DEPRECIADO";
 			}
@@ -456,7 +456,7 @@ class DepreciacionActivoFijoController extends Controller
 						//dd($dias_anio, $monto_depreciar, $depreciacion_acumulada, $depreciacion_acumulada_actualizada, $monto_total_depreciar);
 
 						if ($depreciacion_acumulada_actualizada >= $base_de_calculo) {
-							$monto_depreciar = $base_de_calculo -  $depreciacion_acumulada;
+							$monto_depreciar = max(0, (float)$base_de_calculo - (float)$depreciacion_acumulada);
 							$depreciacion_acumulada_actualizada = $base_de_calculo;
 							$estado_depreciacion = "DEPRECIADO";
 						}
@@ -475,7 +475,7 @@ class DepreciacionActivoFijoController extends Controller
 							$depreciacion->fecha_fin				=	date("Y-m-d", strtotime($fecha_fin_periodo));
 							$depreciacion->calculo					=	$calculo;
 							$depreciacion->condicion				=	$condicion;
-							$depreciacion->COD_PERIODO				=	$periodoAux->COD_PERIODO;
+							$depreciacion->COD_PERIODO				=	$periodoAux ? $periodoAux->COD_PERIODO : $periodo->COD_PERIODO;
 							$depreciacion->usuario_id				=	Session::get('usuario_meta')->id;
 							$depreciacion->save();
 

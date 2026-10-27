@@ -66,7 +66,7 @@ class ActivoFijoController extends Controller
 		else{
 			$idopcionalmacen = Hashids::encode(substr($opcionalmacen->id,-8));
 		}
-		View::share('titulo','Registrar Activos Fijos');
+		View::share('titulo','Transferencia de Activo');
 		// dd($request);
 				// dd(Session::get('empresas_meta')->COD_EMPR);
 		if($_POST) {
@@ -81,11 +81,28 @@ class ActivoFijoController extends Controller
 				// dd($fecha_emision);
 				$proveedor		=	$request['hproveedor'];
 
+				// Buscar clasificación contable en TablaBasePuente
+				$oePuentePost = DB::table('dbo.TablaBasePuente')
+					->where('FACTURA', trim($factura))
+					->where('RUC', trim($ruc_empresa))
+					->first();
+
+				$tipoActivoReal = ($oePuentePost && !empty($oePuentePost->{'Tipo De Activo'}))
+					? $oePuentePost->{'Tipo De Activo'}
+					: (($categoria && !empty($categoria->nombre)) ? $categoria->nombre : $request['tipoactivo']);
+
 				// $categoria_id = $request['categoria'];
 				$categoria_id = $request['producto_cat'];
 				// dd($categoria_id);
 				$categoria = WEBCategoriaActivoFijo::where('id',$categoria_id)->first();
 				// dd($categoria);
+
+				$baseCalculoPost = (trim($request['tipoactivo']) == 'COMPUESTO') ? (float)$request['basedecalculocompuesto'] : (float)$request['basedecalculo'];
+				$saldoInicialPost = (float)$request['saldoiniciodepreciacionacumulada'];
+				if ($saldoInicialPost > 0 && $saldoInicialPost >= $baseCalculoPost) {
+					$msj = 'EL SALDO INICIAL DE DEPRECIACIÓN ACUMULADA NO PUEDE SER MAYOR O IGUAL A LA BASE DE CÁLCULO.';
+					return Redirect::back()->withInput()->with('errorbd', $msj);
+				}
 				if($request['tipoactivo']=='INDIVIDUAL')
 				if($categoria->inddatoscompra==1){
 					if(($request['marca']=='') || (is_null($request['marca']))){
@@ -131,7 +148,7 @@ class ActivoFijoController extends Controller
 						$cabecera->factura 								=	$factura;
 						$cabecera->fecha_emision 						=	$fecha_emision;
 						$cabecera->proveedor 							=	$proveedor;
-						$cabecera->tipo_activo 							=	$request['tipoactivo'];
+						$cabecera->tipo_activo 							=	$tipoActivoReal;
 						$cabecera->estado_conservacion 					=	trim($request['estadoconservacion']);
 						
 
@@ -145,7 +162,13 @@ class ActivoFijoController extends Controller
 						$cabecera->saldo_inicio_depreciacion_acumulada 	=	(float)	$request['saldoiniciodepreciacionacumulada']; // > 0 ? trim($request['saldoiniciodepreciacionacumulada']) : trim($request['basedecalculo']);        
 						$cabecera->depreciacion_acumulada 				=	((float)$request['saldoiniciodepreciacionacumulada'] > 0) ? (float)($request['saldoiniciodepreciacionacumulada']) : 0.0; //trim($request['basedecalculo']);        
 						$fecha_inicio_depreciacion						=	is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
-						$cabecera->fecha_inicio_depreciacion 			=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
+						if (!empty($oePuentePost) && !empty($oePuentePost->{'Fecha De Inicio'})) {
+							$cabecera->fecha_inicio_depreciacion = date('d-m-Y', strtotime($oePuentePost->{'Fecha De Inicio'}));
+						} else if ((int)$categoria->inddepaut == 1 || !empty($request['fechainiciodepreciacion'])) {
+							$cabecera->fecha_inicio_depreciacion = date('d-m-Y', strtotime($fecha_inicio_depreciacion));
+						} else {
+							$cabecera->fecha_inicio_depreciacion = NULL;
+						}
 						$cabecera->categoria_activo_fijo_id 			=	$categoria_id;//trim($request['categoria']);
 						$cabecera->usuario_id 							=	Session::get('usuario_meta')->id;
 						$cabecera->fecha_registro 						=	date("d-m-Y H:i:s");
@@ -177,6 +200,46 @@ class ActivoFijoController extends Controller
 						$cabecera->CAD_ASIGNA = Session::get('trabajador_meta')['TRABAJADOR'];
 						$cabecera->COD_RECIBE=$request['trab_asigna_bien'];
 						$cabecera->CAD_RECIBE=$request['cad_trab_asigna_bien'];
+						// 17 Campos Contables desde TablaBasePuente
+						if ($oePuentePost) {
+							$cabecera->cuenta = !empty($oePuentePost->Cuenta) ? trim((string)$oePuentePost->Cuenta) : $categoria->$cuenta_debe_activo;
+							$cabecera->ruc = !empty($oePuentePost->RUC) ? trim((string)$oePuentePost->RUC) : $ruc_empresa;
+							$cabecera->centro_data = !empty($oePuentePost->centro) ? trim((string)$oePuentePost->centro) : 'CEN0000000000001';
+							$cabecera->centro_costo = !empty($oePuentePost->Centrocosto) ? trim((string)$oePuentePost->Centrocosto) : 'Producción';
+							$cabecera->proceso = !empty($oePuentePost->proceso) ? trim((string)$oePuentePost->proceso) : 'Pilado';
+							$cabecera->saldo_inicial = 0.00;
+							$cabecera->adiciones = !empty($oePuentePost->{'Base de Calculo'}) ? (float)$oePuentePost->{'Base de Calculo'} : (float)$cabecera->base_de_calculo;
+							$cabecera->baja_ejercicios_anteriores = 0.00;
+							$cabecera->bajas = 0.00;
+							$cabecera->valor_residual = !empty($oePuentePost->{'Valor residual'}) ? (float)$oePuentePost->{'Valor residual'} : 0.00;
+							$cabecera->fecha_adquision = !empty($oePuentePost->{'Fecha De Adq'}) ? date('Y-m-d', strtotime($oePuentePost->{'Fecha De Adq'})) : date('Y-m-d', strtotime($fecha_emision));
+							$cabecera->fecha_inicio = !empty($oePuentePost->{'Fecha De Inicio'}) ? date('Y-m-d', strtotime($oePuentePost->{'Fecha De Inicio'})) : (!is_null($cabecera->fecha_inicio_depreciacion) ? date('Y-m-d', strtotime($cabecera->fecha_inicio_depreciacion)) : date('Y-m-d'));
+							$cabecera->Dias_depreciar_nuevo_mes = !empty($oePuentePost->Dias_depreciar_nuevo_mes) ? (float)$oePuentePost->Dias_depreciar_nuevo_mes : 0.00;
+							$cabecera->saldo_inicio_depreciacion_acumulada_data = !empty($oePuentePost->{'Saldo Inicial Deprec Acum   #'}) ? (float)$oePuentePost->{'Saldo Inicial Deprec Acum   #'} : 0.00;
+							$cabecera->depreciacion_data = !empty($oePuentePost->{'Depreciación 2024'}) ? (float)$oePuentePost->{'Depreciación 2024'} : 0.00;
+							$cabecera->depreciacion_acumulada_data = !empty($oePuentePost->{'Depreciación Acumulada'}) ? (float)$oePuentePost->{'Depreciación Acumulada'} : 0.00;
+							$cabecera->depreciacion_por_hora = !empty($oePuentePost->depreciacion_por_hora) ? (float)$oePuentePost->depreciacion_por_hora : 0.00;
+							$cabecera->saldo_depreciar = !empty($oePuentePost->{'Saldo Depr 30#09#2024'}) ? (float)$oePuentePost->{'Saldo Depr 30#09#2024'} : ((float)$cabecera->base_de_calculo - (float)$cabecera->depreciacion_acumulada);
+						} else {
+							$cabecera->cuenta = $categoria->$cuenta_debe_activo;
+							$cabecera->ruc = $ruc_empresa;
+							$cabecera->centro_data = 'CEN0000000000001';
+							$cabecera->centro_costo = 'Producción';
+							$cabecera->proceso = 'Pilado';
+							$cabecera->saldo_inicial = 0.00;
+							$cabecera->adiciones = (float)$cabecera->base_de_calculo;
+							$cabecera->baja_ejercicios_anteriores = 0.00;
+							$cabecera->bajas = 0.00;
+							$cabecera->valor_residual = 0.00;
+							$cabecera->fecha_adquision = date('Y-m-d', strtotime($fecha_emision));
+							$cabecera->fecha_inicio = !is_null($cabecera->fecha_inicio_depreciacion) ? date('Y-m-d', strtotime($cabecera->fecha_inicio_depreciacion)) : date('Y-m-d');
+							$cabecera->Dias_depreciar_nuevo_mes = 0.00;
+							$cabecera->saldo_inicio_depreciacion_acumulada_data = 0.00;
+							$cabecera->depreciacion_data = 0.00;
+							$cabecera->depreciacion_acumulada_data = 0.00;
+							$cabecera->depreciacion_por_hora = 0.00;
+							$cabecera->saldo_depreciar = (float)$cabecera->base_de_calculo - (float)$cabecera->depreciacion_acumulada;
+						}
 						$cabecera->save();
 					}
 				}
@@ -201,7 +264,7 @@ class ActivoFijoController extends Controller
 					$cabecera->factura 							=	$factura;
 					$cabecera->fecha_emision 					=	$fecha_emision;
 					$cabecera->proveedor 						=	$proveedor;
-					$cabecera->tipo_activo = $request['tipoactivo'];
+					$cabecera->tipo_activo = $tipoActivoReal;
 					if(trim($request['tipoactivo']) == 'COMPUESTO') {
 						$cabecera->activo_principal = trim($request['activoprincipal']);
 						$cabecera->base_de_calculo = (float)($request['basedecalculocompuesto']);
@@ -219,10 +282,14 @@ class ActivoFijoController extends Controller
 					$cabecera->estado_conservacion = trim($request['estadoconservacion']);
 					$cabecera->depreciacion_acumulada = trim($request['saldoiniciodepreciacionacumulada']);        
 
-					$fecha_inicio_depreciacion					=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($request['fechainiciodepreciacion'])):NULL;//is_null($request['fechainiciodepreciacion'])?date('d-m-Y'):$request['fechainiciodepreciacion'];
-					// dd($fecha_inicio_depreciacion);
-					// $cabecera->fecha_inicio_depreciacion 		=	((int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
-					$cabecera->fecha_inicio_depreciacion 		=	$fecha_inicio_depreciacion;//(int)$categoria->inddepaut==1)? date('d-m-Y',strtotime($fecha_inicio_depreciacion)):NULL;
+					$fecha_req = !empty($request['fechainiciodepreciacion']) ? $request['fechainiciodepreciacion'] : date('d-m-Y');
+					if (!empty($oePuentePost) && !empty($oePuentePost->{'Fecha De Inicio'})) {
+						$cabecera->fecha_inicio_depreciacion = date('d-m-Y', strtotime($oePuentePost->{'Fecha De Inicio'}));
+					} else if ((int)$categoria->inddepaut == 1 || !empty($request['fechainiciodepreciacion'])) {
+						$cabecera->fecha_inicio_depreciacion = date('d-m-Y', strtotime($fecha_req));
+					} else {
+						$cabecera->fecha_inicio_depreciacion = NULL;
+					}
 					$cabecera->categoria_activo_fijo_id = $categoria_id;//trim($request['categoria']);
 					$cabecera->usuario_id = Session::get('usuario_meta')->id;
 					$cabecera->fecha_registro = date("d-m-Y H:i:s");
@@ -261,6 +328,46 @@ class ActivoFijoController extends Controller
 					$cabecera->CAD_ASIGNA = Session::get('trabajador_meta')['TRABAJADOR'];
 					$cabecera->COD_RECIBE=$request['trab_asigna_bien'];
 					$cabecera->CAD_RECIBE=$request['cad_trab_asigna_bien'];
+					// 17 Campos Contables desde TablaBasePuente
+					if ($oePuentePost) {
+						$cabecera->cuenta = !empty($oePuentePost->Cuenta) ? trim((string)$oePuentePost->Cuenta) : $categoria->$cuenta_debe_activo;
+						$cabecera->ruc = !empty($oePuentePost->RUC) ? trim((string)$oePuentePost->RUC) : $ruc_empresa;
+						$cabecera->centro_data = !empty($oePuentePost->centro) ? trim((string)$oePuentePost->centro) : 'CEN0000000000001';
+						$cabecera->centro_costo = !empty($oePuentePost->Centrocosto) ? trim((string)$oePuentePost->Centrocosto) : 'Producción';
+						$cabecera->proceso = !empty($oePuentePost->proceso) ? trim((string)$oePuentePost->proceso) : 'Pilado';
+						$cabecera->saldo_inicial = 0.00;
+						$cabecera->adiciones = !empty($oePuentePost->{'Base de Calculo'}) ? (float)$oePuentePost->{'Base de Calculo'} : (float)$cabecera->base_de_calculo;
+						$cabecera->baja_ejercicios_anteriores = 0.00;
+						$cabecera->bajas = 0.00;
+						$cabecera->valor_residual = !empty($oePuentePost->{'Valor residual'}) ? (float)$oePuentePost->{'Valor residual'} : 0.00;
+						$cabecera->fecha_adquision = !empty($oePuentePost->{'Fecha De Adq'}) ? date('Y-m-d', strtotime($oePuentePost->{'Fecha De Adq'})) : date('Y-m-d', strtotime($fecha_emision));
+						$cabecera->fecha_inicio = !empty($oePuentePost->{'Fecha De Inicio'}) ? date('Y-m-d', strtotime($oePuentePost->{'Fecha De Inicio'})) : (!is_null($cabecera->fecha_inicio_depreciacion) ? date('Y-m-d', strtotime($cabecera->fecha_inicio_depreciacion)) : date('Y-m-d'));
+						$cabecera->Dias_depreciar_nuevo_mes = !empty($oePuentePost->Dias_depreciar_nuevo_mes) ? (float)$oePuentePost->Dias_depreciar_nuevo_mes : 0.00;
+						$cabecera->saldo_inicio_depreciacion_acumulada_data = !empty($oePuentePost->{'Saldo Inicial Deprec Acum   #'}) ? (float)$oePuentePost->{'Saldo Inicial Deprec Acum   #'} : 0.00;
+						$cabecera->depreciacion_data = !empty($oePuentePost->{'Depreciación 2024'}) ? (float)$oePuentePost->{'Depreciación 2024'} : 0.00;
+						$cabecera->depreciacion_acumulada_data = !empty($oePuentePost->{'Depreciación Acumulada'}) ? (float)$oePuentePost->{'Depreciación Acumulada'} : 0.00;
+						$cabecera->depreciacion_por_hora = !empty($oePuentePost->depreciacion_por_hora) ? (float)$oePuentePost->depreciacion_por_hora : 0.00;
+						$cabecera->saldo_depreciar = !empty($oePuentePost->{'Saldo Depr 30#09#2024'}) ? (float)$oePuentePost->{'Saldo Depr 30#09#2024'} : ((float)$cabecera->base_de_calculo - (float)$cabecera->depreciacion_acumulada);
+					} else {
+						$cabecera->cuenta = $categoria->$cuenta_debe_activo;
+						$cabecera->ruc = $ruc_empresa;
+						$cabecera->centro_data = 'CEN0000000000001';
+						$cabecera->centro_costo = 'Producción';
+						$cabecera->proceso = 'Pilado';
+						$cabecera->saldo_inicial = 0.00;
+						$cabecera->adiciones = (float)$cabecera->base_de_calculo;
+						$cabecera->baja_ejercicios_anteriores = 0.00;
+						$cabecera->bajas = 0.00;
+						$cabecera->valor_residual = 0.00;
+						$cabecera->fecha_adquision = date('Y-m-d', strtotime($fecha_emision));
+						$cabecera->fecha_inicio = !is_null($cabecera->fecha_inicio_depreciacion) ? date('Y-m-d', strtotime($cabecera->fecha_inicio_depreciacion)) : date('Y-m-d');
+						$cabecera->Dias_depreciar_nuevo_mes = 0.00;
+						$cabecera->saldo_inicio_depreciacion_acumulada_data = 0.00;
+						$cabecera->depreciacion_data = 0.00;
+						$cabecera->depreciacion_acumulada_data = 0.00;
+						$cabecera->depreciacion_por_hora = 0.00;
+						$cabecera->saldo_depreciar = (float)$cabecera->base_de_calculo - (float)$cabecera->depreciacion_acumulada;
+					}
 					$cabecera->save();
 				}
 				DB::commit();
@@ -300,6 +407,29 @@ class ActivoFijoController extends Controller
 			// dd($combo_categoria_activo_fijo);
 			$combo_obra = $this->funciones->combo_obra();
 			$item_ple = $this->funciones->getItemPleAF("WEB.activosfijos", $cantidad_productos);
+			// Buscar datos preclasificados en TablaBasePuente desde Merge
+			$facturaComp = trim($producto[0]->NRO_SERIE) . '-' . trim($producto[0]->NRO_DOC);
+			$rucComp = trim($producto[0]->NRO_DOCUMENTO);
+			$oePuente = DB::table('dbo.TablaBasePuente')
+				->where('FACTURA', $facturaComp)
+				->where('RUC', $rucComp)
+				->first();
+
+			$fecha_inicio_deprec_defecto = date('d-m-Y');
+			$tasa_deprec_defecto = null;
+			$tipo_activo_defecto = 'INDIVIDUAL';
+
+			if ($oePuente) {
+				if (!empty($oePuente->{'Fecha De Inicio'})) {
+					$fecha_inicio_deprec_defecto = date('d-m-Y', strtotime($oePuente->{'Fecha De Inicio'}));
+				}
+				if (!empty($oePuente->Tasa)) {
+					$tasa_deprec_defecto = (float)$oePuente->Tasa;
+				}
+				if (!empty($oePuente->{'Tipo De Activo'}) && stripos($oePuente->{'Tipo De Activo'}, 'LEASING') !== false) {
+					$tipo_activo_defecto = 'LEASING';
+				}
+			}
 			// dd($item_ple);
 
 			// $combo_trabajadores_asignar	=	[''=>'SELECCIONE TRABAJADOR']
@@ -352,6 +482,9 @@ class ActivoFijoController extends Controller
 															'idcategoriasdatoscompra'=>$idcategoriasdatoscompra,
 															'idcategoriasdepaut'=>$idcategoriasdepaut,
 															'producto_cat'=>$producto_cat,
+															'fecha_inicio_deprec_defecto' => $fecha_inicio_deprec_defecto,
+															'tasa_deprec_defecto' => $tasa_deprec_defecto,
+															'oePuente' => $oePuente,
 															]);
 		}
 	}
@@ -644,7 +777,7 @@ class ActivoFijoController extends Controller
 						$cabecera->observacion 							=	$request['observacion'];
 						$cabecera->estado 								=	trim($request['estado']);
 						$cabecera->origen 								=	'MANUAL';
-						$cabecera->tipo_activo 							=	$request['tipoactivo'];
+						$cabecera->tipo_activo 							=	$tipoActivoReal;
 						$cabecera->estado_conservacion 					=	trim($request['estadoconservacion']);
 						$cabecera->base_de_calculo 						=	(float)($request['basedecalculo']);
 						$cabecera->saldo_inicio_depreciacion_acumulada 	=	(float)$request['saldoiniciodepreciacionacumulada']; // > 0 ? trim($request['saldoiniciodepreciacionacumulada']) : trim($request['basedecalculo']);        
@@ -667,6 +800,46 @@ class ActivoFijoController extends Controller
 						$cabecera->tipo_activo = 'PRINCIPAL';
 						$cabecera->COD_RECIBE=$request['trab_asigna_bien'];
 						$cabecera->CAD_RECIBE=$request['cad_trab_asigna_bien'];
+						// 17 Campos Contables desde TablaBasePuente
+						if ($oePuentePost) {
+							$cabecera->cuenta = !empty($oePuentePost->Cuenta) ? trim((string)$oePuentePost->Cuenta) : $categoria->$cuenta_debe_activo;
+							$cabecera->ruc = !empty($oePuentePost->RUC) ? trim((string)$oePuentePost->RUC) : $ruc_empresa;
+							$cabecera->centro_data = !empty($oePuentePost->centro) ? trim((string)$oePuentePost->centro) : 'CEN0000000000001';
+							$cabecera->centro_costo = !empty($oePuentePost->Centrocosto) ? trim((string)$oePuentePost->Centrocosto) : 'Producción';
+							$cabecera->proceso = !empty($oePuentePost->proceso) ? trim((string)$oePuentePost->proceso) : 'Pilado';
+							$cabecera->saldo_inicial = 0.00;
+							$cabecera->adiciones = !empty($oePuentePost->{'Base de Calculo'}) ? (float)$oePuentePost->{'Base de Calculo'} : (float)$cabecera->base_de_calculo;
+							$cabecera->baja_ejercicios_anteriores = 0.00;
+							$cabecera->bajas = 0.00;
+							$cabecera->valor_residual = !empty($oePuentePost->{'Valor residual'}) ? (float)$oePuentePost->{'Valor residual'} : 0.00;
+							$cabecera->fecha_adquision = !empty($oePuentePost->{'Fecha De Adq'}) ? date('Y-m-d', strtotime($oePuentePost->{'Fecha De Adq'})) : date('Y-m-d', strtotime($fecha_emision));
+							$cabecera->fecha_inicio = !empty($oePuentePost->{'Fecha De Inicio'}) ? date('Y-m-d', strtotime($oePuentePost->{'Fecha De Inicio'})) : (!is_null($cabecera->fecha_inicio_depreciacion) ? date('Y-m-d', strtotime($cabecera->fecha_inicio_depreciacion)) : date('Y-m-d'));
+							$cabecera->Dias_depreciar_nuevo_mes = !empty($oePuentePost->Dias_depreciar_nuevo_mes) ? (float)$oePuentePost->Dias_depreciar_nuevo_mes : 0.00;
+							$cabecera->saldo_inicio_depreciacion_acumulada_data = !empty($oePuentePost->{'Saldo Inicial Deprec Acum   #'}) ? (float)$oePuentePost->{'Saldo Inicial Deprec Acum   #'} : 0.00;
+							$cabecera->depreciacion_data = !empty($oePuentePost->{'Depreciación 2024'}) ? (float)$oePuentePost->{'Depreciación 2024'} : 0.00;
+							$cabecera->depreciacion_acumulada_data = !empty($oePuentePost->{'Depreciación Acumulada'}) ? (float)$oePuentePost->{'Depreciación Acumulada'} : 0.00;
+							$cabecera->depreciacion_por_hora = !empty($oePuentePost->depreciacion_por_hora) ? (float)$oePuentePost->depreciacion_por_hora : 0.00;
+							$cabecera->saldo_depreciar = !empty($oePuentePost->{'Saldo Depr 30#09#2024'}) ? (float)$oePuentePost->{'Saldo Depr 30#09#2024'} : ((float)$cabecera->base_de_calculo - (float)$cabecera->depreciacion_acumulada);
+						} else {
+							$cabecera->cuenta = $categoria->$cuenta_debe_activo;
+							$cabecera->ruc = $ruc_empresa;
+							$cabecera->centro_data = 'CEN0000000000001';
+							$cabecera->centro_costo = 'Producción';
+							$cabecera->proceso = 'Pilado';
+							$cabecera->saldo_inicial = 0.00;
+							$cabecera->adiciones = (float)$cabecera->base_de_calculo;
+							$cabecera->baja_ejercicios_anteriores = 0.00;
+							$cabecera->bajas = 0.00;
+							$cabecera->valor_residual = 0.00;
+							$cabecera->fecha_adquision = date('Y-m-d', strtotime($fecha_emision));
+							$cabecera->fecha_inicio = !is_null($cabecera->fecha_inicio_depreciacion) ? date('Y-m-d', strtotime($cabecera->fecha_inicio_depreciacion)) : date('Y-m-d');
+							$cabecera->Dias_depreciar_nuevo_mes = 0.00;
+							$cabecera->saldo_inicio_depreciacion_acumulada_data = 0.00;
+							$cabecera->depreciacion_data = 0.00;
+							$cabecera->depreciacion_acumulada_data = 0.00;
+							$cabecera->depreciacion_por_hora = 0.00;
+							$cabecera->saldo_depreciar = (float)$cabecera->base_de_calculo - (float)$cabecera->depreciacion_acumulada;
+						}
 						$cabecera->save();
 					}
 				}
