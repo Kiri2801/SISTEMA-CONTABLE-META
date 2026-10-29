@@ -631,6 +631,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-de-cuadre-caje-banco/{idopcion}', 'CajaBancoCuadreController@actionListarCuadreCajaBanco');
     Route::any('/ajax-combo-caja-banco-periodo', 'CajaBancoCuadreController@actionAjaxComboCajaBancoPeriodo');
     Route::any('/ajax-lista-cuadre-caja-banco', 'CajaBancoCuadreController@actionAjaxListaCuadreCajaBanco');
+    Route::post('/ajax-generar-asiento-cuadre-cajabanco', 'CajaBancoCuadreController@actionAjaxGenerarAsientoCuadreCajaBanco');
+    Route::post('/ajax-generar-asientos-pendientes-lote', 'CajaBancoCuadreController@actionAjaxGenerarAsientosPendientesLote');
     Route::post('/ajax-modal-detalle-asiento-cuadre', 'CajaBancoCuadreController@actionAjaxModalDetalleAsiento');
     Route::post('/ajax-guardar-cambio-cuenta-cuadre', 'CajaBancoCuadreController@actionAjaxGuardarCambioCuenta');
     Route::get('/detalle-asiento-cuadre/{id}', 'CajaBancoCuadreController@actionDetalleAsientoCuadre');

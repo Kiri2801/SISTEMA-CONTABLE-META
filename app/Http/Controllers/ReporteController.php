@@ -7982,6 +7982,25 @@ class ReporteController extends Controller
         $idopcion = $request['idopcion'];
         $tipo_vista = $request['tipo_vista'] ?? 'operativo_vs_contable';
 
+        if ($tipo_vista === 'comparativo_balance_vs_osiris') {
+            $data_comparativo = $this->get_data_comparativo_balance_vs_osiris(
+                $empresa, $periodo_ini, $periodo_fin, $cod_centro, $txt_referencia, $cod_concepto_cuenta
+            );
+
+            return View::make('reporte/ajax/alistacomparativobalanceosiris', [
+                'cuentas_comparativo' => $data_comparativo['cuentas_comparativo'],
+                'lista_todas_cajas' => $data_comparativo['lista_todas_cajas'],
+                'totales' => $data_comparativo['totales'],
+                'anio' => $data_comparativo['anio'],
+                'mes_ini' => $data_comparativo['mes_ini'],
+                'mes_fin' => $data_comparativo['mes_fin'],
+                'fechainicio' => $periodo_ini,
+                'fechafin' => $periodo_fin,
+                'idopcion' => $idopcion,
+                'ajax' => true
+            ]);
+        }
+
         if ($tipo_vista === 'contable_vs_operativo') {
             $listadatos = DB::connection('sqlsrv')->select(
                 "SET NOCOUNT ON; EXEC WEB.SP_GESTION_CONCILIACION_CONTABLE_VS_OPERATIVO 
@@ -8032,6 +8051,38 @@ class ReporteController extends Controller
         $cod_concepto_cuenta = $request['cod_caja_banco'] ?? '';
         $txt_referencia = $request['txt_referencia'] ?? '';
         $tipo_vista = $request['tipo_vista'] ?? 'operativo_vs_contable';
+
+        if ($tipo_vista === 'comparativo_balance_vs_osiris') {
+            $data_comparativo = $this->get_data_comparativo_balance_vs_osiris(
+                $empresa, $periodo_ini, $periodo_fin, $cod_centro, $txt_referencia, $cod_concepto_cuenta
+            );
+
+            $cuentas_comparativo = $data_comparativo['cuentas_comparativo'];
+            $lista_todas_cajas   = $data_comparativo['lista_todas_cajas'];
+            $totales             = $data_comparativo['totales'];
+            $titulo = 'COMPARATIVO_BALANCE_VS_OSIRIS_' . Session::get('empresas_meta')->NOM_EMPR;
+
+            return Excel::create($titulo, function ($excel) use (
+                $cuentas_comparativo, 
+                $lista_todas_cajas, 
+                $totales, 
+                $titulo
+            ) {
+                $excel->sheet('Resumen Cuentas Contables', function ($sheet) use ($cuentas_comparativo, $totales, $titulo) {
+                    $sheet->loadView('reporte/excel/listacomparativobalancecuentas')
+                        ->with('cuentas_comparativo', $cuentas_comparativo)
+                        ->with('totales', $totales)
+                        ->with('titulo', $titulo . ' - RESUMEN CUENTAS CONTABLES');
+                });
+
+                $excel->sheet('Todas las Cajas y Bancos', function ($sheet) use ($lista_todas_cajas, $totales, $titulo) {
+                    $sheet->loadView('reporte/excel/listacomparativobalancecajas')
+                        ->with('lista_todas_cajas', $lista_todas_cajas)
+                        ->with('totales', $totales)
+                        ->with('titulo', $titulo . ' - TODAS LAS CAJAS Y BANCOS');
+                });
+            })->export('xls');
+        }
 
         if ($tipo_vista === 'contable_vs_operativo') {
             $listadatos = DB::connection('sqlsrv')->select(
@@ -8206,6 +8257,292 @@ class ReporteController extends Controller
                     ->with('titulo', $titulo . ' - ASIENTOS SIN OPERATIVO OSIRIS');
             });
         })->export('xls');
+    }
+
+    public function get_data_comparativo_balance_vs_osiris($empresa, $fechainicio, $fechafin, $cod_centro = '', $txt_referencia = '', $cod_caja_banco = '')
+    {
+        $anio = date('Y', strtotime($fechainicio));
+        $mes_ini = (string)(int)date('m', strtotime($fechainicio));
+        $mes_fin = (string)(int)date('m', strtotime($fechafin));
+
+        // 1. Balance de Comprobación Cuentas 10
+        $stmt = DB::connection('sqlsrv')->getPdo()->prepare("
+            SET NOCOUNT ON;
+            EXEC WEB.CONSULTAR_BALANCE_GENERAL_PRUEBA 
+                @COD_ANIO = ?,
+                @COD_EMPRESA = ?,
+                @COD_PERIODO_INI = ?,
+                @COD_PERIODO_FIN = ?,
+                @ENVIO = 'D'
+        ");
+        $stmt->execute([$anio, $empresa, $mes_ini, $mes_fin]);
+        $bc_rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+
+        $bc_map = [];
+        foreach ($bc_rows as $r) {
+            $cuenta = trim($r['TXT_CUENTA_CONTABLE'] ?? '');
+            if ((strpos($cuenta, '10') === 0 || strpos($cuenta, '4699') === 0) && strlen($cuenta) >= 6) {
+                $bc_map[$cuenta] = [
+                    'cuenta' => $cuenta,
+                    'nombre' => trim($r['nombre'] ?? ''),
+                    's_ini_a' => (float)($r['SALDO_INICIAL_ACREEDOR'] ?? 0),
+                    's_ini_d' => (float)($r['SALDO_INCIAL_DEUDOR'] ?? 0),
+                    'sum_debe' => (float)($r['SUMAS_DEBE'] ?? 0),
+                    'sum_haber' => (float)($r['SUMAS_HABER'] ?? 0),
+                    's_fin_d' => (float)($r['SALDO_FINAL_DEUDOR'] ?? 0),
+                    's_fin_a' => (float)($r['SALDO_FINAL_ACREEDOR'] ?? 0),
+                    'saldo_neto' => (float)($r['SALDO_FINAL_DEUDOR'] ?? 0) - (float)($r['SALDO_FINAL_ACREEDOR'] ?? 0),
+                ];
+            }
+        }
+
+        // 2. Saldos Iniciales Osiris (< fechainicio)
+        $params_ini = [$empresa, $fechainicio];
+        $where_centro_ini = '';
+        if (!empty($cod_centro)) {
+            $where_centro_ini = " AND COD_CENTRO = ? ";
+            $params_ini[] = $cod_centro;
+        }
+
+        $oc_sinicial = DB::select("
+            SELECT 
+                COD_CAJA_BANCO,
+                SUM(CAN_DEBE_MN) AS ini_debe_mn,
+                SUM(CAN_HABER_MN) AS ini_haber_mn,
+                SUM(CAN_DEBE_ME) AS ini_debe_me,
+                SUM(CAN_HABER_ME) AS ini_haber_me
+            FROM TES.OPERACION_CAJA (NOLOCK)
+            WHERE COD_ESTADO = 1
+              AND COD_CATEGORIA_ESTADO NOT IN ('EOC0000000000004')
+              AND COD_EMPR = ?
+              AND FEC_MOVIMIENTO_CAJABANCO < ?
+              $where_centro_ini
+            GROUP BY COD_CAJA_BANCO
+        ", $params_ini);
+
+        $oc_ini_map = [];
+        foreach ($oc_sinicial as $row) {
+            $oc_ini_map[trim($row->COD_CAJA_BANCO)] = $row;
+        }
+
+        // 3. Movimientos Periodo Osiris (fechainicio a fechafin)
+        $params_per = [$empresa, $fechainicio, $fechafin];
+        $where_centro_per = '';
+        if (!empty($cod_centro)) {
+            $where_centro_per = " AND COD_CENTRO = ? ";
+            $params_per[] = $cod_centro;
+        }
+
+        $oc_periodo = DB::select("
+            SELECT 
+                COD_CAJA_BANCO,
+                SUM(CAN_DEBE_MN) AS per_debe_mn,
+                SUM(CAN_HABER_MN) AS per_haber_mn,
+                SUM(CAN_DEBE_ME) AS per_debe_me,
+                SUM(CAN_HABER_ME) AS per_haber_me
+            FROM TES.OPERACION_CAJA (NOLOCK)
+            WHERE COD_ESTADO = 1
+              AND COD_CATEGORIA_ESTADO NOT IN ('EOC0000000000004')
+              AND COD_EMPR = ?
+              AND FEC_MOVIMIENTO_CAJABANCO BETWEEN ? AND ?
+              $where_centro_per
+            GROUP BY COD_CAJA_BANCO
+        ", $params_per);
+
+        $oc_per_map = [];
+        foreach ($oc_periodo as $row) {
+            $oc_per_map[trim($row->COD_CAJA_BANCO)] = $row;
+        }
+
+        // 4. Catálogo de Cajas y Bancos
+        $params_cb = [$empresa];
+        $where_cb = '';
+        if (!empty($cod_caja_banco)) {
+            $where_cb .= " AND COD_CAJA_BANCO = ? ";
+            $params_cb[] = $cod_caja_banco;
+        }
+        if (!empty($txt_referencia)) {
+            $where_cb .= " AND TXT_REFERENCIA LIKE ? ";
+            $params_cb[] = '%' . $txt_referencia . '%';
+        }
+
+        $cajas_bancos = DB::select("
+            SELECT 
+                CB.COD_CAJA_BANCO,
+                COALESCE(NULLIF(RTRIM(CC.nro_cuenta), ''), RTRIM(CB.TXT_REFERENCIA)) as TXT_REFERENCIA,
+                CB.TXT_BANCO,
+                CB.TXT_CAJA_BANCO,
+                CB.COD_CATEGORIA_MONEDA,
+                CB.TXT_CATEGORIA_MONEDA,
+                CB.IND_CAJA,
+                CB.IND_BANCO,
+                CB.TXT_NRO_CCI,
+                CB.COD_ESTADO
+            FROM TES.CAJA_BANCO CB (NOLOCK)
+            LEFT JOIN WEB.cuentacontables CC (NOLOCK) ON CC.id = CB.TXT_TIPO_REFERENCIA
+            WHERE CB.COD_EMPR = ? AND CB.COD_ESTADO = 1
+            $where_cb
+            ORDER BY TXT_REFERENCIA, CB.TXT_BANCO, CB.TXT_CAJA_BANCO
+        ", $params_cb);
+
+        // 5. Procesamiento estructurado
+        $cuentas_comparativo = [];
+        $lista_todas_cajas = [];
+
+        $kpi_cajas_cuadradas = 0;
+        $kpi_cajas_descuadradas = 0;
+
+        foreach ($cajas_bancos as $cb) {
+            $cod_cb = trim($cb->COD_CAJA_BANCO);
+            $cuenta = trim($cb->TXT_REFERENCIA) ?: 'SIN_CUENTA';
+            $mon = trim($cb->TXT_CATEGORIA_MONEDA);
+            $is_dolar = ($mon === 'DOLARES');
+            
+            $ini_row = $oc_ini_map[$cod_cb] ?? null;
+            $per_row = $oc_per_map[$cod_cb] ?? null;
+            
+            $ini_d_mn = $ini_row ? (float)$ini_row->ini_debe_mn : 0.0;
+            $ini_h_mn = $ini_row ? (float)$ini_row->ini_haber_mn : 0.0;
+            $s_ini_osiris_mn = $ini_d_mn - $ini_h_mn;
+
+            $ini_d_me = $ini_row ? (float)$ini_row->ini_debe_me : 0.0;
+            $ini_h_me = $ini_row ? (float)$ini_row->ini_haber_me : 0.0;
+            $s_ini_osiris_me = $ini_d_me - $ini_h_me;
+            
+            $per_d_mn = $per_row ? (float)$per_row->per_debe_mn : 0.0;
+            $per_h_mn = $per_row ? (float)$per_row->per_haber_mn : 0.0;
+            $s_per_osiris_mn = $per_d_mn - $per_h_mn;
+
+            $per_d_me = $per_row ? (float)$per_row->per_debe_me : 0.0;
+            $per_h_me = $per_row ? (float)$per_row->per_haber_me : 0.0;
+            $s_per_osiris_me = $per_d_me - $per_h_me;
+
+            $s_fin_osiris_mn = $s_ini_osiris_mn + $s_per_osiris_mn;
+            $s_fin_osiris_me = $s_ini_osiris_me + $s_per_osiris_me;
+
+            $bc_info = $bc_map[$cuenta] ?? null;
+            $s_balance_cuenta = $bc_info ? $bc_info['saldo_neto'] : 0.0;
+
+            $item_caja = [
+                'cod_caja_banco' => $cod_cb,
+                'cuenta_contable' => $cuenta,
+                'nombre_banco' => trim($cb->TXT_BANCO),
+                'nombre_caja' => trim($cb->TXT_CAJA_BANCO),
+                'nro_cci' => trim($cb->TXT_NRO_CCI),
+                'tipo' => $cb->IND_BANCO ? 'BANCO' : 'CAJA',
+                'moneda' => $mon,
+                'is_dolar' => $is_dolar,
+                's_ini_osiris_mn' => $s_ini_osiris_mn,
+                'per_debe_mn' => $per_d_mn,
+                'per_haber_mn' => $per_h_mn,
+                's_fin_osiris_mn' => $s_fin_osiris_mn,
+                's_ini_osiris_me' => $s_ini_osiris_me,
+                'per_debe_me' => $per_d_me,
+                'per_haber_me' => $per_h_me,
+                's_fin_osiris_me' => $s_fin_osiris_me,
+                's_balance_cuenta' => $s_balance_cuenta,
+                'diff_individual' => $s_balance_cuenta - $s_fin_osiris_mn,
+                'estado_individual' => abs($s_balance_cuenta - $s_fin_osiris_mn) < 0.01 ? 'CUADRADO' : 'DESCUADRE',
+            ];
+
+            $lista_todas_cajas[] = $item_caja;
+
+            if (!isset($cuentas_comparativo[$cuenta])) {
+                $cuentas_comparativo[$cuenta] = [
+                    'cuenta' => $cuenta,
+                    'nombre_cuenta' => $bc_info ? $bc_info['nombre'] : ($cuenta === 'SIN_CUENTA' ? 'CAJAS/BANCOS SIN CUENTA ASIGNADA' : 'CUENTA NO ENCONTRADA EN BALANCE'),
+                    's_ini_contable' => $bc_info ? ($bc_info['s_ini_d'] - $bc_info['s_ini_a']) : 0.0,
+                    'debe_contable' => $bc_info ? $bc_info['sum_debe'] : 0.0,
+                    'haber_contable' => $bc_info ? $bc_info['sum_haber'] : 0.0,
+                    's_fin_contable' => $s_balance_cuenta,
+                    'cajas' => [],
+                    'tot_osiris_mn' => 0.0,
+                    'tot_osiris_me' => 0.0,
+                    'tot_ini_osiris_mn' => 0.0,
+                    'tot_debe_osiris_mn' => 0.0,
+                    'tot_haber_osiris_mn' => 0.0,
+                ];
+            }
+
+            $cuentas_comparativo[$cuenta]['cajas'][] = $item_caja;
+            $cuentas_comparativo[$cuenta]['tot_osiris_mn'] += $s_fin_osiris_mn;
+            $cuentas_comparativo[$cuenta]['tot_osiris_me'] += $s_fin_osiris_me;
+            $cuentas_comparativo[$cuenta]['tot_ini_osiris_mn'] += $s_ini_osiris_mn;
+            $cuentas_comparativo[$cuenta]['tot_debe_osiris_mn'] += $per_d_mn;
+            $cuentas_comparativo[$cuenta]['tot_haber_osiris_mn'] += $per_h_mn;
+
+            if (abs($item_caja['diff_individual']) < 0.01) {
+                $kpi_cajas_cuadradas++;
+            } else {
+                $kpi_cajas_descuadradas++;
+            }
+        }
+
+        // Agregar cuentas de Balance que no tienen Caja asociada en Osiris (si no se filtró por caja específica)
+        if (empty($cod_caja_banco)) {
+            foreach ($bc_map as $cta => $info) {
+                if (!empty($txt_referencia) && strpos($cta, $txt_referencia) === false) {
+                    continue;
+                }
+                if (!isset($cuentas_comparativo[$cta])) {
+                    $cuentas_comparativo[$cta] = [
+                        'cuenta' => $cta,
+                        'nombre_cuenta' => $info['nombre'],
+                        's_ini_contable' => ($info['s_ini_d'] - $info['s_ini_a']),
+                        'debe_contable' => $info['sum_debe'],
+                        'haber_contable' => $info['sum_haber'],
+                        's_fin_contable' => $info['saldo_neto'],
+                        'cajas' => [],
+                        'tot_osiris_mn' => 0.0,
+                        'tot_osiris_me' => 0.0,
+                        'tot_ini_osiris_mn' => 0.0,
+                        'tot_debe_osiris_mn' => 0.0,
+                        'tot_haber_osiris_mn' => 0.0,
+                    ];
+                }
+            }
+        }
+
+        ksort($cuentas_comparativo);
+
+        $kpi_tot_balance = 0.0;
+        $kpi_tot_osiris = 0.0;
+        $kpi_cuentas_cuadradas = 0;
+        $kpi_cuentas_descuadradas = 0;
+
+        foreach ($cuentas_comparativo as $cta => &$data) {
+            $diff = $data['s_fin_contable'] - $data['tot_osiris_mn'];
+            $data['diferencia'] = $diff;
+            $data['estado'] = abs($diff) < 0.01 ? 'CUADRADO' : 'DESCUADRE';
+
+            $kpi_tot_balance += $data['s_fin_contable'];
+            $kpi_tot_osiris += $data['tot_osiris_mn'];
+
+            if ($data['estado'] === 'CUADRADO') {
+                $kpi_cuentas_cuadradas++;
+            } else {
+                $kpi_cuentas_descuadradas++;
+            }
+        }
+
+        return [
+            'cuentas_comparativo' => $cuentas_comparativo,
+            'lista_todas_cajas' => $lista_todas_cajas,
+            'totales' => [
+                'tot_balance' => $kpi_tot_balance,
+                'tot_osiris' => $kpi_tot_osiris,
+                'tot_diferencia' => $kpi_tot_balance - $kpi_tot_osiris,
+                'cuentas_cuadradas' => $kpi_cuentas_cuadradas,
+                'cuentas_descuadradas' => $kpi_cuentas_descuadradas,
+                'cajas_cuadradas' => $kpi_cajas_cuadradas,
+                'cajas_descuadradas' => $kpi_cajas_descuadradas,
+                'total_cajas' => count($lista_todas_cajas),
+                'total_cuentas' => count($cuentas_comparativo),
+            ],
+            'anio' => $anio,
+            'mes_ini' => $mes_ini,
+            'mes_fin' => $mes_fin,
+        ];
     }
 
     public function actionAjaxComboCajaBancoXReferencia(Request $request)

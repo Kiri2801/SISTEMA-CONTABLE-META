@@ -738,14 +738,15 @@ class CajaBancoCuadreController extends Controller
             $fec_inicio = date('Ymd', strtotime($periodo->FEC_INICIO));
             $fec_fin = date('Ymd', strtotime($periodo->FEC_FIN));
 
-            $cajabanco = DB::table('TES.CAJA_BANCO')
-                        ->whereIn('COD_CAJA_BANCO', function($query) use ($empresa_id, $fec_inicio, $fec_fin) {
+            $cajabanco = DB::table('TES.CAJA_BANCO as CB')
+                        ->leftJoin('WEB.cuentacontables as CC', 'CC.id', '=', 'CB.TXT_TIPO_REFERENCIA')
+                        ->whereIn('CB.COD_CAJA_BANCO', function($query) use ($empresa_id, $fec_inicio, $fec_fin) {
                             $query->select('COD_CAJA_BANCO')
                                   ->from('TTCC')
                                   ->where('COD_EMPR', '=', $empresa_id)
                                   ->whereBetween('FEC_MOVIMIENTO_CAJABANCO', [$fec_inicio, $fec_fin]);
                         })
-                        ->select('COD_CAJA_BANCO', DB::raw("TXT_BANCO + '//' + TXT_CAJA_BANCO + '//' + TXT_REFERENCIA as TXT_BANCO"))
+                        ->select('CB.COD_CAJA_BANCO', DB::raw("CB.TXT_BANCO + '//' + CB.TXT_CAJA_BANCO + '//' + COALESCE(NULLIF(RTRIM(CC.nro_cuenta), ''), RTRIM(CB.TXT_REFERENCIA)) as TXT_BANCO"))
                         ->pluck('TXT_BANCO', 'COD_CAJA_BANCO')
                         ->all();
 
@@ -762,64 +763,272 @@ class CajaBancoCuadreController extends Controller
     public function actionAjaxListaCuadreCajaBanco(Request $request)
     {
         try {
+            DB::statement("SET TRANSACTION ISOLATION LEVEL READ UNCOMMITTED");
             $periodo_id        = $request['periodo_id'];
             $caja_banco_id     = $request['caja_banco_id'];
             $idopcion          = $request['idopcion'];
-            $filtro_repetidos  = $request['filtro_repetidos'];
-            $filtro_diferentes = $request['filtro_diferentes'];
+            $filtro_estado     = $request['filtro_estado'] ?? 'todos'; // todos, pendientes, diferencia, cuadrados, sin_modelo
             $empresa_id        = Session::get('empresas_meta')->COD_EMPR;
 
-            // Obtener la referencia (cuenta contable) del banco seleccionado
-            $banco = DB::table('TES.CAJA_BANCO')
-                        ->where('COD_CAJA_BANCO', '=', $caja_banco_id)
-                        ->select('TXT_REFERENCIA')
+            $periodo = CONPeriodo::where('COD_PERIODO', '=', $periodo_id)->first();
+            if (!$periodo) {
+                return "Periodo no encontrado.";
+            }
+
+            $fec_ini = date('Ymd', strtotime($periodo->FEC_INICIO));
+            $fec_fin = date('Ymd', strtotime($periodo->FEC_FIN));
+
+            // Obtener la referencia (cuenta contable) de la caja/banco seleccionada
+            // Nota: Para tarjetas de crédito (Visa), la cuenta real es 469906 / 469907 apuntada por TXT_TIPO_REFERENCIA
+            $banco = DB::table('TES.CAJA_BANCO as CB')
+                        ->leftJoin('WEB.cuentacontables as CC', 'CC.id', '=', 'CB.TXT_TIPO_REFERENCIA')
+                        ->where('CB.COD_CAJA_BANCO', '=', $caja_banco_id)
+                        ->select('CB.*', DB::raw("COALESCE(NULLIF(RTRIM(CC.nro_cuenta), ''), RTRIM(CB.TXT_REFERENCIA)) as CUENTA_RESUELTA"))
                         ->first();
-            $cuenta_banco = $banco ? $banco->TXT_REFERENCIA : '';
+            $cuenta_banco = $banco ? trim($banco->CUENTA_RESUELTA) : '';
 
-            $listadatos = DB::table(DB::raw('asientos as ASI WITH (NOLOCK)'))
-                            ->join(DB::raw('dbo.TTCC as TTC WITH (NOLOCK)'), 'ASI.TXT_REFERENCIA', '=', 'TTC.COD_OPERACION')
-                            ->where('ASI.COD_ESTADO', '=', 1)
-                            ->where('ASI.COD_PERIODO', '=', $periodo_id)
-                            ->where('ASI.COD_EMPR', '=', $empresa_id)
-                            ->where('TTC.COD_CAJA_BANCO', '=', $caja_banco_id)
-                            ->whereIn('ASI.COD_CATEGORIA_TIPO_ASIENTO',['TAS0000000000001','TAS0000000000002'])
-                            ->select('ASI.*',
-                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM WITH (NOLOCK)
-                                               WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
-                                               AND (LEFT(AM.TXT_CUENTA_CONTABLE, 2) = '10')) as CANT_CUENTA_10"),
-                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM WITH (NOLOCK)
-                                               WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
-                                               AND (LEFT(AM.TXT_CUENTA_CONTABLE, 2) IN ('10', '16'))) as CANT_10_16"),
-                                     DB::raw("(SELECT count(*) FROM asientomovimientos AM WITH (NOLOCK)
-                                               WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
-                                               AND AM.TXT_CUENTA_CONTABLE = '$cuenta_banco') as TIENE_CUENTA_BANCO"),
-                                     DB::raw("(SELECT SUM(AM.CAN_DEBE_MN) FROM asientomovimientos AM WITH (NOLOCK)
-                                               WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
-                                               AND AM.TXT_CUENTA_CONTABLE = '$cuenta_banco') as DEBE_BANCO"),
-                                     DB::raw("(SELECT SUM(AM.CAN_HABER_MN) FROM asientomovimientos AM WITH (NOLOCK)
-                                               WHERE AM.COD_ASIENTO = ASI.COD_ASIENTO 
-                                               AND AM.TXT_CUENTA_CONTABLE = '$cuenta_banco') as HABER_BANCO"))
-                            ->orderBy('ASI.FEC_ASIENTO', 'desc')
-                            ->get();
+            // 1. Saldo Inicial Operativo (anterior a fec_ini)
+            $saldo_ini_op = (float) DB::selectOne("
+                SELECT ISNULL(SUM(CAN_DEBE_MN - CAN_HABER_MN), 0) as SALDO
+                FROM TES.OPERACION_CAJA (NOLOCK)
+                WHERE COD_EMPR = ? AND COD_CAJA_BANCO = ? AND FEC_MOVIMIENTO_CAJABANCO < ? AND COD_ESTADO = 1
+                  AND COD_CATEGORIA_ESTADO NOT IN ('EOC0000000000004')
+            ", [$empresa_id, $caja_banco_id, $fec_ini])->SALDO;
 
-            // Filtrar en PHP para evitar HAVING clauses complejas en SQL Server
-            if ($filtro_repetidos == 'S') {
-                $listadatos = $listadatos->filter(function($item) { return $item->CANT_CUENTA_10 > 1; });
-            }
-            if ($filtro_diferentes == 'S') {
-                $listadatos = $listadatos->filter(function($item) { return $item->TIENE_CUENTA_BANCO != 1; });
+            // 2. Saldo Inicial Contable (anterior a fec_ini en la cuenta contable de la caja/banco)
+            $saldo_ini_ct = 0.0;
+            if (!empty($cuenta_banco)) {
+                $saldo_ini_ct = (float) DB::selectOne("
+                    SELECT ISNULL(SUM(AM.CAN_DEBE_MN - AM.CAN_HABER_MN), 0) as SALDO
+                    FROM WEB.asientomovimientos AM (NOLOCK)
+                    JOIN WEB.asientos A (NOLOCK) ON A.COD_ASIENTO = AM.COD_ASIENTO
+                    WHERE A.COD_EMPR = ? AND RTRIM(AM.TXT_CUENTA_CONTABLE) = ? AND A.FEC_ASIENTO < ? AND A.COD_ESTADO = 1 AND AM.COD_ESTADO = 1
+                ", [$empresa_id, $cuenta_banco, $fec_ini])->SALDO;
             }
 
-            return View::make('cajaybanco/ajax/alistacuadrecajebanco',
-                             [
-                                'listadatos'   => $listadatos,
-                                'cuenta_banco' => $cuenta_banco,
-                                'ajax'         => true,
-                             ]);
+            // 3. Operaciones del periodo 1:1 desde TES.OPERACION_CAJA cruzadas con asientos y modelos
+            $operaciones = DB::select("
+                SELECT 
+                    OC.COD_OPERACION_CAJA,
+                    OC.FEC_MOVIMIENTO_CAJABANCO,
+                    OC.COD_CATEGORIA_OPERACION_CAJA,
+                    OC.TXT_CATEGORIA_OPERACION_CAJA,
+                    OC.NRO_VOUCHER,
+                    OC.TXT_GLOSA,
+                    OC.CAN_DEBE_MN as OP_INGRESO,
+                    OC.CAN_HABER_MN as OP_EGRESO,
+                    OC.CAN_TIPO_CAMBIO,
+                    OC.COD_CATEGORIA_MONEDA,
+                    OC.COD_ITEM_MOVIMIENTO,
+                    OC.TXT_ITEM_MOVIMIENTO,
+                    AST.COD_ASIENTO,
+                    AST.NRO_ASIENTO,
+                    AST.FEC_ASIENTO,
+                    AST.CANT_ASIENTOS,
+                    ISNULL(AM_BANCO.CT_DEBE, 0) as CT_DEBE,
+                    ISNULL(AM_BANCO.CT_HABER, 0) as CT_HABER,
+                    MR.COD_ASIENTO_MODELO as MODELO_DISPONIBLE,
+                    MR.TXT_ASIENTO_MODELO as NOM_MODELO_DISPONIBLE
+                FROM TES.OPERACION_CAJA OC (NOLOCK)
+                LEFT JOIN (
+                    SELECT 
+                        A.TXT_REFERENCIA,
+                        COUNT(*) as CANT_ASIENTOS,
+                        MAX(A.COD_ASIENTO) as COD_ASIENTO,
+                        MAX(A.NRO_ASIENTO) as NRO_ASIENTO,
+                        MAX(A.FEC_ASIENTO) as FEC_ASIENTO
+                    FROM WEB.asientos A (NOLOCK)
+                    WHERE A.COD_ESTADO = 1 AND A.COD_EMPR = ?
+                    GROUP BY A.TXT_REFERENCIA
+                ) AST ON AST.TXT_REFERENCIA = OC.COD_OPERACION_CAJA
+                LEFT JOIN (
+                    SELECT 
+                        A.TXT_REFERENCIA,
+                        SUM(AM.CAN_DEBE_MN) as CT_DEBE,
+                        SUM(AM.CAN_HABER_MN) as CT_HABER
+                    FROM WEB.asientomovimientos AM (NOLOCK)
+                    JOIN WEB.asientos A (NOLOCK) ON A.COD_ASIENTO = AM.COD_ASIENTO
+                    WHERE RTRIM(AM.TXT_CUENTA_CONTABLE) = ? AND A.COD_ESTADO = 1 AND AM.COD_ESTADO = 1 AND A.COD_EMPR = ?
+                    GROUP BY A.TXT_REFERENCIA
+                ) AM_BANCO ON AM_BANCO.TXT_REFERENCIA = OC.COD_OPERACION_CAJA
+                OUTER APPLY (
+                    SELECT TOP 1 MR.COD_ASIENTO_MODELO, MR.TXT_ASIENTO_MODELO
+                    FROM WEB.modeloregistros MR (NOLOCK)
+                    WHERE MR.COD_ITEM = OC.COD_ITEM_MOVIMIENTO AND MR.COD_EMPRESA = OC.COD_EMPR AND MR.COD_ESTADO = 1
+                ) MR
+                WHERE OC.COD_EMPR = ? 
+                  AND OC.COD_CAJA_BANCO = ? 
+                  AND OC.FEC_MOVIMIENTO_CAJABANCO BETWEEN ? AND ? 
+                  AND OC.COD_ESTADO = 1
+                  AND OC.COD_CATEGORIA_ESTADO NOT IN ('EOC0000000000004')
+                ORDER BY OC.FEC_MOVIMIENTO_CAJABANCO, OC.COD_OPERACION_CAJA
+            ", [$empresa_id, $cuenta_banco, $empresa_id, $empresa_id, $caja_banco_id, $fec_ini, $fec_fin]);
+
+            $tot_ingreso_op   = 0.0;
+            $tot_egreso_op    = 0.0;
+            $tot_debe_ct      = 0.0;
+            $tot_haber_ct     = 0.0;
+            $cant_con_asiento = 0;
+            $cant_sin_asiento = 0;
+            $cant_diferencia  = 0;
+            $cant_sin_modelo  = 0;
+
+            foreach ($operaciones as &$op) {
+                $ing_op = (float) $op->OP_INGRESO;
+                $egr_op = (float) $op->OP_EGRESO;
+                $deb_ct = (float) $op->CT_DEBE;
+                $hab_ct = (float) $op->CT_HABER;
+
+                $tot_ingreso_op += $ing_op;
+                $tot_egreso_op  += $egr_op;
+                $tot_debe_ct    += $deb_ct;
+                $tot_haber_ct   += $hab_ct;
+
+                $has_asiento = !empty($op->COD_ASIENTO);
+                $dif = 0.0;
+
+                if ($op->COD_CATEGORIA_OPERACION_CAJA == 'OPC0000000000001') { // INGRESO
+                    $dif = $ing_op - $deb_ct;
+                } else { // EGRESO
+                    $dif = $egr_op - $hab_ct;
+                }
+                $op->DIFERENCIA = $dif;
+
+                if ($has_asiento) {
+                    $cant_con_asiento++;
+                    if (abs($dif) > 0.01) {
+                        $op->ESTADO_VALIDACION = 'DIFERENCIA';
+                        $cant_diferencia++;
+                    } else {
+                        $op->ESTADO_VALIDACION = 'CUADRADO';
+                    }
+                } else {
+                    $cant_sin_asiento++;
+                    if (!empty($op->MODELO_DISPONIBLE)) {
+                        $op->ESTADO_VALIDACION = 'SIN_ASIENTO_CON_MODELO';
+                    } else {
+                        $op->ESTADO_VALIDACION = 'SIN_ASIENTO_SIN_MODELO';
+                        $cant_sin_modelo++;
+                    }
+                }
+            }
+            unset($op);
+
+            $saldo_fin_op  = $saldo_ini_op + $tot_ingreso_op - $tot_egreso_op;
+            $saldo_fin_ct  = $saldo_ini_ct + $tot_debe_ct - $tot_haber_ct;
+            $dif_saldo_fin = $saldo_fin_op - $saldo_fin_ct;
+
+            return View::make('cajaybanco/ajax/alistacuadrecajebanco', [
+                'operaciones'      => $operaciones,
+                'banco'            => $banco,
+                'cuenta_banco'     => $cuenta_banco,
+                'periodo'          => $periodo,
+                'periodo_id'       => $periodo_id,
+                'caja_banco_id'    => $caja_banco_id,
+                'saldo_ini_op'     => $saldo_ini_op,
+                'saldo_ini_ct'     => $saldo_ini_ct,
+                'tot_ingreso_op'   => $tot_ingreso_op,
+                'tot_egreso_op'    => $tot_egreso_op,
+                'tot_debe_ct'      => $tot_debe_ct,
+                'tot_haber_ct'     => $tot_haber_ct,
+                'saldo_fin_op'     => $saldo_fin_op,
+                'saldo_fin_ct'     => $saldo_fin_ct,
+                'dif_saldo_fin'    => $dif_saldo_fin,
+                'cant_total'       => count($operaciones),
+                'cant_con_asiento' => $cant_con_asiento,
+                'cant_sin_asiento' => $cant_sin_asiento,
+                'cant_diferencia'  => $cant_diferencia,
+                'cant_sin_modelo'  => $cant_sin_modelo,
+                'idopcion'         => $idopcion,
+                'ajax'             => true,
+            ]);
 
         } catch (\Exception $e) {
             \Log::error("Error en lista cuadre caja: " . $e->getMessage());
             return "Error en el servidor: " . $e->getMessage();
+        }
+    }
+
+    public function actionAjaxGenerarAsientoCuadreCajaBanco(Request $request)
+    {
+        try {
+            $cod_operacion = $request['cod_operacion'];
+            $periodo_id    = $request['periodo_id'];
+            $empresa_id    = Session::get('empresas_meta')->COD_EMPR;
+
+            $periodo = CONPeriodo::where('COD_PERIODO', $periodo_id)->first();
+            if (!$periodo) {
+                return response()->json(['status' => 'error', 'mensaje' => 'Periodo no válido']);
+            }
+
+            $cod_anio = $periodo->COD_ANIO;
+            $cod_mes  = str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT);
+
+            // Ejecutar el procedimiento optimizado en modo individual
+            DB::select("SET NOCOUNT ON; EXEC [WEB].[SP_GENERAR_ASIENTOS_CAJA_BANCOS_OPTIMIZADO] 
+                @COD_EMPR = ?, 
+                @COD_ANIO = ?, 
+                @COD_MES = ?, 
+                @MODULO = 'GENERAL', 
+                @COD_OPERACION = ?", 
+                [$empresa_id, $cod_anio, $cod_mes, $cod_operacion]
+            );
+
+            // Verificar si el asiento existe en WEB.asientos
+            $asiento = DB::table('WEB.asientos')
+                ->where('TXT_REFERENCIA', $cod_operacion)
+                ->where('COD_ESTADO', 1)
+                ->first();
+
+            if ($asiento) {
+                return response()->json([
+                    'status'      => 'success', 
+                    'mensaje'     => 'Asiento generado correctamente: ' . $asiento->COD_ASIENTO . ' (Nro: ' . $asiento->NRO_ASIENTO . ')',
+                    'cod_asiento' => $asiento->COD_ASIENTO
+                ]);
+            } else {
+                return response()->json([
+                    'status'  => 'warning', 
+                    'mensaje' => 'El procedimiento finalizó pero no se generó asiento. Verifique si la operación tiene flujo/item configurado en Asiento Modelo.'
+                ]);
+            }
+        } catch (\Exception $e) {
+            return response()->json(['status' => 'error', 'mensaje' => 'Error al generar asiento: ' . $e->getMessage()]);
+        }
+    }
+
+    public function actionAjaxGenerarAsientosPendientesLote(Request $request)
+    {
+        try {
+            set_time_limit(0);
+            ini_set("memory_limit", -1);
+            $periodo_id = $request['periodo_id'];
+            $caja_banco_id = $request['caja_banco_id'] ?? '';
+            $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+
+            $periodo = CONPeriodo::where('COD_PERIODO', $periodo_id)->first();
+            if (!$periodo) {
+                return response()->json(['status' => 'error', 'mensaje' => 'Periodo no válido']);
+            }
+
+            $cod_anio = $periodo->COD_ANIO;
+            $cod_mes  = str_pad($periodo->COD_MES, 2, '0', STR_PAD_LEFT);
+
+            // Ejecutar el procedimiento optimizado para todo el mes en modo GENERAL
+            DB::select("SET NOCOUNT ON; EXEC [WEB].[SP_GENERAR_ASIENTOS_CAJA_BANCOS_OPTIMIZADO] 
+                @COD_EMPR = ?, 
+                @COD_ANIO = ?, 
+                @COD_MES = ?, 
+                @MODULO = 'GENERAL'", 
+                [$empresa_id, $cod_anio, $cod_mes]
+            );
+
+            return response()->json([
+                'status'  => 'success', 
+                'mensaje' => 'Proceso de generación masiva ejecutado exitosamente para el periodo ' . $periodo->TXT_NOMBRE
+            ]);
+        } catch (\Exception $e) {
+            return response()->json(['status' => 'error', 'mensaje' => 'Error al procesar lote: ' . $e->getMessage()]);
         }
     }
 

@@ -67,16 +67,21 @@
                                         <div class="row" style="margin-bottom: 15px;">
                                             <div class="col-xs-12">
                                                 <label class="control-label negrita" style="font-size: 13px; margin-bottom: 6px; display: block;">Modo de Conciliación :</label>
-                                                <div class="btn-group btn-group-tipo-vista" style="display: flex; max-width: 650px;">
-                                                    <button type="button" class="btn btn-primary btn-tipo-vista active" data-tipo="operativo_vs_contable" id="btn_modo_operativo" style="flex: 1; text-align: left; padding: 8px 14px; font-weight: bold; border-top-left-radius: 4px; border-bottom-left-radius: 4px;">
+                                                <div class="btn-group btn-group-tipo-vista" style="display: flex; max-width: 950px; width: 100%;">
+                                                    <button type="button" class="btn btn-primary btn-tipo-vista active" data-tipo="operativo_vs_contable" id="btn_modo_operativo" style="flex: 1; text-align: left; padding: 8px 14px; font-weight: bold; border-radius: 4px 0 0 4px;">
                                                         <i class="mdi mdi-swap-horizontal" style="font-size: 16px; margin-right: 5px; vertical-align: middle;"></i> 
                                                         <span>Operativo vs Contable</span>
                                                         <div style="font-size: 10.5px; opacity: 0.85; font-weight: normal; margin-left: 21px;">Tesorería Osiris &rarr; Asientos Contables</div>
                                                     </button>
-                                                    <button type="button" class="btn btn-default btn-tipo-vista" data-tipo="contable_vs_operativo" id="btn_modo_contable" style="flex: 1; text-align: left; padding: 8px 14px; font-weight: bold; border-top-right-radius: 4px; border-bottom-right-radius: 4px;">
+                                                    <button type="button" class="btn btn-default btn-tipo-vista" data-tipo="contable_vs_operativo" id="btn_modo_contable" style="flex: 1; text-align: left; padding: 8px 14px; font-weight: bold; border-radius: 0;">
                                                         <i class="mdi mdi-book-multiple" style="font-size: 16px; margin-right: 5px; vertical-align: middle; color: #8e44ad;"></i> 
                                                         <span>Contable vs Operativo</span>
                                                         <div style="font-size: 10.5px; opacity: 0.85; font-weight: normal; margin-left: 21px;">Libro Diario (Cuentas 10) &rarr; Tesorería Osiris</div>
+                                                    </button>
+                                                    <button type="button" class="btn btn-default btn-tipo-vista" data-tipo="comparativo_balance_vs_osiris" id="btn_modo_comparativo_balance" style="flex: 1; text-align: left; padding: 8px 14px; font-weight: bold; border-radius: 0 4px 4px 0;">
+                                                        <i class="mdi mdi-scale-balance" style="font-size: 16px; margin-right: 5px; vertical-align: middle; color: #27ae60;"></i> 
+                                                        <span>Comparativo Balance vs Osiris</span>
+                                                        <div style="font-size: 10.5px; opacity: 0.85; font-weight: normal; margin-left: 21px;">Balance Comprobación &rarr; Todas las Cajas y Bancos</div>
                                                     </button>
                                                 </div>
                                                 <input type="hidden" name="tipo_vista" id="tipo_vista" value="operativo_vs_contable">

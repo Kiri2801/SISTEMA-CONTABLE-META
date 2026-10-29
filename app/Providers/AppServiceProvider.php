@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
         }
         
         View::share('capeta', '/meta');
-        View::share('version', '10.10');
+        View::share('version', '10.11');
         View::share('titulo', '');
         View::share('redondeo', 4);
 

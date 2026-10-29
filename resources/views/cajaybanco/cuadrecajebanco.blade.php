@@ -177,7 +177,7 @@
         });
 
         // Evento delegado para doble clic (AHORA EN TABS INTERNAS)
-        $(".ajax_lista").on('dblclick', '.fila_asiento', function(e) {
+        $(".ajax_lista").on('dblclick', '.fila_asiento, .fila_movimiento', function(e) {
             let cod_asiento = $(this).attr('data-id');
             let cuenta_banco = $(this).attr('data-cuenta-banco');
             let periodo_id = $("#periodo_id").val();

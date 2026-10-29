@@ -653,12 +653,13 @@ $(document).ready(function () {
     });
 
     $("#tipo_cambio_asiento").on('change', function (e) {
-
         let moneda = $('#moneda_asiento').val();
         let tc = $('#tipo_cambio_asiento').val();
-        tc.replaceAll(/[\$,]/g, "");
-        let arrayDetalle = JSON.parse(document.getElementById("asiento_detalle_compra").value);
-        let table = $('#asientodetalle').DataTable();
+        tc = tc ? tc.toString().replaceAll(/[\$,]/g, "") : "1";
+        let detalleEl = document.getElementById("asiento_detalle_compra");
+        if (!detalleEl || !detalleEl.value) return;
+
+        let arrayDetalle = JSON.parse(detalleEl.value);
 
         if (moneda === null || moneda.trim() === "") {
             crearNotificacion('No hay moneda seleccionada');
@@ -670,47 +671,56 @@ $(document).ready(function () {
             return false;
         }
 
-        // Recorrerlo
+        let tcNum = parseFloat(tc);
+
+        // Recorrerlo y recalcular según la moneda principal
         arrayDetalle.forEach(item => {
             if (parseInt(item.COD_ESTADO) === 1) {
                 if (moneda === 'MON0000000000001') {
-                    item.CAN_DEBE_ME = redondear4(parseFloat(item.CAN_DEBE_MN) / parseFloat(tc));
-                    item.CAN_HABER_ME = redondear4(parseFloat(item.CAN_HABER_MN) / parseFloat(tc));
+                    // Soles: recalcular ME dividiendo por TC
+                    item.CAN_DEBE_ME = redondear4((parseFloat(item.CAN_DEBE_MN) || 0) / tcNum);
+                    item.CAN_HABER_ME = redondear4((parseFloat(item.CAN_HABER_MN) || 0) / tcNum);
                 } else {
-                    item.CAN_DEBE_MN = redondear4(parseFloat(item.CAN_DEBE_ME) / parseFloat(tc));
-                    item.CAN_HABER_MN = redondear4(parseFloat(item.CAN_HABER_ME) / parseFloat(tc));
+                    // Dólares: recalcular MN multiplicando por TC
+                    item.CAN_DEBE_MN = redondear4((parseFloat(item.CAN_DEBE_ME) || 0) * tcNum);
+                    item.CAN_HABER_MN = redondear4((parseFloat(item.CAN_HABER_ME) || 0) * tcNum);
                 }
             }
         });
 
-        document.getElementById("asiento_detalle_compra").value = JSON.stringify(arrayDetalle);
+        refrescarTablaDetalle(arrayDetalle);
+    });
 
-        // Después de actualizar arrayDetalle
+    $("#moneda_asiento").on('change', function (e) {
+        let moneda = $('#moneda_asiento').val();
+        let tc = $('#tipo_cambio_asiento').val();
+        tc = tc ? tc.toString().replaceAll(/[\$,]/g, "") : "1";
+        let tcNum = parseFloat(tc) || 1;
+        let detalleEl = document.getElementById("asiento_detalle_compra");
+        if (!detalleEl || !detalleEl.value) return;
 
-        $("#asientodetalle tbody tr").each(function () {
-            let fila = $(this);
-            let codAsiento = fila.attr('data_codigo');
-            arrayDetalle.forEach(item => {
-                let asiento_id_editar = item.COD_ASIENTO_MOVIMIENTO;
+        let arrayDetalle = JSON.parse(detalleEl.value);
+        if (!Array.isArray(arrayDetalle)) return;
 
-                if (codAsiento === asiento_id_editar) {
-                    // obtenemos el índice de la fila
-                    let rowIdx = table.row(fila).index();
-
-                    // actualizamos celdas por columna
-                    table.cell(rowIdx, 1).data(item.TXT_CUENTA_CONTABLE);                       // Cuenta
-                    table.cell(rowIdx, 2).data(item.TXT_GLOSA);                        // Descripción
-                    table.cell(rowIdx, 3).data(number_format(item.CAN_DEBE_MN, 4));       // Debe MN
-                    table.cell(rowIdx, 4).data(number_format(item.CAN_HABER_MN, 4));      // Haber MN
-                    table.cell(rowIdx, 5).data(number_format(item.CAN_DEBE_ME, 4));       // Debe ME
-                    table.cell(rowIdx, 6).data(number_format(item.CAN_HABER_ME, 4));      // Haber ME
+        arrayDetalle.forEach(item => {
+            if (parseInt(item.COD_ESTADO) === 1) {
+                if (moneda === 'MON0000000000002') {
+                    // Si pasó a dólares y ME estaba en 0 pero MN tiene valor, calcular ME
+                    if ((parseFloat(item.CAN_DEBE_ME) || 0) === 0 && (parseFloat(item.CAN_HABER_ME) || 0) === 0) {
+                        item.CAN_DEBE_ME = redondear4((parseFloat(item.CAN_DEBE_MN) || 0) / tcNum);
+                        item.CAN_HABER_ME = redondear4((parseFloat(item.CAN_HABER_MN) || 0) / tcNum);
+                    }
+                } else {
+                    // Si pasó a soles y MN estaba en 0 pero ME tiene valor, calcular MN
+                    if ((parseFloat(item.CAN_DEBE_MN) || 0) === 0 && (parseFloat(item.CAN_HABER_MN) || 0) === 0) {
+                        item.CAN_DEBE_MN = redondear4((parseFloat(item.CAN_DEBE_ME) || 0) * tcNum);
+                        item.CAN_HABER_MN = redondear4((parseFloat(item.CAN_HABER_ME) || 0) * tcNum);
+                    }
                 }
-            });
+            }
         });
 
-        // redibujar la tabla → esto dispara footerCallback y recalcula totales
-        table.columns.adjust().draw();
-
+        refrescarTablaDetalle(arrayDetalle);
     });
 
     $("#fecha_asiento").on('change', function (e) {
@@ -778,37 +788,95 @@ $(document).ready(function () {
 
         let table = $('#asientodetalle').DataTable();
 
-        let totalDebeMN = $(table.column(3).footer()).text().trim();
-        let totalHaberMN = $(table.column(4).footer()).text().trim();
-        let totalDebeME = $(table.column(5).footer()).text().trim();
-        let totalHaberME = $(table.column(6).footer()).text().trim();
+        let totalDebeMNStr = $(table.column(3).footer()).text().trim();
+        let totalHaberMNStr = $(table.column(4).footer()).text().trim();
+        let totalDebeMEStr = $(table.column(5).footer()).text().trim();
+        let totalHaberMEStr = $(table.column(6).footer()).text().trim();
 
-        //if (moneda_id_editar === 'MON0000000000001') {
-        if (totalDebeMN !== totalHaberMN) {
-            crearNotificacion('El asiento no cuadra verificar los totales de la moneda nacional en el debe y haber');
-            return false; // Detiene la ejecución
-        }
-        //} else {
-        if (totalDebeME !== totalHaberME) {
-            crearNotificacion('El asiento no cuadra verificar los totales de la moneda extranjera en el debe y haber');
-            return false; // Detiene la ejecución
-        }
-        //}
+        let totalDebeMN = parseFloat(totalDebeMNStr.replace(/[\$,]/g, '')) || 0;
+        let totalHaberMN = parseFloat(totalHaberMNStr.replace(/[\$,]/g, '')) || 0;
+        let totalDebeME = parseFloat(totalDebeMEStr.replace(/[\$,]/g, '')) || 0;
+        let totalHaberME = parseFloat(totalHaberMEStr.replace(/[\$,]/g, '')) || 0;
 
-        // Array de todos los valores
+        let difMN = redondear4(Math.abs(totalDebeMN - totalHaberMN));
+        let difME = redondear4(Math.abs(totalDebeME - totalHaberME));
+
+        if (moneda_id_editar === 'MON0000000000002') {
+            // Asiento en Dólares: Debe y Haber en ME deben cuadrar estrictamente (tolerancia max 0.01)
+            if (difME > 0.01) {
+                crearNotificacion('El asiento no cuadra: verifique los totales de moneda extranjera en el debe y haber (Diferencia: ' + (totalDebeME - totalHaberME).toFixed(4) + ')');
+                return false;
+            }
+            if (difMN > 0.10) {
+                crearNotificacion('El asiento no cuadra: verifique los totales de moneda nacional en el debe y haber (Diferencia: ' + (totalDebeMN - totalHaberMN).toFixed(4) + ')');
+                return false;
+            }
+            // Ajustar pequeña diferencia de redondeo de tipo de cambio en MN si es menor o igual a 0.10
+            if (difMN > 0 && difMN <= 0.10) {
+                let difRealMN = redondear4(totalDebeMN - totalHaberMN);
+                for (let i = arrayDetalle.length - 1; i >= 0; i--) {
+                    let it = arrayDetalle[i];
+                    if (parseInt(it.COD_ESTADO) === 1) {
+                        if (parseFloat(it.CAN_HABER_MN) > 0) {
+                            it.CAN_HABER_MN = redondear4(parseFloat(it.CAN_HABER_MN) + difRealMN);
+                            break;
+                        } else if (parseFloat(it.CAN_DEBE_MN) > 0) {
+                            it.CAN_DEBE_MN = redondear4(parseFloat(it.CAN_DEBE_MN) - difRealMN);
+                            break;
+                        }
+                    }
+                }
+                refrescarTablaDetalle(arrayDetalle);
+            }
+        } else {
+            // Asiento en Soles: Debe y Haber en MN deben cuadrar estrictamente (tolerancia max 0.01)
+            if (difMN > 0.01) {
+                crearNotificacion('El asiento no cuadra: verifique los totales de moneda nacional en el debe y haber (Diferencia: ' + (totalDebeMN - totalHaberMN).toFixed(4) + ')');
+                return false;
+            }
+            if (difME > 0.10) {
+                crearNotificacion('El asiento no cuadra: verifique los totales de moneda extranjera en el debe y haber (Diferencia: ' + (totalDebeME - totalHaberME).toFixed(4) + ')');
+                return false;
+            }
+            // Ajustar pequeña diferencia de conversión en ME si es menor o igual a 0.10
+            if (difME > 0 && difME <= 0.10) {
+                let difRealME = redondear4(totalDebeME - totalHaberME);
+                for (let i = arrayDetalle.length - 1; i >= 0; i--) {
+                    let it = arrayDetalle[i];
+                    if (parseInt(it.COD_ESTADO) === 1) {
+                        if (parseFloat(it.CAN_HABER_ME) > 0) {
+                            it.CAN_HABER_ME = redondear4(parseFloat(it.CAN_HABER_ME) + difRealME);
+                            break;
+                        } else if (parseFloat(it.CAN_DEBE_ME) > 0) {
+                            it.CAN_DEBE_ME = redondear4(parseFloat(it.CAN_DEBE_ME) - difRealME);
+                            break;
+                        }
+                    }
+                }
+                refrescarTablaDetalle(arrayDetalle);
+            }
+        }
+
+        // Array de campos obligatorios
         let campos = [
             {nombre: "Anio", valor: anio_asiento},
             {nombre: "Periodo", valor: periodo_asiento},
-            {nombre: "Comprobante", valor: comprobante_asiento},
             {nombre: "Moneda", valor: moneda_id_editar},
             {nombre: "Tipo de Cambio", valor: tc_editar},
-            {nombre: "Proveedor", valor: proveedor_asiento},
             {nombre: "Tipo Asiento", valor: tipo_asiento},
             {nombre: "Fecha", valor: fecha_asiento},
-            {nombre: "Tipo Comprobante", valor: tipo_comprobante},
-            {nombre: "Serie", valor: serie_comprobante},
-            {nombre: "Número", valor: numero_comprobante},
         ];
+
+        // Solo para Compras y Ventas son estrictamente requeridos Comprobante, Proveedor, Tipo Doc, Serie y Número
+        if (tipo_asiento === 'TAS0000000000004' || tipo_asiento === 'TAS0000000000003') {
+            campos.push(
+                {nombre: "Comprobante", valor: comprobante_asiento},
+                {nombre: "Proveedor", valor: proveedor_asiento},
+                {nombre: "Tipo Comprobante", valor: tipo_comprobante},
+                {nombre: "Serie", valor: serie_comprobante},
+                {nombre: "Número", valor: numero_comprobante}
+            );
+        }
 
         // Recorremos y validamos
         for (let campo of campos) {
@@ -930,10 +998,14 @@ $(document).ready(function () {
 
             // Validación de moneda y conversión
             if (moneda_id_editar === 'MON0000000000002') {
+                item.COD_CATEGORIA_MONEDA = 'MON0000000000002';
                 item.COD_CATEGORIA_MONEDA_CONVERSION = 'MON0000000000002';
+                item.TXT_CATEGORIA_MONEDA = 'DOLARES AMERICANOS';
                 item.TXT_CATEGORIA_MONEDA_CONVERSION = 'DOLARES';
             } else {
+                item.COD_CATEGORIA_MONEDA = 'MON0000000000001';
                 item.COD_CATEGORIA_MONEDA_CONVERSION = 'MON0000000000001';
+                item.TXT_CATEGORIA_MONEDA = 'SOLES';
                 item.TXT_CATEGORIA_MONEDA_CONVERSION = 'SOLES';
             }
         });
@@ -1999,8 +2071,9 @@ $(document).ready(function () {
 
         let data_codigo = $(this).parents('.fila').attr('data_codigo');
         //let data_asiento = $(this).parents('.fila').attr('data_asiento');
-        let data_moneda = $(this).parents('.fila').attr('data_moneda');
-        let data_tc = $(this).parents('.fila').attr('data_tc');
+        let data_moneda = $('#moneda_asiento').val() || $(this).parents('.fila').attr('data_moneda') || 'MON0000000000001';
+        let tcValStr = $('#tipo_cambio_asiento').val() ? $('#tipo_cambio_asiento').val().toString().replace(/[\$,]/g, '') : '';
+        let data_tc = parseFloat(tcValStr) || parseFloat($(this).parents('.fila').attr('data_tc')) || 1;
         let arrayDetalle = null;
         let data_cuenta_id = '';
         let data_debe_mn = 0.0000;
@@ -2016,34 +2089,12 @@ $(document).ready(function () {
         let partida = 'COP0000000000001';
         let monto = 0.0000;
 
-        if (data_moneda === null || data_moneda.trim() === "") {
-            $.alert({
-                title: 'Error',
-                content: 'No hay moneda seleccionada',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
-            return false;
+        if (!data_moneda || data_moneda.trim() === "") {
+            data_moneda = 'MON0000000000001';
         }
 
         if (!data_tc || parseFloat(data_tc) === 0) {
-            $.alert({
-                title: 'Error',
-                content: 'El tipo de cambio no puede ser 0',
-                type: 'red',
-                buttons: {
-                    ok: {
-                        text: 'OK',
-                        btnClass: 'btn-red',
-                    }
-                }
-            });
-            return false;
+            data_tc = 1;
         }
 
         //switch (data_asiento) {
@@ -2093,14 +2144,18 @@ $(document).ready(function () {
                 break;
         }
 
-        if (parseFloat(data_haber_mn) > 0) {
+        if (parseFloat(data_haber_mn) > 0 || parseFloat(data_haber_me) > 0) {
             partida = 'COP0000000000002';
         }
 
-        monto = parseFloat(data_debe_me) + parseFloat(data_haber_me);
-
         if (data_moneda === 'MON0000000000001') {
             monto = parseFloat(data_debe_mn) + parseFloat(data_haber_mn);
+        } else {
+            monto = parseFloat(data_debe_me) + parseFloat(data_haber_me);
+            if (monto === 0 && (parseFloat(data_debe_mn) > 0 || parseFloat(data_haber_mn) > 0)) {
+                let tcNum = parseFloat(data_tc) || 1;
+                monto = redondear4((parseFloat(data_debe_mn) + parseFloat(data_haber_mn)) / tcNum);
+            }
         }
 
         //$('#cuenta_contable_id').val(data_cuenta_id.trim()).trigger('change');
@@ -2348,13 +2403,12 @@ function verAsiento(data_asiento_cabecera, data_asiento_detalle) {
 
     arrayCabecera.forEach(item => {
         // --- TEXTOS / SELECTS ---
+        let cod_moneda_orig = limpiar(item.COD_CATEGORIA_MONEDA);
         let cod_moneda_conv = limpiar(item.COD_CATEGORIA_MONEDA_CONVERSION);
-        if (cod_moneda_conv === 'MON0000000000002') {
+        if (cod_moneda_orig === 'MON0000000000002' || cod_moneda_conv === 'MON0000000000002') {
             moneda_id_editar = 'MON0000000000002';
-        } else if (cod_moneda_conv === 'MON0000000000001') {
-            moneda_id_editar = 'MON0000000000001';
         } else {
-            moneda_id_editar = limpiar(item.COD_CATEGORIA_MONEDA);
+            moneda_id_editar = 'MON0000000000001';
         }
         periodo_asiento       = limpiar(item.COD_PERIODO);
         proveedor_asiento     = limpiar(item.COD_EMPR_CLI);
@@ -2628,13 +2682,12 @@ function refrescarTablaDetalle(arrayDetalle) {
                 let cab = JSON.parse(cabeceraEl.value);
                 if (cab && cab[0]) {
                     if (!moneda_id_editar) {
-                        let cod_moneda_conv = cab[0].COD_CATEGORIA_MONEDA_CONVERSION;
-                        if (cod_moneda_conv === 'MON0000000000002') {
+                        let cod_moneda_orig = cab[0].COD_CATEGORIA_MONEDA || '';
+                        let cod_moneda_conv = cab[0].COD_CATEGORIA_MONEDA_CONVERSION || '';
+                        if (cod_moneda_orig === 'MON0000000000002' || cod_moneda_conv === 'MON0000000000002') {
                             moneda_id_editar = 'MON0000000000002';
-                        } else if (cod_moneda_conv === 'MON0000000000001') {
-                            moneda_id_editar = 'MON0000000000001';
                         } else {
-                            moneda_id_editar = cab[0].COD_CATEGORIA_MONEDA || '';
+                            moneda_id_editar = 'MON0000000000001';
                         }
                     }
                     if (isNaN(tc_editar) || tc_editar === 0) {

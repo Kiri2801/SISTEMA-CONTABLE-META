@@ -3821,7 +3821,7 @@ class ComprasController extends Controller
 
                 $codigo_sunat = $moneda_asiento_aux ? $moneda_asiento_aux->CODIGO_SUNAT : '';
 
-                if ($codigo_sunat !== 'PEN' || $COD_CATEGORIA_MONEDA_CONVERSION === 'MON0000000000002') {
+                if ($codigo_sunat !== 'PEN' || $COD_CATEGORIA_MONEDA_CONVERSION === 'MON0000000000002' || $COD_CATEGORIA_MONEDA === 'MON0000000000002') {
                     $moneda_asiento_aux = CMPCategoria::where('TXT_GRUPO', '=', 'MONEDA')->where('COD_ESTADO', '=', 1)->where('CODIGO_SUNAT', '=', 'PEN')->first();
                     $moneda_asiento_conversion_aux = CMPCategoria::where('TXT_GRUPO', '=', 'MONEDA')->where('COD_ESTADO', '=', 1)->where('CODIGO_SUNAT', '=', 'USD')->first();
                 } else {
@@ -4015,7 +4015,8 @@ class ComprasController extends Controller
                     }
                     $COD_AS_MOV = $this->ejecutarAsientosMovimientosIUDConSalida($params);
                 }
-                $this->generar_destinos_compras($this->anio, Session::get('empresas_meta')->COD_EMPR, $codAsiento, '', Session::get('usuario_meta')->id);
+                $anio_asiento = !empty($FEC_ASIENTO) ? date('Y', strtotime($FEC_ASIENTO)) : $this->anio;
+                $this->generar_destinos_compras($anio_asiento, Session::get('empresas_meta')->COD_EMPR, $codAsiento, '', Session::get('usuario_meta')->id);
                 $this->gn_generar_total_asientos($codAsiento);
                 $this->calcular_totales_compras($codAsiento);
             }
