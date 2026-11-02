@@ -429,6 +429,34 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/reversion-guardar-data', 'ComprasController@actionReversionGuardarData');
     Route::any('/reversion-guardar-data/{idopcion}', 'ComprasController@actionGuardarReversionCuentaContable');
 
+    // Validación y corrección de asientos reparables
+    Route::any('/gestion-validacion-reparables/{idopcion?}', 'ValidacionReparableController@actionListarValidacionReparables');
+    Route::any('/ajax-combo-periodo-reparables', 'ValidacionReparableController@actionAjaxComboPeriodo');
+    Route::any('/ajax-lista-validacion-reparables', 'ValidacionReparableController@actionAjaxListaValidacionReparables');
+    Route::post('/ajax-anular-asiento-reparable', 'ValidacionReparableController@actionAjaxAnularAsientoReparable');
+    Route::post('/ajax-anular-asientos-reparables-lote', 'ValidacionReparableController@actionAjaxAnularAsientosReparablesLote');
+    Route::post('/excel-validacion-reparables', 'ValidacionReparableController@actionExcelValidacionReparables');
+
+    // Validación y neteo de reversiones IGV (401161) e ITF (401811)
+    Route::any('/gestion-validacion-neteo/{idopcion?}', 'ValidacionNeteoController@actionListarValidacionNeteo');
+    Route::any('/ajax-combo-periodo-neteo', 'ValidacionNeteoController@actionAjaxComboPeriodo');
+    Route::any('/ajax-buscar-validacion-neteo', 'ValidacionNeteoController@actionAjaxBuscarValidacionNeteo');
+    Route::post('/ajax-revertir-igv-individual', 'ValidacionNeteoController@actionAjaxRevertirIgvIndividual');
+    Route::post('/ajax-revertir-igv-lote', 'ValidacionNeteoController@actionAjaxRevertirIgvLote');
+    Route::post('/ajax-generar-itf-individual', 'ValidacionNeteoController@actionAjaxGenerarItfIndividual');
+    Route::post('/ajax-generar-itf-lote', 'ValidacionNeteoController@actionAjaxGenerarItfLote');
+    Route::post('/ajax-anular-reversion-duplicada', 'ValidacionNeteoController@actionAjaxAnularReversionDuplicada');
+    Route::post('/excel-validacion-neteo', 'ValidacionNeteoController@actionExcelValidacionNeteo');
+
+    // Validación y Generación de Destinos de Asientos Contables
+    Route::any('/gestion-validacion-destinos/{idopcion?}', 'ValidacionDestinoController@actionListarValidacionDestinos');
+    Route::any('/ajax-combo-periodo-destinos', 'ValidacionDestinoController@actionAjaxComboPeriodo');
+    Route::any('/ajax-buscar-validacion-destinos', 'ValidacionDestinoController@actionAjaxBuscarValidacionDestinos');
+    Route::any('/ajax-ver-detalle-asiento-destino', 'ValidacionDestinoController@actionAjaxVerDetalleMovimientos');
+    Route::post('/ajax-generar-destino-individual', 'ValidacionDestinoController@actionAjaxGenerarDestinoIndividual');
+    Route::post('/ajax-generar-destinos-lote', 'ValidacionDestinoController@actionAjaxGenerarDestinosLote');
+    Route::post('/excel-validacion-destinos', 'ValidacionDestinoController@actionExcelValidacionDestinos');
+
     Route::any('/gestion-asiento/{idopcion}', 'AsientoController@actionGestionarAsiento');
     Route::any('/ajax-modal-detalle-asiento-configuracion', 'AsientoController@actionAjaxModalDetalleAsiento');
     Route::any('/ajax-agregar-detalle-asiento', 'AsientoController@actionAjaxAgregarDetalleAsiento');
@@ -769,6 +797,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/gestion-compensaciones-cuentas/{idopcion}', 'CompensacionCuentaController@actionListarCompensaciones');
     Route::any('/ajax-gestion-compensaciones-cuentas', 'CompensacionCuentaController@actionAjaxListarCompensaciones');
     Route::post('/excel-gestion-compensaciones-cuentas', 'CompensacionCuentaController@actionExcelCompensaciones');
+    Route::any('/ajax-buscar-compensaciones-contables', 'CompensacionCuentaController@actionAjaxBuscarCompensacionesContables');
+    Route::any('/ajax-ver-detalle-compensacion', 'CompensacionCuentaController@actionAjaxVerDetalleCompensacion');
+    Route::post('/ajax-generar-asiento-compensacion-individual', 'CompensacionCuentaController@actionAjaxGenerarAsientoCompensacionIndividual');
+    Route::post('/ajax-generar-asientos-compensacion-lote', 'CompensacionCuentaController@actionAjaxGenerarAsientosCompensacionLote');
+    Route::post('/excel-compensaciones-contables', 'CompensacionCuentaController@actionExcelCompensacionesContables');
     Route::any('/gestion-de-terceros-titulares/{idopcion}', 'TercerosTitularesController@actionListarTercerosTitulares');
     Route::post('/ajax-reporte-terceros-titulares', 'TercerosTitularesController@actionAjaxReporteTercerosTitulares');
     Route::post('/descargar-excel-terceros-titulares', 'TercerosTitularesController@actionDescargarExcelTercerosTitulares');
