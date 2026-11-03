@@ -191,6 +191,13 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/asiento-contable-excel-xasiento/{cod_asiento}', 'RegistroDiarioController@actionAsientoContableExcelXAsiento');
 
+    // LIBROS CONTABLES
+    Route::any('/libros-contables/{idopcion?}', 'LibrosContablesController@actionListarLibrosContables');
+    Route::any('/ajax-libros-contables-asientos', 'LibrosContablesController@actionAjaxBuscarAsientos');
+    Route::any('/ajax-libros-contables-detalle', 'LibrosContablesController@actionAjaxDetalleAsiento');
+    Route::any('/descargar-libros-contables-excel', 'LibrosContablesController@actionDescargarExcel');
+    Route::any('/descargar-libros-contables-detalle-excel/{asiento_id?}', 'LibrosContablesController@actionDescargarDetalleExcel');
+
     Route::any('/gestion-estado-comprobantes-compras/{idopcion}', 'ReporteComprasController@actionListarEstadoComprobanteCompra');
     Route::any('/ajax-estado-comprobantes-compras', 'ReporteComprasController@actionAjaxListarEstadoComprobanteCompra');
     Route::any('/descargar-estado-comprobante-excel', 'ReporteComprasController@actionAjaxDescargarAsientoContable');

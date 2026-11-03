@@ -350,36 +350,43 @@ $(document).ready(function(){
 	});
 
 	
-	$(".arefregistraractivo").on('click', function(e) {
+	$(document).on('click', '.arefregistraractivo', function(e) {
 		e.preventDefault();
 
 		var _token                  =   $('#token').val();
 		var idopcion                =   $('#idopcion').val();
-		var cantidadProducto 		= 	parseInt($(this).closest('tr').find('input[name="can_producto"]').val());
-		var href_aux              	=   $(this).attr('href')+'/'+cantidadProducto; // general
+		var $inputCantidad 			= 	$(this).closest('tr').find('input[name="can_producto"]');
+		var maxCantidad 			= 	parseInt($inputCantidad.attr('max')) || 0;
+		var cantidadProducto 		= 	parseInt($inputCantidad.val());
+
+		if (isNaN(cantidadProducto) || cantidadProducto <= 0) {
+			alerterrorajax('Ingrese una cantidad válida mayor a 0');
+			return false;
+		}
+
+		if (maxCantidad > 0 && cantidadProducto > maxCantidad) {
+			alerterrorajax('La cantidad ingresada (' + cantidadProducto + ') no puede ser mayor a la cantidad disponible (' + maxCantidad + ').');
+			return false;
+		}
+
+		var baseHref 				= 	$(this).attr('attr_href') || $(this).attr('href');
+		var href_aux              	=   baseHref + '/' + cantidadProducto;
+		var nombre 					= 	$(this).attr('data_producto');
 		
-		// alertajax('hola como estas ' + cantidadProducto);
-		
-		debugger;
-			e.preventDefault(); // Evita la navegación automática del enlace
-			
-			var href = $(this).attr('href'); // Obtiene la URL del enlace
-			var nombre = $(this).attr('data_producto'); // Obtiene el código de la orden de venta
-			
-			$.confirm({
-				title: '¿Confirma Transferencia?',
-				content: 'Cantidad : #' + cantidadProducto +' / Activo: ' + nombre,
-				buttons: {
-					confirmar: function () {
-						abrircargando('TRANSFERIENDO : ' + nombre); // Muestra el cargando
-						window.location.href = href_aux; // Redirige a la URL original
-					},
-					cancelar: function () {
-						$.alert('Se canceló la aprobación'); // Muestra un mensaje de cancelación
-					}
+		$.confirm({
+			title: '¿Confirma Transferencia?',
+			content: 'Cantidad: #' + cantidadProducto + ' / Activo: ' + nombre,
+			buttons: {
+				confirmar: function () {
+					abrircargando('TRANSFERIENDO : ' + nombre);
+					window.location.href = href_aux;
+				},
+				cancelar: function () {
+					$.alert('Se canceló la transferencia');
 				}
-			});
-			return false; // Evita la navegación inmediata del enlace
+			}
+		});
+		return false;
 	});
 
 	$('#btnsincactivofijo').on('click',function(event){

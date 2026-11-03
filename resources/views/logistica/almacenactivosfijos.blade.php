@@ -185,7 +185,7 @@
                               <th>PRODUCTO</th>
                               {{-- <th>STOCK</th> --}}
                               {{-- <th>DISPONIBLE</th> --}}
-                              <th>CANTIDAD</th>
+                              <th style="min-width: 140px; text-align: center;"><i class="mdi mdi-share" style="color: #3498db;"></i> CANT. A TRANSFERIR</th>
                               <th>FEC. DOCUMENTO</th>
                               <th>DOCUMENTO</th>
                               <th>PROVEEDOR</th>
@@ -212,15 +212,22 @@
                                 {{-- <td>{{number_format($item->STOCK,0)}}</td> --}}
                                 {{-- <td>{{number_format($item->CAN_PRODUCTO,0)}}</td> --}}
                                 {{-- <td><input type="number" name='can_producto' id='can_producto{{ $index }}'  class="numentero input form-control input-xs" max="{{$item->CAN_PRODUCTO}}" min=1 value="{{ number_format($item->CAN_PRODUCTO,0)}}" step="1"> </td> --}}
-                                <td>
-                                    <input type="number"
-                                        name="can_producto"
-                                        id="can_producto{{ $index }}"
-                                        class="numentero input form-control input-xs"
-                                        max="{{ $item->CAN_PRODUCTO }}"
-                                        min="1"
-                                        value="{{ intval($item->CAN_PRODUCTO) }}"
-                                        step="1">
+                                <td style="text-align: center; vertical-align: middle;">
+                                    <div style="display: inline-block; width: 130px;">
+                                        <div class="input-group input-group-xs" style="margin: 0 auto; width: 100%;">
+                                            <input type="number"
+                                                name="can_producto"
+                                                id="can_producto{{ $index }}"
+                                                class="numentero input form-control input-xs text-center"
+                                                style="font-weight: 700; color: #1a3a5c; border: 2px solid #3498db; background-color: #f4faff; border-radius: 4px; height: 32px; font-size: 14px; box-shadow: inset 0 1px 3px rgba(0,0,0,0.06);"
+                                                max="{{ $item->CAN_PRODUCTO }}"
+                                                min="1"
+                                                value="{{ intval($item->CAN_PRODUCTO) }}"
+                                                placeholder="Cant. a Transferir"
+                                                title="Ingresa la cantidad a transferir (Máximo disponible: {{ intval($item->CAN_PRODUCTO) }})"
+                                                step="1">
+                                        </div>
+                                    </div>
                                 </td>
 
                                 <td>{{ date("d/m/Y",strtotime($item->FEC_EMISION))}}</td>
