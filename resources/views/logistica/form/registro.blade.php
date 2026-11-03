@@ -66,6 +66,39 @@
 										</div>
 								</div>
 						</div>
+
+						@if (isset($producto))
+							<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12" style="margin-top: 15px;">
+								<div class="panel panel-default" style="border: 1px solid #bce8f1; background: linear-gradient(135deg, #eef7fc 0%, #ffffff 100%); border-radius: 6px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); padding: 12px 18px; margin-bottom: 5px;">
+									<div class="row" style="display: flex; align-items: center; flex-wrap: wrap;">
+										<div class="col-xs-12 col-sm-4 col-md-4" style="border-right: 1px solid #d9edf7; padding: 6px 15px;">
+											<div style="font-size: 11px; text-transform: uppercase; color: #5c768d; font-weight: 600; letter-spacing: 0.5px;">
+												<i class="mdi mdi-receipt" style="color: #3498db; font-size: 15px; vertical-align: middle;"></i> Total Factura:
+											</div>
+											<div style="font-size: 20px; font-weight: 700; color: #2c3e50; margin-top: 2px;">
+												{{ number_format($producto->STOCK, 0) }} <span style="font-size: 12px; font-weight: 500; color: #7f8c8d;">unidades</span>
+											</div>
+										</div>
+										<div class="col-xs-12 col-sm-4 col-md-4" style="border-right: 1px solid #d9edf7; padding: 6px 15px;">
+											<div style="font-size: 11px; text-transform: uppercase; color: #27ae60; font-weight: 600; letter-spacing: 0.5px;">
+												<i class="mdi mdi-check-circle" style="color: #27ae60; font-size: 15px; vertical-align: middle;"></i> Cantidad a Registrar Ahora:
+											</div>
+											<div style="font-size: 20px; font-weight: 700; color: #27ae60; margin-top: 2px;">
+												{{ number_format($cantidad_productos, 0) }} <span style="font-size: 12px; font-weight: 500; color: #27ae60;">unidades</span>
+											</div>
+										</div>
+										<div class="col-xs-12 col-sm-4 col-md-4" style="padding: 6px 15px;">
+											<div style="font-size: 11px; text-transform: uppercase; color: #e67e22; font-weight: 600; letter-spacing: 0.5px;">
+												<i class="mdi mdi-clock-alert" style="color: #e67e22; font-size: 15px; vertical-align: middle;"></i> Saldo Pendiente en Almacén:
+											</div>
+											<div style="font-size: 20px; font-weight: 700; color: #d35400; margin-top: 2px;">
+												{{ number_format(max(0, $producto->CAN_PRODUCTO - $cantidad_productos), 0) }} <span style="font-size: 12px; font-weight: 500; color: #e67e22;">unidades</span>
+											</div>
+										</div>
+									</div>
+								</div>
+							</div>
+						@endif
 					@else
 						<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
 								<div class="form-group">
@@ -354,7 +387,7 @@
 														<span class="tooltiptext">Item PLE</span>
 												</div>
 										</label>
-										<input type="text" id="itemple_$i" name='itemples[]' value="{{ $item_ple[$i] }}" placeholder="Item PLE" maxlength="10" autocomplete="off" class="form-control input-sm" data-aw="1" />
+										<input type="text" id="itemple_{{ $i }}" name='itemples[]' value="{{ old('itemples.'.$i, isset($item_ple[$i]) ? $item_ple[$i] : '') }}" placeholder="Item PLE" maxlength="10" autocomplete="off" class="form-control input-sm" data-aw="1" />
 											@include('error.erroresvalidate', [ 'id' => $errors->has('itemple') ,
 											'error' => $errors->first('itemple', ':message') ,
 											'data' => '1'])
@@ -367,7 +400,7 @@
 														<span class="tooltiptext">Marca</span>
 												</div>
 										</label>
-										<input type="text" id="marca_$i" name='marca[]' value="" placeholder="Marca" maxlength="100" autocomplete="off" class="form-control input-sm validarmayusculas" data-aw="1" />
+										<input type="text" id="marca_{{ $i }}" name='marca[]' value="{{ old('marca.'.$i, '') }}" placeholder="Marca" maxlength="100" autocomplete="off" class="form-control input-sm validarmayusculas" data-aw="1" />
 										@include('error.erroresvalidate', [ 'id' => $errors->has('marca') ,
 										'error' => $errors->first('marca', ':message') ,
 										'data' => '1'])
@@ -380,7 +413,7 @@
 												<span class="tooltiptext">Modelo</span>
 											</div>
 										</label>
-										<input type="text" id="modelo_$i" name='modelo[]' value="" placeholder="Modelo" maxlength="100" autocomplete="off" class="form-control input-sm validarmayusculas" data-aw="1" />
+										<input type="text" id="modelo_{{ $i }}" name='modelo[]' value="{{ old('modelo.'.$i, '') }}" placeholder="Modelo" maxlength="100" autocomplete="off" class="form-control input-sm validarmayusculas" data-aw="1" />
 										@include('error.erroresvalidate', [ 'id' => $errors->has('modelo') ,
 										'error' => $errors->first('modelo', ':message') ,
 										'data' => '1'])
@@ -393,7 +426,7 @@
 												<span class="tooltiptext">Serie</span>
 											</div>
 										</label>
-										<input type="text" id="numero_serie_$i" name='numero_serie[]' value="" placeholder="Número de Serie" maxlength="60" autocomplete="off" class="form-control input-sm validarmayusculas" data-aw="1" />
+										<input type="text" id="numero_serie_{{ $i }}" name='numero_serie[]' value="{{ old('numero_serie.'.$i, '') }}" placeholder="Número de Serie" maxlength="60" autocomplete="off" class="form-control input-sm validarmayusculas" data-aw="1" />
 										@include('error.erroresvalidate', [ 'id' => $errors->has('numero_serie') ,
 										'error' => $errors->first('numero_serie', ':message') ,
 										'data' => '1'])
@@ -407,7 +440,7 @@
 														<span class="tooltiptext">Descripcion</span>
 												</div>
 										</label>
-										<input type="text" id="descripcion_$i" name='descripcion[]'  value="{{ isset($activofijo->descripcion) ?  old('descripcion', $activofijo->descripcion) : old('descripcion') }}" placeholder="Descripcion" maxlength="100" autocomplete="off" class="form-control input-sm validarmayusculas" data-aw="1" />
+										<input type="text" id="descripcion_{{ $i }}" name='descripcion[]'  value="{{ old('descripcion.'.$i, isset($activofijo->descripcion) ? $activofijo->descripcion : '') }}" placeholder="Descripcion" maxlength="100" autocomplete="off" class="form-control input-sm validarmayusculas" data-aw="1" />
 										@include('error.erroresvalidate', [ 'id' => $errors->has('descripcion') ,
 										'error' => $errors->first('descripcion', ':message') ,
 										'data' => '1'])
@@ -530,7 +563,7 @@
 							</label>
 							<input type="number" id="basedecalculocompuesto" 
 							name='basedecalculocompuesto' 
-							value="@if(isset($activofijo) || isset($producto)){{ isset($activofijo) ? old('basedecalculo', $activofijo->base_de_calculo) : old('basedecalculo', $producto->CAN_VALOR_VTA) }}@endif" 
+							value="@if(isset($activofijo) || isset($producto)){{ isset($activofijo) ? old('basedecalculocompuesto', $activofijo->base_de_calculo) : old('basedecalculocompuesto', round($producto->CAN_PRECIO_UNIT * $cantidad_productos, 4)) }}@endif" 
 							placeholder="Saldo Inicial de Depreciación" 
 							maxlength="14" autocomplete="off" 
 							class="form-control input-sm importe" 

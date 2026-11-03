@@ -87,15 +87,15 @@ class ActivoFijoController extends Controller
 					->where('RUC', trim($ruc_empresa))
 					->first();
 
-				$tipoActivoReal = ($oePuentePost && !empty($oePuentePost->{'Tipo De Activo'}))
-					? $oePuentePost->{'Tipo De Activo'}
-					: (($categoria && !empty($categoria->nombre)) ? $categoria->nombre : $request['tipoactivo']);
-
 				// $categoria_id = $request['categoria'];
 				$categoria_id = $request['producto_cat'];
 				// dd($categoria_id);
 				$categoria = WEBCategoriaActivoFijo::where('id',$categoria_id)->first();
 				// dd($categoria);
+
+				$tipoActivoReal = ($oePuentePost && !empty($oePuentePost->{'Tipo De Activo'}))
+					? $oePuentePost->{'Tipo De Activo'}
+					: (($categoria && !empty($categoria->nombre)) ? $categoria->nombre : $request['tipoactivo']);
 
 				$baseCalculoPost = (trim($request['tipoactivo']) == 'COMPUESTO') ? (float)$request['basedecalculocompuesto'] : (float)$request['basedecalculo'];
 				$saldoInicialPost = (float)$request['saldoiniciodepreciacionacumulada'];
@@ -395,7 +395,11 @@ class ActivoFijoController extends Controller
 			// dd($producto);
 			$producto_cat = $webactivofijo->obtenerCategoriaActivoFijo($producto[0]);
 			// dd($producto_cat);
-			$cantidad_productos = $cantidad;//$producto[0]->CAN_PRODUCTO;
+			$cantidad_disponible = isset($producto[0]->CAN_PRODUCTO) ? (int)$producto[0]->CAN_PRODUCTO : (int)$cantidad;
+			$cantidad_productos = (int)$cantidad > 0 ? (int)$cantidad : 1;
+			if ($cantidad_disponible > 0 && $cantidad_productos > $cantidad_disponible) {
+				$cantidad_productos = $cantidad_disponible;
+			}
 			
 			$idcategoriasdatoscompra = WEBCategoriaActivoFijo::where('inddatoscompra',1)->pluck('id')->toArray();
 			$idcategoriasdatoscompra=(implode(',',$idcategoriasdatoscompra));
