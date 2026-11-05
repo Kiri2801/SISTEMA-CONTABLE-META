@@ -618,7 +618,7 @@
                                         <!-- Libro / Tipo Asiento -->
                                         <div class="col-xs-12 col-sm-6 col-md-3">
                                             <div class="form-group">
-                                                <label class="filtro-label">Libro / Tipo Asiento:</label>
+                                                <label class="filtro-label">Tipo Asiento:</label>
                                                 {!! Form::select('tipo_asiento_id', $combo_tipo_asiento, 'TODO', [
                                                     'class' => 'select2 form-control control input-sm',
                                                     'id'    => 'tipo_asiento_id'
