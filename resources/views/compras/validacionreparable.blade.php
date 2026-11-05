@@ -2,9 +2,17 @@
 @section('style')
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/datatables/css/dataTables.bootstrap.min.css') }}"/>
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/datatables/css/responsive.dataTables.min.css') }}"/>
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/datetimepicker/css/bootstrap-datetimepicker.min.css') }}" />
     <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/select2/css/select2.min.css') }}"/>
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/bootstrap-slider/css/bootstrap-slider.css') }}" />
     <link rel="stylesheet" type="text/css" href="{{ asset('public/css/confirm/jquery-confirm.min.css') }}"/>
     <style>
+        .modal-overlay {
+            pointer-events: none;
+        }
+        .modal-show ~ .modal-overlay {
+            pointer-events: auto;
+        }
         .kpi-card {
             border-radius: 4px;
             padding: 12px 16px;
@@ -95,13 +103,13 @@
                                 <input type="hidden" name="_token" id="token" value="{{ csrf_token() }}">
                                 <input type="hidden" name="idopcion" id="idopcion" value="{{ $idopcion }}">
 
-                                <div class="row" style="margin-bottom: 15px;">
+                                <div class="row">
                                     <!-- Año -->
-                                    <div class="col-xs-12 col-sm-3 col-md-2">
+                                    <div class="col-xs-12 col-sm-2 col-md-2">
                                         <div class="form-group">
-                                            <label class="control-label negrita">Año:</label>
+                                            <label class="control-label negrita">Año :</label>
                                             {!! Form::select('anio', $combo_anio_pc, $anio, [
-                                                'class' => 'select2 form-control input-xs',
+                                                'class' => 'form-control control input-sm select2',
                                                 'id'    => 'anio',
                                                 'required' => ''
                                             ]) !!}
@@ -109,10 +117,10 @@
                                     </div>
 
                                     <!-- Periodo -->
-                                    <div class="col-xs-12 col-sm-4 col-md-3">
+                                    <div class="col-xs-12 col-sm-3 col-md-3">
                                         <div class="form-group">
-                                            <label class="control-label negrita">Periodo:</label>
-                                            <select name="periodo_id" id="periodo_id" class="select2 form-control input-xs">
+                                            <label class="control-label negrita">Periodo :</label>
+                                            <select name="periodo_id" id="periodo_id" class="form-control control input-sm select2">
                                                 <option value="">(TODOS LOS PERIODOS)</option>
                                                 @foreach($combo_periodo as $cod => $nom)
                                                     <option value="{{ $cod }}" @if($cod == $sel_periodo) selected @endif>{{ $nom }}</option>
@@ -122,19 +130,20 @@
                                     </div>
 
                                     <!-- Estado Diagnóstico -->
-                                    <div class="col-xs-12 col-sm-5 col-md-4">
+                                    <div class="col-xs-12 col-sm-4 col-md-4">
                                         <div class="form-group">
-                                            <label class="control-label negrita">Estado / Diagnóstico:</label>
+                                            <label class="control-label negrita">Estado / Diagnóstico :</label>
                                             {!! Form::select('estado_filtro', $combo_estados, $sel_estado, [
-                                                'class' => 'select2 form-control input-xs',
+                                                'class' => 'form-control control input-sm select2',
                                                 'id'    => 'estado_filtro'
                                             ]) !!}
                                         </div>
                                     </div>
 
-                                    <div class="col-xs-12 col-sm-12 col-md-3" style="padding-top: 22px;">
-                                        <span class="text-muted" style="font-size: 11px;">
-                                            <i class="mdi mdi-information-outline"></i> Evalúa compras, reparables y reversiones considerando asientos en diferentes períodos.
+                                    <!-- Texto Informativo -->
+                                    <div class="col-xs-12 col-sm-3 col-md-3" style="padding-top: 25px;">
+                                        <span class="text-muted" style="font-size: 11.5px; display: block; line-height: 1.4;">
+                                            <i class="mdi mdi-information-outline text-info"></i> Evalúa compras, reparables y reversiones considerando asientos en diferentes períodos.
                                         </span>
                                     </div>
                                 </div>
@@ -158,12 +167,23 @@
 @section('script')
     <script src="{{ asset('public/lib/datatables/js/jquery.dataTables.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/datatables/js/dataTables.bootstrap.min.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/jquery-ui/jquery-ui.min.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/jquery.nestable/jquery.nestable.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/moment.js/min/moment.min.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/datetimepicker/js/bootstrap-datetimepicker.min.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/lib/select2/js/select2.min.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/bootstrap-slider/js/bootstrap-slider.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/js/app-form-elements.js') }}" type="text/javascript"></script>
+    <script src="{{ asset('public/lib/parsley/parsley.js') }}" type="text/javascript"></script>
     <script src="{{ asset('public/js/confirm/jquery-confirm.min.js') }}" type="text/javascript"></script>
 
     <script type="text/javascript">
         $(document).ready(function () {
-            $('.select2').select2();
+            // Inicializar scripts globales y sidebar
+            App.init();
+            App.formElements();
+            $('[data-toggle="tooltip"]').tooltip();
+            $('form').parsley();
 
             // Cambio de año -> recargar periodos
             $('#anio').on('change', function () {
@@ -176,7 +196,8 @@
                     url: '{{ url("/ajax-combo-periodo-reparables") }}',
                     data: { _token: _token, anio: anio },
                     success: function (data) {
-                        $('#periodo_id').html(data.html).trigger('change');
+                        $('#periodo_id').html(data.html);
+                        $('#periodo_id').select2({ width: '100%' });
                     },
                     error: function (e) {
                         console.error('Error al cargar periodos:', e);
@@ -257,14 +278,29 @@
                 }
 
                 $('#tabla-reparables').DataTable({
-                    "language": {
-                        "url": "{{ asset('public/js/datatables/Spanish.json') }}"
-                    },
-                    "pageLength": 25,
-                    "order": [[1, "desc"]],
-                    "columnDefs": [
+                    pageLength: 25,
+                    order: [[1, "desc"]],
+                    columnDefs: [
                         { "orderable": false, "targets": [0, 9] }
-                    ]
+                    ],
+                    language: {
+                        decimal: "",
+                        emptyTable: "No se encontraron documentos para los filtros seleccionados",
+                        info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+                        infoEmpty: "Mostrando 0 a 0 de 0 registros",
+                        infoFiltered: "(filtrado de _MAX_ registros totales)",
+                        lengthMenu: "Mostrar _MENU_ registros",
+                        loadingRecords: "Cargando...",
+                        processing: "Procesando...",
+                        search: "Buscar en tabla:",
+                        zeroRecords: "No se encontraron coincidencias",
+                        paginate: {
+                            first: "Primero",
+                            last: "Último",
+                            next: "Siguiente",
+                            previous: "Anterior"
+                        }
+                    }
                 });
             }
 
@@ -413,4 +449,3 @@
         });
     </script>
 @stop
-

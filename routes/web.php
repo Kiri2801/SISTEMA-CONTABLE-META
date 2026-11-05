@@ -464,6 +464,46 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::post('/ajax-generar-destinos-lote', 'ValidacionDestinoController@actionAjaxGenerarDestinosLote');
     Route::post('/excel-validacion-destinos', 'ValidacionDestinoController@actionExcelValidacionDestinos');
 
+    // Validación y Diagnóstico de Liquidaciones de Compra y Asientos Contables
+    Route::any('/gestion-validacion-liquidaciones/{idopcion?}', 'ValidacionLiquidacionController@actionListarValidacionLiquidaciones');
+    Route::any('/ajax-buscar-validacion-liquidaciones', 'ValidacionLiquidacionController@actionAjaxBuscarValidacionLiquidaciones');
+    Route::any('/ajax-ver-detalle-asientos-liquidacion', 'ValidacionLiquidacionController@actionAjaxVerDetalleAsientosLiquidacion');
+    Route::post('/ajax-generar-asiento-liquidacion-individual', 'ValidacionLiquidacionController@actionAjaxGenerarAsientoIndividual');
+    Route::post('/ajax-regenerar-asiento-liquidacion-individual', 'ValidacionLiquidacionController@actionAjaxRegenerarAsientoIndividual');
+    Route::post('/ajax-solucionar-duplicados-liquidacion', 'ValidacionLiquidacionController@actionAjaxSolucionarDuplicadosIndividual');
+    Route::post('/ajax-depurar-duplicados-liquidaciones-masivo', 'ValidacionLiquidacionController@actionAjaxDepurarDuplicadosMasivo');
+    Route::post('/ajax-generar-asientos-liquidaciones-masivo-val', 'ValidacionLiquidacionController@actionAjaxGenerarAsientosMasivo');
+    Route::post('/ajax-regenerar-asientos-liquidaciones-masivo-val', 'ValidacionLiquidacionController@actionAjaxRegenerarAsientosMasivo');
+    Route::post('/excel-validacion-liquidaciones', 'ValidacionLiquidacionController@actionExcelValidacionLiquidaciones');
+
+    // Validación y Diagnóstico de Comprobantes de Retención y Asientos Contables
+    Route::any('/gestion-validacion-retenciones/{idopcion?}', 'ValidacionRetencionController@actionListarValidacionRetenciones');
+    Route::any('/ajax-buscar-validacion-retenciones', 'ValidacionRetencionController@actionAjaxBuscarValidacionRetenciones');
+    Route::any('/ajax-ver-detalle-asientos-retencion', 'ValidacionRetencionController@actionAjaxVerDetalleAsientosRetencion');
+    Route::post('/ajax-generar-asiento-retencion-individual', 'ValidacionRetencionController@actionAjaxGenerarAsientoIndividual');
+    Route::post('/ajax-regenerar-asiento-retencion-individual', 'ValidacionRetencionController@actionAjaxRegenerarAsientoIndividual');
+    Route::post('/ajax-solucionar-duplicados-retencion', 'ValidacionRetencionController@actionAjaxSolucionarDuplicadosIndividual');
+    Route::post('/ajax-depurar-duplicados-retenciones-masivo', 'ValidacionRetencionController@actionAjaxDepurarDuplicadosMasivo');
+    Route::post('/ajax-generar-asientos-retenciones-masivo-val', 'ValidacionRetencionController@actionAjaxGenerarAsientosMasivo');
+    Route::post('/ajax-regenerar-asientos-retenciones-masivo-val', 'ValidacionRetencionController@actionAjaxRegenerarAsientosMasivo');
+    Route::post('/excel-validacion-retenciones', 'ValidacionRetencionController@actionExcelValidacionRetenciones');
+
+    // Auditoría y Validación de Balance vs Estados Financieros
+    Route::any('/gestion-validacion-balance-eeff/{idopcion?}', 'ValidacionBalanceEEFFController@actionListarValidacionBalanceEEFF');
+    Route::any('/ajax-buscar-validacion-balance-eeff', 'ValidacionBalanceEEFFController@actionAjaxBuscarValidacionBalanceEEFF');
+    Route::any('/ajax-ver-detalle-asiento-val', 'ValidacionBalanceEEFFController@actionAjaxVerDetalleAsiento');
+    Route::post('/excel-validacion-balance-eeff', 'ValidacionBalanceEEFFController@actionExcelValidacionBalanceEEFF');
+
+    // Validación y Generación de Asientos de Comisiones Bancarias
+    Route::any('/gestion-validacion-comisiones/{idopcion?}', 'ValidacionComisionController@actionListarValidacionComisiones');
+    Route::any('/ajax-buscar-validacion-comisiones', 'ValidacionComisionController@actionAjaxBuscarValidacionComisiones');
+    Route::any('/ajax-ver-detalle-asientos-comision', 'ValidacionComisionController@actionAjaxVerDetalleAsientosComision');
+    Route::post('/ajax-generar-asiento-comision-individual', 'ValidacionComisionController@actionAjaxGenerarAsientoComisionIndividual');
+    Route::any('/ajax-modal-resolver-scotiabank', 'ValidacionComisionController@actionAjaxModalResolverScotiabank');
+    Route::post('/ajax-generar-asiento-scotiabank-desglosado', 'ValidacionComisionController@actionAjaxGenerarAsientoScotiabankDesglosado');
+    Route::post('/ajax-generar-asientos-comisiones-masivo', 'ValidacionComisionController@actionAjaxGenerarAsientosComisionesMasivo');
+    Route::post('/excel-validacion-comisiones', 'ValidacionComisionController@actionExcelValidacionComisiones');
+
     Route::any('/gestion-asiento/{idopcion}', 'AsientoController@actionGestionarAsiento');
     Route::any('/ajax-modal-detalle-asiento-configuracion', 'AsientoController@actionAjaxModalDetalleAsiento');
     Route::any('/ajax-agregar-detalle-asiento', 'AsientoController@actionAjaxAgregarDetalleAsiento');
