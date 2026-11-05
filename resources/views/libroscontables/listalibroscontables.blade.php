@@ -215,6 +215,68 @@
             color: #991b1b;
         }
 
+        /* Fila con enlace de referencia navegable en el detalle inferior */
+        #tabla_asientos tbody tr.fila-con-enlace-ref:not(.selected):not(.fila-desactivada) {
+            background-color: #f0fdf4;
+        }
+        #tabla_asientos tbody tr.fila-con-enlace-ref:not(.selected):not(.fila-desactivada):hover {
+            background-color: #e0f2fe !important;
+        }
+
+        /* Insignias de Tipo Asiento */
+        .badge-asiento-clickable {
+            background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+            color: #ffffff !important;
+            font-weight: 700;
+            font-size: 10.5px;
+            padding: 3px 8px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            letter-spacing: 0.3px;
+            box-shadow: 0 1px 3px rgba(2, 132, 199, 0.35);
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .badge-asiento-clickable i {
+            font-size: 12px;
+            color: #bae6fd;
+        }
+
+        .badge-asiento-clickable:hover {
+            filter: brightness(1.1);
+            transform: scale(1.02);
+            box-shadow: 0 2px 5px rgba(2, 132, 199, 0.45);
+        }
+
+        .badge-asiento-con-ref {
+            background-color: #f1f5f9;
+            color: #475569 !important;
+            border: 1px solid #cbd5e1;
+            font-weight: 600;
+            font-size: 10.5px;
+            padding: 2px 7px;
+            border-radius: 12px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+        }
+
+        .badge-asiento-con-ref i {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .txt-asiento-normal {
+            color: #334155;
+            font-weight: 500;
+        }
+
         /* Sección Detalle */
         .seccion-detalle {
             margin-top: 15px;
@@ -375,6 +437,136 @@
             -webkit-mask-size: 100% 100%;
             mask-size: 100% 100%;
         }
+
+        /* Banner Modo Referencia (Drill-Down Caja/Bancos) */
+        .banner-modo-referencia {
+            background: linear-gradient(135deg, #f0fdf4 0%, #e0f2fe 100%);
+            border: 1px solid #7dd3fc;
+            border-left: 5px solid #0284c7;
+            border-radius: 6px;
+            padding: 10px 16px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 2px 6px rgba(2, 132, 199, 0.08);
+            animation: fadeInDown 0.25s ease-out;
+        }
+
+        .banner-ref-content {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .banner-ref-icono {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #0284c7;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(2, 132, 199, 0.25);
+        }
+
+        .banner-ref-titulo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .badge-modo-ref {
+            background-color: #0284c7;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 10px;
+            letter-spacing: 0.5px;
+            padding: 3px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+
+        .banner-ref-desc {
+            font-weight: 700;
+            color: #0c4a6e;
+            font-size: 13px;
+        }
+
+        .banner-ref-subtexto {
+            color: #475569;
+            font-size: 11.5px;
+            margin-top: 2px;
+        }
+
+        .btn-volver-caja-banco {
+            background-color: #0369a1 !important;
+            color: #ffffff !important;
+            border: 1px solid #0284c7 !important;
+            border-radius: 5px;
+            font-weight: 600;
+            font-size: 12px;
+            padding: 6px 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            box-shadow: 0 2px 4px rgba(2, 132, 199, 0.2);
+            transition: all 0.2s ease;
+        }
+
+        .btn-volver-caja-banco:hover,
+        .btn-volver-caja-banco:focus {
+            background-color: #0284c7 !important;
+            color: #ffffff !important;
+            transform: translateY(-1px);
+            box-shadow: 0 3px 6px rgba(2, 132, 199, 0.3);
+        }
+
+        /* Botón interactivo en la celda de Referencia */
+        .btn-ver-asiento-referencia {
+            background-color: #f0f9ff;
+            border: 1px solid #bae6fd;
+            color: #0369a1;
+            font-weight: 600;
+            font-size: 11px;
+            padding: 2px 7px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            transition: all 0.15s ease;
+            cursor: pointer;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+
+        .btn-ver-asiento-referencia:hover {
+            background-color: #0284c7;
+            border-color: #0284c7;
+            color: #ffffff !important;
+            box-shadow: 0 2px 4px rgba(2, 132, 199, 0.25);
+        }
+
+        .btn-ver-asiento-referencia:hover .badge-tipo-asiento-ref {
+            background-color: #ffffff;
+            color: #0284c7;
+        }
+
+        .badge-tipo-asiento-ref {
+            background-color: #0284c7;
+            color: #ffffff;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 1px 5px;
+            border-radius: 3px;
+            letter-spacing: 0.3px;
+            text-transform: uppercase;
+            transition: all 0.15s ease;
+        }
     </style>
 @stop
 
@@ -507,19 +699,44 @@
 
                             <!-- PARTE SUPERIOR: Tabla Cabecera (Comprobantes / Asientos) -->
                             <div class="seccion-cabecera">
+                                
+                                <!-- Banner Modo Asiento Referenciado (Drill-Down Caja/Bancos) -->
+                                <div id="banner_modo_referencia" class="banner-modo-referencia" style="display: none;">
+                                    <div class="banner-ref-content">
+                                        <div class="banner-ref-icono">
+                                            <i class="mdi mdi-link-variant"></i>
+                                        </div>
+                                        <div class="banner-ref-textos">
+                                            <div class="banner-ref-titulo">
+                                                <span class="badge-modo-ref">MODO ASIENTO REFERENCIADO</span>
+                                                <span id="banner_ref_descripcion" class="banner-ref-desc">Viendo comprobante de origen</span>
+                                            </div>
+                                            <div class="banner-ref-subtexto">
+                                                Visualizando comprobante contable vinculado al movimiento de Caja/Bancos. Puede consultar sus cuentas o exportarlo.
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="banner-ref-acciones">
+                                        <button type="button" class="btn btn-volver-caja-banco" id="btnVolverCajaBanco" title="Volver a la consulta original de Caja/Bancos (o presione Esc)">
+                                            <i class="mdi mdi-arrow-left"></i> Volver a Caja/Bancos
+                                        </button>
+                                    </div>
+                                </div>
+
                                 <div class="tabla-cabecera-wrapper">
                                     <table id="tabla_asientos" class="table table-bordered table-striped table-hover display nowrap" style="width: 100%;">
                                         <thead class="encabezado-tabla-azul">
                                             <tr>
-                                                <th>Aux.</th>
-                                                <th>Fecha</th>
-                                                <th>Compro</th>
-                                                <th>Doc/Contab.</th>
-                                                <th>Id.Refe</th>
+                                                <th style="width: 105px;" title="Tipo de Asiento. Los comprobantes con insignia azul e icono de enlace tienen documento de referencia interactivo en el detalle inferior para navegar.">Tipo Asiento</th>
+                                                <th style="width: 75px;">Fecha</th>
+                                                <th style="width: 125px;">Compro</th>
+                                                <th style="width: 130px;">Tipo Documento</th>
+                                                <th style="width: 155px;">Documento</th>
+                                                <th style="width: 95px;">R.U.C.</th>
                                                 <th>Razón Social / Nombre</th>
-                                                <th>N° Referencia</th>
-                                                <th>NC/ND (Ref. Factura)</th>
-                                                <th>N° Doc. Completo</th>
+                                                <th>Glosa</th>
+                                                <th style="width: 120px;">N° Referencia</th>
+                                                <th style="width: 165px;" title="Documento modificado/referenciado para Notas de Crédito y Débito">Doc. Referenciado (NC / ND)</th>
                                             </tr>
                                         </thead>
                                         <tbody>

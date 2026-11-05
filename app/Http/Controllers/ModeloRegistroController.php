@@ -8,8 +8,11 @@ use Illuminate\Support\Facades\Redirect;
 use Illuminate\Support\Facades\Crypt;
 use App\Modelos\WEBModeloRegistro;
 use App\Modelos\WEBAsientoModelo;
+use App\Modelos\WEBAsientoModeloDetalle;
+use App\Modelos\WEBCuentaContable;
 use App\Modelos\WEBOpcion;
 use App\Traits\GeneralesTraits;
+use App\Traits\AsientoModeloTraits;
 use View;
 use Session;
 use Hashids;
@@ -17,6 +20,7 @@ use Hashids;
 class ModeloRegistroController extends Controller
 {
     use GeneralesTraits;
+    use AsientoModeloTraits;
 
     public function actionListarModeloRegistro($idopcion)
     {
@@ -410,5 +414,100 @@ class ModeloRegistroController extends Controller
         \Session::put('estado_modelo_registro', $datos);
         
         return response()->json(['success' => true]);
+    }
+
+    public function actionAjaxDetalleCuentasAsientoModelo(Request $request)
+    {
+        $asiento_modelo_id = $request->get('asiento_modelo_id');
+
+        $asientomodelo = WEBAsientoModelo::where('id', '=', $asiento_modelo_id)->first();
+
+        $listaasientomodelodetalle = WEBAsientoModeloDetalle::where('asiento_modelo_id', '=', $asiento_modelo_id)
+            ->where('activo', '=', 1)
+            ->orderBy('orden', 'asc')
+            ->with('cuentacontable')
+            ->get();
+
+        $cuentas = [];
+        foreach ($listaasientomodelodetalle as $item) {
+            $partida = ($item->partida_id == 'COP0000000000001') ? 'DEBE' : (($item->partida_id == 'COP0000000000002') ? 'HABER' : 'OTRO');
+            $cuentas[] = [
+                'orden'      => $item->orden,
+                'nro_cuenta' => $item->cuentacontable ? $item->cuentacontable->nro_cuenta : '',
+                'nombre'     => $item->cuentacontable ? $item->cuentacontable->nombre : '',
+                'partida'    => $partida,
+                'debe'       => $partida === 'DEBE' ? ($item->cuentacontable ? $item->cuentacontable->nro_cuenta : '') : '',
+                'haber'      => $partida === 'HABER' ? ($item->cuentacontable ? $item->cuentacontable->nro_cuenta : '') : '',
+            ];
+        }
+
+        $funcion = $this;
+
+        $html = View::make('modeloregistro.ajax.adetallecuentasasientomodelo', [
+            'asientomodelo'             => $asientomodelo,
+            'listaasientomodelodetalle' => $listaasientomodelodetalle,
+            'funcion'                   => $funcion,
+        ])->render();
+
+        return response()->json([
+            'success'       => true,
+            'asientomodelo' => $asientomodelo ? $asientomodelo->nombre : '',
+            'cuentas'       => $cuentas,
+            'html'          => $html
+        ]);
+    }
+
+    public function actionDescargarExcelModeloRegistro($idopcion, Request $request)
+    {
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $query = WEBModeloRegistro::where('COD_EMPRESA', '=', $empresa_id);
+
+        $buscar = $request->get('buscar');
+        if (!empty($buscar)) {
+            $query->where(function($q) use ($buscar) {
+                $q->where('TXT_ORIGEN', 'LIKE', '%'.$buscar.'%')
+                  ->orWhere('TXT_TIPO_DOCUMENTO', 'LIKE', '%'.$buscar.'%')
+                  ->orWhere('TXT_TIPO_OPERACION', 'LIKE', '%'.$buscar.'%')
+                  ->orWhere('TXT_TIPO_FLUJO', 'LIKE', '%'.$buscar.'%')
+                  ->orWhere('TXT_ITEM', 'LIKE', '%'.$buscar.'%')
+                  ->orWhere('TXT_ASIENTO_MODELO', 'LIKE', '%'.$buscar.'%');
+            });
+        }
+        $listamodels = $query->get();
+
+        // Eager load cuentas configuradas para cada asiento modelo
+        $asientoModeloIds = $listamodels->pluck('COD_ASIENTO_MODELO')->filter()->unique()->toArray();
+        $detalles = WEBAsientoModeloDetalle::whereIn('asiento_modelo_id', $asientoModeloIds)
+            ->where('activo', '=', 1)
+            ->with('cuentacontable')
+            ->orderBy('orden', 'asc')
+            ->get()
+            ->groupBy('asiento_modelo_id');
+
+        foreach ($listamodels as $item) {
+            if (isset($detalles[$item->COD_ASIENTO_MODELO])) {
+                $partes = [];
+                foreach ($detalles[$item->COD_ASIENTO_MODELO] as $det) {
+                    $nro = $det->cuentacontable ? $det->cuentacontable->nro_cuenta : '';
+                    $tipo = ($det->partida_id == 'COP0000000000001') ? 'D' : (($det->partida_id == 'COP0000000000002') ? 'H' : '');
+                    if ($nro) {
+                        $partes[] = $nro . ($tipo ? ' ('.$tipo.')' : '');
+                    }
+                }
+                $item->cuentas_resumen = implode(' | ', $partes);
+            } else {
+                $item->cuentas_resumen = '-';
+            }
+        }
+
+        $titulo = 'Reporte_Modelo_Registro_' . date('Ymd_His');
+
+        \Maatwebsite\Excel\Facades\Excel::create($titulo, function ($excel) use ($listamodels) {
+            $excel->sheet('Modelos de Registro', function ($sheet) use ($listamodels) {
+                $sheet->loadView('modeloregistro/excel/emodeloregistro', [
+                    'listamodels' => $listamodels
+                ]);
+            });
+        })->export('xlsx');
     }
 }

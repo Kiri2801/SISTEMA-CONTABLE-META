@@ -107,6 +107,8 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-estado-modelo-registro', 'ModeloRegistroController@actionAjaxEstadoModeloRegistro');
     Route::any('/guardar-estado-modelo-registro', 'ModeloRegistroController@actionGuardarEstadoModeloRegistro');
     Route::any('/eliminar-modelo-registro', 'ModeloRegistroController@actionEliminarModeloRegistro');
+    Route::any('/ajax-detalle-cuentas-asiento-modelo', 'ModeloRegistroController@actionAjaxDetalleCuentasAsientoModelo');
+    Route::any('/descargar-excel-modelo-registro/{idopcion}', 'ModeloRegistroController@actionDescargarExcelModeloRegistro');
     Route::any('/ajax-modal-configuracion-asiento-modelo-detalle', 'AsientoModeloController@actionAjaxModalConfiguracionAsientoModelo');
     Route::any('/ajax-modal-modificar-configuracion-asiento-modelo-detalle', 'AsientoModeloController@actionAjaxModalModificarConfiguracionAsientoModelo');
 
@@ -197,6 +199,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-libros-contables-detalle', 'LibrosContablesController@actionAjaxDetalleAsiento');
     Route::any('/descargar-libros-contables-excel', 'LibrosContablesController@actionDescargarExcel');
     Route::any('/descargar-libros-contables-detalle-excel/{asiento_id?}', 'LibrosContablesController@actionDescargarDetalleExcel');
+    Route::any('/ajax-libros-contables-asiento-referenciado', 'LibrosContablesController@actionAjaxCargarAsientoReferenciado');
 
     Route::any('/gestion-estado-comprobantes-compras/{idopcion}', 'ReporteComprasController@actionListarEstadoComprobanteCompra');
     Route::any('/ajax-estado-comprobantes-compras', 'ReporteComprasController@actionAjaxListarEstadoComprobanteCompra');
@@ -619,6 +622,12 @@ Route::group(['middleware' => ['authaw']], function () {
 	Route::any('/depreciacion-activo-fijo/{idopcion}', 'DepreciacionActivoFijoController@DepreciarActivosFijos');
     Route::any('/catalogo-activos-fijos/{idopcion}', 'ActivoFijoController@catalogoActivosFijos');
 	Route::any('/ajaxbuscarcatalogo', 'ActivoFijoController@AjaxCatalogoActivosFijos');
+
+    // PORCENTAJE DEPRECIACION CATEGORIA ACTIVO FIJO
+    Route::any('/porcentaje-depreciacion/{idopcion}', 'CategoriaActivoFijoController@actionListarPorcentajeDepreciacion');
+    Route::any('/ajax-guardar-porcentaje-depreciacion', 'CategoriaActivoFijoController@actionAjaxGuardarPorcentajeDepreciacion');
+    Route::any('/ajax-listar-porcentaje-depreciacion', 'CategoriaActivoFijoController@actionAjaxListarPorcentajeDepreciacion');
+    Route::any('/descargar-excel-porcentaje-depreciacion/{idopcion}', 'CategoriaActivoFijoController@actionDescargarExcelPorcentajeDepreciacion');
 
 	Route::any('/registrar-obra-activo-fijo/{idopcion}', 'ActivoFijoController@registrarObraActivoFijo');
 	Route::any('/reporte-formato-contable/{idopcion}', 'ExportarFormatoIatrController@reporteFormatoIATR');

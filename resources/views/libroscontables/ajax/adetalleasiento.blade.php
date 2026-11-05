@@ -1,5 +1,5 @@
 <div id="data_asiento_actual" 
-     data-titulo="Comprobante: {{ trim($asiento->TXT_CATEGORIA_TIPO_ASIENTO) }} / {{ trim($asiento->COD_PERIODO_TXT ?: $asiento->NOM_PERIODO) }} / {{ trim($asiento->NRO_ASIENTO) }}"
+     data-titulo="Comprobante: {{ trim($asiento->TXT_CATEGORIA_TIPO_ASIENTO) }} / {{ trim($asiento->COD_PERIODO_TXT ?: $asiento->NOM_PERIODO) }} / {{ trim($asiento->COD_ASIENTO) }}"
      data-glosa="{{ trim($asiento->TXT_GLOSA) }}"
      data-moneda="{{ trim($asiento->TXT_CATEGORIA_MONEDA) }}"
      data-tc="{{ number_format((float)$asiento->CAN_TIPO_CAMBIO, 4) }}"
@@ -15,12 +15,12 @@
             <th style="width: 35px;">T_m</th>
             <th style="width: 95px; text-align: right;">Debe S/</th>
             <th style="width: 95px; text-align: right;">Haber S/</th>
-            <th style="width: 110px;">Referencia</th>
+            <th style="width: 130px;">DOCUMENTO_REF</th>
             <th style="width: 65px;">C_costo</th>
             <th style="width: 65px;">Sub_cc</th>
             <th style="width: 85px; text-align: right;">Debe US$</th>
             <th style="width: 85px; text-align: right;">Haber US$</th>
-            <th style="width: 85px;">Id. Ref</th>
+            <th style="width: 130px;">COD_EMPR_CLI_REF</th>
             <th>Nombre / Razón Social</th>
             <th style="width: 95px;">RUC</th>
         </tr>
@@ -34,9 +34,14 @@
                 $haberMe = (float)$m->CAN_HABER_ME;
                 $dh      = $debeMn > 0 ? 'D' : ($haberMn > 0 ? 'H' : '-');
                 $tm      = $m->IND_PRODUCTO == '2' ? '*' : '';
-                $refDoc  = trim($asiento->NRO_SERIE) ? trim($asiento->NRO_SERIE) . '-' . trim($asiento->NRO_DOC) : trim($asiento->TXT_REFERENCIA);
-                $nomRef  = trim($m->NOM_REF) ?: (trim($asiento->NOM_EMPR_CLI) ?: trim($asiento->TXT_EMPR_CLI));
-                $rucRef  = trim($m->RUC_REF) ?: trim($asiento->RUC_CLI);
+                $nomRef  = trim($m->NOM_REF);
+                $rucRef  = trim($m->RUC_REF);
+
+                // Asiento referenciado cuando DOCUMENTO_REF coincide con TXT_REFERENCIA de web.asientos
+                $docRefTrim = trim($m->DOCUMENTO_REF);
+                $ar = (!empty($docRefTrim) && isset($asientosReferenciados[$docRefTrim]))
+                    ? $asientosReferenciados[$docRefTrim]
+                    : null;
             @endphp
             <tr>
                 <td class="negrita" style="color: #1e3a8a;">{{ $m->TXT_CUENTA_CONTABLE }}</td>
@@ -51,7 +56,32 @@
                 <td style="text-align: right; font-weight: 500;">
                     {{ $haberMn > 0 ? number_format($haberMn, 2, '.', ',') : '0.00' }}
                 </td>
-                <td>{{ $refDoc }}</td>
+                <td>
+                    @if($ar)
+                        @php
+                            $tipoAsientoRef = trim($ar->TXT_CATEGORIA_TIPO_ASIENTO);
+                            $nroAsientoRef  = trim($ar->COD_ASIENTO);
+                            $docRefDesc = (!empty($ar->NRO_SERIE) || !empty($ar->NRO_DOC))
+                                ? trim($ar->NRO_SERIE) . '-' . trim($ar->NRO_DOC)
+                                : trim($ar->TXT_REFERENCIA);
+                        @endphp
+                        <button type="button" 
+                                class="btn-ver-asiento-referencia" 
+                                data-asiento-ref-id="{{ $ar->COD_ASIENTO }}"
+                                data-asiento-ref-tipo="{{ $tipoAsientoRef }}"
+                                data-asiento-ref-nro="{{ $nroAsientoRef }}"
+                                data-asiento-ref-doc="{{ $docRefDesc }}"
+                                data-asiento-origen-id="{{ $asiento->COD_ASIENTO }}"
+                                data-asiento-origen-tipo="{{ trim($asiento->TXT_CATEGORIA_TIPO_ASIENTO) }}"
+                                data-asiento-origen-nro="{{ trim($asiento->COD_ASIENTO) }}"
+                                title="DOCUMENTO_REF coincide con TXT_REFERENCIA del comprobante: {{ $tipoAsientoRef }} {{ $nroAsientoRef }} ({{ $docRefDesc }}). Clic para ver comprobante referenciado">
+                            <i class="mdi mdi-open-in-new"></i> {{ $docRefTrim }}
+                            <span class="badge-tipo-asiento-ref">{{ $tipoAsientoRef }}</span>
+                        </button>
+                    @else
+                        {{ $docRefTrim ?: '-' }}
+                    @endif
+                </td>
                 <td class="text-center">{{ $m->C_COSTO ?: '-' }}</td>
                 <td class="text-center">{{ $m->SUB_CC ?: '-' }}</td>
                 <td style="text-align: right; color: #475569;">
@@ -60,7 +90,7 @@
                 <td style="text-align: right; color: #475569;">
                     {{ $haberMe > 0 ? number_format($haberMe, 2, '.', ',') : '0.00' }}
                 </td>
-                <td>{{ $asiento->COD_EMPR_CLI ?: $asiento->COD_ASIENTO }}</td>
+                <td class="text-center">{{ trim($m->COD_EMPR_CLI_REF) ?: '-' }}</td>
                 <td>{{ $nomRef }}</td>
                 <td>{{ $rucRef }}</td>
             </tr>

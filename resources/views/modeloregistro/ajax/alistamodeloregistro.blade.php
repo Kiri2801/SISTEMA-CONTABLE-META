@@ -16,14 +16,22 @@
   </thead>
   <tbody>
     @foreach($listamodels as $index => $item)
-      <tr data_modelo_registro_id="{{$item->ID}}">
+      <tr data_modelo_registro_id="{{$item->ID}}"
+          data-asiento_modelo_id="{{$item->COD_ASIENTO_MODELO}}"
+          data-asiento_modelo_nombre="{{$item->TXT_ASIENTO_MODELO}}"
+          class="fila-modelo-registro"
+          title="Haga clic en la fila para ver las cuentas contables de este Asiento Modelo">
         <td>{{$index + 1 }}</td>
         <td>{{$item->TXT_ORIGEN}}</td>
         <td>{{$item->TXT_TIPO_DOCUMENTO}}</td>
         <td>{{$item->TXT_TIPO_OPERACION}}</td>
         <td>{{$item->TXT_TIPO_FLUJO}}</td>
         <td>{{$item->TXT_ITEM}}</td>
-        <td>{{$item->TXT_ASIENTO_MODELO}}</td>
+        <td>
+          <span class="text-primary negrita">
+            <i class="mdi mdi-eye" style="margin-right: 3px; font-size: 14px;"></i>{{$item->TXT_ASIENTO_MODELO}}
+          </span>
+        </td>
         <td style="text-align: center; vertical-align: middle;">
           @if($item->COD_ESTADO == 1)
             <span class="label label-success toggle-estado" data-id="{{$item->ID}}" style="cursor: pointer; padding: 5px 10px; font-size: 12px;">Activo</span>

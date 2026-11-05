@@ -194,69 +194,92 @@ class LibrosContablesController extends Controller
             }
         }
 
-        $listaasiento = $query->select(
-            'AST.COD_ASIENTO',
-            'AST.COD_CATEGORIA_TIPO_ASIENTO',
-            'AST.TXT_CATEGORIA_TIPO_ASIENTO',
-            'AST.FEC_ASIENTO',
-            'AST.NRO_ASIENTO',
-            'AST.COD_CATEGORIA_TIPO_DOCUMENTO',
-            'AST.TXT_CATEGORIA_TIPO_DOCUMENTO',
-            'AST.NRO_SERIE',
-            'AST.NRO_DOC',
-            'AST.COD_EMPR_CLI',
-            'AST.TXT_EMPR_CLI',
-            'AST.NRO_SERIE_REF',
-            'AST.NRO_DOC_REF',
-            'AST.TXT_CATEGORIA_TIPO_DOCUMENTO_REF',
-            'AST.CAN_TOTAL_DEBE',
-            'AST.CAN_TOTAL_HABER',
-            'AST.IND_ANULADO',
-            'AST.IND_EXTORNO',
-            'AST.TXT_GLOSA'
-        )
-        ->orderBy('AST.FEC_ASIENTO', 'asc')
-        ->orderBy('AST.NRO_ASIENTO', 'asc')
-        ->get();
+        $listaasiento = $query->leftJoin('STD.EMPRESA as EMP', 'EMP.COD_EMPR', '=', 'AST.COD_EMPR_CLI')
+            ->select(
+                'AST.COD_ASIENTO',
+                'AST.COD_CATEGORIA_TIPO_ASIENTO',
+                'AST.TXT_CATEGORIA_TIPO_ASIENTO',
+                'AST.FEC_ASIENTO',
+                'AST.NRO_ASIENTO',
+                'AST.COD_CATEGORIA_TIPO_DOCUMENTO',
+                'AST.TXT_CATEGORIA_TIPO_DOCUMENTO',
+                'AST.NRO_SERIE',
+                'AST.NRO_DOC',
+                'EMP.NRO_DOCUMENTO as RUC_CLI',
+                'AST.TXT_EMPR_CLI',
+                'AST.NRO_SERIE_REF',
+                'AST.NRO_DOC_REF',
+                'AST.TXT_CATEGORIA_TIPO_DOCUMENTO_REF',
+                'AST.TXT_REFERENCIA',
+                'AST.CAN_TOTAL_DEBE',
+                'AST.CAN_TOTAL_HABER',
+                'AST.IND_ANULADO',
+                'AST.IND_EXTORNO',
+                'AST.TXT_GLOSA',
+                DB::raw("CASE WHEN EXISTS (
+                    SELECT 1 
+                    FROM WEB.asientomovimientos MOV 
+                    INNER JOIN WEB.asientos AST_REF ON AST_REF.TXT_REFERENCIA = MOV.DOCUMENTO_REF AND AST_REF.COD_ESTADO = 1
+                    WHERE MOV.COD_ASIENTO = AST.COD_ASIENTO 
+                      AND MOV.COD_ESTADO = 1 
+                      AND ISNULL(MOV.DOCUMENTO_REF, '') <> ''
+                ) THEN 1 ELSE 0 END as IND_TIENE_REF_CLICKABLE"),
+                DB::raw("CASE WHEN EXISTS (
+                    SELECT 1 
+                    FROM WEB.asientomovimientos MOV 
+                    WHERE MOV.COD_ASIENTO = AST.COD_ASIENTO 
+                      AND MOV.COD_ESTADO = 1 
+                      AND ISNULL(MOV.DOCUMENTO_REF, '') <> ''
+                ) THEN 1 ELSE 0 END as IND_TIENE_DOC_REF")
+            )
+            ->orderBy('AST.FEC_ASIENTO', 'asc')
+            ->orderBy('AST.COD_ASIENTO', 'asc')
+            ->get();
 
         $data = [];
         foreach ($listaasiento as $item) {
             $tipo = trim($item->TXT_CATEGORIA_TIPO_DOCUMENTO);
             $serie = trim($item->NRO_SERIE);
             $doc = trim($item->NRO_DOC);
-            $docTxt = (!empty($serie) || !empty($doc))
-                ? ((!empty($tipo) ? substr($tipo, 0, 2) . '/' : '') . $serie . ($serie && $doc ? '-' : '') . $doc)
-                : ($item->TXT_CATEGORIA_TIPO_ASIENTO . '/' . $item->NRO_ASIENTO);
+            $abrevTipo = !empty($tipo) ? substr($tipo, 0, 3) . '. ' : '';
+            $serieDoc = (!empty($serie) || !empty($doc)) ? ($serie . ($serie && $doc ? '-' : '') . $doc) : '';
+            $docTxt = !empty($serieDoc)
+                ? ($abrevTipo ? $abrevTipo . ' /  ' . $serieDoc : $serieDoc)
+                : '-';
+
+            $txtRef = trim($item->TXT_REFERENCIA);
 
             $sRef = trim($item->NRO_SERIE_REF);
             $dRef = trim($item->NRO_DOC_REF);
-            $refTxt = (!empty($sRef) || !empty($dRef)) ? ($sRef . ($sRef && $dRef ? '-' : '') . $dRef) : '-';
-
             $tipoRef = trim($item->TXT_CATEGORIA_TIPO_DOCUMENTO_REF);
-            $ncndRef = (!empty($tipoRef) || !empty($sRef)) ? trim($tipoRef . ' ' . $sRef . '-' . $dRef) : '-';
-
-            $completo = (!empty($tipo) && (!empty($serie) || !empty($doc)))
-                ? ($tipo . ' ' . $serie . '-' . $doc)
-                : (trim($item->TXT_GLOSA) ?: '-');
+            $abrevTipoRef = !empty($tipoRef) ? substr($tipoRef, 0, 3) . '. ' : '';
+            $serieDocRef = (!empty($sRef) || !empty($dRef)) ? ($sRef . ($sRef && $dRef ? '-' : '') . $dRef) : '';
+            $ncndRef = !empty($serieDocRef)
+                ? ($abrevTipoRef ? $abrevTipoRef . ' /  ' . $serieDocRef : $serieDocRef)
+                : (!empty($tipoRef) ? $tipoRef : '-');
 
             $data[] = [
-                'COD_ASIENTO'    => $item->COD_ASIENTO,
-                'AUX'            => trim($item->TXT_CATEGORIA_TIPO_ASIENTO) ?: '-',
-                'FEC_ASIENTO'    => $item->FEC_ASIENTO ? date('d/m/Y', strtotime($item->FEC_ASIENTO)) : '-',
-                'NRO_ASIENTO'    => trim($item->NRO_ASIENTO) ?: $item->COD_ASIENTO,
-                'DOCUMENTO_TXT'  => $docTxt,
-                'ID_REFE'        => trim($item->COD_EMPR_CLI) ?: trim($item->COD_ASIENTO),
+                'COD_ASIENTO'                  => $item->COD_ASIENTO,
+                'AUX'                          => trim($item->TXT_CATEGORIA_TIPO_ASIENTO) ?: '-',
+                'FEC_ASIENTO'                  => $item->FEC_ASIENTO ? date('d/m/Y', strtotime($item->FEC_ASIENTO)) : '-',
+                'COMPRO'                       => $item->COD_ASIENTO,
+                'TXT_CATEGORIA_TIPO_DOCUMENTO' => trim($item->TXT_CATEGORIA_TIPO_DOCUMENTO) ?: '-',
+                'DOCUMENTO_TXT'                => $docTxt,
+                'RUC_CLI'        => trim($item->RUC_CLI) ?: '-',
                 'TXT_EMPR_CLI'   => trim($item->TXT_EMPR_CLI) ?: '-',
-                'NRO_REFERENCIA' => $refTxt,
-                'REF_FACTURA'    => $ncndRef,
-                'DOC_COMPLETO'   => $completo,
-                'IND_ANULADO'    => $item->IND_ANULADO,
-                'IND_EXTORNO'    => $item->IND_EXTORNO,
-                'DT_RowAttr'     => [
+                'TXT_GLOSA'      => trim($item->TXT_GLOSA) ?: '-',
+                'TXT_REFERENCIA' => $txtRef ?: '-',
+                'NCND_REF_TXT'                 => $ncndRef,
+                'IND_ANULADO'                  => $item->IND_ANULADO,
+                'IND_EXTORNO'                  => $item->IND_EXTORNO,
+                'IND_TIENE_REF_CLICKABLE'      => (int)$item->IND_TIENE_REF_CLICKABLE,
+                'IND_TIENE_DOC_REF'            => (int)$item->IND_TIENE_DOC_REF,
+                'DT_RowAttr'                   => [
                     'data-asiento-id' => $item->COD_ASIENTO,
                     'style'           => 'cursor: pointer;'
                 ],
-                'DT_RowClass'    => ($item->IND_EXTORNO == 1 || $item->IND_ANULADO == 1) ? 'fila-asiento fila-desactivada' : 'fila-asiento'
+                'DT_RowClass'                  => (($item->IND_EXTORNO == 1 || $item->IND_ANULADO == 1) ? 'fila-asiento fila-desactivada' : 'fila-asiento')
+                                                . ($item->IND_TIENE_REF_CLICKABLE == 1 ? ' fila-con-enlace-ref' : '')
             ];
         }
 
@@ -312,13 +335,150 @@ class LibrosContablesController extends Controller
         $total_debe_me  = $movimientos->sum('CAN_DEBE_ME');
         $total_haber_me = $movimientos->sum('CAN_HABER_ME');
 
+        $codTipo = trim($asiento->COD_CATEGORIA_TIPO_ASIENTO);
+        $txtTipo = strtoupper(trim($asiento->TXT_CATEGORIA_TIPO_ASIENTO));
+        $esCajaBanco = in_array($codTipo, ['TAS0000000000001', 'TAS0000000000002'])
+                    || stripos($txtTipo, 'CAJA') !== false
+                    || stripos($txtTipo, 'BANCO') !== false;
+
+        // Buscar coincidencias donde DOCUMENTO_REF de los movimientos coincide con TXT_REFERENCIA de WEB.asientos (COD_ESTADO = 1)
+        $asientosReferenciados = [];
+        $documentosRef = $movimientos->pluck('DOCUMENTO_REF')
+            ->map(function ($item) { return trim($item); })
+            ->filter(function ($item) { return !empty($item); })
+            ->unique()
+            ->values()
+            ->toArray();
+
+        if (!empty($documentosRef)) {
+            $asientosRef = DB::table('WEB.asientos as AST')
+                ->whereIn('AST.TXT_REFERENCIA', $documentosRef)
+                ->where('AST.COD_ESTADO', 1)
+                ->select(
+                    'AST.COD_ASIENTO',
+                    'AST.NRO_ASIENTO',
+                    'AST.TXT_CATEGORIA_TIPO_ASIENTO',
+                    'AST.TXT_CATEGORIA_TIPO_DOCUMENTO',
+                    'AST.NRO_SERIE',
+                    'AST.NRO_DOC',
+                    'AST.TXT_REFERENCIA',
+                    'AST.TXT_GLOSA',
+                    'AST.FEC_ASIENTO'
+                )
+                ->get();
+
+            foreach ($asientosRef as $ar) {
+                $keyRef = trim($ar->TXT_REFERENCIA);
+                $asientosReferenciados[$keyRef] = $ar;
+            }
+        }
+
         return View::make('libroscontables.ajax.adetalleasiento', [
-            'asiento'        => $asiento,
-            'movimientos'    => $movimientos,
-            'total_debe_mn'  => $total_debe_mn,
-            'total_haber_mn' => $total_haber_mn,
-            'total_debe_me'  => $total_debe_me,
-            'total_haber_me' => $total_haber_me,
+            'asiento'               => $asiento,
+            'movimientos'           => $movimientos,
+            'total_debe_mn'         => $total_debe_mn,
+            'total_haber_mn'        => $total_haber_mn,
+            'total_debe_me'         => $total_debe_me,
+            'total_haber_me'        => $total_haber_me,
+            'esCajaBanco'           => $esCajaBanco,
+            'asientosReferenciados' => $asientosReferenciados,
+        ]);
+    }
+
+    /**
+     * Cargar un Asiento Referenciado específico para la tabla superior
+     */
+    public function actionAjaxCargarAsientoReferenciado(Request $request)
+    {
+        $cod_asiento = $request->input('cod_asiento');
+
+        if (empty($cod_asiento)) {
+            return Response::json(['success' => false, 'mensaje' => 'Código de asiento no proporcionado.']);
+        }
+
+        $item = DB::table('WEB.asientos as AST')
+            ->leftJoin('STD.EMPRESA as EMP', 'EMP.COD_EMPR', '=', 'AST.COD_EMPR_CLI')
+            ->where('AST.COD_ASIENTO', $cod_asiento)
+            ->where('AST.COD_ESTADO', 1)
+            ->select(
+                'AST.*',
+                'EMP.NRO_DOCUMENTO as RUC_CLI',
+                DB::raw("CASE WHEN EXISTS (
+                    SELECT 1 
+                    FROM WEB.asientomovimientos MOV 
+                    INNER JOIN WEB.asientos AST_REF ON AST_REF.TXT_REFERENCIA = MOV.DOCUMENTO_REF AND AST_REF.COD_ESTADO = 1
+                    WHERE MOV.COD_ASIENTO = AST.COD_ASIENTO 
+                      AND MOV.COD_ESTADO = 1 
+                      AND ISNULL(MOV.DOCUMENTO_REF, '') <> ''
+                ) THEN 1 ELSE 0 END as IND_TIENE_REF_CLICKABLE"),
+                DB::raw("CASE WHEN EXISTS (
+                    SELECT 1 
+                    FROM WEB.asientomovimientos MOV 
+                    WHERE MOV.COD_ASIENTO = AST.COD_ASIENTO 
+                      AND MOV.COD_ESTADO = 1 
+                      AND ISNULL(MOV.DOCUMENTO_REF, '') <> ''
+                ) THEN 1 ELSE 0 END as IND_TIENE_DOC_REF")
+            )
+            ->first();
+
+        if (!$item) {
+            return Response::json(['success' => false, 'mensaje' => 'No se encontró el asiento contable referenciado.']);
+        }
+
+        $tipo = trim($item->TXT_CATEGORIA_TIPO_DOCUMENTO);
+        $serie = trim($item->NRO_SERIE);
+        $doc = trim($item->NRO_DOC);
+        $abrevTipo = !empty($tipo) ? substr($tipo, 0, 3) . '. ' : '';
+        $serieDoc = (!empty($serie) || !empty($doc)) ? ($serie . ($serie && $doc ? '-' : '') . $doc) : '';
+        $docTxt = !empty($serieDoc)
+            ? ($abrevTipo ? $abrevTipo . ' /  ' . $serieDoc : $serieDoc)
+            : '-';
+
+        $txtRef = trim($item->TXT_REFERENCIA);
+
+        $sRef = trim($item->NRO_SERIE_REF);
+        $dRef = trim($item->NRO_DOC_REF);
+        $tipoRef = trim($item->TXT_CATEGORIA_TIPO_DOCUMENTO_REF);
+        $abrevTipoRef = !empty($tipoRef) ? substr($tipoRef, 0, 3) . '. ' : '';
+        $serieDocRef = (!empty($sRef) || !empty($dRef)) ? ($sRef . ($sRef && $dRef ? '-' : '') . $dRef) : '';
+        $ncndRef = !empty($serieDocRef)
+            ? ($abrevTipoRef ? $abrevTipoRef . ' /  ' . $serieDocRef : $serieDocRef)
+            : (!empty($tipoRef) ? $tipoRef : '-');
+
+        $row = [
+            'COD_ASIENTO'                  => $item->COD_ASIENTO,
+            'AUX'                          => trim($item->TXT_CATEGORIA_TIPO_ASIENTO) ?: '-',
+            'FEC_ASIENTO'                  => $item->FEC_ASIENTO ? date('d/m/Y', strtotime($item->FEC_ASIENTO)) : '-',
+            'COMPRO'                       => $item->COD_ASIENTO,
+            'TXT_CATEGORIA_TIPO_DOCUMENTO' => trim($item->TXT_CATEGORIA_TIPO_DOCUMENTO) ?: '-',
+            'DOCUMENTO_TXT'                => $docTxt,
+            'RUC_CLI'        => trim($item->RUC_CLI) ?: '-',
+            'TXT_EMPR_CLI'   => trim($item->TXT_EMPR_CLI) ?: '-',
+            'TXT_GLOSA'      => trim($item->TXT_GLOSA) ?: '-',
+            'TXT_REFERENCIA' => $txtRef ?: '-',
+            'NCND_REF_TXT'                 => $ncndRef,
+            'IND_ANULADO'                  => $item->IND_ANULADO,
+            'IND_EXTORNO'                  => $item->IND_EXTORNO,
+            'IND_TIENE_REF_CLICKABLE'      => (int)$item->IND_TIENE_REF_CLICKABLE,
+            'IND_TIENE_DOC_REF'            => (int)$item->IND_TIENE_DOC_REF,
+            'DT_RowAttr'                   => [
+                'data-asiento-id' => $item->COD_ASIENTO,
+                'style'           => 'cursor: pointer;'
+            ],
+            'DT_RowClass'                  => (($item->IND_EXTORNO == 1 || $item->IND_ANULADO == 1) ? 'fila-asiento fila-desactivada' : 'fila-asiento')
+                                            . ($item->IND_TIENE_REF_CLICKABLE == 1 ? ' fila-con-enlace-ref' : '')
+        ];
+
+        return Response::json([
+            'success'    => true,
+            'asiento_id' => $item->COD_ASIENTO,
+            'row'        => $row,
+            'info'       => [
+                'tipo'      => trim($item->TXT_CATEGORIA_TIPO_ASIENTO),
+                'nro'       => trim($item->COD_ASIENTO),
+                'documento' => $docTxt !== '-' ? $docTxt : trim($item->TXT_REFERENCIA),
+                'glosa'     => trim($item->TXT_GLOSA)
+            ]
         ]);
     }
 
@@ -407,25 +567,28 @@ class LibrosContablesController extends Controller
             }
         }
 
-        $asientos = $query->select(
-            'AST.COD_ASIENTO',
-            'AST.TXT_CATEGORIA_TIPO_ASIENTO',
-            'AST.FEC_ASIENTO',
-            'AST.NRO_ASIENTO',
-            'AST.TXT_CATEGORIA_TIPO_DOCUMENTO',
-            'AST.NRO_SERIE',
-            'AST.NRO_DOC',
-            'AST.COD_EMPR_CLI',
-            'AST.TXT_EMPR_CLI',
-            'AST.NRO_SERIE_REF',
-            'AST.NRO_DOC_REF',
-            'AST.CAN_TOTAL_DEBE',
-            'AST.CAN_TOTAL_HABER',
-            'AST.TXT_GLOSA'
-        )
-        ->orderBy('AST.FEC_ASIENTO', 'asc')
-        ->orderBy('AST.NRO_ASIENTO', 'asc')
-        ->get();
+        $asientos = $query->leftJoin('STD.EMPRESA as EMP', 'EMP.COD_EMPR', '=', 'AST.COD_EMPR_CLI')
+            ->select(
+                'AST.COD_ASIENTO',
+                'AST.TXT_CATEGORIA_TIPO_ASIENTO',
+                'AST.FEC_ASIENTO',
+                'AST.NRO_ASIENTO',
+                'AST.TXT_CATEGORIA_TIPO_DOCUMENTO',
+                'AST.NRO_SERIE',
+                'AST.NRO_DOC',
+                'EMP.NRO_DOCUMENTO as RUC_CLI',
+                'AST.TXT_EMPR_CLI',
+                'AST.NRO_SERIE_REF',
+                'AST.NRO_DOC_REF',
+                'AST.TXT_CATEGORIA_TIPO_DOCUMENTO_REF',
+                'AST.TXT_REFERENCIA',
+                'AST.CAN_TOTAL_DEBE',
+                'AST.CAN_TOTAL_HABER',
+                'AST.TXT_GLOSA'
+            )
+            ->orderBy('AST.FEC_ASIENTO', 'asc')
+            ->orderBy('AST.COD_ASIENTO', 'asc')
+            ->get();
 
         $codAsientos = $asientos->pluck('COD_ASIENTO')->toArray();
 
@@ -543,11 +706,11 @@ class LibrosContablesController extends Controller
         $headers = [
             WriterEntityFactory::createCell('ASIENTO', $styleHeader),
             WriterEntityFactory::createCell('FECHA', $styleHeader),
-            WriterEntityFactory::createCell('LIBRO', $styleHeader),
-            WriterEntityFactory::createCell('TIPO DOC.', $styleHeader),
-            WriterEntityFactory::createCell('COMPROBANTE', $styleHeader),
-            WriterEntityFactory::createCell('R.U.C. / ID', $styleHeader),
-            WriterEntityFactory::createCell('RAZÓN SOCIAL / CLIENTE', $styleHeader),
+            WriterEntityFactory::createCell('TIPO ASIENTO', $styleHeader),
+            WriterEntityFactory::createCell('TIPO DOCUMENTO', $styleHeader),
+            WriterEntityFactory::createCell('DOCUMENTO', $styleHeader),
+            WriterEntityFactory::createCell('R.U.C.', $styleHeader),
+            WriterEntityFactory::createCell('RAZÓN SOCIAL / TERCERO', $styleHeader),
             WriterEntityFactory::createCell('CUENTA', $styleHeader),
             WriterEntityFactory::createCell('GLOSA / DESCRIPCIÓN', $styleHeader),
             WriterEntityFactory::createCell('D/H', $styleHeader),
@@ -557,7 +720,9 @@ class LibrosContablesController extends Controller
             WriterEntityFactory::createCell('HABER US$', $styleHeader),
             WriterEntityFactory::createCell('C. COSTO', $styleHeader),
             WriterEntityFactory::createCell('SUB CC', $styleHeader),
-            WriterEntityFactory::createCell('REF. FACTURA', $styleHeader),
+            WriterEntityFactory::createCell('N° REFERENCIA', $styleHeader),
+            WriterEntityFactory::createCell('DOC. REF. (NC/ND)', $styleHeader),
+            WriterEntityFactory::createCell('DOC. REF. MOVIMIENTO', $styleHeader),
         ];
         $writer->addRow(WriterEntityFactory::createRow($headers));
 
@@ -568,21 +733,40 @@ class LibrosContablesController extends Controller
 
         foreach ($asientos as $ast) {
             $fecStr = $ast->FEC_ASIENTO ? date('d/m/Y', strtotime($ast->FEC_ASIENTO)) : '';
-            $docStr = trim($ast->NRO_SERIE) . ($ast->NRO_SERIE && $ast->NRO_DOC ? '-' : '') . trim($ast->NRO_DOC);
+            $tipoDoc = trim($ast->TXT_CATEGORIA_TIPO_DOCUMENTO);
+            $sDoc = trim($ast->NRO_SERIE);
+            $nDoc = trim($ast->NRO_DOC);
+            $abrevTipo = !empty($tipoDoc) ? substr($tipoDoc, 0, 3) . '. ' : '';
+            $serieDoc = (!empty($sDoc) || !empty($nDoc)) ? ($sDoc . ($sDoc && $nDoc ? '-' : '') . $nDoc) : '';
+            $docStr = !empty($serieDoc)
+                ? ($abrevTipo ? $abrevTipo . ' /  ' . $serieDoc : $serieDoc)
+                : '-';
+
+            $txtRef = trim($ast->TXT_REFERENCIA);
+
+            $sRef = trim($ast->NRO_SERIE_REF);
+            $dRef = trim($ast->NRO_DOC_REF);
+            $tipoRef = trim($ast->TXT_CATEGORIA_TIPO_DOCUMENTO_REF);
+            $abrevTipoRef = !empty($tipoRef) ? substr($tipoRef, 0, 3) . '. ' : '';
+            $serieDocRef = (!empty($sRef) || !empty($dRef)) ? ($sRef . ($sRef && $dRef ? '-' : '') . $dRef) : '';
+            $ncndRef = !empty($serieDocRef)
+                ? ($abrevTipoRef ? $abrevTipoRef . ' /  ' . $serieDocRef : $serieDocRef)
+                : (!empty($tipoRef) ? $tipoRef : '-');
+
             $movsAsiento = isset($movimientos[$ast->COD_ASIENTO]) ? $movimientos[$ast->COD_ASIENTO] : [];
 
             if (empty($movsAsiento)) {
                 // Si no tiene movimientos detallados, mostrar solo la fila de cabecera
                 $cells = [
-                    WriterEntityFactory::createCell($ast->NRO_ASIENTO ?: $ast->COD_ASIENTO, $styleData),
+                    WriterEntityFactory::createCell($ast->COD_ASIENTO, $styleData),
                     WriterEntityFactory::createCell($fecStr, $styleData),
                     WriterEntityFactory::createCell(trim($ast->TXT_CATEGORIA_TIPO_ASIENTO), $styleData),
-                    WriterEntityFactory::createCell(trim($ast->TXT_CATEGORIA_TIPO_DOCUMENTO), $styleData),
+                    WriterEntityFactory::createCell(trim($ast->TXT_CATEGORIA_TIPO_DOCUMENTO) ?: '-', $styleData),
                     WriterEntityFactory::createCell($docStr, $styleData),
-                    WriterEntityFactory::createCell(trim($ast->COD_EMPR_CLI), $styleData),
-                    WriterEntityFactory::createCell(trim($ast->TXT_EMPR_CLI), $styleData),
+                    WriterEntityFactory::createCell(trim($ast->RUC_CLI) ?: '-', $styleData),
+                    WriterEntityFactory::createCell(trim($ast->TXT_EMPR_CLI) ?: '-', $styleData),
                     WriterEntityFactory::createCell('-', $styleData),
-                    WriterEntityFactory::createCell($ast->TXT_GLOSA, $styleData),
+                    WriterEntityFactory::createCell(trim($ast->TXT_GLOSA) ?: '-', $styleData),
                     WriterEntityFactory::createCell('-', $styleData),
                     WriterEntityFactory::createCell(number_format((float)$ast->CAN_TOTAL_DEBE, 2, '.', ''), $styleNumber),
                     WriterEntityFactory::createCell(number_format((float)$ast->CAN_TOTAL_HABER, 2, '.', ''), $styleNumber),
@@ -590,6 +774,8 @@ class LibrosContablesController extends Controller
                     WriterEntityFactory::createCell('0.00', $styleNumber),
                     WriterEntityFactory::createCell('-', $styleData),
                     WriterEntityFactory::createCell('-', $styleData),
+                    WriterEntityFactory::createCell($txtRef ?: '-', $styleData),
+                    WriterEntityFactory::createCell($ncndRef, $styleData),
                     WriterEntityFactory::createCell('-', $styleData),
                 ];
                 $writer->addRow(WriterEntityFactory::createRow($cells));
@@ -608,16 +794,18 @@ class LibrosContablesController extends Controller
                     $granTotalHaberMe += $haberMe;
 
                     $dh = $debeMn > 0 ? 'D' : 'H';
-                    $refDoc = trim($ast->NRO_SERIE_REF) ? trim($ast->NRO_SERIE_REF) . '-' . trim($ast->NRO_DOC_REF) : '-';
+                    $rucItem = trim($mov->RUC_REF) ?: (trim($ast->RUC_CLI) ?: '-');
+                    $nomItem = trim($mov->NOM_REF) ?: (trim($ast->TXT_EMPR_CLI) ?: '-');
+                    $refItem = trim($mov->DOCUMENTO_REF) ?: '-';
 
                     $cells = [
-                        WriterEntityFactory::createCell($ast->NRO_ASIENTO ?: $ast->COD_ASIENTO, $styleData),
+                        WriterEntityFactory::createCell($ast->COD_ASIENTO, $styleData),
                         WriterEntityFactory::createCell($fecStr, $styleData),
                         WriterEntityFactory::createCell(trim($ast->TXT_CATEGORIA_TIPO_ASIENTO), $styleData),
-                        WriterEntityFactory::createCell(trim($ast->TXT_CATEGORIA_TIPO_DOCUMENTO), $styleData),
+                        WriterEntityFactory::createCell(trim($ast->TXT_CATEGORIA_TIPO_DOCUMENTO) ?: '-', $styleData),
                         WriterEntityFactory::createCell($docStr, $styleData),
-                        WriterEntityFactory::createCell(trim($mov->RUC_REF) ?: trim($ast->COD_EMPR_CLI), $styleData),
-                        WriterEntityFactory::createCell(trim($mov->NOM_REF) ?: trim($ast->TXT_EMPR_CLI), $styleData),
+                        WriterEntityFactory::createCell($rucItem, $styleData),
+                        WriterEntityFactory::createCell($nomItem, $styleData),
                         WriterEntityFactory::createCell($mov->TXT_CUENTA_CONTABLE, $styleData),
                         WriterEntityFactory::createCell($mov->TXT_GLOSA, $styleData),
                         WriterEntityFactory::createCell($dh, $styleData),
@@ -625,9 +813,11 @@ class LibrosContablesController extends Controller
                         WriterEntityFactory::createCell(number_format($haberMn, 2, '.', ''), $styleNumber),
                         WriterEntityFactory::createCell(number_format($debeMe, 2, '.', ''), $styleNumber),
                         WriterEntityFactory::createCell(number_format($haberMe, 2, '.', ''), $styleNumber),
-                        WriterEntityFactory::createCell($mov->C_COSTO ?: '', $styleData),
-                        WriterEntityFactory::createCell($mov->SUB_CC ?: '', $styleData),
-                        WriterEntityFactory::createCell($refDoc, $styleData),
+                        WriterEntityFactory::createCell($mov->C_COSTO ?: '-', $styleData),
+                        WriterEntityFactory::createCell($mov->SUB_CC ?: '-', $styleData),
+                        WriterEntityFactory::createCell($txtRef ?: '-', $styleData),
+                        WriterEntityFactory::createCell($ncndRef, $styleData),
+                        WriterEntityFactory::createCell($refItem, $styleData),
                     ];
                     $writer->addRow(WriterEntityFactory::createRow($cells));
                 }
@@ -650,6 +840,8 @@ class LibrosContablesController extends Controller
             WriterEntityFactory::createCell(number_format($granTotalHaberMn, 2, '.', ''), $styleTotal),
             WriterEntityFactory::createCell(number_format($granTotalDebeMe, 2, '.', ''), $styleTotal),
             WriterEntityFactory::createCell(number_format($granTotalHaberMe, 2, '.', ''), $styleTotal),
+            WriterEntityFactory::createCell('', $styleTotal),
+            WriterEntityFactory::createCell('', $styleTotal),
             WriterEntityFactory::createCell('', $styleTotal),
             WriterEntityFactory::createCell('', $styleTotal),
             WriterEntityFactory::createCell('', $styleTotal),
@@ -832,7 +1024,7 @@ class LibrosContablesController extends Controller
             WriterEntityFactory::createCell('Libro / Auxiliar:', $styleMetaLabel),
             WriterEntityFactory::createCell(trim($asiento->TXT_CATEGORIA_TIPO_ASIENTO), $styleMetaValue),
             WriterEntityFactory::createCell('N° Asiento / Compro:', $styleMetaLabel),
-            WriterEntityFactory::createCell(trim($asiento->NRO_ASIENTO ?: $asiento->COD_ASIENTO), $styleMetaValue),
+            WriterEntityFactory::createCell(trim($asiento->COD_ASIENTO), $styleMetaValue),
             WriterEntityFactory::createCell('Fecha Contable:', $styleMetaLabel),
             WriterEntityFactory::createCell($fecAsiento, $styleMetaValue),
         ]));
@@ -869,12 +1061,12 @@ class LibrosContablesController extends Controller
             WriterEntityFactory::createCell('T_M', $styleHeader),
             WriterEntityFactory::createCell('DEBE S/', $styleHeader),
             WriterEntityFactory::createCell('HABER S/', $styleHeader),
-            WriterEntityFactory::createCell('REFERENCIA', $styleHeader),
+            WriterEntityFactory::createCell('DOCUMENTO_REF', $styleHeader),
             WriterEntityFactory::createCell('C_COSTO', $styleHeader),
             WriterEntityFactory::createCell('SUB_CC', $styleHeader),
             WriterEntityFactory::createCell('DEBE US$', $styleHeader),
             WriterEntityFactory::createCell('HABER US$', $styleHeader),
-            WriterEntityFactory::createCell('ID. REF', $styleHeader),
+            WriterEntityFactory::createCell('COD_EMPR_CLI_REF', $styleHeader),
             WriterEntityFactory::createCell('NOMBRE / RAZÓN SOCIAL', $styleHeader),
             WriterEntityFactory::createCell('RUC', $styleHeader),
         ];
@@ -899,9 +1091,9 @@ class LibrosContablesController extends Controller
 
             $dh = $debeMn > 0 ? 'D' : ($haberMn > 0 ? 'H' : '-');
             $tm = $mov->IND_PRODUCTO == '2' ? '*' : '';
-            $refMov = trim($asiento->NRO_SERIE) ? trim($asiento->NRO_SERIE) . '-' . trim($asiento->NRO_DOC) : trim($asiento->TXT_REFERENCIA);
-            $nomMov = trim($mov->NOM_REF) ?: (trim($asiento->NOM_EMPR_CLI) ?: trim($asiento->TXT_EMPR_CLI));
-            $rucMov = trim($mov->RUC_REF) ?: trim($asiento->RUC_CLI);
+            $refMov = trim($mov->DOCUMENTO_REF) ?: '-';
+            $nomMov = trim($mov->NOM_REF);
+            $rucMov = trim($mov->RUC_REF);
 
             $cells = [
                 WriterEntityFactory::createCell($mov->TXT_CUENTA_CONTABLE, $styleData),
@@ -910,14 +1102,14 @@ class LibrosContablesController extends Controller
                 WriterEntityFactory::createCell($tm, $styleDataCenter),
                 WriterEntityFactory::createCell(number_format($debeMn, 2, '.', ''), $styleNumber),
                 WriterEntityFactory::createCell(number_format($haberMn, 2, '.', ''), $styleNumber),
-                WriterEntityFactory::createCell($refMov ?: '-', $styleData),
-                WriterEntityFactory::createCell($mov->C_COSTO ?: '-', $styleDataCenter),
-                WriterEntityFactory::createCell($mov->SUB_CC ?: '-', $styleDataCenter),
+                WriterEntityFactory::createCell($refMov, $styleData),
+                WriterEntityFactory::createCell($mov->C_COSTO ?: '', $styleDataCenter),
+                WriterEntityFactory::createCell($mov->SUB_CC ?: '', $styleDataCenter),
                 WriterEntityFactory::createCell(number_format($debeMe, 2, '.', ''), $styleNumber),
                 WriterEntityFactory::createCell(number_format($haberMe, 2, '.', ''), $styleNumber),
-                WriterEntityFactory::createCell(trim($mov->COD_EMPR_CLI_REF) ?: '-', $styleData),
-                WriterEntityFactory::createCell($nomMov ?: '-', $styleData),
-                WriterEntityFactory::createCell($rucMov ?: '-', $styleData),
+                WriterEntityFactory::createCell(trim($mov->COD_EMPR_CLI_REF) ?: '-', $styleDataCenter),
+                WriterEntityFactory::createCell($nomMov, $styleData),
+                WriterEntityFactory::createCell($rucMov, $styleData),
             ];
             $writer->addRow(WriterEntityFactory::createRow($cells));
         }
