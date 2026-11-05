@@ -81,7 +81,85 @@
           cursor: not-allowed !important;
           opacity: 0.7;
       }
+      /* Fila clickeable para ver detalle de asiento modelo */
+      .fila-modelo-registro {
+          cursor: pointer;
+          transition: background-color 0.2s ease;
+      }
+      .fila-modelo-registro:hover {
+          background-color: #ebf5fb !important;
+      }
+      .fila-modelo-registro.fila-seleccionada {
+          background-color: #d4e6f1 !important;
+          border-left: 4px solid #3498db !important;
+      }
+      .premium-controls .dataTables_length {
+          text-align: left;
+      }
+      .premium-controls .dataTables_length label {
+          font-weight: 500;
+          color: #4b6584;
+          margin-bottom: 0;
+      }
+      .premium-controls .dataTables_length select {
+          border-radius: 4px;
+          border: 1px solid #d1d8e0;
+          padding: 4px 8px;
+          height: 32px;
+          margin: 0 4px;
+          background: #fff;
+      }
+      .premium-controls .dataTables_filter {
+          text-align: center !important;
+      }
+      .premium-controls .dataTables_filter label {
+          font-weight: 600;
+          color: #2c3e50;
+          margin-bottom: 0;
+          display: inline-block;
+      }
+      .premium-controls .dataTables_filter input {
+          margin-left: 8px;
+          border-radius: 20px;
+          border: 1px solid #d1d8e0;
+          padding: 5px 16px;
+          height: 34px;
+          min-width: 230px;
+          outline: none;
+          background: #ffffff;
+          box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+          transition: all 0.2s ease;
+      }
+      .premium-controls .dataTables_filter input:focus {
+          border-color: #3498db;
+          box-shadow: 0 0 6px rgba(52, 152, 219, 0.35);
+      }
+      .premium-controls .dt-buttons {
+          text-align: right !important;
+          float: right !important;
+      }
+      .btn-dt-excel {
+          background-color: #1e7e34 !important;
+          border-color: #1c7430 !important;
+          color: #ffffff !important;
+          font-weight: bold !important;
+          padding: 6px 16px !important;
+          border-radius: 5px !important;
+          box-shadow: 0 2px 5px rgba(30, 126, 52, 0.25) !important;
+          transition: all 0.2s ease !important;
+          font-size: 12px !important;
+          display: inline-flex !important;
+          align-items: center !important;
+      }
+      .btn-dt-excel:hover, .btn-dt-excel:focus {
+          background-color: #155724 !important;
+          border-color: #10401a !important;
+          color: #ffffff !important;
+          box-shadow: 0 4px 8px rgba(21, 87, 36, 0.35) !important;
+          transform: translateY(-1px);
+      }
     </style>
+    <link rel="stylesheet" type="text/css" href="{{ asset('public/lib/datatables/plugins/buttons/css/buttons.bootstrap.css') }}"/>
 @stop
 @section('section')
 
@@ -203,6 +281,13 @@
                                                 'id'          => 'cod_asiento_modelo',
                                                 'data-aw'     => '6'
                                               ]) !!}
+                            <!-- Contenedor Informativo Pequeño de Cuentas Contables -->
+                            <div id="info-cuentas-asiento-modelo" style="display: none; margin-top: 8px; padding: 8px 12px; background: #f8f9fa; border-left: 3px solid #3498db; border-radius: 4px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                              <div style="font-weight: bold; font-size: 11px; margin-bottom: 4px; color: #2c3e50;">
+                                <i class="mdi mdi-information-outline"></i> Cuentas Configuradas:
+                              </div>
+                              <div id="info-cuentas-contenido" style="font-size: 11px; color: #555;"></div>
+                            </div>
                           </div>
                         </div>
 
@@ -231,6 +316,24 @@
 
                   <div class='listajax'>
                     @include('modeloregistro.ajax.alistamodeloregistro')
+                  </div>
+
+                  <!-- Grid Inferior: Detalle de Cuentas Contables del Asiento Modelo -->
+                  <div id="contenedor-detalle-cuentas-modelo" style="display: none; margin-top: 30px;">
+                    <div class="panel panel-default" style="border: 1px solid #dce4ec; border-radius: 8px; box-shadow: 0 4px 14px rgba(0,0,0,0.08); overflow: hidden;">
+                      <div class="panel-heading" style="background-color: #2c3e50; color: #ffffff; padding: 12px 20px; border-bottom: none; display: flex; justify-content: space-between; align-items: center;">
+                        <span style="font-size: 14px; font-weight: bold; letter-spacing: 0.3px;">
+                          <i class="mdi mdi-format-list-bulleted" style="margin-right: 6px; font-size: 16px;"></i>
+                          Detalle de Cuentas Contables: <span id="titulo-asiento-modelo-detalle" style="color: #1abc9c; font-weight: bold;"></span>
+                        </span>
+                        <button type="button" class="btn btn-default btn-xs" id="btn-cerrar-panel-cuentas" title="Cerrar detalle" style="background: rgba(255,255,255,0.15); border: 1px solid rgba(255,255,255,0.3); color: #fff; font-weight: bold; padding: 4px 10px; border-radius: 4px;">
+                          <i class="mdi mdi-close"></i> Cerrar
+                        </button>
+                      </div>
+                      <div class="panel-body" id="body-detalle-cuentas-modelo" style="padding: 15px; background: #fff;">
+                        <!-- Se carga vía AJAX -->
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -363,12 +466,131 @@
 
       // DataTable
       $('#modeloregistrodetalle').addClass('premium-table').DataTable({
-          dom: "<'row premium-controls'<'col-sm-6'l><'col-sm-6'f>>" +
+          dom: "<'row premium-controls'<'col-sm-4 text-left'l><'col-sm-4 text-center'f><'col-sm-4 text-right'B>>" +
                "<'premium-table-wrapper'tr>" +
                "<'row premium-pagination'<'col-sm-5'i><'col-sm-7'p>>",
+          buttons: [
+              {
+                  text: '<i class="mdi mdi-file-excel" style="margin-right: 5px; font-size: 14px;"></i> Exportar a Excel',
+                  className: 'btn btn-success btn-sm btn-dt-excel',
+                  action: function (e, dt, node, config) {
+                      var buscar = dt.search() || '';
+                      var url = '{{ url("/descargar-excel-modelo-registro/".$idopcion) }}';
+                      if (buscar) {
+                          url += '?buscar=' + encodeURIComponent(buscar);
+                      }
+                      window.location.href = url;
+                  }
+              }
+          ],
           lengthMenu: [[10, 25, 50, -1], [10, 25, 50, 'Todos']],
           pageLength: 10, searching: true, responsive: true, autoWidth: false,
           language: { url: '//cdn.datatables.net/plug-ins/1.10.21/i18n/Spanish.json' }
+      });
+
+      // Cuentas informativas al seleccionar en el combo Asiento Modelo
+      $('#cod_asiento_modelo').on('change', function() {
+          var idAsiento = $(this).val();
+          var infoBox = $('#info-cuentas-asiento-modelo');
+          var infoContenido = $('#info-cuentas-contenido');
+
+          if (!idAsiento) {
+              infoBox.slideUp('fast');
+              infoContenido.empty();
+              return;
+          }
+
+          infoContenido.html('<i class="mdi mdi-spinner mdi-spin"></i> Cargando cuentas...');
+          infoBox.slideDown('fast');
+
+          $.ajax({
+              url: '{{ url("/ajax-detalle-cuentas-asiento-modelo") }}',
+              type: 'POST',
+              data: {
+                  _token: $('input[name="_token"]').val(),
+                  asiento_modelo_id: idAsiento
+              },
+              success: function(resp) {
+                  if (resp.success && resp.cuentas && resp.cuentas.length > 0) {
+                      var html = '<div style="display: flex; flex-wrap: wrap; gap: 5px; margin-top: 3px;">';
+                      $.each(resp.cuentas, function(i, c) {
+                          var isDebe = (c.partida === 'DEBE');
+                          var badgeStyle = isDebe 
+                              ? 'background-color: #d9edf7; color: #245269; border: 1px solid #bce8f1;' 
+                              : 'background-color: #fcf8e3; color: #8a6d3b; border: 1px solid #faebcc;';
+                          html += '<span style="display: inline-block; padding: 2px 7px; border-radius: 3px; ' + badgeStyle + ' font-size: 11px; margin-right: 4px; margin-bottom: 4px;">' +
+                                  '<b>' + c.partida + ':</b> ' + c.nro_cuenta + ' - ' + c.nombre +
+                                  '</span>';
+                      });
+                      html += '</div>';
+                      infoContenido.html(html);
+                  } else {
+                      infoContenido.html('<span class="text-muted"><i class="mdi mdi-alert-circle-outline"></i> Sin cuentas contables configuradas</span>');
+                  }
+              },
+              error: function() {
+                  infoContenido.html('<span class="text-danger">Error al consultar cuentas.</span>');
+              }
+          });
+      });
+
+      // Clic en toda la fila para desplegar grid inferior de cuentas contables
+      $('#modeloregistrodetalle tbody').on('click', 'tr.fila-modelo-registro', function(e) {
+          // Ignorar clic si se hizo sobre botones de acción o switches de estado
+          if ($(e.target).closest('.btn, .toggle-estado, a, button, input').length > 0) {
+              return;
+          }
+
+          var tr = $(this);
+          var idAsiento = tr.data('asiento_modelo_id');
+          var nomAsiento = tr.data('asiento_modelo_nombre') || 'Asiento Modelo';
+
+          if (!idAsiento) {
+              $.alert({
+                  title: 'Información',
+                  content: 'Esta fila no tiene un Asiento Modelo asociado.',
+                  type: 'orange'
+              });
+              return;
+          }
+
+          // Resaltar fila seleccionada
+          $('.fila-modelo-registro').removeClass('fila-seleccionada');
+          tr.addClass('fila-seleccionada');
+
+          $('#titulo-asiento-modelo-detalle').text(nomAsiento);
+          $('#body-detalle-cuentas-modelo').html('<div class="text-center" style="padding: 30px;"><i class="mdi mdi-spinner mdi-spin" style="font-size: 32px; color: #3498db;"></i><p style="margin-top: 10px; font-weight: bold; color: #555;">Cargando cuentas contables...</p></div>');
+          $('#contenedor-detalle-cuentas-modelo').slideDown('fast');
+
+          // Desplazamiento suave hacia el grid inferior
+          $('html, body').animate({
+              scrollTop: $('#contenedor-detalle-cuentas-modelo').offset().top - 80
+          }, 400);
+
+          $.ajax({
+              url: '{{ url("/ajax-detalle-cuentas-asiento-modelo") }}',
+              type: 'POST',
+              data: {
+                  _token: $('input[name="_token"]').val(),
+                  asiento_modelo_id: idAsiento
+              },
+              success: function(resp) {
+                  if (resp.html) {
+                      $('#body-detalle-cuentas-modelo').html(resp.html);
+                  } else {
+                      $('#body-detalle-cuentas-modelo').html('<div class="alert alert-info">No se encontraron cuentas configuradas.</div>');
+                  }
+              },
+              error: function() {
+                  $('#body-detalle-cuentas-modelo').html('<div class="alert alert-danger">Error al cargar las cuentas contables.</div>');
+              }
+          });
+      });
+
+      // Botón para cerrar el grid inferior
+      $('#btn-cerrar-panel-cuentas').on('click', function() {
+          $('#contenedor-detalle-cuentas-modelo').slideUp('fast');
+          $('.fila-modelo-registro').removeClass('fila-seleccionada');
       });
 
       // Toggle activo/inactivo en tabla

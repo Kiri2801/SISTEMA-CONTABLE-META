@@ -65,5 +65,13 @@
     <script src="{{ asset('public/js/general/jquery-confirm.min.js?v='.$version) }}" type="text/javascript"></script>
     @yield('script')
 
+    <script type="text/javascript">
+        $(document).ready(function () {
+            if (typeof App !== 'undefined' && !$('.be-left-sidebar').data('beagle-init')) {
+                $('.be-left-sidebar').data('beagle-init', true);
+                App.init();
+            }
+        });
+    </script>
   </body>
 </html>

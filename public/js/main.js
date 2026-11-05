@@ -53,54 +53,51 @@ var App = (function () {
         }
 
         /*Open sub-menu functionality*/
-        firstAnchor.on("click", function (e) {
+        firstAnchor.off("click").on("click", function (e) {
 
             var $el = $(this), $open, $speed = config.leftSidebarSlideSpeed;
             var $li = $el.parent();
             var $subMenu = $el.next();
 
-            $open = $li.siblings(".open");
-
-            if ($open) {
-
-                $open.find('> ul:visible').slideUp({
-                    duration: $speed, complete: function () {
-                        $open.toggleClass('open');
-                        $(this).removeAttr('style');
-                        updateScroller();
-                    }
-                });
-            }
-
-            if ($li.hasClass('open')) {
-
-                $subMenu.slideUp({
-                    duration: $speed, complete: function () {
-                        $li.toggleClass('open');
-                        $(this).removeAttr('style');
-                        updateScroller();
-                    }
-                });
-            } else {
-
-                $subMenu.slideDown({
-                    duration: $speed, complete: function () {
-                        $li.toggleClass('open');
-                        $(this).removeAttr('style');
-                        updateScroller();
-                    }
-                });
-            }
-
-            //If current element has children stop link action
-            if ($el.next().is('ul')) {
+            // Si el elemento tiene un submenú (ul), evitar navegación y alternar mostrar/ocultar
+            if ($subMenu.is('ul')) {
                 e.preventDefault();
+
+                $open = $li.siblings(".open");
+
+                if ($open.length) {
+                    $open.find('> ul:visible').slideUp({
+                        duration: $speed, complete: function () {
+                            $(this).closest('li.open').removeClass('open');
+                            $(this).removeAttr('style');
+                            updateScroller();
+                        }
+                    });
+                }
+
+                if ($li.hasClass('open')) {
+                    $subMenu.slideUp({
+                        duration: $speed, complete: function () {
+                            $li.removeClass('open');
+                            $(this).removeAttr('style');
+                            updateScroller();
+                        }
+                    });
+                } else {
+                    $subMenu.slideDown({
+                        duration: $speed, complete: function () {
+                            $li.addClass('open');
+                            $(this).removeAttr('style');
+                            updateScroller();
+                        }
+                    });
+                }
             }
 
         });
 
-        /*Calculate sidebar tree active & open classes*/
-        $("li.active", leftSidebar).parents(".parent").addClass("active open");
+        /*Calculate sidebar tree active & open classes - mostrar submenu sin seleccionar el menu padre*/
+        $("li.active", leftSidebar).parents(".parent").addClass("open");
 
         /*Scrollbar plugin init when left sidebar is fixed*/
         if (wrapper.hasClass("be-fixed-sidebar")) {
@@ -115,7 +112,7 @@ var App = (function () {
         }
 
         /*Toggle sidebar on small devices*/
-        lsToggle.on('click', function (e) {
+        lsToggle.off('click').on('click', function (e) {
             var spacer = $(this).next('.left-sidebar-spacer'), toggleBtn = $(this);
             toggleBtn.toggleClass('open');
             spacer.slideToggle(config.leftSidebarToggleSpeed, function () {
