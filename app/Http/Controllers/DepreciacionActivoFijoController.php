@@ -588,6 +588,7 @@ class DepreciacionActivoFijoController extends Controller
 									->where('WEB.depreciacionesactivosfijos.anio','=',$anio)                        
 									->where('WEB.categoriaactivofijo.id','=',$idcategoria)                        
 									->where('WEB.activosfijos.ESTADO','=','OPERATIVO')//SOLO OPERATIVOS
+									->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 									->groupBy( 'WEB.categoriaactivofijo.id',
 												'WEB.categoriaactivofijo.nombre',
 												'WEB.activosfijos.cuenta_debe',
@@ -903,6 +904,7 @@ class DepreciacionActivoFijoController extends Controller
 								->select('WEB.categoriaactivofijo.id', 'WEB.categoriaactivofijo.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
 								->where('WEB.depreciacionesactivosfijos.mes','=',$periodo->COD_MES)
 								->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)                        
+								->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 								->groupBy('WEB.categoriaactivofijo.id', 'WEB.categoriaactivofijo.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 								->get();
 
@@ -915,6 +917,7 @@ class DepreciacionActivoFijoController extends Controller
 									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
 									->where('WEB.depreciacionesactivosfijos.mes','=',$periodo->COD_MES)
 									->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)                        
+									->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
 
@@ -927,6 +930,7 @@ class DepreciacionActivoFijoController extends Controller
 									->join('CMP.DOCUMENTO_CTBLE','WEB.activosfijos.cod_documento_ctble','=','CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE')
 									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.base_de_calculo as monto', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')                                 
 									->where('CMP.DOCUMENTO_CTBLE.FEC_EMISION','<',$periodo->COD_ANIO.'-01-01')                        
+									->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.base_de_calculo', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
 				//dd($activosFijos);
@@ -940,6 +944,7 @@ class DepreciacionActivoFijoController extends Controller
 									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'), 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')                                 
 									->where('CMP.DOCUMENTO_CTBLE.FEC_EMISION','<',$periodo->COD_ANIO.'-01-01')  
 									->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO-1)                                                                               
+									->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
 				//dd($activosFijos);
@@ -1142,11 +1147,13 @@ class DepreciacionActivoFijoController extends Controller
 
 	public function existe_asientos_apertura_anio($periodo)
 	{
+		$empresa_id = Session::get('empresas_meta')->COD_EMPR;
 		$fecha_inicio = $periodo->COD_ANIO.'-01-01';
 		$fecha_fin = $periodo->COD_ANIO.'-12-31';
 		
 		$asientos_apertura_en_periodo = DB::table('WEB.ASIENTOS')
 							->select('COD_ASIENTO')
+							->where('COD_EMPR','=', $empresa_id)
 							->where('FEC_ASIENTO','>=', $fecha_inicio)
 							->where('FEC_ASIENTO','<=', $fecha_fin)
 							->where('TXT_TIPO_REFERENCIA','=', 'DEPRECIACION')
@@ -1160,11 +1167,13 @@ class DepreciacionActivoFijoController extends Controller
 
 	public function existe_asientos_adquisicion_anio()
 	{
+		$empresa_id = Session::get('empresas_meta')->COD_EMPR;
 		$fecha_inicio = date("Y").'-01-01';
 		$fecha_fin = date("Y").'-12-31';
 		
 		$asientos_adquisicion_en_periodo = DB::table('WEB.ASIENTOS')
 							->select('COD_ASIENTO')
+							->where('COD_EMPR','=', $empresa_id)
 							->where('FEC_ASIENTO','>=', $fecha_inicio)
 							->where('FEC_ASIENTO','<=', $fecha_fin)
 							->where('TXT_TIPO_REFERENCIA','=', 'DEPRECIACION')
