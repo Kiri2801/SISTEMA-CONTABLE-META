@@ -1,21 +1,21 @@
-USE [BDMETA]
-GO
-
 IF OBJECT_ID('[WEB].[SP_GENERAR_ASIENTOS_COMPENSACION_ANTICIPO_VENTAS]', 'P') IS NOT NULL 
     DROP PROCEDURE [WEB].[SP_GENERAR_ASIENTOS_COMPENSACION_ANTICIPO_VENTAS];
 GO
 
 CREATE PROCEDURE [WEB].[SP_GENERAR_ASIENTOS_COMPENSACION_ANTICIPO_VENTAS]
-    @COD_EMPR           VARCHAR(20) = 'IACHEM0000010394', -- 'IACHEM0000010394' (Internacional), 'IACHEM0000007086' (Comercial) o '' para ambas
-    @FEC_INI            DATE        = '2024-11-01',
-    @FEC_FIN            DATE        = '2024-11-30',
+    @COD_EMPR           VARCHAR(20) = 'IACHEM0000007086', -- 'IACHEM0000010394' (Internacional), 'IACHEM0000007086' (Comercial) o '' para ambas
+    @FEC_INI            DATE        = '2026-01-01',
+    @FEC_FIN            DATE        = '2026-09-30',
+    @COD_ASIENTO_ORIGEN VARCHAR(20) = '',
     @COD_USUARIO        VARCHAR(50) = 'ADMIN',
     @PREFIJO_ASIENTO    VARCHAR(10) = 'ASCANT',
     @PREFIJO_MOVIMIENTO VARCHAR(10) = 'ASMANT',
-    @REGENERAR          BIT         = 1
+    @REGENERAR          BIT         = 1,
+    @SOLO_CONSULTAR     BIT         = 0
 AS
 BEGIN
     SET NOCOUNT ON;
+    SET ANSI_WARNINGS OFF;
     SET XACT_ABORT ON;
 
     BEGIN TRY
@@ -55,7 +55,8 @@ BEGIN
                 DOC.COD_EMPR_DOC,
                 EMD.NRO_DOCUMENTO                     AS EMPR_NRO_DOC,
                 EMD.NOM_EMPR                          AS NOM_EMPR_DOC,
-                USU.NOM_TRABAJADOR                    AS USUARIO_REGISTRA
+                USU.NOM_TRABAJADOR                    AS USUARIO_REGISTRA,
+                HAB.COD_HABILITACION
             FROM CON.ASIENTO (NOLOCK) ASI
             INNER JOIN CON.ASIENTO_MODELO (NOLOCK) TBL 
                 ON ASI.COD_ASIENTO_MODELO = TBL.COD_ASIENTO_MODELO
@@ -75,14 +76,18 @@ BEGIN
                 ON DOC.COD_EMPR_DOC = EMD.COD_EMPR
             LEFT JOIN SGD.USUARIO (NOLOCK) USU 
                 ON ASI.COD_USUARIO_CREA_AUD = USU.COD_USUARIO
+            LEFT JOIN CMP.HABILITACION (NOLOCK) HAB 
+                ON HAB.COD_ASIENTO_MOVIMIENTO = ASM.COD_ASIENTO_MOVIMIENTO 
             WHERE 
                 ASI.COD_ESTADO = 1
                 AND TBL.COD_ESTADO = 1
                 AND AMAN.COD_ESTADO = 1 
+                AND HAB.COD_ESTADO = 1
                 AND AMAN.COD_CATEGORIA_ACTIVIDAD_NEGOCIO = 'IACHAN0000000040'
                 AND AMAN.COD_EMPR IN ('IACHEM0000010394', 'IACHEM0000007086')
                 AND (ASI.COD_EMPR = @COD_EMPR OR @COD_EMPR = '')
-                AND ASI.FEC_ASIENTO BETWEEN @FEC_INI AND @FEC_FIN
+                AND (@COD_ASIENTO_ORIGEN = '' OR ASI.COD_ASIENTO = @COD_ASIENTO_ORIGEN)
+                AND (@COD_ASIENTO_ORIGEN <> '' OR ASI.FEC_ASIENTO BETWEEN @FEC_INI AND @FEC_FIN)
         ),
         Ventas AS (
             SELECT DISTINCT
@@ -296,7 +301,7 @@ BEGIN
         -- 5. CURSOR ITERATIVO POR CADA PAREJA PARA APLICAR LA COMPENSACIÓN
         --------------------------------------------------------------------------------
         DECLARE @ID_PAREJA_CUR         INT,
-                @COD_ASIENTO_ORIGEN    VARCHAR(16),
+                @COD_ASIENTO_ORIGEN_CUR VARCHAR(16),
                 @COD_EMPR_CUR          VARCHAR(16),
                 @NOM_EMPR_CUR          VARCHAR(150),
                 @COD_CENTRO_CUR        VARCHAR(16),
@@ -375,7 +380,7 @@ BEGIN
         OPEN cur_parejas;
         FETCH NEXT FROM cur_parejas INTO
             @ID_PAREJA_CUR,
-            @COD_ASIENTO_ORIGEN,
+            @COD_ASIENTO_ORIGEN_CUR,
             @COD_EMPR_CUR,
             @NOM_EMPR_CUR,
             @COD_CENTRO_CUR,
@@ -570,7 +575,7 @@ BEGIN
                     0,
                     0,
                     '',
-                    @COD_ASIENTO_ORIGEN,
+                    @COD_ASIENTO_ORIGEN_CUR,
                     'CMP.DOCUMENTO_CTBLE',
                     @COD_DOC_VENTA_CUR,
                     @COD_USUARIO,
@@ -733,13 +738,13 @@ BEGIN
                 INSERT INTO #TOTAL_ASIENTOS_CREADOS (
                     COD_ASIENTO, COD_ASIENTO_ORIG, COD_DOC_VENTA, COD_DOC_ANTICIPO, CAN_TOTAL, CANT_COMPROBANTES
                 ) VALUES (
-                    @NUEVO_COD_ASIENTO, @COD_ASIENTO_ORIGEN, @COD_DOC_VENTA_CUR, @COD_DOC_ANT_CUR, @TOTAL_AMORT_EFECTIVA, @CANT_DOCS_AMORT
+                    @NUEVO_COD_ASIENTO, @COD_ASIENTO_ORIGEN_CUR, @COD_DOC_VENTA_CUR, @COD_DOC_ANT_CUR, @TOTAL_AMORT_EFECTIVA, @CANT_DOCS_AMORT
                 );
             END;
 
             FETCH NEXT FROM cur_parejas INTO
                 @ID_PAREJA_CUR,
-                @COD_ASIENTO_ORIGEN,
+                @COD_ASIENTO_ORIGEN_CUR,
                 @COD_EMPR_CUR,
                 @NOM_EMPR_CUR,
                 @COD_CENTRO_CUR,
@@ -767,27 +772,49 @@ BEGIN
         CLOSE cur_parejas;
         DEALLOCATE cur_parejas;
 
-        COMMIT TRANSACTION;
-
         --------------------------------------------------------------------------------
-        -- 6. REPORTE FINAL DE SALIDA
+        -- 6. REPORTE FINAL DE SALIDA O SIMULACION ROLLBACK
         --------------------------------------------------------------------------------
-        SELECT 
-            'SUCCESS'                                            AS STATUS,
-            COUNT(*)                                             AS TOTAL_ASIENTOS_GENERADOS,
-            ISNULL(SUM(CAN_TOTAL), 0.0000)                       AS TOTAL_MONTO_COMPENSADO_MN,
-            ISNULL(SUM(CANT_COMPROBANTES), 0)                    AS TOTAL_COMPROBANTES_AMORTIZADOS
-        FROM #TOTAL_ASIENTOS_CREADOS;
+        DECLARE @TOTAL_PROCESADOS INT = (SELECT COUNT(*) FROM #TOTAL_ASIENTOS_CREADOS);
+        DECLARE @TOTAL_MONTO DECIMAL(32, 4) = (SELECT ISNULL(SUM(CAN_TOTAL), 0.0000) FROM #TOTAL_ASIENTOS_CREADOS);
+        DECLARE @TOTAL_COMPROBANTES INT = (SELECT ISNULL(SUM(CANT_COMPROBANTES), 0) FROM #TOTAL_ASIENTOS_CREADOS);
 
-        SELECT 
-            COD_ASIENTO,
-            COD_ASIENTO_ORIG,
-            COD_DOC_VENTA,
-            COD_DOC_ANTICIPO,
-            CAN_TOTAL,
-            CANT_COMPROBANTES
-        FROM #TOTAL_ASIENTOS_CREADOS
-        ORDER BY COD_ASIENTO ASC;
+        DECLARE @TB_CREADOS TABLE (
+            COD_ASIENTO       VARCHAR(16),
+            COD_ASIENTO_ORIG  VARCHAR(16),
+            COD_DOC_VENTA     VARCHAR(16),
+            COD_DOC_ANTICIPO  VARCHAR(16),
+            CAN_TOTAL         DECIMAL(32,4),
+            CANT_COMPROBANTES INT
+        );
+
+        INSERT INTO @TB_CREADOS
+        SELECT * FROM #TOTAL_ASIENTOS_CREADOS;
+
+        IF @SOLO_CONSULTAR = 1
+        BEGIN
+            ROLLBACK TRANSACTION;
+
+            SELECT 
+                'SIMULACION_ROLLBACK'                                AS STATUS,
+                @TOTAL_PROCESADOS                                    AS TOTAL_ASIENTOS_GENERADOS,
+                @TOTAL_MONTO                                         AS TOTAL_MONTO_COMPENSADO_MN,
+                @TOTAL_COMPROBANTES                                  AS TOTAL_COMPROBANTES_AMORTIZADOS,
+                'Simulación ejecutada con ROLLBACK sin afectar datos reales.' AS MENSAJE;
+        END
+        ELSE
+        BEGIN
+            COMMIT TRANSACTION;
+
+            SELECT 
+                'SUCCESS'                                            AS STATUS,
+                @TOTAL_PROCESADOS                                    AS TOTAL_ASIENTOS_GENERADOS,
+                @TOTAL_MONTO                                         AS TOTAL_MONTO_COMPENSADO_MN,
+                @TOTAL_COMPROBANTES                                  AS TOTAL_COMPROBANTES_AMORTIZADOS,
+                'Asientos de compensación de anticipo clientes generados exitosamente.' AS MENSAJE;
+        END
+
+        SELECT * FROM @TB_CREADOS ORDER BY COD_ASIENTO ASC;
 
     END TRY
     BEGIN CATCH

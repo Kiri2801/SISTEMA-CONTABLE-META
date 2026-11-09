@@ -1,4 +1,4 @@
-CREATE PROCEDURE [WEB].[APLICAR_ASIENTO_VENTA_EMITIDO_MASIVO_OPTIMIZADO]
+ALTER PROCEDURE [WEB].[APLICAR_ASIENTO_VENTA_EMITIDO_MASIVO]
     @COD_EMPRESA AS VARCHAR(16) = '',
     @FECHA_INICIO AS DATE = '1901-01-01',
     @FECHA_FIN AS DATE = '1901-01-01',
@@ -36,6 +36,7 @@ BEGIN TRY
     DECLARE @CAN_ANTICIPO DECIMAL(16, 4) = 0.0000;
     DECLARE @COD_EMPR_SUPER VARCHAR(16) = '';
     DECLARE @INDICADOR_ANT INTEGER = 0;
+    DECLARE @COD_ASIENTO_EXISTENTE VARCHAR(16) = '';
     DECLARE @COD_CENTRO VARCHAR(16) = '';
 
     -- VERIFICAR FECHA FALLBACK
@@ -117,9 +118,11 @@ BEGIN TRY
                                                               WHERE TXT_REFERENCIA = @COD_DOCUMENTO_RECALCULAR));
     END;
 
-    -- INICIALIZAR CORRELATIVOS EN MEMORIA (BÚSQUEDA INDEXADA ULTRA RÁPIDA 3ms)
+    -- INICIALIZAR CORRELATIVOS EN MEMORIA (BÚSQUEDA INDEXADA ULTRA RÁPIDA)
     DECLARE @UltimoAsiento INT = 0;
     DECLARE @UltimoAsientoCod VARCHAR(30) = '';
+    DECLARE @MaxAsientoActual INT = 0;
+
     SELECT TOP 1 @UltimoAsientoCod = COD_ASIENTO
     FROM WEB.asientos WITH (NOLOCK)
     WHERE COD_ASIENTO LIKE 'ASCPVE%'
@@ -132,6 +135,8 @@ BEGIN TRY
 
     DECLARE @UltimoMovimiento INT = 0;
     DECLARE @UltimoMovCod VARCHAR(30) = '';
+    DECLARE @MaxMovActual INT = 0;
+
     SELECT TOP 1 @UltimoMovCod = COD_ASIENTO_MOVIMIENTO
     FROM WEB.asientomovimientos WITH (NOLOCK)
     WHERE COD_ASIENTO_MOVIMIENTO LIKE 'ASMPVE%'
@@ -141,6 +146,14 @@ BEGIN TRY
         SET @UltimoMovimiento = CAST(SUBSTRING(@UltimoMovCod, 7, 10) AS INT);
     ELSE
         SET @UltimoMovimiento = 0;
+
+    -- Variables de control para generación de comprobante
+    DECLARE @cod_asiento VARCHAR(16) = '';
+    DECLARE @nro_asiento VARCHAR(9) = '';
+    DECLARE @abrev VARCHAR(10) = '';
+    DECLARE @maxNro INT = 0;
+    DECLARE @nroAsientoInt INT = 0;
+    DECLARE @abrevCentro VARCHAR(10) = '';
 
     -- TABLA EN MEMORIA PARA CORRELATIVOS DE NRO_ASIENTO POR CENTRO Y PERIODO
     DECLARE @CorrelativosNro TABLE (
@@ -172,14 +185,15 @@ BEGIN TRY
         TOTAL_ANTICIPO DECIMAL(16,4),
         EMPR_SUPER VARCHAR(16),
         INDICADOR_ANT INT,
-        COD_CENTRO VARCHAR(16)
+        COD_CENTRO VARCHAR(16),
+        COD_ASIENTO_EXISTENTE VARCHAR(16)
     );
 
     INSERT INTO #DOC_CANDIDATOS (
         ID_EMPRESA, ID_DOCUMENTO, PERIODO, FECHA, ID_TIPO_DOC,
         ORDEN_VENTA, COD_MONEDA, EMPRESA_RELACIONADA, COD_ANIO,
         COD_ESTADO, SUMA_GRATUITO, SUMA_NO_GRATUITO, IND_MATERIAL,
-        TOTAL_DOC, TOTAL_ANTICIPO, EMPR_SUPER, INDICADOR_ANT, COD_CENTRO
+        TOTAL_DOC, TOTAL_ANTICIPO, EMPR_SUPER, INDICADOR_ANT, COD_CENTRO, COD_ASIENTO_EXISTENTE
     )
     SELECT DISTINCT 
         DOC.COD_EMPR                       AS ID_EMPRESA,
@@ -211,7 +225,8 @@ BEGIN TRY
         DOC.CAN_ANTICIPO                   AS TOTAL_ANTICIPO,
         COALESCE(PRC.COD_EMPR, '')         AS EMPR_SUPER,
         DOC.IND_ANTICIPO                   AS INDICADOR_ANT,
-        DOC.COD_CENTRO                     AS COD_CENTRO
+        DOC.COD_CENTRO                     AS COD_CENTRO,
+        AST.COD_ASIENTO                    AS COD_ASIENTO_EXISTENTE
     FROM CMP.DOCUMENTO_CTBLE (NOLOCK) AS DOC
     INNER JOIN STD.EMPRESA (NOLOCK) AS EMP ON DOC.COD_EMPR_RECEPTOR = EMP.COD_EMPR
     LEFT JOIN CMP.REFERENCIA_ASOC (NOLOCK) AS REF ON REF.COD_TABLA_ASOC = DOC.COD_DOCUMENTO_CTBLE
@@ -228,7 +243,11 @@ BEGIN TRY
       AND DOC.COD_ESTADO = 1
       AND DOC.COD_CATEGORIA_ESTADO_DOC_CTBLE IN ('EDC0000000000003', 'EDC0000000000002')
       AND (DOC.ESTADO_ELEC IS NOT NULL AND DOC.ESTADO_ELEC NOT IN ('', 'C'))
-      AND AST.COD_ASIENTO IS NULL
+      AND (
+            AST.COD_ASIENTO IS NULL
+            OR (DOC.COD_CATEGORIA_ESTADO_DOC_CTBLE = 'EDC0000000000002' 
+                AND (AST.IND_ANULADO = 0 OR AST.CAN_TOTAL_DEBE > 0))
+          )
       AND (
             (DOC.COD_CATEGORIA_TIPO_DOC IN ('TDO0000000000001', 'TDO0000000000003'))
             OR
@@ -244,22 +263,99 @@ BEGIN TRY
     WHILE @CONTADOR <= @MAX
     BEGIN
         SELECT
-            @COD_DOCUMENTO      = ID_DOCUMENTO,
-            @COD_PERIODO        = PERIODO,
-            @FECHA_EMISION      = FECHA,
-            @COD_TIPO_DOCUMENTO = ID_TIPO_DOC,
-            @COD_ORDEN_VENTA    = ORDEN_VENTA,
-            @IND_TIPO_CLIENTE   = ISNULL(EMPRESA_RELACIONADA, 0),
-            @COD_MONEDA         = COD_MONEDA,
-            @COD_ANIO           = COD_ANIO,
-            @IND_MATERIAL       = IND_MATERIAL,
-            @CAN_ANTICIPO       = TOTAL_ANTICIPO,
-            @IND_ANULADO        = IIF(COD_ESTADO = 'EDC0000000000003', 1, 0),
-            @COD_EMPR_SUPER     = EMPR_SUPER,
-            @INDICADOR_ANT      = INDICADOR_ANT,
-            @COD_CENTRO         = COD_CENTRO
+            @COD_DOCUMENTO          = ID_DOCUMENTO,
+            @COD_PERIODO            = PERIODO,
+            @FECHA_EMISION          = FECHA,
+            @COD_TIPO_DOCUMENTO     = ID_TIPO_DOC,
+            @COD_ORDEN_VENTA        = ORDEN_VENTA,
+            @IND_TIPO_CLIENTE       = ISNULL(EMPRESA_RELACIONADA, 0),
+            @COD_MONEDA             = COD_MONEDA,
+            @COD_ANIO               = COD_ANIO,
+            @IND_MATERIAL           = IND_MATERIAL,
+            @CAN_ANTICIPO           = TOTAL_ANTICIPO,
+            @IND_ANULADO            = IIF(COD_ESTADO = 'EDC0000000000003', 1, 0),
+            @COD_EMPR_SUPER         = EMPR_SUPER,
+            @INDICADOR_ANT          = INDICADOR_ANT,
+            @COD_CENTRO             = COD_CENTRO,
+            @COD_ASIENTO_EXISTENTE  = ISNULL(COD_ASIENTO_EXISTENTE, '')
         FROM #DOC_CANDIDATOS
         WHERE FIL = @CONTADOR;
+
+        -- Rutina de anulación in situ para comprobantes que ya tenían asiento activo
+        IF @COD_ASIENTO_EXISTENTE <> '' AND @IND_ANULADO = 0
+        BEGIN
+            UPDATE WEB.asientos
+            SET IND_ANULADO             = 1,
+                CAN_TOTAL_DEBE          = 0.0000,
+                CAN_TOTAL_HABER         = 0.0000,
+                TOTAL_BASE_IMPONIBLE    = 0.0000,
+                TOTAL_BASE_INAFECTA     = 0.0000,
+                TOTAL_BASE_EXONERADA    = 0.0000,
+                TOTAL_IGV               = 0.0000,
+                TOTAL_AFECTO_IVAP       = 0.0000,
+                TOTAL_IVAP              = 0.0000,
+                TOTAL_OTROS_IMPUESTOS   = 0.0000,
+                TOTAL_BASE_IMPONIBLE_10 = 0.0000,
+                TXT_GLOSA               = 'ANULADO',
+                FEC_USUARIO_MODIF_AUD   = GETDATE(),
+                COD_USUARIO_MODIF_AUD   = 'ANULADO_AUTO'
+            WHERE COD_ASIENTO = @COD_ASIENTO_EXISTENTE;
+
+            UPDATE WEB.asientomovimientos
+            SET CAN_DEBE_MN           = 0.0000,
+                CAN_HABER_MN          = 0.0000,
+                CAN_DEBE_ME           = 0.0000,
+                CAN_HABER_ME          = 0.0000,
+                TXT_GLOSA             = 'ANULADO',
+                FEC_USUARIO_MODIF_AUD = GETDATE(),
+                COD_USUARIO_MODIF_AUD = 'ANULADO_AUTO'
+            WHERE COD_ASIENTO = @COD_ASIENTO_EXISTENTE;
+
+            -- También anular cualquier asiento secundario vinculado a este documento
+            UPDATE WEB.asientos
+            SET IND_ANULADO             = 1,
+                CAN_TOTAL_DEBE          = 0.0000,
+                CAN_TOTAL_HABER         = 0.0000,
+                TOTAL_BASE_IMPONIBLE    = 0.0000,
+                TOTAL_BASE_INAFECTA     = 0.0000,
+                TOTAL_BASE_EXONERADA    = 0.0000,
+                TOTAL_IGV               = 0.0000,
+                TOTAL_AFECTO_IVAP       = 0.0000,
+                TOTAL_IVAP              = 0.0000,
+                TOTAL_OTROS_IMPUESTOS   = 0.0000,
+                TOTAL_BASE_IMPONIBLE_10 = 0.0000,
+                TXT_GLOSA               = 'ANULADO',
+                FEC_USUARIO_MODIF_AUD   = GETDATE(),
+                COD_USUARIO_MODIF_AUD   = 'ANULADO_AUTO'
+            WHERE TXT_REFERENCIA = @COD_DOCUMENTO AND COD_ESTADO = 1;
+
+            UPDATE WEB.asientomovimientos
+            SET CAN_DEBE_MN           = 0.0000,
+                CAN_HABER_MN          = 0.0000,
+                CAN_DEBE_ME           = 0.0000,
+                CAN_HABER_ME          = 0.0000,
+                TXT_GLOSA             = 'ANULADO',
+                FEC_USUARIO_MODIF_AUD = GETDATE(),
+                COD_USUARIO_MODIF_AUD = 'ANULADO_AUTO'
+            WHERE COD_ASIENTO IN (SELECT COD_ASIENTO FROM WEB.asientos (NOLOCK) WHERE TXT_REFERENCIA = @COD_DOCUMENTO AND COD_ESTADO = 1);
+
+            DELETE FROM WEB.historialmigrar WHERE COD_REFERENCIA = @COD_DOCUMENTO;
+            INSERT INTO WEB.historialmigrar (
+                COD_REFERENCIA, TXT_TIPO_REFERENCIA, COD_CATEGORIA_TIPO_ASIENTO,
+                TXT_CATEGORIA_TIPO_ASIENTO, COD_EMPR, COD_PERIODO, IND_ERROR,
+                IND_ASIENTO_MODELO, COD_ASIENTO_MODELO, TXT_ERROR, IND_CORREO,
+                IND_ANULADO, COD_ESTADO, TXT_REFERENCIA, COD_ASIENTO_MODELO02,
+                IND_COMBINADO
+            ) VALUES (
+                @COD_DOCUMENTO, @TABLA_REFERENCIA, 'TAS0000000000003',
+                'VENTAS', @COD_EMPRESA, @COD_PERIODO, -1,
+                1, '', 'COMPROBANTE ANULADO SINCRONIZADO', -1,
+                0, 1, NULL, NULL, NULL
+            );
+
+            SET @CONTADOR = @CONTADOR + 1;
+            CONTINUE;
+        END;
 
         -- Construir nombres de modelos
         SET @TXT_ASIENTO_MODELO = SUBSTRING(@COD_DOCUMENTO, 1, 2) + '_VEN_' + IIF(@IND_TIPO_CLIENTE = 0, 'TER', 'REL') + '_SOL_FACT.BOL.TICK.ND';
@@ -390,9 +486,35 @@ BEGIN TRY
                         @IND_ANULADO, 1, NULL, NULL, NULL
                     );
 
-                    -- Generar correlativos en memoria
+                    -- Sincronizar correlativo máximo existente en WEB.asientos
+                    -- Evita colisiones si un comprobante previo generó asientos automáticos secundarios (reversión TG, gratuidad, anticipos)
+                    SELECT TOP 1 @UltimoAsientoCod = COD_ASIENTO
+                    FROM WEB.asientos WITH (NOLOCK)
+                    WHERE COD_ASIENTO LIKE 'ASCPVE%'
+                    ORDER BY COD_ASIENTO DESC;
+
+                    IF @UltimoAsientoCod IS NOT NULL AND LEN(@UltimoAsientoCod) >= 16
+                    BEGIN
+                        SET @MaxAsientoActual = CAST(SUBSTRING(@UltimoAsientoCod, 7, 10) AS INT);
+                        IF @MaxAsientoActual >= @UltimoAsiento
+                            SET @UltimoAsiento = @MaxAsientoActual;
+                    END;
+
                     SET @UltimoAsiento = @UltimoAsiento + 1;
-                    DECLARE @cod_asiento VARCHAR(16) = 'ASCPVE' + FORMAT(@UltimoAsiento, '0000000000');
+                    SET @cod_asiento = 'ASCPVE' + FORMAT(@UltimoAsiento, '0000000000');
+
+                    -- Sincronizar correlativo máximo existente en WEB.asientomovimientos
+                    SELECT TOP 1 @UltimoMovCod = COD_ASIENTO_MOVIMIENTO
+                    FROM WEB.asientomovimientos WITH (NOLOCK)
+                    WHERE COD_ASIENTO_MOVIMIENTO LIKE 'ASMPVE%'
+                    ORDER BY COD_ASIENTO_MOVIMIENTO DESC;
+
+                    IF @UltimoMovCod IS NOT NULL AND LEN(@UltimoMovCod) >= 16
+                    BEGIN
+                        SET @MaxMovActual = CAST(SUBSTRING(@UltimoMovCod, 7, 10) AS INT);
+                        IF @MaxMovActual >= @UltimoMovimiento
+                            SET @UltimoMovimiento = @MaxMovActual;
+                    END;
 
                     -- Obtener o incrementar NRO_ASIENTO por centro/periodo
                     IF NOT EXISTS (SELECT 1 FROM @CorrelativosNro
@@ -400,10 +522,10 @@ BEGIN TRY
                                      AND COD_PERIODO = @COD_PERIODO
                                      AND COD_TIPO_ASIENTO = @COD_TIPO_ASIENTO)
                     BEGIN
-                        DECLARE @abrev VARCHAR(10) = '';
+                        SET @abrev = '';
                         SELECT @abrev = ISNULL(TXT_ABREVIATURA, 'CH') FROM ALM.CENTRO (NOLOCK) WHERE COD_CENTRO = @COD_CENTRO;
 
-                        DECLARE @maxNro INT = 0;
+                        SET @maxNro = 0;
                         SELECT @maxNro = ISNULL(MAX(CAST(RIGHT(NRO_ASIENTO, 7) AS INT)), 0)
                         FROM WEB.asientos (NOLOCK)
                         WHERE COD_EMPR = @COD_EMPRESA
@@ -415,8 +537,8 @@ BEGIN TRY
                         VALUES (@COD_CENTRO, @COD_PERIODO, @COD_TIPO_ASIENTO, @abrev, @maxNro);
                     END;
 
-                    DECLARE @nroAsientoInt INT = 0;
-                    DECLARE @abrevCentro VARCHAR(10) = '';
+                    SET @nroAsientoInt = 0;
+                    SET @abrevCentro = '';
                     UPDATE @CorrelativosNro
                     SET ULTIMO_VALOR = ULTIMO_VALOR + 1,
                         @nroAsientoInt = ULTIMO_VALOR + 1,
@@ -425,10 +547,10 @@ BEGIN TRY
                       AND COD_PERIODO = @COD_PERIODO
                       AND COD_TIPO_ASIENTO = @COD_TIPO_ASIENTO;
 
-                    DECLARE @nro_asiento VARCHAR(9) = @abrevCentro + RIGHT('0000000' + CAST(@nroAsientoInt AS VARCHAR(7)), 7);
+                    SET @nro_asiento = @abrevCentro + RIGHT('0000000' + CAST(@nroAsientoInt AS VARCHAR(7)), 7);
 
                     -- EJECUCIÓN OPTIMIZADA DEL ASIENTO DE VENTA
-                    EXEC [WEB].[APLICAR_ASIENTO_VENTA_COMPROBANTE_CON_OS_OPTIMIZADO]
+                    EXEC [WEB].[APLICAR_ASIENTO_VENTA_COMPROBANTE_CON_OS]
                         @cod_empresa = @COD_EMPRESA,
                         @cod_ctable = @COD_DOCUMENTO,
                         @cod_anio = @COD_ANIO,

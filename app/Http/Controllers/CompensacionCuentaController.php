@@ -55,8 +55,9 @@ class CompensacionCuentaController extends Controller
         ];
 
         $combo_estado_asiento = [
-            'TODOS'     => '📋 Todos (Pendientes y Generados)',
+            'TODOS'     => '📋 Todos (Pendientes, Generados y Observados)',
             'PENDIENTE' => '🔴 Solo Pendientes de Generar Asiento',
+            'OBSERVADO' => '⚠️ Solo Observados (Doc. Interno sin Asiento)',
             'GENERADO'  => '🟢 Solo Asientos WEB Generados',
         ];
 
@@ -122,9 +123,11 @@ class CompensacionCuentaController extends Controller
             'TOTAL_COMPENSACIONES'   => 0,
             'TOTAL_GENERADOS'        => 0,
             'TOTAL_PENDIENTES'       => 0,
+            'TOTAL_OBSERVADOS'       => 0,
             'MONTO_TOTAL_MN'         => 0,
             'MONTO_GENERADO_MN'      => 0,
             'MONTO_PENDIENTE_MN'     => 0,
+            'MONTO_OBSERVADO_MN'     => 0,
             'CANT_ANTICIPO_CLIENTE'  => 0,
             'CANT_VALE_RENDICION'    => 0,
             'CANT_NCI_VENTA'         => 0,

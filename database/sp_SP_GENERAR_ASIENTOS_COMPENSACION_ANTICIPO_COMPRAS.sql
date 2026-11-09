@@ -1,6 +1,3 @@
-USE [BDMETA]
-GO
-
 IF OBJECT_ID('[WEB].[SP_GENERAR_ASIENTOS_COMPENSACION_ANTICIPO_COMPRAS]', 'P') IS NOT NULL 
     DROP PROCEDURE [WEB].[SP_GENERAR_ASIENTOS_COMPENSACION_ANTICIPO_COMPRAS];
 GO
@@ -95,7 +92,7 @@ BEGIN
         CREATE CLUSTERED INDEX IX_TMP_BC ON #BASE_COMPENSACIONES (COD_ASIENTO, COD_DOCUMENTO);
 
         --------------------------------------------------------------------------------
-        -- 3. FILTRAR ASIENTOS QUE TENGAN AMBOS: ANTICIPO Y COMPROBANTE DE COMPRA
+        -- 3. FILTRAR ASIENTOS QUE TENGAN AMBOS: ANTICIPO Y COMPROBANTE FORMAL (NO DOC. INTERNO)
         --------------------------------------------------------------------------------
         IF OBJECT_ID('tempdb..#ASIENTOS_VALIDOS') IS NOT NULL DROP TABLE #ASIENTOS_VALIDOS;
         SELECT 
@@ -130,12 +127,36 @@ BEGIN
             NRO_ASIENTO,
             USUARIO_REGISTRA
         HAVING SUM(CASE WHEN NOM_TIPO_DOCUMENTO = 'DOCUMENTO ANTICIPO PROVEEDOR' THEN 1 ELSE 0 END) > 0
-           AND SUM(CASE WHEN (NOM_TIPO_DOCUMENTO != 'DOCUMENTO ANTICIPO PROVEEDOR' OR NOM_TIPO_DOCUMENTO IS NULL) AND COD_DOCUMENTO IS NOT NULL THEN 1 ELSE 0 END) > 0;
+           AND SUM(CASE 
+                WHEN COD_DOCUMENTO IS NOT NULL 
+                 AND NOM_TIPO_DOCUMENTO != 'DOCUMENTO ANTICIPO PROVEEDOR'
+                 AND (
+                     COD_CATEGORIA_TIPO_DOC IN (
+                         'TDO0000000000001', -- FACTURA
+                         'TDO0000000000002', -- RECIBO POR HONORARIOS
+                         'TDO0000000000003', -- BOLETA DE VENTA
+                         'TDO0000000000004', -- LIQUIDACION COMPRA
+                         'TDO0000000000010', -- TICKET
+                         'TDO0000000000034', -- RECIBO POR SERVICIOS PUBLICOS
+                         'TDO0000000000106', -- BOLETOS DE TRANSPORTE AÉREO
+                         'TDO0000000000108', -- COURIER
+                         'TDO0000000000103', -- DUA
+                         'TDO0000000000109'  -- INVOICE
+                     )
+                     OR (
+                         NOM_TIPO_DOCUMENTO NOT LIKE '%INTERN%'
+                         AND NOM_TIPO_DOCUMENTO NOT LIKE '%ANTICIPO%'
+                         AND NOM_TIPO_DOCUMENTO NOT LIKE '%REGULARIZACI%'
+                         AND NOM_TIPO_DOCUMENTO NOT LIKE '%VALE%'
+                         AND NOM_TIPO_DOCUMENTO NOT LIKE '%PLANILLA%'
+                         AND COD_CATEGORIA_TIPO_DOC NOT IN ('TDO0000000000086', 'TDO0000000000069', 'TDO0000000000068', 'TDO0000000000091')
+                     )
+                 ) THEN 1 ELSE 0 END) > 0;
 
         CREATE CLUSTERED INDEX IX_TMP_AV ON #ASIENTOS_VALIDOS (COD_ASIENTO);
 
         --------------------------------------------------------------------------------
-        -- 4. DETALLE DE COMPRAS Y ANTICIPOS DENTRO DE LOS ASIENTOS VÁLIDOS
+        -- 4. DETALLE DE COMPRAS FORMALES Y ANTICIPOS DENTRO DE LOS ASIENTOS VÁLIDOS
         --------------------------------------------------------------------------------
         IF OBJECT_ID('tempdb..#LINEAS_COMPRA') IS NOT NULL DROP TABLE #LINEAS_COMPRA;
         SELECT 
@@ -154,8 +175,23 @@ BEGIN
         INTO #LINEAS_COMPRA
         FROM #BASE_COMPENSACIONES BC
         INNER JOIN #ASIENTOS_VALIDOS AV ON BC.COD_ASIENTO = AV.COD_ASIENTO
-        WHERE (BC.NOM_TIPO_DOCUMENTO != 'DOCUMENTO ANTICIPO PROVEEDOR' OR BC.NOM_TIPO_DOCUMENTO IS NULL)
-          AND BC.COD_DOCUMENTO IS NOT NULL;
+        WHERE BC.COD_DOCUMENTO IS NOT NULL
+          AND BC.NOM_TIPO_DOCUMENTO != 'DOCUMENTO ANTICIPO PROVEEDOR'
+          AND (
+              BC.COD_CATEGORIA_TIPO_DOC IN (
+                  'TDO0000000000001', 'TDO0000000000002', 'TDO0000000000003', 'TDO0000000000004',
+                  'TDO0000000000010', 'TDO0000000000034', 'TDO0000000000106', 'TDO0000000000108',
+                  'TDO0000000000103', 'TDO0000000000109'
+              )
+              OR (
+                  BC.NOM_TIPO_DOCUMENTO NOT LIKE '%INTERN%'
+                  AND BC.NOM_TIPO_DOCUMENTO NOT LIKE '%ANTICIPO%'
+                  AND BC.NOM_TIPO_DOCUMENTO NOT LIKE '%REGULARIZACI%'
+                  AND BC.NOM_TIPO_DOCUMENTO NOT LIKE '%VALE%'
+                  AND BC.NOM_TIPO_DOCUMENTO NOT LIKE '%PLANILLA%'
+                  AND BC.COD_CATEGORIA_TIPO_DOC NOT IN ('TDO0000000000086', 'TDO0000000000069', 'TDO0000000000068', 'TDO0000000000091')
+              )
+          );
 
         CREATE CLUSTERED INDEX IX_TMP_LC ON #LINEAS_COMPRA (COD_ASIENTO, COD_DOCUMENTO);
 
@@ -215,7 +251,7 @@ BEGIN
             INNER JOIN #LINEAS_ANTICIPO A 
                 ON C.COD_ASIENTO = A.COD_ASIENTO 
                AND C.COD_EMPR_DOC = A.COD_EMPR_DOC
-            INNER JOIN #ASIENTOS_VALIDOS AV 
+            INNER JOIN #ASIENTOS_VALIDOS AV
                 ON C.COD_ASIENTO = AV.COD_ASIENTO
             ORDER BY 
                 CASE WHEN C.MONTO_MN = A.MONTO_MN THEN 0 ELSE 1 END ASC,
@@ -504,33 +540,37 @@ BEGIN
             NA.DOC_NUMERO_COMPRA,
             NA.COD_CENTRO,
             NA.COD_PERIODO,
-            'TAS0000000000007',
+            'TAS0000000000007',                 -- TIPO ASIENTO: DIARIO
             'DIARIO',
             ISNULL(NA.NRO_ASIENTO, ''),
             NA.FEC_ASIENTO,
-            'COMPENSACION ANTICIPO : ' + ISNULL(NA.NRO_DOC_ANTICIPO_REF,'') + ' vs ' + ISNULL(NA.NRO_DOC_COMPRA_REF,'') + ' // ' + ISNULL(NA.NOM_EMPR_DOC_PRINCIPAL,''),
-            'IACHTE0000000025',
+            'COMPENSACION ANTICIPO PROVEEDOR : ' + 
+            CASE WHEN NA.NRO_DOC_COMPRA_REF <> '' THEN NA.NRO_DOC_COMPRA_REF ELSE 'COMPRA' END + 
+            ' vs ' + 
+            CASE WHEN NA.NRO_DOC_ANTICIPO_REF <> '' THEN NA.NRO_DOC_ANTICIPO_REF ELSE 'ANTICIPO' END + 
+            CASE WHEN NA.NOM_EMPR_DOC_PRINCIPAL <> '' THEN ' // ' + NA.NOM_EMPR_DOC_PRINCIPAL ELSE '' END,
+            'IACHTE0000000025',                 -- ESTADO: CONFIRMADO
             'CONFIRMADO',
             NA.COD_CATEGORIA_MONEDA,
             NA.TXT_CATEGORIA_MONEDA,
             NA.CAN_TIPO_CAMBIO,
-            NA.TOTAL_COMPRA_MN,
-            NA.TOTAL_COMPRA_MN,
+            CASE WHEN NA.TOTAL_COMPRA_MN < NA.TOTAL_ANTICIPO_MN THEN NA.TOTAL_COMPRA_MN ELSE NA.TOTAL_ANTICIPO_MN END,
+            CASE WHEN NA.TOTAL_COMPRA_MN < NA.TOTAL_ANTICIPO_MN THEN NA.TOTAL_COMPRA_MN ELSE NA.TOTAL_ANTICIPO_MN END,
             '',
             '',
             0,
             0,
             '',
             NA.COD_ASIENTO_ORIGEN,
-            'CMP.DOCUMENTO_CTBLE',
-            NA.COD_DOC_COMPRA_REF,
+            'CON.ASIENTO',
+            NA.COD_ASIENTO_ORIGEN,
             @COD_USUARIO,
             GETDATE(),
             1
         FROM #NUEVOS_ASIENTOS NA;
 
         --------------------------------------------------------------------------------
-        -- 14. INSERCIÓN EN WEB.asientomovimientos (DETALLE)
+        -- 14. INSERCIÓN EN WEB.asientomovimientos (DETALLE DEBE Y HABER)
         --------------------------------------------------------------------------------
         INSERT INTO WEB.asientomovimientos (
             COD_ASIENTO_MOVIMIENTO,
@@ -560,7 +600,7 @@ BEGIN
             M.COD_EMPR,
             M.COD_CENTRO,
             M.NUEVO_COD_ASIENTO,
-            ISNULL(CM.id, M.TXT_CUENTA_CONTABLE),
+            ISNULL(CTA.id, M.TXT_CUENTA_CONTABLE),
             M.TXT_CUENTA_CONTABLE,
             M.TXT_GLOSA,
             M.CAN_DEBE_MN,
@@ -578,38 +618,35 @@ BEGIN
             M.NOM_EMPR_DOC,
             M.COD_DOCUMENTO_REF
         FROM #MOVIMIENTOS_A_INSERTAR M
-        LEFT JOIN #CUENTAS_MAP CM 
-            ON CM.empresa_id = M.COD_EMPR 
-           AND CM.anio = YEAR(M.FEC_ASIENTO) 
-           AND CM.nro_cuenta = M.TXT_CUENTA_CONTABLE;
+        LEFT JOIN #CUENTAS_MAP CTA 
+            ON CTA.empresa_id = M.COD_EMPR 
+           AND CTA.anio = YEAR(M.FEC_ASIENTO) 
+           AND CTA.nro_cuenta = M.TXT_CUENTA_CONTABLE;
 
+        --------------------------------------------------------------------------------
+        -- 15. CONFIRMAR TRANSACCIÓN
+        --------------------------------------------------------------------------------
         COMMIT TRANSACTION;
 
         --------------------------------------------------------------------------------
-        -- 15. REPORTE FINAL DE SALIDA
+        -- 16. RETORNAR RESULTADOS
         --------------------------------------------------------------------------------
         SELECT 
-            'SUCCESS'                                            AS STATUS,
-            COUNT(*)                                             AS TOTAL_ASIENTOS_GENERADOS,
-            ISNULL(SUM(TOTAL_COMPRA_MN), 0.0000)                 AS TOTAL_MONTO_COMPENSADO_MN,
-            ISNULL(SUM(CANT_COMPRAS + CANT_ANTICIPOS), 0)        AS TOTAL_MOVIMIENTOS_GENERADOS
-        FROM #NUEVOS_ASIENTOS;
-
-        SELECT 
-            NA.NUEVO_COD_ASIENTO                                 AS COD_ASIENTO,
-            NA.COD_ASIENTO_ORIGEN                                AS COD_ASIENTO_ORIG,
-            NA.COD_EMPR,
-            NA.NOM_EMPR,
+            NA.NUEVO_COD_ASIENTO       AS COD_ASIENTO_WEB,
+            NA.COD_ASIENTO_ORIGEN      AS COD_ASIENTO_ORIGEN,
+            NA.NRO_ASIENTO             AS NRO_ASIENTO_ORIGEN,
             NA.FEC_ASIENTO,
-            NA.EMPR_NRO_DOC_PRINCIPAL                            AS RUC_DNI_PROVEEDOR,
-            NA.NOM_EMPR_DOC_PRINCIPAL                            AS PROVEEDOR,
-            NA.COD_DOC_COMPRA_REF                                AS COD_DOC_COMPRA,
-            NA.NRO_DOC_COMPRA_REF                                AS NRO_DOC_COMPRA,
-            NA.COD_DOC_ANTICIPO_REF                              AS COD_DOC_ANTICIPO,
-            NA.NRO_DOC_ANTICIPO_REF                              AS NRO_DOC_ANTICIPO,
-            NA.TOTAL_COMPRA_MN                                   AS MONTO_COMPENSADO_MN,
-            NA.CANT_COMPRAS                                      AS CANT_COMPROBANTES_COMPRA,
-            NA.CANT_ANTICIPOS                                    AS CANT_ANTICIPOS_PROVEEDOR
+            NA.EMPR_NRO_DOC_PRINCIPAL  AS RUC_PROVEEDOR,
+            NA.NOM_EMPR_DOC_PRINCIPAL  AS PROVEEDOR,
+            NA.NRO_DOC_COMPRA_REF      AS DOC_COMPRA,
+            NA.NRO_DOC_ANTICIPO_REF    AS DOC_ANTICIPO,
+            NA.TOTAL_COMPRA_MN         AS MONTO_COMPRA,
+            NA.TOTAL_ANTICIPO_MN       AS MONTO_ANTICIPO,
+            CASE 
+                WHEN NA.TOTAL_COMPRA_MN < NA.TOTAL_ANTICIPO_MN THEN NA.TOTAL_COMPRA_MN 
+                ELSE NA.TOTAL_ANTICIPO_MN 
+            END                        AS TOTAL_COMPENSADO_MN,
+            'CONFIRMADO'               AS ESTADO
         FROM #NUEVOS_ASIENTOS NA
         ORDER BY NA.FEC_ASIENTO ASC, NA.NUEVO_COD_ASIENTO ASC;
 
@@ -618,10 +655,10 @@ BEGIN
         IF @@TRANCOUNT > 0 ROLLBACK TRANSACTION;
 
         SELECT 
-            'ERROR'         AS STATUS,
+            'ERROR'         AS ESTADO,
             ERROR_NUMBER()  AS ERROR_NUM,
             ERROR_LINE()    AS ERROR_LINE,
-            ERROR_MESSAGE() AS ERROR_MSG;
+            ERROR_MESSAGE() AS MENSAJE;
     END CATCH;
 END;
 GO

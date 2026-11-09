@@ -1,4 +1,4 @@
-CREATE PROCEDURE [WEB].[APLICAR_ASIENTO_VENTA_COMPROBANTE_CON_OS_OPTIMIZADO]
+CREATE PROCEDURE [WEB].[APLICAR_ASIENTO_VENTA_COMPROBANTE_CON_OS]
     @cod_empresa AS VARCHAR(16) = '',
     @cod_ctable AS VARCHAR(16) = '',
     @cod_anio AS CHAR(4) = '',
@@ -334,14 +334,15 @@ BEGIN TRY
                            IIF(ISNULL(CCTA.NRO_CUENTA_VENTA_TERCERO, '') <> '', CCTA.NRO_CUENTA_VENTA_TERCERO, '70'),
                            IIF(ISNULL(CCTA.NRO_CUENTA_VENTA_RELACIONADO, '') <> '', CCTA.NRO_CUENTA_VENTA_RELACIONADO, '70')) AS NRO_CTA,
                        PR.COD_CATEGORIA_SUB_FAMILIA AS CATEG,
-                       ISNULL((SELECT TOP 1 IIF(CONF.IND_IGV = 1, '1', '0') + '-' +
-                                            IIF(CONF.IND_INAFECTA = 1, '1', '0') + '-' +
-                                            IIF(CONF.IND_EXONERADA = 1, '1', '0')
-                               FROM ALM.CONFIG_PRODUCTO AS CONF (NOLOCK)
-                               WHERE CONF.COD_PRODUCTO = DP.COD_PRODUCTO
-                                 AND CONF.COD_EMPRESA = @cod_empresa
-                                 AND CONF.COD_ESTADO = 1
-                                 AND (CONF.COD_CENTRO = @COD_CENTRO OR CONF.COD_CENTRO IS NULL)), '') AS INDICE,
+                       IIF(PR.COD_CATEGORIA_SUB_FAMILIA = 'SFM0000000000324', '0-1-0',
+                           ISNULL((SELECT TOP 1 IIF(CONF.IND_IGV = 1, '1', '0') + '-' +
+                                                IIF(CONF.IND_INAFECTA = 1, '1', '0') + '-' +
+                                                IIF(CONF.IND_EXONERADA = 1, '1', '0')
+                                   FROM ALM.CONFIG_PRODUCTO AS CONF (NOLOCK)
+                                   WHERE CONF.COD_PRODUCTO = DP.COD_PRODUCTO
+                                     AND CONF.COD_EMPRESA = @cod_empresa
+                                     AND CONF.COD_ESTADO = 1
+                                     AND (CONF.COD_CENTRO = @COD_CENTRO OR CONF.COD_CENTRO IS NULL)), '')) AS INDICE,
                        DP.COD_TABLA, DP.COD_PRODUCTO, DP.TXT_NOMBRE_PRODUCTO,
                        DP.NRO_LINEA, DP.CAN_PRODUCTO, DP.CAN_PRECIO_UNIT, DP.CAN_PRECIO_UNIT_IGV,
                        DP.CAN_VALOR_VTA, DP.CAN_VALOR_VENTA_IGV, DP.COD_OPERACION_AUX, DP.COD_LOTE,
@@ -362,14 +363,15 @@ BEGIN TRY
                            IIF(ISNULL(CCTA.NRO_CUENTA_VENTA_TERCERO, '') <> '', CCTA.NRO_CUENTA_VENTA_TERCERO, '70'),
                            IIF(ISNULL(CCTA.NRO_CUENTA_VENTA_RELACIONADO, '') <> '', CCTA.NRO_CUENTA_VENTA_RELACIONADO, '70')) AS NRO_CTA,
                        PR.COD_CATEGORIA_SUB_FAMILIA AS CATEG,
-                       ISNULL((SELECT TOP 1 IIF(CONF.IND_IGV = 1, '1', '0') + '-' +
-                                            IIF(CONF.IND_INAFECTA = 1, '1', '0') + '-' +
-                                            IIF(CONF.IND_EXONERADA = 1, '1', '0')
-                               FROM ALM.CONFIG_PRODUCTO AS CONF (NOLOCK)
-                               WHERE CONF.COD_PRODUCTO = DP.COD_PRODUCTO
-                                 AND CONF.COD_EMPRESA = @cod_empresa
-                                 AND CONF.COD_ESTADO = 1
-                                 AND (CONF.COD_CENTRO = @COD_CENTRO OR CONF.COD_CENTRO IS NULL)), '') AS INDICE,
+                       IIF(PR.COD_CATEGORIA_SUB_FAMILIA = 'SFM0000000000324', '0-1-0',
+                           ISNULL((SELECT TOP 1 IIF(CONF.IND_IGV = 1, '1', '0') + '-' +
+                                                IIF(CONF.IND_INAFECTA = 1, '1', '0') + '-' +
+                                                IIF(CONF.IND_EXONERADA = 1, '1', '0')
+                                   FROM ALM.CONFIG_PRODUCTO AS CONF (NOLOCK)
+                                   WHERE CONF.COD_PRODUCTO = DP.COD_PRODUCTO
+                                     AND CONF.COD_EMPRESA = @cod_empresa
+                                     AND CONF.COD_ESTADO = 1
+                                     AND (CONF.COD_CENTRO = @COD_CENTRO OR CONF.COD_CENTRO IS NULL)), '')) AS INDICE,
                        DP.COD_TABLA, DP.COD_PRODUCTO, DP.TXT_NOMBRE_PRODUCTO,
                        DP.NRO_LINEA, DP.CAN_PRODUCTO, DP.CAN_PRECIO_UNIT, DP.CAN_PRECIO_UNIT_IGV,
                        DP.CAN_VALOR_VTA, DP.CAN_VALOR_VENTA_IGV, DP.COD_OPERACION_AUX, DP.COD_LOTE,
@@ -403,6 +405,7 @@ BEGIN TRY
                                IIF(ISNULL(CCTA.NRO_CUENTA_VENTA_TERCERO, '') <> '', CCTA.NRO_CUENTA_VENTA_TERCERO, '70'),
                                IIF(ISNULL(CCTA.NRO_CUENTA_VENTA_RELACIONADO, '') <> '', CCTA.NRO_CUENTA_VENTA_RELACIONADO, '70')) AS NRO_CTA,
                            PR.COD_CATEGORIA_SUB_FAMILIA AS CATEG,
+                           IIF(PR.COD_CATEGORIA_SUB_FAMILIA = 'SFM0000000000324', '0-1-0',
                            ISNULL((SELECT TOP 1 IIF(CONF.IND_IGV = 1, '1', '0') + '-' +
                                                 IIF(CONF.IND_INAFECTA = 1, '1', '0') + '-' +
                                                 IIF(CONF.IND_EXONERADA = 1, '1', '0')
@@ -410,7 +413,7 @@ BEGIN TRY
                                    WHERE CONF.COD_PRODUCTO = DP.COD_PRODUCTO
                                      AND CONF.COD_EMPRESA = @cod_empresa
                                      AND CONF.COD_ESTADO = 1
-                                     AND (CONF.COD_CENTRO = @COD_CENTRO OR CONF.COD_CENTRO IS NULL)), '') AS INDICE,
+                                     AND (CONF.COD_CENTRO = @COD_CENTRO OR CONF.COD_CENTRO IS NULL)), '')) AS INDICE,
                            DP.COD_TABLA, DP.COD_PRODUCTO, DP.TXT_NOMBRE_PRODUCTO,
                            DP.NRO_LINEA, DP.CAN_PRODUCTO, DP.CAN_PRECIO_UNIT, DP.CAN_PRECIO_UNIT_IGV,
                            DP.CAN_VALOR_VTA, DP.CAN_VALOR_VENTA_IGV, DP.COD_OPERACION_AUX, DP.COD_LOTE,
@@ -793,6 +796,19 @@ BEGIN TRY
                             SET @p_ultimo_movimiento = @p_ultimo_movimiento + 1;
                             SET @p3 = 'ASMPVE' + FORMAT(@p_ultimo_movimiento, '0000000000');
 
+                            DECLARE @tax_ref VARCHAR(10) = '';
+                            SELECT @tax_ref = CASE 
+                                WHEN DP.CATEG = 'SFM0000000000324' THEN 'IIGV'
+                                WHEN DP.INDICE = '0-1-0' THEN 'IIGV'
+                                WHEN @IND_ANTICIPO = 1 AND ISNULL(@CAN_IMPUESTO_VTA, 0) = 0 THEN 'EIGV'
+                                WHEN DP.INDICE = '0-0-1' AND DP.CATEG <> 'SFM0000000000324' THEN 'EIGV'
+                                WHEN DP.CATEG IN ('SFM0000000000027', 'SFM0000000000026', 'SFM0000000000263', 'SFM0000000000104') THEN 'AIVAP'
+                                WHEN DP.CAN_VALOR_VENTA_IGV > DP.CAN_VALOR_VTA OR ISNULL(@CAN_IMPUESTO_VTA, 0) > 0 THEN 'AIGV'
+                                ELSE ''
+                            END
+                            FROM @tadprd3 AS DP
+                            WHERE DP.fil = @contador2;
+
                             INSERT INTO WEB.asientomovimientos(
                                 COD_ASIENTO_MOVIMIENTO, COD_EMPR, COD_CENTRO, COD_ASIENTO,
                                 COD_CUENTA_CONTABLE, TXT_CUENTA_CONTABLE, TXT_GLOSA,
@@ -810,7 +826,7 @@ BEGIN TRY
                                 @contadorpro, @COD_CUO, 0, '',
                                 '', 1, @COD_USUARIO_CREACION_AUD,
                                 @COD_USUARIO_CREACION_AUD, GETDATE(), GETDATE(),
-                                '', '', 1, @COD_PRODUCTO,
+                                @tax_ref, '', 1, @COD_PRODUCTO,
                                 @TXT_NOMBRE_PRODUCTO, @COD_LOTE, @NRO_LINEA_PRODUCTO,
                                 '', '', ''
                             );
@@ -957,12 +973,37 @@ BEGIN TRY
                 SELECT @total_igv = ISNULL(SUM(IIF(TXT_CUENTA_CONTABLE = '401111', CAN_DEBE_MN + CAN_HABER_MN, 0)), 0),
                        @total_ivap = ISNULL(SUM(IIF(TXT_CUENTA_CONTABLE = '401891', CAN_DEBE_MN + CAN_HABER_MN, 0)), 0),
                        @CAN_TOTAL_AFECTA = ISNULL(SUM(IIF(TXT_CUENTA_CONTABLE NOT IN ('401891', '401111') AND
-                                                          TXT_CUENTA_CONTABLE NOT LIKE '12%' AND
-                                                          TXT_CUENTA_CONTABLE NOT LIKE '13%', CAN_DEBE_MN + CAN_HABER_MN, 0)), 0),
+                                                          (
+                                                              (@IND_ANTICIPO = 1 AND (TXT_CUENTA_CONTABLE LIKE '122%' OR TXT_CUENTA_CONTABLE LIKE '132%'))
+                                                              OR
+                                                              (@IND_ANTICIPO <> 1 AND TXT_CUENTA_CONTABLE NOT LIKE '12%' AND TXT_CUENTA_CONTABLE NOT LIKE '13%')
+                                                          ), CAN_DEBE_MN + CAN_HABER_MN, 0)), 0),
                        @CAN_DEBE = ISNULL(SUM(CAN_DEBE_MN), 0),
                        @CAN_HABER = ISNULL(SUM(CAN_HABER_MN), 0)
                 FROM WEB.asientomovimientos (NOLOCK)
                 WHERE COD_ASIENTO = @p_cod_asiento;
+
+                -- Cálculo de Base Inafecta
+                SELECT @total_inafecta = ISNULL(SUM(
+                    IIF(DP.COD_OPERACION_AUX <> '1',
+                        IIF(@IND_ANTICIPO = 2, DP.CAN_VALOR_VENTA_IGV - @CAN_ANTICIPO_PRODUCTO, DP.CAN_VALOR_VENTA_IGV),
+                        (DP.CAN_PRODUCTO * DP.CAN_PRECIO_UNIT))
+                ), 0.0000)
+                FROM @tadprd3 AS DP
+                WHERE (DP.CATEG = 'SFM0000000000324' OR DP.INDICE = '0-1-0')
+                  AND @IND_ANTICIPO <> 1
+                  AND DP.CATEG NOT IN ('SFM0000000000027', 'SFM0000000000026', 'SFM0000000000263', 'SFM0000000000104');
+
+                -- Cálculo de Base Exonerada
+                SELECT @total_exonerada = ISNULL(SUM(
+                    IIF(DP.COD_OPERACION_AUX <> '1',
+                        IIF(@IND_ANTICIPO = 2, DP.CAN_VALOR_VENTA_IGV - @CAN_ANTICIPO_PRODUCTO, DP.CAN_VALOR_VENTA_IGV),
+                        (DP.CAN_PRODUCTO * DP.CAN_PRECIO_UNIT))
+                ), 0.0000)
+                FROM @tadprd3 AS DP
+                WHERE (DP.INDICE = '0-0-1' OR (@IND_ANTICIPO = 1 AND ISNULL(@CAN_IMPUESTO_VTA, 0) = 0))
+                  AND DP.CATEG <> 'SFM0000000000324'
+                  AND DP.CATEG NOT IN ('SFM0000000000027', 'SFM0000000000026', 'SFM0000000000263', 'SFM0000000000104');
 
                 SELECT @total_base_imponible = IIF(@ind_igv = 0 AND @ind_ivap = 0, SUM(P.SUMA_AFE),
                                                    IIF(@ind_igv = 1, 0.0000, @contenedor_igv_forzado))
@@ -983,6 +1024,23 @@ BEGIN TRY
                 IF @total_igv > 0.0000
                 BEGIN
                     SET @total_base_imponible = @CAN_TOTAL_AFECTA;
+                END;
+
+                -- Fallback para anticipos
+                IF @IND_ANTICIPO = 1
+                BEGIN
+                    IF @total_igv > 0.0000
+                    BEGIN
+                        SET @total_base_imponible = @CAN_TOTAL_AFECTA;
+                        SET @total_inafecta = 0.0000;
+                        SET @total_exonerada = 0.0000;
+                    END
+                    ELSE
+                    BEGIN
+                        SET @total_base_imponible = 0.0000;
+                        SET @total_inafecta = 0.0000;
+                        SET @total_exonerada = @CAN_TOTAL_AFECTA;
+                    END;
                 END;
 
                 SELECT @total_base_ivap = IIF(@ind_igv = 0 AND @ind_ivap = 0, SUM(P.SUMA_AFE_IVAP),

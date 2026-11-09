@@ -38,15 +38,13 @@
             </div>
         </div>
 
-        <!-- Desglose Rápido por Tipos Principales -->
+        <!-- Observados: Con Documento Interno (Sin Asiento) -->
         <div class="col-xs-12 col-sm-6 col-md-3">
-            <div class="kpi-card kpi-inconsistentes" style="padding: 10px 14px;">
-                <p style="margin-bottom: 4px;">Desglose por Tipos</p>
-                <div style="font-size: 10.5px; line-height: 1.4;">
-                    <div>🛒 Ant. Clientes: <strong>{{ number_format($resumen->CANT_ANTICIPO_CLIENTE) }}</strong> | 💼 Vales: <strong>{{ number_format($resumen->CANT_VALE_RENDICION) }}</strong></div>
-                    <div>📄 NCI Ventas: <strong>{{ number_format($resumen->CANT_NCI_VENTA) }}</strong> | 👥 Planilla: <strong>{{ number_format($resumen->CANT_PLANILLA_PERSONAL) }}</strong></div>
-                    <div>🚚 Ant. Proveedor: <strong>{{ number_format($resumen->CANT_ANTICIPO_PROVEEDOR) }}</strong> | 📋 NC Prov: <strong>{{ number_format($resumen->CANT_NC_PROVEEDOR) }}</strong></div>
-                </div>
+            <div class="kpi-card" style="background: linear-gradient(135deg, #d35400, #e67e22); padding: 12px 16px;">
+                <i class="mdi mdi-alert-octagon kpi-icon-bg"></i>
+                <p>Doc. Interno (Sin Asiento)</p>
+                <h3>{{ number_format($resumen->TOTAL_OBSERVADOS ?? 0) }}</h3>
+                <div class="kpi-sub">Monto Observado: S/ {{ number_format($resumen->MONTO_OBSERVADO_MN ?? 0, 2) }}</div>
             </div>
         </div>
     </div>
@@ -143,6 +141,7 @@
                         @forelse($lista_compensaciones as $c)
                             @php
                                 $es_generado = ($c->ESTADO_ASIENTO_WEB === 'GENERADO');
+                                $es_observado = ($c->ESTADO_ASIENTO_WEB === 'OBSERVADO');
 
                                 // Badge por tipo de compensación
                                 $badge_tipo = 'label-default';
@@ -153,7 +152,7 @@
                                 elseif ($c->TIPO_COMPENSACION === 'ANTICIPO_PROVEEDOR') $badge_tipo = 'label-primary';
                                 elseif ($c->TIPO_COMPENSACION === 'NC_PROVEEDOR') $badge_tipo = 'label-info';
                             @endphp
-                            <tr class="@if(!$es_generado) fila-inconsistente @endif">
+                            <tr class="@if($es_observado) fila-inconsistente @elseif(!$es_generado) fila-inconsistente @endif">
                                 <!-- Checkbox de Selección -->
                                 <td class="text-center">
                                     <input type="checkbox" class="check-compensacion-item"
@@ -208,6 +207,11 @@
                                             <i class="mdi mdi-check-circle"></i> {{ $c->NRO_ASIENTO_WEB }}
                                         </span>
                                         <div style="font-size: 9px; color: #155724; margin-top: 2px;">{{ $c->COD_ASIENTO_WEB }}</div>
+                                    @elseif($es_observado)
+                                        <span class="badge-diag" style="background-color: #fff3cd; color: #856404; border: 1px solid #ffeeba;" title="{{ $c->TXT_ESTADO_WEB }}">
+                                            <i class="mdi mdi-alert"></i> DOC. INTERNO (OBSERVADO)
+                                        </span>
+                                        <div style="font-size: 9px; color: #856404; margin-top: 2px; font-weight: 600;">Sin Asiento (Requiere Factura)</div>
                                     @else
                                         <span class="badge-diag badge-sin-destino" title="Falta generar asiento en libro diario WEB">
                                             <i class="mdi mdi-alert-circle"></i> PENDIENTE
@@ -222,13 +226,26 @@
                                             title="Ver Detalle y Documentos Cruzados">
                                         <i class="mdi mdi-eye text-primary"></i>
                                     </button>
-                                    <button type="button" class="btn btn-xs @if(!$es_generado) btn-warning @else btn-default @endif btn-action-custom btn-generar-asiento-individual"
-                                            data-cod-origen="{{ $c->COD_ASIENTO_ORIGEN }}"
-                                            data-nro-asiento="{{ $c->NRO_ASIENTO_ORIGEN }}"
-                                            title="@if(!$es_generado) Generar Asiento Contable @else Regenerar Asiento Contable @endif">
-                                        <i class="mdi @if(!$es_generado) mdi-play-circle-outline @else mdi-refresh @endif"></i>
-                                        {{ $es_generado ? 'Regenerar' : 'Generar' }}
-                                    </button>
+                                    @if($es_observado)
+                                        <button type="button" class="btn btn-xs btn-warning btn-action-custom btn-observado-info"
+                                                data-cod-origen="{{ $c->COD_ASIENTO_ORIGEN }}"
+                                                data-nro-asiento="{{ $c->NRO_ASIENTO_ORIGEN }}"
+                                                data-tipo-comp="{{ $c->TIPO_COMPENSACION }}"
+                                                data-doc-debe="{{ $c->DOC_DEBE_TIPO }} {{ $c->DOC_DEBE_NUMERO }}"
+                                                data-doc-haber="{{ $c->DOC_HABER_TIPO }} {{ $c->DOC_HABER_NUMERO }}"
+                                                data-txt-estado="{{ $c->TXT_ESTADO_WEB }}"
+                                                title="Ver detalle de observación">
+                                            <i class="mdi mdi-information-outline"></i> Observado
+                                        </button>
+                                    @else
+                                        <button type="button" class="btn btn-xs @if(!$es_generado) btn-warning @else btn-default @endif btn-action-custom btn-generar-asiento-individual"
+                                                data-cod-origen="{{ $c->COD_ASIENTO_ORIGEN }}"
+                                                data-nro-asiento="{{ $c->NRO_ASIENTO_ORIGEN }}"
+                                                title="@if(!$es_generado) Generar Asiento Contable @else Regenerar Asiento Contable @endif">
+                                            <i class="mdi @if(!$es_generado) mdi-play-circle-outline @else mdi-refresh @endif"></i>
+                                            {{ $es_generado ? 'Regenerar' : 'Generar' }}
+                                        </button>
+                                    @endif
                                 </td>
                             </tr>
                         @empty
@@ -314,6 +331,47 @@
                 }
             });
             actualizarContadorComp();
+        });
+
+        // Botón Informativo para Asientos Observados por Documento Interno / Falta Comprobante Formal
+        $(document).on('click', '.btn-observado-info', function () {
+            var nro_asiento = $(this).data('nro-asiento');
+            var cod_origen = $(this).data('cod-origen');
+            var tipo_comp = $(this).data('tipo-comp');
+            var doc_debe = $(this).data('doc-debe');
+            var doc_haber = $(this).data('doc-haber');
+            var txt_estado = $(this).data('txt-estado');
+
+            var cuerpoHtml = '';
+            if (tipo_comp === 'ANTICIPO_CLIENTE') {
+                cuerpoHtml = `La compensación operativa <strong>${nro_asiento}</strong> (${cod_origen}) tiene amortizado el anticipo contra un <strong>Documento Interno de Venta (${doc_haber})</strong> que <strong>aún no cuenta con Factura o Boleta formal emitida</strong> (o el comprobante formal ya fue amortizado).<br><br>
+                              <div class="alert alert-warning" style="margin-bottom: 0; font-size: 11.5px; text-align: left;">
+                                  <strong>Criterio Contable y Tributario:</strong><br>
+                                  No se genera asiento contable de compensación porque las cuentas <code>1212 / 1221 / 1312 / 1321</code> exigen un <strong>Comprobante de Pago Formal Electrónico</strong> (Factura / Boleta electrónica con estado válido en SUNAT).<br><br>
+                                  Una vez que el área de Ventas emita la Factura/Boleta definitiva vinculada a la Orden de Venta, el sistema detectará el saldo y generará el asiento contable correspondiente.
+                              </div>`;
+            } else if (tipo_comp === 'VALE_RENDICION') {
+                cuerpoHtml = `La rendición de vale <strong>${nro_asiento}</strong> (${cod_origen}) no cuenta con asientos de provisión de gasto registrados en el Libro Diario WEB.<br><br>
+                              <div class="alert alert-warning" style="margin-bottom: 0; font-size: 11.5px; text-align: left;">
+                                  <strong>Criterio Contable:</strong><br>
+                                  No se genera asiento de compensación porque la rendición del vale (cuenta <code>141301</code>) se compensa contra los pasivos de las provisiones de gasto contabilizadas (cuentas <code>4212 / 4312 / 4699</code>).<br><br>
+                                  Una vez que se registren y confirmen los comprobantes de gasto de la liquidación en el módulo contable WEB, el sistema podrá generar automáticamente la compensación del vale.
+                              </div>`;
+            } else {
+                cuerpoHtml = `La compensación operativa <strong>${nro_asiento}</strong> (${cod_origen}) tiene amortizado el anticipo contra un <strong>Documento Interno provisional (${doc_debe})</strong>.<br><br>
+                              <div class="alert alert-warning" style="margin-bottom: 0; font-size: 11.5px; text-align: left;">
+                                  <strong>Criterio Contable y Tributario:</strong><br>
+                                  No se genera asiento contable de compensación porque las cuentas <code>4212 / 4221 / 4312 / 4321</code> exigen un <strong>Comprobante de Pago Formal</strong> (Factura, Boleta, Recibo por Honorarios, etc.).<br><br>
+                                  Una vez que el área de Compras registre el comprobante formal definitivo que canjea al documento interno, el sistema generará el asiento contable correspondiente.
+                              </div>`;
+            }
+
+            $.alert({
+                title: '<i class="mdi mdi-alert-octagon text-warning"></i> Compensación sin Asiento Contable (Observada)',
+                content: cuerpoHtml,
+                type: 'orange',
+                theme: 'modern'
+            });
         });
 
         // Generación Individual
