@@ -2,11 +2,9 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>{{ $titulo }}</title>
     <style>
         .tabla {
             border-collapse: collapse;
-            width: 100%;
         }
         .tabla th {
             background-color: #512e5f;
@@ -26,7 +24,7 @@
 <body>
     <table>
         <tr>
-            <td colspan="16" style="font-size: 16px; font-weight: bold; text-align: center;">{{ $titulo }}</td>
+            <td colspan="16" style="font-size: 14pt; font-weight: bold; text-align: center;">{{ $titulo }}</td>
         </tr>
         <tr><td colspan="16"></td></tr>
     </table>

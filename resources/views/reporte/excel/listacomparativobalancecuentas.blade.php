@@ -2,11 +2,9 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <title>{{ $titulo }}</title>
     <style>
         .tabla {
             border-collapse: collapse;
-            width: 100%;
         }
         .tabla th {
             background-color: #1f4e78;
@@ -35,10 +33,10 @@
 <body>
     <table>
         <tr>
-            <td colspan="12" style="font-size: 16px; font-weight: bold; text-align: center;">{{ $titulo }}</td>
+            <td colspan="12" style="font-size: 14pt; font-weight: bold; text-align: center;">{{ $titulo }}</td>
         </tr>
         <tr>
-            <td colspan="12" style="font-size: 12px; text-align: center; color: #555;">COMPARATIVO DE CUENTAS DE CAJA Y BANCOS: BALANCE DE COMPROBACIÓN VS OSIRIS</td>
+            <td colspan="12" style="font-size: 10pt; text-align: center; color: #555;">COMPARATIVO DE CUENTAS DE CAJA Y BANCOS: BALANCE DE COMPROBACIÓN VS OSIRIS</td>
         </tr>
         <tr><td colspan="12"></td></tr>
     </table>
