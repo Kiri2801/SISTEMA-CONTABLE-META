@@ -58,6 +58,8 @@ use App\Traits\ComparacionCostoProduccionTraits;
 use App\Traits\CostoProduccionTraitsContable;
 use App\Traits\CostoProducciondetalleMesTraits;
 use App\Traits\KardexMatAuxiliaresTraits;
+use App\Traits\CostoCascaraTraits;
+use App\Traits\CostoMaquilaTraits;
 
 
 // @DPZ1
@@ -74,6 +76,8 @@ class ReporteContabilidadController extends Controller
     use CostoProduccionTraitsContable;
     use CostoProducciondetalleMesTraits;
     use KardexMatAuxiliaresTraits;
+    use CostoCascaraTraits;
+    use CostoMaquilaTraits;
 
     public function comboProceso($tipo)
     {
@@ -111,7 +115,10 @@ class ReporteContabilidadController extends Controller
                                 'PILADO' => 'PILADO',
                                 'REPROCESO' => 'REPROCESO',
                                 'MATERIALESAUXILIARES' => 'MATERIALES AUXILIARES',
-                                'TEMPORAL' => 'TEMPORAL');
+                                'TEMPORAL' => 'TEMPORAL',
+                                'TRANSITO' => 'TRANSITO',
+                                'TRANSITO_CHICLAYO' => 'TRANSITO_CHICLAYO',
+                                'TEMPORAL_CHICLAYO' => 'TEMPORAL_CHICLAYO');
 
         }
         return $combo_proceso;
@@ -206,6 +213,14 @@ class ReporteContabilidadController extends Controller
     public function actionDescargarKardexCascaraContabilidad($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$tipo,$codProceso)
     {
         if ($cod_centro == "TOD" ){ $cod_centro = ""; }
+        // Regla Chiclayo: TRANSITO -> TRANSITO_CHICLAYO y TEMPORAL -> TEMPORAL_CHICLAYO
+        if ($cod_centro == "CEN0000000000001") {
+            if ($codProceso == "TRANSITO") {
+                $codProceso = "TRANSITO_CHICLAYO";
+            } elseif ($codProceso == "TEMPORAL") {
+                $codProceso = "TEMPORAL_CHICLAYO";
+            }
+        }
         // if ($tipo == "CAS"){
         //     $this->GenerarReporteCascara($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,0);
 
@@ -641,7 +656,7 @@ class ReporteContabilidadController extends Controller
                 });
 
                
-                $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial){
+                $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial,$codProceso){
                     
                     $sheet->setWidth('A', 20);
                     $sheet->setWidth('B', 20);
@@ -665,7 +680,8 @@ class ReporteContabilidadController extends Controller
                     $sheet->setWidth('T', 20);
 
                     $sheet->loadView('kardex/ajax/reportekardexProductoTerminado')->with('lskardex',$ls_producto)
-                                                            ->with('saldo_inicial',$saldo_inicial);       
+                                                            ->with('saldo_inicial',$saldo_inicial)
+                                                            ->with('codProceso',$codProceso);       
                 });
             }
 
@@ -1079,6 +1095,15 @@ class ReporteContabilidadController extends Controller
 
     public function GenerarReportePT($fecha_ini,$fecha_fin,$cod_empr,$cod_centro,$codProceso,$tipoProceso){
 
+        // Regla Chiclayo: TRANSITO -> TRANSITO_CHICLAYO y TEMPORAL -> TEMPORAL_CHICLAYO
+        if ($cod_centro == "CEN0000000000001") {
+            if ($codProceso == "TRANSITO") {
+                $codProceso = "TRANSITO_CHICLAYO";
+            } elseif ($codProceso == "TEMPORAL") {
+                $codProceso = "TEMPORAL_CHICLAYO";
+            }
+        }
+
         $titulo                 =   '';
         $datos                  =    [];
         $inicial                =    [];
@@ -1106,13 +1131,20 @@ class ReporteContabilidadController extends Controller
         }else{
                 $inicial    =   $this->ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fecha_ini);
 
-                $datos      = ALMRegistroKardex::Where('COD_ACTIVO',1)
+                $datos      = $datosQuery = ALMRegistroKardex::Where('COD_ACTIVO', 1)
                                     ->Where('COD_EMPR', $cod_empr)
                                     ->Centro($cod_centro)
-                                    ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini,$fecha_fin])
-                                    ->Where('TIPO_KX', $codProceso)
-                                    ->get()
-                                    ->toArray();
+                                    ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$fecha_ini, $fecha_fin]);
+
+                if ($codProceso === 'TEMPORAL_CHICLAYO') {
+                    $datosQuery->whereIn('TIPO_KX', ['TEMPORAL_CHICLAYO', 'TEMPORAL']);
+                } elseif ($codProceso === 'TRANSITO_CHICLAYO') {
+                    $datosQuery->whereIn('TIPO_KX', ['TRANSITO_CHICLAYO', 'TRANSITO']);
+                } else {
+                    $datosQuery->Where('TIPO_KX', $codProceso);
+                }
+
+                $datos      = $datosQuery->get()->toArray();
 
                 foreach ($datos as &$d) {
                     $d['NRO_MES'] = intval(date('m', strtotime($d['FEC_EMISION'])));
@@ -1183,7 +1215,7 @@ class ReporteContabilidadController extends Controller
             return response()->json(['message' => 'No hay datos para mostrar'], 404);
         }
 
-        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini,$codProceso,$cod_empr,$cod_centro) {
+        Excel::create($titulo, function($excel) use ($g_producto,$datos,$fecha_ini,$fecha_fin,$codProceso,$cod_empr,$cod_centro) {
             $stck_ini = 0;
             $fecha = new DateTime($fecha_ini);
             $mes = $fecha->format('m'); // Devuelve el mes en formato numérico (01-12)
@@ -1220,22 +1252,72 @@ class ReporteContabilidadController extends Controller
                 $ls_producto = array_filter($datos, function ($obj) use ($index) {
                     return $obj['COD_PRODUCTO'] === $index;
                 });
-                usort($ls_producto, function ($a, $b) {
-                    //return strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']); // Orden alfabético ascendente
+                usort($ls_producto, function ($a, $b) use ($codProceso) {
+                    if ($codProceso === 'CASCARA_UNION') {
+                        // 1. Comparar fecha de emisión
+                        $fA = substr($a['FEC_EMISION'] ?? '', 0, 10);
+                        $fB = substr($b['FEC_EMISION'] ?? '', 0, 10);
+                        $dateCompare = strcmp($fA, $fB);
+                        if ($dateCompare !== 0) {
+                            return $dateCompare;
+                        }
 
-                     // Primero comparar por fecha
-                    $dateCompare = strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']);
+                        // 2. Si es la misma fecha y comparten el mismo lote, la Entrada 'E' (Unión) precede a la Salida 'S' (Consumo Pilado)
+                        $loteA = $a['COD_LOTE'] ?? '';
+                        $loteB = $b['COD_LOTE'] ?? '';
+                        if (!empty($loteA) && $loteA === $loteB && ($a['TIPO'] ?? '') !== ($b['TIPO'] ?? '')) {
+                            return ($a['TIPO'] === 'E') ? -1 : 1;
+                        }
 
-                    if ($dateCompare === 0) {
-                        // Si las fechas son iguales, ordenar por TIPO: 'E' antes que 'S'
-                        return strcmp($a['TIPO'], $b['TIPO']);
+                        // 3. Prioridad intradía idéntica a CostoCascaraTraits
+                        $prioridadOp = function ($item) {
+                            $tipo = $item['TIPO'] ?? '';
+                            $ope  = strtoupper(trim($item['OPERACION'] ?? ''));
+
+                            if ($tipo === 'E' && stripos($ope, 'TRANSFERENCIA') === false && stripos($ope, 'UNION') === false && stripos($ope, 'UNIÓN') === false) {
+                                return 1;
+                            } elseif ($tipo === 'S' && stripos($ope, 'TRANSFERENCIA') !== false) {
+                                return 2;
+                            } elseif ($tipo === 'E' && stripos($ope, 'TRANSFERENCIA') !== false) {
+                                return 3;
+                            } elseif ($tipo === 'S' && (stripos($ope, 'UNION') !== false || stripos($ope, 'UNIÓN') !== false)) {
+                                return 4;
+                            } elseif ($tipo === 'E' && (stripos($ope, 'UNION') !== false || stripos($ope, 'UNIÓN') !== false)) {
+                                return 5;
+                            } elseif ($tipo === 'S') {
+                                return 6;
+                            }
+                            return 7;
+                        };
+
+                        $pA = $prioridadOp($a);
+                        $pB = $prioridadOp($b);
+                        if ($pA !== $pB) {
+                            return $pA <=> $pB;
+                        }
+
+                        // 4. Ordenar por correlativo de inventario físico
+                        $invA = $a['COD_REGISTRO_INVENTARIO'] ?? '';
+                        $invB = $b['COD_REGISTRO_INVENTARIO'] ?? '';
+                        $invCompare = strcmp($invA, $invB);
+                        if ($invCompare !== 0) {
+                            return $invCompare;
+                        }
+
+                        // 5. Desempate: 'E' antes que 'S'
+                        return strcmp($a['TIPO'] ?? '', $b['TIPO'] ?? '');
+                    } else {
+                        // Para CASCARA regular y otros: orden cronológico FEC_USUARIO_CREADO con el que se costean compras y transferencias
+                        $dateCompare = strcmp($a['FEC_USUARIO_CREADO'] ?? '', $b['FEC_USUARIO_CREADO'] ?? '');
+                        if ($dateCompare === 0) {
+                            return strcmp($a['TIPO'] ?? '', $b['TIPO'] ?? '');
+                        }
+                        return $dateCompare;
                     }
-
-                    return $dateCompare;
                 });
 
 
-                $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial){
+                $excel->sheet($npestania, function($sheet) use ($ls_producto,$saldo_inicial,$codProceso){
 
                     $sheet->setWidth('A', 20);
                     $sheet->setWidth('B', 20);
@@ -1259,14 +1341,15 @@ class ReporteContabilidadController extends Controller
                     $sheet->setWidth('T', 20);
 
                     $sheet->loadView('kardex/ajax/reportekardexProductoTerminado')->with('lskardex',$ls_producto)
-                                                            ->with('saldo_inicial',$saldo_inicial);
+                                                            ->with('saldo_inicial',$saldo_inicial)
+                                                            ->with('codProceso',$codProceso);
                 });
             }
 
             if($this->EsCascara($codProceso)){  
                 //dd($g_producto, $datos,$mes);
-                $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes, $cod_empr, $cod_centro, $codProceso, $fecha_ini);
-                $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes, $cod_empr, $cod_centro, $codProceso, $fecha_ini);
+                $this->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes, $cod_empr, $cod_centro, $codProceso, $fecha_ini, $fecha_fin);
+                $this->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes, $cod_empr, $cod_centro, $codProceso, $fecha_ini, $fecha_fin);
             } else {
                 $this->AgregarHojaResumenPT($excel, 'RESUMEN', $g_producto, $datos, $mes);
             }
@@ -1282,7 +1365,15 @@ class ReporteContabilidadController extends Controller
             $fecha_ini = date('Y-01-01');
         }
         $anio = date('Y', strtotime($fecha_ini));
-        $procesos = ($codProceso === 'CASCARA_CONSOLIDADO') ? ['CASCARA', 'CASCARA_UNION'] : [$codProceso ?: 'CASCARA'];
+        if ($codProceso === 'CASCARA_CONSOLIDADO') {
+            $procesos = ['CASCARA', 'CASCARA_UNION'];
+        } elseif ($codProceso === 'TEMPORAL_CHICLAYO') {
+            $procesos = ['TEMPORAL_CHICLAYO', 'TEMPORAL'];
+        } elseif ($codProceso === 'TRANSITO_CHICLAYO') {
+            $procesos = ['TRANSITO_CHICLAYO', 'TRANSITO'];
+        } else {
+            $procesos = [$codProceso ?: 'CASCARA'];
+        }
 
         for ($m = 1; $m <= 12; $m++) {
             $fec_limite = date('Y-m-t', strtotime("$anio-" . sprintf('%02d', $m) . "-01"));
@@ -1321,10 +1412,10 @@ class ReporteContabilidadController extends Controller
         return $saldos_db;
     }
 
-    public function AgregarHojaResumen($excel, $titulo, $g_producto, $datos, $mes, $cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = ''){
+    public function AgregarHojaResumen($excel, $titulo, $g_producto, $datos, $mes, $cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = '', $fecha_fin = ''){
          $saldos_db = $this->ObtenerSaldosDBResumen($cod_empr, $cod_centro, $codProceso, $fecha_ini);
 
-         $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db){                    
+         $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db, $fecha_fin, $codProceso){                    
                 $sheet->setWidth('A', 28);
                 $sheet->setWidth('B', 30);
                 $sheet->setWidth('C', 15);
@@ -1343,7 +1434,9 @@ class ReporteContabilidadController extends Controller
                                                                              ->with('lsMov',$datos)   
                                                                              ->with('mes',$mes)      
                                                                              ->with('tip_rep',$titulo)
-                                                                             ->with('saldos_db', $saldos_db);
+                                                                             ->with('saldos_db', $saldos_db)
+                                                                             ->with('fecha_fin', $fecha_fin)
+                                                                             ->with('codProceso', $codProceso);
             });
     }   
 
@@ -1371,17 +1464,37 @@ class ReporteContabilidadController extends Controller
             });
     }   
 
-    public function ListarPTInicial($cod_empr,$cod_centro,$codProceso,$fec_ini){             
-    
-        $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX @EMPRESA = ?,
-                                        @CENTRO = ?, @FECHA = ?,  @NOM_MAQ = ?');
+    public function ListarPTInicial($cod_empr, $cod_centro, $codProceso, $fec_ini) {
+        $procesosConsultar = [$codProceso];
+        if ($codProceso === 'TEMPORAL_CHICLAYO') {
+            $procesosConsultar = ['TEMPORAL_CHICLAYO', 'TEMPORAL'];
+        } elseif ($codProceso === 'TRANSITO_CHICLAYO') {
+            $procesosConsultar = ['TRANSITO_CHICLAYO', 'TRANSITO'];
+        }
 
-        $stmt->bindParam(1, $cod_empr  ,PDO::PARAM_STR);
-        $stmt->bindParam(2, $cod_centro  ,PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini ,PDO::PARAM_STR);
-        $stmt->bindParam(4, $codProceso ,PDO::PARAM_STR);
-        $stmt->execute();
-        return $stmt;
+        $resultados = [];
+        $clavesRegistradas = [];
+
+        foreach ($procesosConsultar as $proc) {
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX @EMPRESA = ?, @CENTRO = ?, @FECHA = ?,  @NOM_MAQ = ?');
+            $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+            $stmt->bindParam(2, $cod_centro, PDO::PARAM_STR);
+            $stmt->bindParam(3, $fec_ini, PDO::PARAM_STR);
+            $stmt->bindParam(4, $proc, PDO::PARAM_STR);
+            $stmt->execute();
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (!empty($rows)) {
+                foreach ($rows as $r) {
+                    $clave = ($r['COD_PRODUCTO'] ?? '') . '_' . ($r['COD_CENTRO'] ?? '');
+                    if (!isset($clavesRegistradas[$clave])) {
+                        $clavesRegistradas[$clave] = true;
+                        $resultados[] = $r;
+                    }
+                }
+            }
+        }
+
+        return $resultados;
     }
      public function ListarPTInicialCascara($cod_empr,$cod_centro,$codProceso,$fec_ini){             
     
@@ -1780,6 +1893,99 @@ class ReporteContabilidadController extends Controller
             echo "</div>";
             ob_flush(); flush();
             dd("Error detectado en el paso actual: " . $e->getMessage(), $e);
+        }
+    }
+
+    /**
+     * Proceso de Kardex enfocado exclusivamente en Arroz Cáscara (Materia Prima).
+     * Toma como base la arquitectura de ProcesarKardex_CostoProduccion delegando
+     * en CostoCascaraTraits el cálculo y costeo especializado de cáscara.
+     */
+    public function ProcesarCascara(){
+        // Desactivar límite de tiempo para procesos largos y habilitar salida en tiempo real
+        set_time_limit(0);
+        if (ob_get_level() == 0) ob_start();
+
+        $aEmpresa = [
+            'IACHEM0000007086',
+            'IACHEM0000010394'
+        ];
+
+        $aCentro = [         
+            'CEN0000000000001',
+            'CEN0000000000004',
+            'CEN0000000000006', 
+            'CEN0000000000002',
+        ];      
+
+        $anio = 2026;
+        
+        echo "<style>body{font-family:Consolas,monospace;background:#1e1e1e;color:#d4d4d4;padding:20px;line-height:1.5;}</style>";
+        echo "<h2 style='color:#4ec9b0;'>🌾 INICIANDO PROCESO EXCLUSIVO DE KARDEX CÁSCARA (Materia Prima)</h2>";
+        ob_flush(); flush();
+
+        try {
+            for ($mes = 4; $mes <= 4; $mes++) {
+                // Crear las fechas dinámicamente
+                $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
+                $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes
+
+                echo "<br><h3 style='color:#569cd6;'>📅 PERIODO: $anio - MES: $mes ($fecha_ini al $fecha_fin)</h3>";
+
+                echo "<p style='color:#ce9178;'>⏳ [" . date('H:i:s') . "] Ejecutando GuardarSaldoMes($mes)...</p>";
+                ob_flush(); flush();
+                $this->GuardarSaldoMes($mes, $anio, $aEmpresa, $aCentro);   
+                echo "<p style='color:#6a9955;'>✔️ [" . date('H:i:s') . "] Saldo de mes $mes guardado correctamente.</p>";
+                ob_flush(); flush();
+
+                $total_combinaciones = count($aEmpresa) * count($aCentro);
+                $idx_comb = 1;
+
+                echo "<br><h4 style='color:#4fc1ff;'>🔄 RECORRIDO DE EMPRESAS Y CENTROS (KARDEX CÁSCARA)</h4>";
+                ob_flush(); flush();
+
+                for ($i = 0; $i < count($aEmpresa); $i++) {
+                    for ($j = 0; $j < count($aCentro); $j++) { 
+                        $empresaActual = $aEmpresa[$i];
+                        $centroActual = $aCentro[$j];
+
+                        echo "<p style='margin-left:20px;color:#dcdcaa;'>🔹 [$idx_comb/$total_combinaciones] [" . date('H:i:s') . "] Procesando Cáscara: Empresa: <b>$empresaActual</b> | Centro: <b>$centroActual</b></p>";
+                        ob_flush(); flush();
+
+                        $totalProc = $this->LlenarMateriaPrimaKardexCascaraProceso(
+                            $empresaActual,
+                            $centroActual,
+                            $fecha_ini,
+                            $fecha_fin,
+                            "1"
+                        );
+
+                        echo "<p style='margin-left:40px;color:#6a9955;'>✔️ [" . date('H:i:s') . "] Cáscara procesada ($totalProc registros) para Empresa: $empresaActual | Centro: $centroActual</p>";
+                        ob_flush(); flush();
+                        $idx_comb++;
+                    }
+                }
+
+                // Sincronizar saldos de cierre para cada combinación procesada
+                for ($i = 0; $i < count($aEmpresa); $i++) {
+                    for ($j = 0; $j < count($aCentro); $j++) {
+                        $this->SincronizarCierreMesKardexCascara($aEmpresa[$i], $aCentro[$j], $fecha_ini, $fecha_fin);
+                    }
+                }
+            }
+
+            echo "<br><h2 style='color:#4ec9b0;'>🎉 [" . date('H:i:s') . "] PROCESO DE CÁSCARA COMPLETADO EXITOSAMENTE.</h2>";
+            ob_flush(); flush();
+            dd("terminó todo el proceso de cáscara con éxito");
+
+        } catch (\Exception $e) {
+            echo "<br><div style='background:#5a1d1d;color:#f48771;padding:15px;border:1px solid #f14c4c;border-radius:5px;'>";
+            echo "<h3>❌ ERROR DURANTE EL PROCESAMIENTO DE CÁSCARA</h3>";
+            echo "<p><b>Mensaje:</b> " . htmlspecialchars($e->getMessage()) . "</p>";
+            echo "<p><b>Archivo:</b> " . $e->getFile() . " (Línea: " . $e->getLine() . ")</p>";
+            echo "</div>";
+            ob_flush(); flush();
+            dd("Error detectado en ProcesarCascara: " . $e->getMessage(), $e);
         }
     }
 

@@ -175,7 +175,14 @@ class ReporteController extends Controller
 
         $array_periodo_pc = $this->gn_periodo_actual_xanio_xempresa($anio_defecto, $mes_defecto, Session::get('empresas_meta')->COD_EMPR);
         $combo_periodo = $this->gn_combo_periodo_xanio_xempresa($anio_defecto, Session::get('empresas_meta')->COD_EMPR, '', 'Seleccione periodo');
-        $periodo_defecto = $array_periodo_pc->COD_PERIODO;
+        if (is_null($array_periodo_pc)) {
+            $array_periodo_pc = \App\Modelos\CONPeriodo::where('COD_ESTADO', '=', 1)
+                ->where('COD_ANIO', '=', $anio_defecto)
+                ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+                ->orderBy('COD_MES', 'desc')
+                ->first();
+        }
+        $periodo_defecto = !is_null($array_periodo_pc) ? $array_periodo_pc->COD_PERIODO : '';
 
         $sel_tipo_descuento = '';
         $combo_descuento = $this->co_generacion_combo_detraccion('DESCUENTO', 'Seleccione tipo descuento', '');

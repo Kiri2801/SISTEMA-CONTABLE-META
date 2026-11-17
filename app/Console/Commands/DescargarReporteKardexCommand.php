@@ -81,7 +81,10 @@ class DescargarReporteKardexCommand extends Command
             'PILADO'              => 'PILADO',
             'REPROCESO'           => 'REPROCESO',
             'MATERIALESAUXILIARES' => 'MATERIALES AUXILIARES',
-            'TEMPORAL'            => 'TEMPORAL'
+            'TEMPORAL'            => 'TEMPORAL',
+            'TRANSITO'            => 'TRANSITO',
+            'TRANSITO_CHICLAYO'   => 'TRANSITO_CHICLAYO',
+            'TEMPORAL_CHICLAYO'   => 'TEMPORAL_CHICLAYO'
         ];
     }
 
@@ -111,13 +114,36 @@ class DescargarReporteKardexCommand extends Command
 
     public function ListarPTInicial($cod_empr, $cod_centro, $codProceso, $fec_ini)
     {
-        $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX @EMPRESA = ?, @CENTRO = ?, @FECHA = ?, @NOM_MAQ = ?');
-        $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
-        $stmt->bindParam(2, $cod_centro, PDO::PARAM_STR);
-        $stmt->bindParam(3, $fec_ini, PDO::PARAM_STR);
-        $stmt->bindParam(4, $codProceso, PDO::PARAM_STR);
-        $stmt->execute();
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $procesosConsultar = [$codProceso];
+        if ($codProceso === 'TEMPORAL_CHICLAYO') {
+            $procesosConsultar = ['TEMPORAL_CHICLAYO', 'TEMPORAL'];
+        } elseif ($codProceso === 'TRANSITO_CHICLAYO') {
+            $procesosConsultar = ['TRANSITO_CHICLAYO', 'TRANSITO'];
+        }
+
+        $resultados = [];
+        $clavesRegistradas = [];
+
+        foreach ($procesosConsultar as $proc) {
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX @EMPRESA = ?, @CENTRO = ?, @FECHA = ?, @NOM_MAQ = ?');
+            $stmt->bindParam(1, $cod_empr, PDO::PARAM_STR);
+            $stmt->bindParam(2, $cod_centro, PDO::PARAM_STR);
+            $stmt->bindParam(3, $fec_ini, PDO::PARAM_STR);
+            $stmt->bindParam(4, $proc, PDO::PARAM_STR);
+            $stmt->execute();
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            if (!empty($rows)) {
+                foreach ($rows as $r) {
+                    $clave = ($r['COD_PRODUCTO'] ?? '') . '_' . ($r['COD_CENTRO'] ?? '');
+                    if (!isset($clavesRegistradas[$clave])) {
+                        $clavesRegistradas[$clave] = true;
+                        $resultados[] = $r;
+                    }
+                }
+            }
+        }
+
+        return $resultados;
     }
 
     public function ListarPTInicialCascara($cod_empr, $cod_centro, $codProceso, $fec_ini)
@@ -168,7 +194,15 @@ class DescargarReporteKardexCommand extends Command
             $fecha_ini = date('Y-01-01');
         }
         $anio = date('Y', strtotime($fecha_ini));
-        $procesos = ($codProceso === 'CASCARA_CONSOLIDADO') ? ['CASCARA', 'CASCARA_UNION'] : [$codProceso ?: 'CASCARA'];
+        if ($codProceso === 'CASCARA_CONSOLIDADO') {
+            $procesos = ['CASCARA', 'CASCARA_UNION'];
+        } elseif ($codProceso === 'TEMPORAL_CHICLAYO') {
+            $procesos = ['TEMPORAL_CHICLAYO', 'TEMPORAL'];
+        } elseif ($codProceso === 'TRANSITO_CHICLAYO') {
+            $procesos = ['TRANSITO_CHICLAYO', 'TRANSITO'];
+        } else {
+            $procesos = [$codProceso ?: 'CASCARA'];
+        }
 
         for ($m = 1; $m <= 12; $m++) {
             $fec_limite = date('Y-m-t', strtotime("$anio-" . sprintf('%02d', $m) . "-01"));
@@ -212,7 +246,7 @@ class DescargarReporteKardexCommand extends Command
     {
         $saldos_db = $this->ObtenerSaldosDBResumen($cod_empr, $cod_centro, $codProceso, $fecha_ini);
 
-        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db) {
+        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db, $codProceso) {
             $sheet->setWidth('A', 28);
             $sheet->setWidth('B', 30);
             $sheet->setWidth('C', 15);
@@ -231,7 +265,8 @@ class DescargarReporteKardexCommand extends Command
                                                                          ->with('lsMov', $datos)
                                                                          ->with('mes', $mes)
                                                                          ->with('tip_rep', $titulo)
-                                                                         ->with('saldos_db', $saldos_db);
+                                                                         ->with('saldos_db', $saldos_db)
+                                                                         ->with('codProceso', $codProceso);
         });
     }
 
@@ -361,6 +396,15 @@ class DescargarReporteKardexCommand extends Command
                 try {
                     $cod_centro_param = ($codCentro == 'TOD') ? '' : $codCentro;
 
+                    // Regla Chiclayo: TRANSITO -> TRANSITO_CHICLAYO y TEMPORAL -> TEMPORAL_CHICLAYO
+                    if ($codCentro == 'CEN0000000000001') {
+                        if ($codProceso == 'TRANSITO') {
+                            $codProceso = 'TRANSITO_CHICLAYO';
+                        } elseif ($codProceso == 'TEMPORAL') {
+                            $codProceso = 'TEMPORAL_CHICLAYO';
+                        }
+                    }
+
                     // 1. Obtener saldos iniciales y movimientos
                     $datos   = [];
                     $inicial = [];
@@ -378,13 +422,20 @@ class DescargarReporteKardexCommand extends Command
                     } else {
                         $inicial = $this->ListarPTInicial($cod_empr, $cod_centro_param, $codProceso, $f_ini);
 
-                        $datos = ALMRegistroKardex::Where('COD_ACTIVO', 1)
+                        $datos = $datosQuery = ALMRegistroKardex::Where('COD_ACTIVO', 1)
                                             ->Where('COD_EMPR', $cod_empr)
                                             ->Centro($cod_centro_param)
-                                            ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$f_ini, $f_fin])
-                                            ->Where('TIPO_KX', $codProceso)
-                                            ->get()
-                                            ->toArray();
+                                            ->whereRaw("CAST(FEC_EMISION AS DATE) >= ? and CAST(FEC_EMISION AS DATE) <= ?", [$f_ini, $f_fin]);
+
+                        if ($codProceso === 'TEMPORAL_CHICLAYO') {
+                            $datosQuery->whereIn('TIPO_KX', ['TEMPORAL_CHICLAYO', 'TEMPORAL']);
+                        } elseif ($codProceso === 'TRANSITO_CHICLAYO') {
+                            $datosQuery->whereIn('TIPO_KX', ['TRANSITO_CHICLAYO', 'TRANSITO']);
+                        } else {
+                            $datosQuery->Where('TIPO_KX', $codProceso);
+                        }
+
+                        $datos = $datosQuery->get()->toArray();
 
                         foreach ($datos as &$d) {
                             $d['NRO_MES'] = intval(date('m', strtotime($d['FEC_EMISION'])));
@@ -497,15 +548,39 @@ class DescargarReporteKardexCommand extends Command
                                 return $obj['COD_PRODUCTO'] === $index;
                             });
 
-                            usort($ls_producto, function ($a, $b) {
-                                $dateCompare = strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']);
-                                if ($dateCompare === 0) {
-                                    return strcmp($a['TIPO'], $b['TIPO']);
+                            usort($ls_producto, function ($a, $b) use ($codProceso) {
+                                if ($codProceso === 'CASCARA_UNION') {
+                                    $fA = substr($a['FEC_EMISION'] ?? '', 0, 10);
+                                    $fB = substr($b['FEC_EMISION'] ?? '', 0, 10);
+                                    $dateCompare = strcmp($fA, $fB);
+                                    if ($dateCompare !== 0) {
+                                        return $dateCompare;
+                                    }
+
+                                    $loteA = $a['COD_LOTE'] ?? '';
+                                    $loteB = $b['COD_LOTE'] ?? '';
+                                    if (!empty($loteA) && $loteA === $loteB && ($a['TIPO'] ?? '') !== ($b['TIPO'] ?? '')) {
+                                        return ($a['TIPO'] === 'E') ? -1 : 1;
+                                    }
+
+                                    $invA = $a['COD_REGISTRO_INVENTARIO'] ?? '';
+                                    $invB = $b['COD_REGISTRO_INVENTARIO'] ?? '';
+                                    $invCompare = strcmp($invA, $invB);
+                                    if ($invCompare !== 0) {
+                                        return $invCompare;
+                                    }
+
+                                    return strcmp($a['TIPO'] ?? '', $b['TIPO'] ?? '');
+                                } else {
+                                    $dateCompare = strcmp($a['FEC_USUARIO_CREADO'] ?? '', $b['FEC_USUARIO_CREADO'] ?? '');
+                                    if ($dateCompare === 0) {
+                                        return strcmp($a['TIPO'] ?? '', $b['TIPO'] ?? '');
+                                    }
+                                    return $dateCompare;
                                 }
-                                return $dateCompare;
                             });
 
-                            $excel->sheet($npestania, function($sheet) use ($ls_producto, $saldo_inicial) {
+                            $excel->sheet($npestania, function($sheet) use ($ls_producto, $saldo_inicial, $codProceso) {
                                 $sheet->setWidth('A', 20);
                                 $sheet->setWidth('B', 20);
                                 $sheet->setWidth('C', 20);
@@ -529,7 +604,8 @@ class DescargarReporteKardexCommand extends Command
 
                                 $sheet->loadView('kardex/ajax/reportekardexProductoTerminado')
                                       ->with('lskardex', $ls_producto)
-                                      ->with('saldo_inicial', $saldo_inicial);
+                                      ->with('saldo_inicial', $saldo_inicial)
+                                      ->with('codProceso', $codProceso);
                             });
                         }
 

@@ -602,6 +602,15 @@ $(document).ready(function () {
             return false;
         }
 
+                // Regla Chiclayo: si se selecciona Centro Chiclayo y Transito -> TRANSITO_CHICLAYO, si Temporal -> TEMPORAL_CHICLAYO
+        if (cod_centro === 'CEN0000000000001') {
+            if (cod_proceso === 'TRANSITO') {
+                cod_proceso = 'TRANSITO_CHICLAYO';
+            } else if (cod_proceso === 'TEMPORAL') {
+                cod_proceso = 'TEMPORAL_CHICLAYO';
+            }
+        }
+
         href = $(this).attr('data-href') + '/' + fechaini + '/' + fechafin + '/' + cod_empr + '/' + cod_centro + '/' + tipo + '/' + cod_proceso;
         $(this).prop('href', href);
         return true;

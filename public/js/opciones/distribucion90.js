@@ -1,9 +1,23 @@
 $(document).ready(function () {
 
-    // Inicializar Select2 en el combo de centros si está disponible
-    if ($.fn.select2) {
-        $('#cod_centro').select2({ width: '100%' });
-    }
+    // Bandera para diferenciar envío de descarga Excel vs Enter involuntario
+    let permitiendoDescargaExcel = false;
+
+    // Evitar que al presionar ENTER dentro de los inputs de fecha se envíe el formulario de descarga a otra pestaña
+    $('#formdescargar').on('submit', function (event) {
+        if (!permitiendoDescargaExcel) {
+            event.preventDefault();
+            $('.buscarreporte').first().trigger('click');
+            return false;
+        }
+    });
+
+    $('#fechainicio, #fechafin').on('keypress keydown', function (event) {
+        if (event.which === 13) {
+            event.preventDefault();
+            $('.buscarreporte').first().trigger('click');
+        }
+    });
 
     // Botón Buscar Reporte (con delegación al documento para máxima compatibilidad)
     $(document).on('click', '.buscarreporte', function (event) {
@@ -144,7 +158,16 @@ $(document).ready(function () {
 
         let urlDescarga = $('#formdescargar').attr('action') || (carpeta + '/descargar-distribucion-90-excel');
         $('#formdescargar').attr('action', urlDescarga);
+        permitiendoDescargaExcel = true;
         $('#formdescargar').submit();
+        setTimeout(function () {
+            permitiendoDescargaExcel = false;
+        }, 1500);
     });
+
+    // Carga inicial automática por defecto (muestra el reporte completo con 'TODOS' los centros)
+    if ($('#fechainicio').val() && $('#fechafin').val()) {
+        $('.buscarreporte').first().trigger('click');
+    }
 
 });

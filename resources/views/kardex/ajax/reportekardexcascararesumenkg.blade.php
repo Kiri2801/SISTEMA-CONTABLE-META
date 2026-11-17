@@ -32,13 +32,18 @@
                     $tot_saldo      =  0;
                     $can_saldo      =  0;
                     
-                    foreach ($item as $centros) {            
+                    $saldos_por_centro = [];
+
+                    foreach ($item as $centro_key => $centros) {            
                         foreach ($centros as $det) {
+                            $c_id = $det['COD_CENTRO'] ?? $centro_key;
                             if($tip_rep == 'KG'){
                                 $stck_ini +=  $det['CAN_FIN_MAT']; 
                             }else{
                                 $stck_ini +=  $det['CAN_FIN_MAT'] *   $det['CAN_COSTO'];
                                 $tot_can +=  $det['CAN_FIN_MAT'];
+                                $saldos_por_centro[$c_id]['can'] = ($saldos_por_centro[$c_id]['can'] ?? 0) + $det['CAN_FIN_MAT'];
+                                $saldos_por_centro[$c_id]['tot'] = ($saldos_por_centro[$c_id]['tot'] ?? 0) + ($det['CAN_FIN_MAT'] * $det['CAN_COSTO']);
                             }
                             $nombre = $det['NOM_PRODUCTO'];
                         }
@@ -48,6 +53,9 @@
                         $cos_prom = ($tot_can == 0) ? 0 : ($stck_ini / $tot_can);
                         $tot_saldo = $stck_ini;
                         $can_saldo  = $tot_can;
+                        foreach ($saldos_por_centro as $c_id => $sc) {
+                            $saldos_por_centro[$c_id]['cos'] = ($sc['can'] == 0) ? 0 : ($sc['tot'] / $sc['can']);
+                        }
                     }                      
 
                     $cos_ant          =   $cos_prom;
@@ -59,58 +67,110 @@
                     $ls_producto = array_filter($lsMov, function ($obj) use ($index) {
                         return $obj['COD_PRODUCTO'] === $index;
                     });
-                    usort($ls_producto, function ($a, $b) {
-                        return $a['COD_REGISTRO_INVENTARIO'] <=> $b['COD_REGISTRO_INVENTARIO'];
+                    usort($ls_producto, function ($a, $b) use ($codProceso) {
+                        if (($codProceso ?? '') === 'CASCARA_UNION') {
+                            $fA = substr($a['FEC_EMISION'] ?? '', 0, 10);
+                            $fB = substr($b['FEC_EMISION'] ?? '', 0, 10);
+                            $dateCompare = strcmp($fA, $fB);
+                            if ($dateCompare !== 0) return $dateCompare;
+
+                            $loteA = $a['COD_LOTE'] ?? '';
+                            $loteB = $b['COD_LOTE'] ?? '';
+                            if (!empty($loteA) && $loteA === $loteB && ($a['TIPO'] ?? '') !== ($b['TIPO'] ?? '')) {
+                                return ($a['TIPO'] === 'E') ? -1 : 1;
+                            }
+
+                            // Prioridad intradía idéntica a CostoCascaraTraits
+                            $prioridadOp = function ($item) {
+                                $tipo = $item['TIPO'] ?? '';
+                                $ope  = strtoupper(trim($item['OPERACION'] ?? ''));
+
+                                if ($tipo === 'E' && stripos($ope, 'TRANSFERENCIA') === false && stripos($ope, 'UNION') === false && stripos($ope, 'UNIÓN') === false) {
+                                    return 1;
+                                } elseif ($tipo === 'S' && stripos($ope, 'TRANSFERENCIA') !== false) {
+                                    return 2;
+                                } elseif ($tipo === 'E' && stripos($ope, 'TRANSFERENCIA') !== false) {
+                                    return 3;
+                                } elseif ($tipo === 'S' && (stripos($ope, 'UNION') !== false || stripos($ope, 'UNIÓN') !== false)) {
+                                    return 4;
+                                } elseif ($tipo === 'E' && (stripos($ope, 'UNION') !== false || stripos($ope, 'UNIÓN') !== false)) {
+                                    return 5;
+                                } elseif ($tipo === 'S') {
+                                    return 6;
+                                }
+                                return 7;
+                            };
+
+                            $pA = $prioridadOp($a);
+                            $pB = $prioridadOp($b);
+                            if ($pA !== $pB) {
+                                return $pA <=> $pB;
+                            }
+
+                            $invA = $a['COD_REGISTRO_INVENTARIO'] ?? '';
+                            $invB = $b['COD_REGISTRO_INVENTARIO'] ?? '';
+                            $invCompare = strcmp($invA, $invB);
+                            if ($invCompare !== 0) return $invCompare;
+
+                            return strcmp($a['TIPO'] ?? '', $b['TIPO'] ?? '');
+                        } else {
+                            $fecA = $a['FEC_USUARIO_CREADO'] ?? $a['FEC_EMISION'] ?? '';
+                            $fecB = $b['FEC_USUARIO_CREADO'] ?? $b['FEC_EMISION'] ?? '';
+                            $dateCompare = strcmp($fecA, $fecB);
+                            if ($dateCompare === 0) {
+                                return strcmp($a['TIPO'] ?? '', $b['TIPO'] ?? '');
+                            }
+                            return $dateCompare;
+                        }
                     });
 
                     foreach ($ls_producto as $item) {
                         $nro_mes = $item["NRO_MES"];
                         $tipo = $item["TIP_MOV"];
+                        $c_id = $item['COD_CENTRO'] ?? '';
                  
                         if($tip_rep == 'KG'){
                             $can_producto =  $item['CAN_PRODUCTO']; 
                         }else{              
-                       
-                               if($item["TIPO"] == "E"){
-                                    $can_saldo += $item["CAN_PRODUCTO"];
-                                    $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
+                            if (!isset($saldos_por_centro[$c_id])) {
+                                $saldos_por_centro[$c_id] = ['can' => 0, 'tot' => 0, 'cos' => 0];
+                            }
 
-                                    $tot_saldo = $tot_ant + $tot_ent;
+                            if($item["TIPO"] == "E"){
+                                $saldos_por_centro[$c_id]['can'] += $item["CAN_PRODUCTO"];
+                                $tot_ent = $item["CAN_PRODUCTO"] * $item["CAN_PRECIO_COSTO"];
+                                $saldos_por_centro[$c_id]['tot'] += $tot_ent;
 
-                                    if (abs($can_saldo) < 0.00001) {
-                                        $can_saldo = 0;
-                                        $tot_saldo = 0;
-                                    }
-                                    if (abs($tot_saldo) < 0.00001) {
-                                        $tot_saldo = 0;
-                                    }
+                                if (abs($saldos_por_centro[$c_id]['can']) < 0.00001) {
+                                    $saldos_por_centro[$c_id]['can'] = 0;
+                                    $saldos_por_centro[$c_id]['tot'] = 0;
+                                }
+                                if (abs($saldos_por_centro[$c_id]['tot']) < 0.00001) {
+                                    $saldos_por_centro[$c_id]['tot'] = 0;
+                                }
 
-                                    $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
+                                $saldos_por_centro[$c_id]['cos'] = ($saldos_por_centro[$c_id]['can'] == 0) ? 0 : ($saldos_por_centro[$c_id]['tot'] / $saldos_por_centro[$c_id]['can']);
+                                $can_producto = $tot_ent;
 
-                                    $can_producto = $tot_ent;
+                            }else{                    
+                                $saldos_por_centro[$c_id]['can'] -= $item["CAN_PRODUCTO"];
+                                $cos_sal = $saldos_por_centro[$c_id]['cos'];
+                                $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+                                
+                                if (abs($saldos_por_centro[$c_id]['can']) < 0.00001) {
+                                    $saldos_por_centro[$c_id]['can'] = 0;
+                                    $tot_sal = $saldos_por_centro[$c_id]['tot'];
+                                }
 
-                                }else{                    
-                                    $can_saldo -= $item["CAN_PRODUCTO"];
-                                    $cos_sal = $item["CAN_PRECIO_COSTO"]; //$cos_ant;
-                                    $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
-                                    
-                                    if (abs($can_saldo) < 0.00001) {
-                                        $can_saldo = 0;
-                                        $tot_sal = $tot_ant;
-                                    }
+                                $saldos_por_centro[$c_id]['tot'] -= $tot_sal;
 
-                                    $tot_saldo = $tot_ant - $tot_sal;
+                                if (abs($saldos_por_centro[$c_id]['tot']) < 0.00001) {
+                                    $saldos_por_centro[$c_id]['tot'] = 0;
+                                }
 
-                                    if (abs($tot_saldo) < 0.00001) {
-                                        $tot_saldo = 0;
-                                    }
-
-                                    $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;            
-
-                                    $can_producto = $tot_sal;
-                                }   
-                                    $cos_ant  = $cos_saldo;
-                                    $tot_ant  = $tot_saldo;
+                                $saldos_por_centro[$c_id]['cos'] = ($saldos_por_centro[$c_id]['can'] == 0) ? 0 : ($saldos_por_centro[$c_id]['tot'] / $saldos_por_centro[$c_id]['can']);            
+                                $can_producto = $tot_sal;
+                            }
                         }
 
                         // Sumar los valores de CAN_PRODUCTO por NRO_MES
@@ -122,17 +182,23 @@
 
                     // colocamos el saldo inicial
                     $tot_ini = $stck_ini;
+                    $mes_ini = intval($mes);
+                    $mes_fin = !empty($fecha_fin) ? intval(date('m', strtotime($fecha_fin))) : $mes_ini;
 
                     for($i = 1; $i <= 12; $i++){
-                        if($i == $mes ){
+                        if($i < $mes_ini || $i > $mes_fin){
+                            continue;
+                        }
+                        if($i == $mes_ini ){
                             $sumaPorMes[$i]['INI'] = $tot_ini;
                             $sumaPorMes[$i]['FIN'] = $tot_ini + ($sumaPorMes[$i]['CLQ'] ?? 0) + ($sumaPorMes[$i]['IUN'] ?? 0) + ($sumaPorMes[$i]['IOT'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0) - ( $sumaPorMes[$i]['SUN'] ?? 0) - ( $sumaPorMes[$i]['SOT'] ?? 0);
-                        }elseif($i > $mes ){
+                        }else{
                             $sumaPorMes[$i]['INI'] = $tot_ini; 
                             $sumaPorMes[$i]['FIN'] = $sumaPorMes[$i]['INI'] + ($sumaPorMes[$i]['CLQ'] ?? 0) + ($sumaPorMes[$i]['IUN'] ?? 0) + ($sumaPorMes[$i]['IOT'] ?? 0) - ($sumaPorMes[$i]['VCS'] ?? 0) -( $sumaPorMes[$i]['SPR'] ?? 0) - ( $sumaPorMes[$i]['SUN'] ?? 0) - ( $sumaPorMes[$i]['SOT'] ?? 0);
                         }
-                        
-                        $tot_ini = $sumaPorMes[$i]['FIN'];
+                        if (isset($sumaPorMes[$i]['FIN'])) {
+                            $tot_ini = $sumaPorMes[$i]['FIN'];
+                        }
                     }
 
                 @endphp
@@ -234,16 +300,15 @@
                 @php
                     $estilosMes = [];
                     for ($i = 1; $i <= 12; $i++) {
-                        $val_calc = isset($sumaPorMes[$i]["FIN"]) ? floatval($sumaPorMes[$i]["FIN"]) : 0.0;
-                        $val_db = isset($saldos_db[$index][$i][$tip_rep]) ? floatval($saldos_db[$index][$i][$tip_rep]) : null;
-
-                        if ($val_db === null && !isset($sumaPorMes[$i]["FIN"])) {
+                        if (!isset($sumaPorMes[$i]["FIN"])) {
                             $estilosMes[$i] = 'text-align:right;';
                         } else {
+                            $val_calc = floatval($sumaPorMes[$i]["FIN"]);
+                            $val_db = isset($saldos_db[$index][$i][$tip_rep]) ? floatval($saldos_db[$index][$i][$tip_rep]) : null;
                             $val_db_check = $val_db !== null ? $val_db : 0.0;
                             $diff = abs($val_calc - $val_db_check);
-                            if ($diff < 0.0001) {
-                                // VERDE: No hay diferencia
+                            if ($diff < 0.01) {
+                                // VERDE: No hay diferencia (tolerancia contable de 1 centavo)
                                 $estilosMes[$i] = 'text-align:right; background-color: #c6efce; color: #006100; font-weight: bold;';
                             } else {
                                 // ROJO: Existe diferencia

@@ -30,6 +30,7 @@ class Kernel extends ConsoleKernel
         \App\Console\Commands\GenerarAsientosLiquidacionesCommand::class,
         \App\Console\Commands\AuditarCuadreEstadosFinancierosCommand::class,
         \App\Console\Commands\GenerarAsientosRetencionesCommand::class,
+        \App\Console\Commands\ProcesarKardexFondoCommand::class,
     ];
 
     /**

@@ -215,6 +215,7 @@ class InventarioVs20Controller extends Controller
                     'M' => '#,##0.00',
                     'N' => '#,##0.00',
                     'O' => '#,##0.00',
+                    'P' => '#,##0.00',
                 ]);
             });
         })->export('xls');
@@ -229,6 +230,8 @@ class InventarioVs20Controller extends Controller
 
         // Obtener Compras Contables que tengan comprobantes válidos
         $compras_contables_map = $this->obtenerComprasContablesConComprobante($fecha_desde, $fecha_hasta, $cod_empr);
+        // Obtener Desglose de Salidas Contables (Salida Kx vs Salida Otros)
+        $salidas_contables_map = $this->obtenerSalidasContablesDesglose($fecha_desde, $fecha_hasta, $cod_empr);
 
         $cuentas = [
             '201111' => ['nombre' => 'Producto Terminado Y Subproducto-Mercadería', 'tipo' => 'mercaderia'],
@@ -245,7 +248,6 @@ class InventarioVs20Controller extends Controller
             '261112' => ['nombre' => 'Bobinas', 'tipo' => 'bobinas'],
             '261115' => ['nombre' => 'Sacos Segunda', 'tipo' => 'sacos_segunda'],
             '262101' => ['nombre' => 'Embalajes', 'tipo' => 'embalajes'],
-            '284101' => ['nombre' => 'Arroz Cascara', 'tipo' => 'arroz_cascara_transito'],
         ];
 
         $result = [];
@@ -293,26 +295,22 @@ class InventarioVs20Controller extends Controller
                     break;
 
                 case 'pilado':
-                    // Saldo Kardex físico (considera ingresos con operación PILADO como Compras)
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL'], false, false, true, '', true);
+                    // Saldo Kardex físico (considera ingresos con operación PILADO como Compras y solo VENTAS en Sal. Kardex)
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'TEMPORAL_PILADO', 'TEMPORAL_REPROCESO', 'TEMPORAL_MEZCLAINDUSTRIAL', 'TEMPORAL_MEZCLAARTESANAL'], false, false, true, '', true, true);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
-                    $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
-                    $soles_ingresos = $res['soles_ingresos'];
+
+                    // Opción A: Incorporar el valor agregado neto de transformaciones internas (soles_internos - soles_internas)
+                    // a la columna Compras (Producción) para cuadrar con el Débito Contable de la cuenta 211111 (S/ 8,204,205.08)
+                    $valor_agregado_internos = $res['soles_internos'] - $res['soles_internas'];
+                    $soles_compras = $res['soles_compras'] + $valor_agregado_internos;
+                    $soles_internos = 0.00;
+                    $soles_ingresos = $soles_compras;
                     $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
-                    $soles_salidas = $res['soles_salidas'];
+                    $soles_internas = 0.00;
+                    $soles_salidas = $soles_ventas;
                     $soles_ht = $res['soles'];
 
-                    // Tránsito (Desde CMP.ORDEN - Transferencias en tránsito)
-                    $transito = $this->ListarOrdenesTransito($fecha_hasta, $cod_empr, 'FAM0000000000008');
-                    foreach ($transito as $row) {
-                        $unidades += floatval($row['STK_50']);
-                        $soles_internos += floatval($row['COSTO_TOTAL']);
-                        $soles_ingresos += floatval($row['COSTO_TOTAL']);
-                        $soles_ht += floatval($row['COSTO_TOTAL']);
-                    }
                     break;
 
                 case 'pacas_cascarilla':
@@ -481,17 +479,6 @@ class InventarioVs20Controller extends Controller
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
-
-                case 'arroz_cascara_transito':
-                    // Tránsito de Arroz Cáscara (Desde CMP.ORDEN)
-                    $transito = $this->ListarOrdenesTransito($fecha_hasta, $cod_empr, 'FAM0000000000046');
-                    foreach ($transito as $row) {
-                        $unidades += floatval($row['CAN_PRODUCTO']);
-                        $soles_internos += floatval($row['COSTO_TOTAL']);
-                        $soles_ingresos += floatval($row['COSTO_TOTAL']);
-                        $soles_ht += floatval($row['COSTO_TOTAL']);
-                    }
-                    break;
             }
 
             // Datos contables del BC y EEFF
@@ -499,6 +486,16 @@ class InventarioVs20Controller extends Controller
             // Compras Contables: Solo asientos con comprobantes válidos
             $soles_contable_debe = isset($compras_contables_map[$cta]) ? $compras_contables_map[$cta] : 0.00;
             $soles_contable_haber = isset($bc_map[$cta]) ? $bc_map[$cta]['soles_haber'] : 0.00;
+
+            // Desglose de Salidas Contables: Salida Kx vs Salida Otros
+            $soles_contable_salida_kx = isset($salidas_contables_map[$cta]) ? $salidas_contables_map[$cta]['soles_contable_salida_kx'] : 0.00;
+            if ($soles_contable_salida_kx > $soles_contable_haber) {
+                $soles_contable_salida_kx = $soles_contable_haber;
+                $soles_contable_salida_otros = 0.00;
+            } else {
+                $soles_contable_salida_otros = max(0.00, $soles_contable_haber - $soles_contable_salida_kx);
+            }
+
             $soles_bc = isset($bc_map[$cta]) ? $bc_map[$cta]['soles_bc'] : 0.00;
             $soles_eeff = isset($bc_map[$cta]) ? $bc_map[$cta]['soles_eeff'] : 0.00;
 
@@ -521,6 +518,8 @@ class InventarioVs20Controller extends Controller
                 'soles_ht' => $soles_ht,
                 'soles_ini_contable' => $soles_ini_contable,
                 'soles_contable_debe' => $soles_contable_debe,
+                'soles_contable_salida_kx' => $soles_contable_salida_kx,
+                'soles_contable_salida_otros' => $soles_contable_salida_otros,
                 'soles_contable_haber' => $soles_contable_haber,
                 'soles_bc' => $soles_bc,
                 'soles_eeff' => $soles_eeff,
@@ -532,7 +531,7 @@ class InventarioVs20Controller extends Controller
         return $result;
     }
 
-    private function obtenerSaldoKardex($fecha_hasta, $cod_empr, $familia_id = '', $tipo_kx_array = [], $excluir_transito = false, $solo_transito = false, $incluir_sacos_50 = false, $excluir_familia_id = '', $considerar_pilado_como_compra = false)
+    private function obtenerSaldoKardex($fecha_hasta, $cod_empr, $familia_id = '', $tipo_kx_array = [], $excluir_transito = false, $solo_transito = false, $incluir_sacos_50 = false, $excluir_familia_id = '', $considerar_pilado_como_compra = false, $solo_ventas_en_salida_kardex = false)
     {
         // 1. OBTENER SALDO INICIAL AL 2025-12-31 (desde la tabla WEB.kardex_saldo)
         $fec_inv_ini = '2025-12-31';
@@ -577,17 +576,24 @@ class InventarioVs20Controller extends Controller
         // Desglose de salidas: Ventas con comprobante e Internas
         $cond_compras = "((t1.OPERACION LIKE '%COMPRA%' OR t1.OPERACION = 'FACTURA') AND t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')";
         if ($considerar_pilado_como_compra) {
-            $cond_compras = "($cond_compras OR LTRIM(RTRIM(t1.OPERACION)) = 'PILADO')";
+            $cond_compras = "($cond_compras OR LTRIM(RTRIM(t1.OPERACION)) = 'PILADO' OR (t1.OPERACION LIKE '%NOTA%' AND t1.TIPO = 'E'))";
+        }
+
+        $cond_ventas = "(((t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '') OR (t1.OPERACION LIKE '%VENTA%')) OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%'))";
+        if ($solo_ventas_en_salida_kardex) {
+            $cond_ventas = "(t1.OPERACION LIKE '%VENTA%')";
         }
 
         $query_mov = "
             SELECT 
-                SUM(CASE WHEN t1.TIPO = 'E' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) ELSE -CAST(t1.CAN_PRODUCTO AS FLOAT) END) AS unidades_mov,
+                SUM(CASE WHEN t1.TIPO = 'E' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) 
+                         WHEN t1.TIPO = 'S' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT)
+                         ELSE 0 END) AS unidades_mov,
                 SUM(CASE WHEN t1.TIPO = 'E' AND $cond_compras THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_compras,
                 SUM(CASE WHEN t1.TIPO = 'E' AND NOT $cond_compras THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_internos,
                 SUM(CASE WHEN t1.TIPO = 'E' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_ingresos,
-                SUM(CASE WHEN t1.TIPO = 'S' AND (((t1.OPERACION LIKE '%VENTA%') AND t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '') OR (t1.OPERACION LIKE '%CONSUMO%')) THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_ventas,
-                SUM(CASE WHEN t1.TIPO = 'S' AND NOT (((t1.OPERACION LIKE '%VENTA%') AND t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '') OR (t1.OPERACION LIKE '%CONSUMO%')) THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_internas,
+                SUM(CASE WHEN t1.TIPO = 'S' AND $cond_ventas THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_ventas,
+                SUM(CASE WHEN t1.TIPO = 'S' AND NOT $cond_ventas THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_internas,
                 SUM(CASE WHEN t1.TIPO = 'S' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_salidas
             FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
             INNER JOIN ALM.PRODUCTO t2 ON t1.COD_PRODUCTO = t2.COD_PRODUCTO
@@ -742,9 +748,11 @@ class InventarioVs20Controller extends Controller
               AND AST.COD_ESTADO = 1
               AND ASTMOV.COD_ESTADO = 1
               AND AST.COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000025'
-              AND (AST.COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000004' OR AST.TXT_CATEGORIA_TIPO_ASIENTO LIKE '%COMPRA%')
+              AND (AST.COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000004' OR AST.TXT_CATEGORIA_TIPO_ASIENTO LIKE '%COMPRA%' OR AST.TXT_CATEGORIA_TIPO_ASIENTO LIKE '%DIARIO%')
               AND AST.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(AST.NRO_SERIE)) <> '' AND LTRIM(RTRIM(AST.NRO_SERIE)) <> 'S/N'
               AND AST.NRO_DOC IS NOT NULL AND LTRIM(RTRIM(AST.NRO_DOC)) <> ''
+              AND AST.COD_ASIENTO <> 'ASCBLB0000000252'
+              AND REPLACE(REPLACE(ISNULL(AST.NRO_SERIE, '') + ISNULL(AST.NRO_DOC, ''), '-', ''), '0', '') <> ''
               AND ASTMOV.CAN_DEBE_MN > 0
             GROUP BY LEFT(ASTMOV.TXT_CUENTA_CONTABLE, 6)
         ";
@@ -779,12 +787,51 @@ class InventarioVs20Controller extends Controller
         return $compras_map;
     }
 
+    private function obtenerSalidasContablesDesglose($fecha_inicio, $fecha_fin, $cod_empr)
+    {
+        $query = "
+            SELECT 
+                LEFT(ASTMOV.TXT_CUENTA_CONTABLE, 6) AS CUENTA,
+                SUM(CASE WHEN AST.COD_ASIENTO LIKE 'ASCBIV%' 
+                           OR AST.TXT_TIPO_REFERENCIA = 'OPERACION' 
+                           OR AST.TXT_GLOSA LIKE '%ASIENTO INVENTARIO%' 
+                           OR AST.COD_USUARIO_CREA_AUD = 'AUTOMATICO'
+                         THEN CAST(ASTMOV.CAN_HABER_MN AS FLOAT) ELSE 0 END) AS HABER_KX,
+                SUM(CASE WHEN NOT (AST.COD_ASIENTO LIKE 'ASCBIV%' 
+                           OR AST.TXT_TIPO_REFERENCIA = 'OPERACION' 
+                           OR AST.TXT_GLOSA LIKE '%ASIENTO INVENTARIO%' 
+                           OR AST.COD_USUARIO_CREA_AUD = 'AUTOMATICO')
+                         THEN CAST(ASTMOV.CAN_HABER_MN AS FLOAT) ELSE 0 END) AS HABER_OTROS
+            FROM WEB.asientos (NOLOCK) AST
+            INNER JOIN WEB.asientomovimientos (NOLOCK) ASTMOV ON AST.COD_ASIENTO = ASTMOV.COD_ASIENTO
+            WHERE AST.COD_EMPR = ?
+              AND AST.FEC_ASIENTO BETWEEN ? AND ?
+              AND AST.COD_ESTADO = 1
+              AND ASTMOV.COD_ESTADO = 1
+              AND AST.COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000025'
+              AND ASTMOV.CAN_HABER_MN > 0
+            GROUP BY LEFT(ASTMOV.TXT_CUENTA_CONTABLE, 6)
+        ";
+
+        $rows = DB::connection('sqlsrv')->select($query, [$cod_empr, $fecha_inicio, $fecha_fin]);
+
+        $salidas_map = [];
+        foreach ($rows as $row) {
+            $salidas_map[trim($row->CUENTA)] = [
+                'soles_contable_salida_kx' => floatval($row->HABER_KX),
+                'soles_contable_salida_otros' => floatval($row->HABER_OTROS)
+            ];
+        }
+
+        return $salidas_map;
+    }
+
     public function actionAjaxVerComprasCuenta(Request $request)
     {
         $cuenta = $request->input('cuenta', '261111');
         $fechainicio = $request->input('fechainicio', date('Y-m-01'));
         $fechafin = $request->input('fechafin', date('Y-m-t'));
-        $empresa_id = Session::get('empresas_meta')->COD_EMPR ?? 'IACHEM0000010394';
+        $empresa_id = $request->input('empresa_id') ?: (Session::get('empresas_meta')->COD_EMPR ?? 'IACHEM0000010394');
         $nombre_empresa = Session::get('empresas_meta')->NOM_EMPR ?? 'INDUAMERICA';
 
         $nombres_cuentas = [
@@ -812,7 +859,7 @@ class InventarioVs20Controller extends Controller
             '261112' => ['BOBINAS'],
             '241111' => ['CASCARA', 'CASCARA_UNION'],
             '284101' => ['CASCARA', 'CASCARA_UNION'],
-            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL'],
+            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'TEMPORAL_PILADO', 'TEMPORAL_REPROCESO', 'TEMPORAL_MEZCLAINDUSTRIAL', 'TEMPORAL_MEZCLAARTESANAL'],
             '201111' => ['COMERCIALIZACION', 'IMPORTACION'],
             '201113' => ['FERTILIZANTES'],
             '221102' => ['CASCARILLA', 'COMPACTADO'],
@@ -837,8 +884,8 @@ class InventarioVs20Controller extends Controller
                 t1.RUC,
                 " . ($cuenta === '211111' ? "ISNULL(NULLIF(LTRIM(RTRIM(t1.NRO_PROCESO)), ''), ISNULL(t1.CLIENTE, 'S/P')) AS PROVEEDOR," : "t1.CLIENTE AS PROVEEDOR,") . "
                 CONVERT(VARCHAR, t1.FEC_EMISION, 103) AS FECHA_EMISION,
-                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT)) AS CANTIDAD,
-                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT)) AS TOTAL_SOLES
+                SUM(CASE WHEN t1.TIPO = 'S' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT) ELSE CAST(t1.CAN_PRODUCTO AS FLOAT) END) AS CANTIDAD,
+                SUM(CASE WHEN t1.TIPO = 'S' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) END) AS TOTAL_SOLES
             FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
             LEFT JOIN STD.EMPRESA(NOLOCK) E ON t1.COD_EMPR = E.COD_EMPR
             LEFT JOIN ALM.CENTRO(NOLOCK) C ON t1.COD_CENTRO = C.COD_CENTRO
@@ -847,7 +894,7 @@ class InventarioVs20Controller extends Controller
               AND t1.FEC_EMISION BETWEEN ? AND ?
               AND t1.COD_ACTIVO = 1
               AND t1.TIPO = 'E'
-              AND " . ($cuenta === '211111' ? "(t1.OPERACION LIKE '%COMPRA%' OR LTRIM(RTRIM(t1.OPERACION)) = 'PILADO')" : "t1.OPERACION LIKE '%COMPRA%'") . "
+              AND " . ($cuenta === '211111' ? "(t1.OPERACION LIKE '%COMPRA%' OR LTRIM(RTRIM(t1.OPERACION)) = 'PILADO' OR t1.OPERACION LIKE '%NOTA%')" : "(t1.OPERACION LIKE '%COMPRA%' OR t1.OPERACION LIKE '%FACTURA%')") . "
         ";
 
         $params_kardex = [$empresa_id, $fechainicio, $fechafin];
@@ -905,12 +952,55 @@ class InventarioVs20Controller extends Controller
             $kardex_compras = DB::connection('sqlsrv')->select($query_kardex, $params_kardex);
         }
 
+        // Para cuenta 211111: Incorporar el valor agregado consolidado por transformaciones internas a nivel empresa
+        if ($cuenta === '211111') {
+            $query_va = "
+                SELECT 
+                    SUM(CASE WHEN k.TIPO = 'E' AND NOT (k.OPERACION LIKE '%COMPRA%' OR LTRIM(RTRIM(k.OPERACION)) = 'PILADO' OR (k.OPERACION LIKE '%NOTA%' AND k.TIPO = 'E')) THEN CAST(k.CAN_PRODUCTO AS FLOAT) * CAST(k.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS ING_INT,
+                    SUM(CASE WHEN k.TIPO = 'S' AND NOT (k.OPERACION LIKE '%VENTA%') THEN CAST(k.CAN_PRODUCTO AS FLOAT) * CAST(k.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS SAL_INT,
+                    SUM(CASE WHEN k.TIPO = 'E' AND NOT (k.OPERACION LIKE '%COMPRA%' OR LTRIM(RTRIM(k.OPERACION)) = 'PILADO' OR (k.OPERACION LIKE '%NOTA%' AND k.TIPO = 'E')) THEN CAST(k.CAN_PRODUCTO AS FLOAT) ELSE 0 END) AS CANT_ING,
+                    SUM(CASE WHEN k.TIPO = 'S' AND NOT (k.OPERACION LIKE '%VENTA%') THEN CAST(k.CAN_PRODUCTO AS FLOAT) ELSE 0 END) AS CANT_SAL
+                FROM ALM.REGISTRO_KARDEX k
+                WHERE k.COD_EMPR = ?
+                  AND k.FEC_EMISION BETWEEN ? AND ?
+                  AND k.COD_ACTIVO = 1
+                  AND k.TIPO_KX IN ('" . implode("','", $mapa_tipos_kx['211111']) . "')
+            ";
+            $va_row = DB::connection('sqlsrv')->selectOne($query_va, [$empresa_id, $fechainicio, $fechafin]);
+            if ($va_row) {
+                $neto_soles = floatval($va_row->ING_INT) - floatval($va_row->SAL_INT);
+                $neto_cant = floatval($va_row->CANT_ING) - floatval($va_row->CANT_SAL);
+                if (abs($neto_soles) > 0.001) {
+                    $kardex_compras[] = (object)[
+                        'COD_EMPR' => $empresa_id,
+                        'NOMBRE_EMPRESA' => $nombre_empresa,
+                        'COD_CENTRO' => '',
+                        'NOM_CENTRO' => 'CONSOLIDADO',
+                        'COMPROBANTE' => 'VALOR AGREGADO PROCESOS',
+                        'RUC' => '20600004027',
+                        'PROVEEDOR' => 'VALOR AGREGADO TRANSFORMACIONES (REPROCESO / MEZCLAS / AÑEJAMIENTO)',
+                        'FECHA_EMISION' => date('d/m/Y', strtotime($fechafin)),
+                        'CANTIDAD' => $neto_cant,
+                        'TOTAL_SOLES' => $neto_soles
+                    ];
+                }
+            }
+        }
+
         // 3. Consulta de Compras Contables (Asientos del Debe) agrupados por NRO.DOCUMENTO (COMPROBANTE)
+        $cond_doc_contable = ($cuenta === '211111') 
+            ? "1=1" 
+            : "REPLACE(REPLACE(ISNULL(AST.NRO_SERIE, '') + ISNULL(AST.NRO_DOC, ''), '-', ''), '0', '') <> ''";
+
+        $comprobante_field = ($cuenta === '211111')
+            ? "ISNULL(NULLIF(ISNULL(AST.NRO_SERIE, '') + '-' + ISNULL(AST.NRO_DOC, ''), '-'), AST.NRO_ASIENTO)"
+            : "ISNULL(NULLIF(ISNULL(AST.NRO_SERIE, '') + '-' + ISNULL(AST.NRO_DOC, ''), '-'), AST.COD_ASIENTO)";
+
         $query_contable = "
             SELECT 
                 AST.COD_EMPR,
                 MAX(E.NOM_EMPR) AS NOMBRE_EMPRESA,
-                ISNULL(NULLIF(ISNULL(AST.NRO_SERIE, '') + '-' + ISNULL(AST.NRO_DOC, ''), '-'), AST.COD_ASIENTO) AS COMPROBANTE,
+                $comprobante_field AS COMPROBANTE,
                 MAX(COALESCE(EMP_CLI.NRO_DOCUMENTO, AST.COD_EMPR_CLI)) AS RUC,
                 MAX(COALESCE(EMP_CLI.NOM_EMPR, AST.TXT_EMPR_CLI)) AS PROVEEDOR,
                 MIN(CONVERT(VARCHAR, AST.FEC_ASIENTO, 103)) AS FECHA_EMISION,
@@ -930,11 +1020,13 @@ class InventarioVs20Controller extends Controller
               AND AST.COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000025'
               AND AST.COD_CATEGORIA_TIPO_ASIENTO <> 'TAS0000000000000'
               AND AST.TXT_CATEGORIA_TIPO_ASIENTO NOT LIKE '%APERTURA%'
-              AND (AST.TXT_CATEGORIA_TIPO_ASIENTO LIKE '%COMPRA%' OR AST.COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000004' OR ? = '211111')
+              AND (AST.TXT_CATEGORIA_TIPO_ASIENTO LIKE '%COMPRA%' OR AST.COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000004' OR AST.TXT_CATEGORIA_TIPO_ASIENTO LIKE '%DIARIO%' OR ? = '211111')
+              AND AST.COD_ASIENTO <> 'ASCBLB0000000252'
+              AND $cond_doc_contable
               AND ASTMOV.CAN_DEBE_MN > 0
             GROUP BY 
                 AST.COD_EMPR,
-                ISNULL(NULLIF(ISNULL(AST.NRO_SERIE, '') + '-' + ISNULL(AST.NRO_DOC, ''), '-'), AST.COD_ASIENTO)
+                $comprobante_field
             ORDER BY MIN(AST.FEC_ASIENTO) ASC, COMPROBANTE ASC
         ";
 
@@ -972,9 +1064,18 @@ class InventarioVs20Controller extends Controller
         $total_kardex = 0.00;
         foreach ($kardex_compras as $k) {
             $k_arr = (array)$k;
-            $k_arr['DOC_NORM'] = $normalizar_doc($k_arr['COMPROBANTE'] ?? '');
-            $k_arr['RUC_NORM'] = $normalizar_ruc($k_arr['RUC'] ?? '');
-            $k_arr['MATCHED']  = false;
+            $raw_doc = $k_arr['COMPROBANTE'] ?? '';
+            $sub_docs = [];
+            foreach (explode(',', $raw_doc) as $p) {
+                $n = $normalizar_doc($p);
+                if ($n !== '' && $n !== 'S/N') {
+                    $sub_docs[] = $n;
+                }
+            }
+            $k_arr['DOC_NORM']   = $normalizar_doc($raw_doc);
+            $k_arr['DOCS_NORM']  = array_unique($sub_docs);
+            $k_arr['RUC_NORM']   = $normalizar_ruc($k_arr['RUC'] ?? '');
+            $k_arr['MATCHED']    = false;
             $total_kardex += floatval($k_arr['TOTAL_SOLES'] ?? 0);
             $k_list[] = $k_arr;
         }
@@ -983,9 +1084,22 @@ class InventarioVs20Controller extends Controller
         $total_contable = 0.00;
         foreach ($contable_compras as $c) {
             $c_arr = (array)$c;
-            $c_arr['DOC_NORM'] = $normalizar_doc($c_arr['COMPROBANTE'] ?? '');
-            $c_arr['RUC_NORM'] = $normalizar_ruc($c_arr['RUC'] ?? '');
-            $c_arr['MATCHED']  = false;
+            $raw_doc = trim($c_arr['COMPROBANTE'] ?? '');
+            // Omitir comprobantes sin correlativo real o documentos dummy de solo ceros
+            if (str_replace(['-', ' ', '0', '/'], '', $raw_doc) === '') {
+                continue;
+            }
+            $sub_docs_c = [];
+            foreach (explode(',', $raw_doc) as $p) {
+                $n = $normalizar_doc($p);
+                if ($n !== '' && $n !== 'S/N') {
+                    $sub_docs_c[] = $n;
+                }
+            }
+            $c_arr['DOC_NORM']   = $normalizar_doc($raw_doc);
+            $c_arr['DOCS_NORM']  = array_unique($sub_docs_c);
+            $c_arr['RUC_NORM']   = $normalizar_ruc($c_arr['RUC'] ?? '');
+            $c_arr['MATCHED']    = false;
             $total_contable += floatval($c_arr['DEBE_SOLES'] ?? 0);
             $c_list[] = $c_arr;
         }
@@ -995,65 +1109,85 @@ class InventarioVs20Controller extends Controller
         $cant_solo_kardex = 0;
         $cant_solo_contable = 0;
 
-        // PASO 1: Match de alta precisión (Mismo Documento Normalizado AND Mismo RUC Proveedor)
+        // PASO 1: Coincidencia y consolidación multidocumento contable (1 a 1 y 1 a N)
         foreach ($k_list as &$k_item) {
-            if ($k_item['MATCHED'] || $k_item['DOC_NORM'] === 'S/N') continue;
+            if ($k_item['MATCHED'] || ($k_item['DOC_NORM'] === 'S/N' && empty($k_item['DOCS_NORM']))) continue;
 
+            $matches_contables = [];
             foreach ($c_list as &$c_item) {
                 if ($c_item['MATCHED']) continue;
 
-                if ($k_item['DOC_NORM'] === $c_item['DOC_NORM']) {
-                    if ($k_item['RUC_NORM'] !== 'S/RUC' && $c_item['RUC_NORM'] !== 'S/RUC') {
-                        if ($k_item['RUC_NORM'] === $c_item['RUC_NORM']) {
-                            $k_item['MATCHED'] = true;
-                            $c_item['MATCHED'] = true;
-                            $cant_coinciden++;
+                // Match si el documento contable coincide exactamente o está contenido en los subdocumentos del Kardex
+                $matchDoc = ($k_item['DOC_NORM'] !== 'S/N' && $k_item['DOC_NORM'] === $c_item['DOC_NORM'])
+                    || (!empty($k_item['DOCS_NORM']) && in_array($c_item['DOC_NORM'], $k_item['DOCS_NORM']))
+                    || (!empty($c_item['DOCS_NORM']) && in_array($k_item['DOC_NORM'], $c_item['DOCS_NORM']))
+                    || (!empty($k_item['DOCS_NORM']) && !empty($c_item['DOCS_NORM']) && count(array_intersect($k_item['DOCS_NORM'], $c_item['DOCS_NORM'])) > 0);
 
-                            $monto_k = floatval($k_item['TOTAL_SOLES']);
-                            $monto_c = floatval($c_item['DEBE_SOLES']);
+                if ($matchDoc) {
+                    $c_item['MATCHED'] = true;
+                    $matches_contables[] = $c_item;
+                }
+            }
+            unset($c_item);
 
-                            $lista_conciliada[] = [
-                                'comprobante' => $k_item['COMPROBANTE'],
-                                'estado_key'  => 'coincide',
-                                'kardex'      => $k_item,
-                                'contable'    => $c_item,
-                                'diferencia'  => round($monto_k - $monto_c, 4),
-                            ];
-                            break;
-                        }
+            if (!empty($matches_contables)) {
+                $k_item['MATCHED'] = true;
+                $cant_coinciden++;
+
+                // Consolidar todos los comprobantes contables coincidentes
+                $debe_consolidado = 0.0;
+                $comprobantes_cta = [];
+                $asientos_cta = [];
+                $libros_cta = [];
+                $glosas_cta = [];
+                $fecha_cta = $matches_contables[0]['FECHA_EMISION'] ?? '';
+                $prov_cta = $matches_contables[0]['PROVEEDOR'] ?? '';
+                $ruc_cta = $matches_contables[0]['RUC'] ?? '';
+
+                foreach ($matches_contables as $mc) {
+                    $debe_consolidado += floatval($mc['DEBE_SOLES'] ?? 0);
+                    if (!empty($mc['COMPROBANTE']) && !in_array($mc['COMPROBANTE'], $comprobantes_cta)) {
+                        $comprobantes_cta[] = trim($mc['COMPROBANTE']);
+                    }
+                    if (!empty($mc['NUMERO_ASIENTO']) && !in_array($mc['NUMERO_ASIENTO'], $asientos_cta)) {
+                        $asientos_cta[] = trim($mc['NUMERO_ASIENTO']);
+                    }
+                    if (!empty($mc['NRO_LIBRO']) && !in_array($mc['NRO_LIBRO'], $libros_cta)) {
+                        $libros_cta[] = trim($mc['NRO_LIBRO']);
+                    }
+                    if (!empty($mc['GLOSA']) && !in_array($mc['GLOSA'], $glosas_cta)) {
+                        $glosas_cta[] = trim($mc['GLOSA']);
                     }
                 }
+
+                $c_consolidado = [
+                    'COD_EMPR'       => $matches_contables[0]['COD_EMPR'] ?? '',
+                    'NOMBRE_EMPRESA' => $matches_contables[0]['NOMBRE_EMPRESA'] ?? '',
+                    'COMPROBANTE'    => implode(', ', $comprobantes_cta),
+                    'RUC'            => $ruc_cta,
+                    'PROVEEDOR'      => $prov_cta,
+                    'FECHA_EMISION'  => $fecha_cta,
+                    'NUMERO_ASIENTO' => implode(', ', array_filter($asientos_cta)),
+                    'NRO_LIBRO'      => implode(', ', array_filter($libros_cta)),
+                    'GLOSA'          => implode(' | ', array_filter($glosas_cta)),
+                    'DEBE_SOLES'     => $debe_consolidado,
+                    'ITEMS_AGRUPADOS'=> count($matches_contables),
+                    'DETALLE_ITEMS'  => $matches_contables
+                ];
+
+                $monto_k = floatval($k_item['TOTAL_SOLES']);
+                $diferencia = round($monto_k - $debe_consolidado, 4);
+
+                $lista_conciliada[] = [
+                    'comprobante' => $k_item['COMPROBANTE'],
+                    'estado_key'  => 'coincide',
+                    'kardex'      => $k_item,
+                    'contable'    => $c_consolidado,
+                    'diferencia'  => $diferencia,
+                ];
             }
         }
-        unset($k_item, $c_item);
-
-        // PASO 2: Fallback Match (Mismo Documento Normalizado cuando uno o ambos no tienen RUC completo)
-        foreach ($k_list as &$k_item) {
-            if ($k_item['MATCHED'] || $k_item['DOC_NORM'] === 'S/N') continue;
-
-            foreach ($c_list as &$c_item) {
-                if ($c_item['MATCHED']) continue;
-
-                if ($k_item['DOC_NORM'] === $c_item['DOC_NORM']) {
-                    $k_item['MATCHED'] = true;
-                    $c_item['MATCHED'] = true;
-                    $cant_coinciden++;
-
-                    $monto_k = floatval($k_item['TOTAL_SOLES']);
-                    $monto_c = floatval($c_item['DEBE_SOLES']);
-
-                    $lista_conciliada[] = [
-                        'comprobante' => $k_item['COMPROBANTE'],
-                        'estado_key'  => 'coincide',
-                        'kardex'      => $k_item,
-                        'contable'    => $c_item,
-                        'diferencia'  => round($monto_k - $monto_c, 4),
-                    ];
-                    break;
-                }
-            }
-        }
-        unset($k_item, $c_item);
+        unset($k_item);
 
         // PASO 3: Registros no conciliados del Kardex (Solo Kardex)
         foreach ($k_list as $k_item) {
@@ -1114,7 +1248,7 @@ class InventarioVs20Controller extends Controller
         $cuenta = $request->input('cuenta', '211111');
         $fechainicio = $request->input('fechainicio', date('Y-01-01'));
         $fechafin = $request->input('fechafin', date('Y-m-t'));
-        $empresa_id = Session::get('empresas_meta')->COD_EMPR ?? 'IACHEM0000010394';
+        $empresa_id = $request->input('empresa_id') ?: (Session::get('empresas_meta')->COD_EMPR ?? 'IACHEM0000010394');
         $nombre_empresa = Session::get('empresas_meta')->NOM_EMPR ?? 'INDUAMERICA';
 
         $nombres_cuentas = [
@@ -1142,7 +1276,7 @@ class InventarioVs20Controller extends Controller
             '261112' => ['BOBINAS'],
             '241111' => ['CASCARA', 'CASCARA_UNION'],
             '284101' => ['CASCARA', 'CASCARA_UNION'],
-            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL'],
+            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'TEMPORAL_PILADO', 'TEMPORAL_REPROCESO', 'TEMPORAL_MEZCLAINDUSTRIAL', 'TEMPORAL_MEZCLAARTESANAL'],
             '201111' => ['COMERCIALIZACION', 'IMPORTACION'],
             '201113' => ['FERTILIZANTES'],
             '221102' => ['CASCARILLA', 'COMPACTADO'],
@@ -1170,8 +1304,8 @@ class InventarioVs20Controller extends Controller
                 ISNULL(NULLIF(LTRIM(RTRIM(t1.RUC)), ''), '-') AS RUC,
                 ISNULL(NULLIF(LTRIM(RTRIM(t1.CLIENTE)), ''), 'CONSUMO INTERNO') AS CLIENTE,
                 CONVERT(VARCHAR, t1.FEC_EMISION, 103) AS FECHA_EMISION,
-                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT)) AS CANTIDAD,
-                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT)) AS TOTAL_SOLES
+                SUM(CASE WHEN t1.TIPO = 'E' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT) ELSE CAST(t1.CAN_PRODUCTO AS FLOAT) END) AS CANTIDAD,
+                SUM(CASE WHEN t1.TIPO = 'E' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) END) AS TOTAL_SOLES
             FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
             LEFT JOIN STD.EMPRESA(NOLOCK) E ON t1.COD_EMPR = E.COD_EMPR
             LEFT JOIN ALM.CENTRO(NOLOCK) C ON t1.COD_CENTRO = C.COD_CENTRO
@@ -1179,11 +1313,13 @@ class InventarioVs20Controller extends Controller
             WHERE t1.COD_EMPR = ?
               AND t1.FEC_EMISION BETWEEN ? AND ?
               AND t1.COD_ACTIVO = 1
-              AND t1.TIPO = 'S'
-              AND (
-                  (t1.OPERACION LIKE '%VENTA%' AND t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
-                  OR (t1.OPERACION LIKE '%CONSUMO%')
-              )
+              AND " . ($cuenta === '211111'
+                  ? "(t1.TIPO = 'S' AND t1.OPERACION LIKE '%VENTA%')"
+                  : "(
+                      (t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
+                      OR (t1.OPERACION LIKE '%VENTA%')
+                      OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%')
+                  )") . "
         ";
 
         $params_ventas = [$empresa_id, $fechainicio, $fechafin];
@@ -1307,7 +1443,7 @@ class InventarioVs20Controller extends Controller
             '261112' => ['BOBINAS'],
             '241111' => ['CASCARA', 'CASCARA_UNION'],
             '284101' => ['CASCARA', 'CASCARA_UNION'],
-            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL'],
+            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'TEMPORAL_PILADO', 'TEMPORAL_REPROCESO', 'TEMPORAL_MEZCLAINDUSTRIAL', 'TEMPORAL_MEZCLAARTESANAL'],
             '201111' => ['COMERCIALIZACION', 'IMPORTACION'],
             '201113' => ['FERTILIZANTES'],
             '221102' => ['CASCARILLA', 'COMPACTADO'],
@@ -1334,8 +1470,8 @@ class InventarioVs20Controller extends Controller
                 ISNULL(NULLIF(t1.NRO_SERIE, ''), 'S/N') AS COMPROBANTE,
                 ISNULL(t1.CLIENTE, 'INTERNO') AS CLIENTE_ORIGEN,
                 CONVERT(VARCHAR, t1.FEC_EMISION, 103) AS FECHA_EMISION,
-                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT)) AS CANTIDAD,
-                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT)) AS TOTAL_SOLES
+                SUM(CASE WHEN t1.TIPO = 'E' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT) ELSE CAST(t1.CAN_PRODUCTO AS FLOAT) END) AS CANTIDAD,
+                SUM(CASE WHEN t1.TIPO = 'E' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) END) AS TOTAL_SOLES
             FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
             LEFT JOIN STD.EMPRESA(NOLOCK) E ON t1.COD_EMPR = E.COD_EMPR
             LEFT JOIN ALM.CENTRO(NOLOCK) C ON t1.COD_CENTRO = C.COD_CENTRO
@@ -1346,7 +1482,7 @@ class InventarioVs20Controller extends Controller
               AND t1.TIPO = 'E'
               AND NOT ((t1.OPERACION LIKE '%COMPRA%' OR t1.OPERACION = 'FACTURA') 
                        AND t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
-              " . ($cuenta === '211111' ? " AND LTRIM(RTRIM(t1.OPERACION)) <> 'PILADO' " : "") . "
+              " . ($cuenta === '211111' ? " AND LTRIM(RTRIM(t1.OPERACION)) <> 'PILADO' AND t1.OPERACION NOT LIKE '%NOTA%' " : "") . "
         ";
 
         $params_internos = [$empresa_id, $fechainicio, $fechafin];
@@ -1404,32 +1540,7 @@ class InventarioVs20Controller extends Controller
         }
 
         // Si la cuenta tiene transferencias en tránsito (CMP.ORDEN)
-        if ($cuenta === '211111') {
-            $transito = $this->ListarOrdenesTransito($fechafin, $empresa_id, 'FAM0000000000008');
-            foreach ($transito as $t) {
-                $cant = floatval($t['STK_50']);
-                $soles = floatval($t['COSTO_TOTAL']);
-                $total_unidades += $cant;
-                $total_soles += $soles;
-                $fec = !empty($t['FEC_ORDEN']) ? date('d/m/Y', strtotime($t['FEC_ORDEN'])) : '-';
-                $guia = !empty($t['TXT_GRR']) ? trim(rtrim($t['TXT_GRR'], ',')) : $t['COD_ORDEN'];
-                $det = !empty($t['NOM_PRODUCTO']) ? $t['NOM_PRODUCTO'] : 'Transferencia en tránsito Arroz Pilado';
-                $lista_filas[] = (object)[
-                    'tipo_origen' => 'TRANSITO',
-                    'kardex' => 'TRANSITO',
-                    'cod_reg_inventario' => $t['COD_ORDEN'] ?? '-',
-                    'cod_lote' => '-',
-                    'nom_centro' => ($t['ORIGEN'] ?? '') . ' -> ' . ($t['DESTINO'] ?? ''),
-                    'centro' => ($t['ORIGEN'] ?? '') . ' -> ' . ($t['DESTINO'] ?? ''),
-                    'fecha' => $fec,
-                    'operacion' => 'TRANSITO - ORDEN',
-                    'documento' => $guia,
-                    'detalle' => $det,
-                    'cantidad' => $cant,
-                    'total_soles' => $soles
-                ];
-            }
-        } elseif ($cuenta === '284101') {
+        if ($cuenta === '284101') {
             $transito = $this->ListarOrdenesTransito($fechafin, $empresa_id, 'FAM0000000000046');
             foreach ($transito as $t) {
                 $cant = floatval($t['CAN_PRODUCTO']);
@@ -1480,7 +1591,7 @@ class InventarioVs20Controller extends Controller
         $cuenta = $request->input('cuenta', '211111');
         $fechainicio = $request->input('fechainicio', date('Y-01-01'));
         $fechafin = $request->input('fechafin', date('Y-m-t'));
-        $empresa_id = Session::get('empresas_meta')->COD_EMPR ?? 'IACHEM0000010394';
+        $empresa_id = $request->input('empresa_id') ?: (Session::get('empresas_meta')->COD_EMPR ?? 'IACHEM0000010394');
         $nombre_empresa = Session::get('empresas_meta')->NOM_EMPR ?? 'INDUAMERICA';
 
         $nombres_cuentas = [
@@ -1507,7 +1618,7 @@ class InventarioVs20Controller extends Controller
             '261112' => ['BOBINAS'],
             '241111' => ['CASCARA', 'CASCARA_UNION'],
             '284101' => ['CASCARA', 'CASCARA_UNION'],
-            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL'],
+            '211111' => ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'TEMPORAL_PILADO', 'TEMPORAL_REPROCESO', 'TEMPORAL_MEZCLAINDUSTRIAL', 'TEMPORAL_MEZCLAARTESANAL'],
             '201111' => ['COMERCIALIZACION', 'IMPORTACION'],
             '201113' => ['FERTILIZANTES'],
             '221102' => ['CASCARILLA', 'COMPACTADO'],
@@ -1534,8 +1645,8 @@ class InventarioVs20Controller extends Controller
                 ISNULL(NULLIF(t1.NRO_SERIE, ''), 'S/N') AS COMPROBANTE,
                 ISNULL(t1.CLIENTE, 'INTERNO') AS CLIENTE_DESTINO,
                 CONVERT(VARCHAR, t1.FEC_EMISION, 103) AS FECHA_EMISION,
-                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT)) AS CANTIDAD,
-                SUM(CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT)) AS TOTAL_SOLES
+                SUM(CASE WHEN t1.TIPO = 'E' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT) ELSE CAST(t1.CAN_PRODUCTO AS FLOAT) END) AS CANTIDAD,
+                SUM(CASE WHEN t1.TIPO = 'E' THEN -CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) END) AS TOTAL_SOLES
             FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
             LEFT JOIN STD.EMPRESA(NOLOCK) E ON t1.COD_EMPR = E.COD_EMPR
             LEFT JOIN ALM.CENTRO(NOLOCK) C ON t1.COD_CENTRO = C.COD_CENTRO
@@ -1544,10 +1655,13 @@ class InventarioVs20Controller extends Controller
               AND t1.FEC_EMISION BETWEEN ? AND ?
               AND t1.COD_ACTIVO = 1
               AND t1.TIPO = 'S'
-              AND NOT (
-                  (t1.OPERACION LIKE '%VENTA%' AND t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
-                  OR (t1.OPERACION LIKE '%CONSUMO%')
-              )
+              AND " . ($cuenta === '211111'
+                  ? "NOT (t1.OPERACION LIKE '%VENTA%')"
+                  : "NOT (
+                      (t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
+                      OR (t1.OPERACION LIKE '%VENTA%')
+                      OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%')
+                  )") . "
         ";
 
         $params_internas = [$empresa_id, $fechainicio, $fechafin];
@@ -1625,6 +1739,7 @@ class InventarioVs20Controller extends Controller
     public function actionAjaxVerSalidasContablesCuenta(Request $request)
     {
         $cuenta = $request->input('cuenta', '201111');
+        $tipo_salida = $request->input('tipo_salida', 'todos'); // 'kx', 'otros', 'todos'
         $fechainicio = $request->input('fechainicio', date('Y-01-01'));
         $fechafin = $request->input('fechafin', date('Y-m-t'));
         $empresa_id = Session::get('empresas_meta')->COD_EMPR ?? 'IACHEM0000010394';
@@ -1649,6 +1764,22 @@ class InventarioVs20Controller extends Controller
         ];
         $nombre_cuenta = $nombres_cuentas[$cuenta] ?? 'Inventario / Salidas Contables';
 
+        $filtro_tipo = "";
+        $titulo_tipo = "Detalle de Salidas Contables (Haber)";
+        if ($tipo_salida === 'kx') {
+            $filtro_tipo = " AND (AST.COD_ASIENTO LIKE 'ASCBIV%' 
+                                  OR AST.TXT_TIPO_REFERENCIA = 'OPERACION' 
+                                  OR AST.TXT_GLOSA LIKE '%ASIENTO INVENTARIO%' 
+                                  OR AST.COD_USUARIO_CREA_AUD = 'AUTOMATICO') ";
+            $titulo_tipo = "Detalle de Salidas Contables por Kardex (Salida Kx)";
+        } elseif ($tipo_salida === 'otros') {
+            $filtro_tipo = " AND NOT (AST.COD_ASIENTO LIKE 'ASCBIV%' 
+                                      OR AST.TXT_TIPO_REFERENCIA = 'OPERACION' 
+                                      OR AST.TXT_GLOSA LIKE '%ASIENTO INVENTARIO%' 
+                                      OR AST.COD_USUARIO_CREA_AUD = 'AUTOMATICO') ";
+            $titulo_tipo = "Detalle de Otras Salidas Contables (Salida Otros)";
+        }
+
         $query = "
             SELECT 
                 AST.COD_ASIENTO,
@@ -1659,7 +1790,12 @@ class InventarioVs20Controller extends Controller
                 ISNULL(NULLIF(LTRIM(RTRIM(AST.NRO_SERIE)), '') + '-' + LTRIM(RTRIM(AST.NRO_DOC)), 'S/N') AS COMPROBANTE,
                 ISNULL(NULLIF(LTRIM(RTRIM(AST.TXT_GLOSA)), ''), ISNULL(ASTMOV.TXT_GLOSA, '-')) AS GLOSA,
                 ASTMOV.TXT_CUENTA_CONTABLE,
-                CAST(ASTMOV.CAN_HABER_MN AS FLOAT) AS HABER
+                CAST(ASTMOV.CAN_HABER_MN AS FLOAT) AS HABER,
+                CASE WHEN AST.COD_ASIENTO LIKE 'ASCBIV%' 
+                       OR AST.TXT_TIPO_REFERENCIA = 'OPERACION' 
+                       OR AST.TXT_GLOSA LIKE '%ASIENTO INVENTARIO%' 
+                       OR AST.COD_USUARIO_CREA_AUD = 'AUTOMATICO'
+                     THEN 1 ELSE 0 END AS ES_KARDEX
             FROM WEB.asientos (NOLOCK) AST
             INNER JOIN WEB.asientomovimientos (NOLOCK) ASTMOV ON AST.COD_ASIENTO = ASTMOV.COD_ASIENTO
             WHERE AST.COD_EMPR = ?
@@ -1669,6 +1805,7 @@ class InventarioVs20Controller extends Controller
               AND AST.COD_CATEGORIA_ESTADO_ASIENTO = 'IACHTE0000000025'
               AND ASTMOV.TXT_CUENTA_CONTABLE LIKE ?
               AND ASTMOV.CAN_HABER_MN > 0
+              $filtro_tipo
             ORDER BY AST.FEC_ASIENTO ASC, AST.COD_ASIENTO ASC
         ";
 
@@ -1689,6 +1826,7 @@ class InventarioVs20Controller extends Controller
                 'comprobante' => $row->COMPROBANTE,
                 'glosa' => $row->GLOSA,
                 'haber' => $haber,
+                'es_kardex' => (intval($row->ES_KARDEX) === 1),
             ];
         }
 
@@ -1698,6 +1836,8 @@ class InventarioVs20Controller extends Controller
             'nombre_empresa' => $nombre_empresa,
             'fechainicio' => $fechainicio,
             'fechafin' => $fechafin,
+            'tipo_salida' => $tipo_salida,
+            'titulo_tipo' => $titulo_tipo,
             'lista_filas' => $lista_filas,
             'total_haber' => $total_haber,
             'cant_registros' => count($lista_filas),

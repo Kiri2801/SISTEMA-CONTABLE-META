@@ -116,7 +116,7 @@
         <th colspan="8" class="center background-th-azul"
             style="text-align: center;">Operativo</th>
 
-        <th colspan="4" class="center background-th-azul"
+        <th colspan="5" class="center background-th-azul"
             style="text-align: center;">Contable</th>
 
         <th class="center background-th-azul"
@@ -140,8 +140,8 @@
             style="vertical-align: middle; text-align: center;">Saldo Inicial</th>
         <th rowspan="2" class="center background-th-azul"
             style="vertical-align: middle; text-align: center;">Compras</th>
-        <th rowspan="2" class="center background-th-azul"
-            style="vertical-align: middle; text-align: center;">Salidas</th>
+        <th colspan="2" class="center background-th-azul"
+            style="text-align: center;">Salidas</th>
         <th rowspan="2" class="center background-th-azul"
             style="vertical-align: middle; text-align: center;">Saldo BC</th>
 
@@ -156,6 +156,8 @@
         <th class="center background-th-azul">Sal. Kardex</th>
         <th class="center background-th-azul">Internas</th>
         <th class="center background-th-azul">Tot. Sal</th>
+        <th class="center background-th-azul">Salida Kx</th>
+        <th class="center background-th-azul">Salida Otros</th>
     </tr>
 </thead>
 
@@ -172,6 +174,8 @@
         $tot_soles_ht = 0;
         $tot_soles_ini_contable = 0;
         $tot_soles_contable_debe = 0;
+        $tot_soles_contable_salida_kx = 0;
+        $tot_soles_contable_salida_otros = 0;
         $tot_soles_contable_haber = 0;
         $tot_soles_bc = 0;
         $tot_diff_bc = 0;
@@ -190,6 +194,8 @@
             $tot_soles_ht += $item['soles_ht'];
             $tot_soles_ini_contable += $item['soles_ini_contable'];
             $tot_soles_contable_debe += $item['soles_contable_debe'];
+            $tot_soles_contable_salida_kx += $item['soles_contable_salida_kx'];
+            $tot_soles_contable_salida_otros += $item['soles_contable_salida_otros'];
             $tot_soles_contable_haber += $item['soles_contable_haber'];
             $tot_soles_bc += $item['soles_bc'];
             $tot_diff_bc += $item['diferencia_bc'];
@@ -264,18 +270,33 @@
             <td class="formatonumero">{{number_format($item['soles_ini_contable'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item['soles_contable_debe'], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">
-                @if($item['soles_contable_haber'] != 0)
+                @if($item['soles_contable_salida_kx'] != 0)
                     <a href="javascript:void(0);" 
-                       class="btn-ver-salidas-contables" 
+                       class="btn-ver-salidas-contables-kx" 
                        data-cuenta="{{$item['nro_cuenta']}}"
                        data-nombre="{{$item['nombre']}}"
-                       onclick="verSalidasContablesCuenta('{{$item['nro_cuenta']}}'); return false;"
-                       title="Ver Detalle de Salidas Contables para la cuenta {{$item['nro_cuenta']}}"
+                       onclick="verSalidasContablesCuenta('{{$item['nro_cuenta']}}', 'kx'); return false;"
+                       title="Ver Detalle de Salidas Kx para la cuenta {{$item['nro_cuenta']}}"
                        style="font-weight: bold; color: #1b4f72; text-decoration: underline; cursor: pointer;">
-                        {{number_format($item['soles_contable_haber'], $redondeo, '.', ',')}}
+                        {{number_format($item['soles_contable_salida_kx'], $redondeo, '.', ',')}}
                     </a>
                 @else
-                    {{number_format($item['soles_contable_haber'], $redondeo, '.', ',')}}
+                    {{number_format($item['soles_contable_salida_kx'], $redondeo, '.', ',')}}
+                @endif
+            </td>
+            <td class="formatonumero">
+                @if($item['soles_contable_salida_otros'] != 0)
+                    <a href="javascript:void(0);" 
+                       class="btn-ver-salidas-contables-otros" 
+                       data-cuenta="{{$item['nro_cuenta']}}"
+                       data-nombre="{{$item['nombre']}}"
+                       onclick="verSalidasContablesCuenta('{{$item['nro_cuenta']}}', 'otros'); return false;"
+                       title="Ver Detalle de Salidas Otros para la cuenta {{$item['nro_cuenta']}}"
+                       style="font-weight: bold; color: #7d3c98; text-decoration: underline; cursor: pointer;">
+                        {{number_format($item['soles_contable_salida_otros'], $redondeo, '.', ',')}}
+                    </a>
+                @else
+                    {{number_format($item['soles_contable_salida_otros'], $redondeo, '.', ',')}}
                 @endif
             </td>
             <td class="formatonumero">{{number_format($item['soles_bc'], $redondeo, '.', ',')}}</td>
@@ -297,7 +318,8 @@
         <td class="formatonumero">{{number_format($tot_soles_ht, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_ini_contable, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_contable_debe, $redondeo, '.', ',')}}</td>
-        <td class="formatonumero">{{number_format($tot_soles_contable_haber, $redondeo, '.', ',')}}</td>
+        <td class="formatonumero">{{number_format($tot_soles_contable_salida_kx, $redondeo, '.', ',')}}</td>
+        <td class="formatonumero">{{number_format($tot_soles_contable_salida_otros, $redondeo, '.', ',')}}</td>
         <td class="formatonumero">{{number_format($tot_soles_bc, $redondeo, '.', ',')}}</td>
         <td class="formatonumero @if(round($tot_diff_bc, 2) == 0) verde-celda @else warning @endif">{{number_format($tot_diff_bc, $redondeo, '.', ',')}}</td>
     </tr>

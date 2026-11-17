@@ -65,7 +65,7 @@
                                     >
                                         {{ csrf_field() }}
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                        <div class="col-xs-12 col-sm-4 col-md-3 col-lg-3 cajareporte">
                                           <div class="form-group">
                                             <label class="col-sm-12 control-label labelleft negrita">Fecha Inicio :</label>
                                             <input required id="fechainicio" name="fechainicio"
@@ -74,7 +74,7 @@
                                           </div>
                                         </div>
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
+                                        <div class="col-xs-12 col-sm-4 col-md-3 col-lg-3 cajareporte">
                                           <div class="form-group">
                                             <label class="col-sm-12 control-label labelleft negrita">Fecha Fin :</label>
                                             <input required id="fechafin" name="fechafin"
@@ -83,18 +83,8 @@
                                           </div>
                                         </div>
 
-                                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte">
-                                          <div class="form-group">
-                                            <label class="col-sm-12 control-label labelleft negrita">Centro / Sede :</label>
-                                            {!! Form::select( 'cod_centro', $combo_centro, array(),
-                                                              [
-                                                                'class'       => 'select2 form-control control input-xs' ,
-                                                                'id'          => 'cod_centro',
-                                                                'data-aw'     => '1',
-                                                              ]) !!}
-                                          </div>
-                                        </div>
-
+                                        {{-- Centro / Sede predeterminado a TODOS de forma transparente --}}
+                                        <input type="hidden" name="cod_centro" id="cod_centro" value="TOD">
                                         <input type="hidden" name="idopcion" id="idopcion" value="{{$idopcion}}">
                                     </form>
                                 </div>
@@ -102,7 +92,7 @@
                             
                             <div class='listajax'>
                                 <div class="alert alert-info" style="margin-top: 15px;">
-                                    <i class="icon mdi mdi-info"></i> Seleccione el rango de fechas y centro para consultar la distribución de servicios.
+                                    <i class="icon mdi mdi-info"></i> Seleccione el rango de fechas para consultar el reporte.
                                 </div>
                             </div>
 

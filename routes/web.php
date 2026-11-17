@@ -772,6 +772,7 @@ Route::group(['middleware' => ['authaw']], function () {
 
     Route::any('/ProcesarCostosProduccion', 'ReporteContabilidadController@ProcesarCostosProduccionDiario');
     Route::any('/ReprocesarCostosProduccion', 'ReporteContabilidadController@ReprocesarCostosProduccion');
+    Route::any('/ProcesarCascara', 'ReporteContabilidadController@ProcesarCascara');
     Route::any('/ValidarCostosProduccion', 'ReporteContabilidadController@ValidarCostosProduccion');
     Route::any('/ResumenCostosProduccion', 'ReporteContabilidadController@ResumenCostosProduccion');
 
@@ -901,6 +902,20 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-reporte-servicios-planilla', 'ReporteServicioPlanillaController@actionDescargarExcel');
     Route::any('/ajax-modal-cambiar-cuenta-gasto', 'ReporteServicioPlanillaController@actionAjaxModalCambiarCuentaGasto');
     Route::any('/ajax-guardar-cuenta-gasto', 'ReporteServicioPlanillaController@actionAjaxGuardarCuentaGasto');
+
+    // Procesar Kardex (Cáscara y Maquilas con histórico y auditoría de caídas)
+    Route::group(['prefix' => 'procesar-kardex'], function () {
+        Route::get('/listado/{idopcion?}', 'ProcesarKardexController@actionListarView')->name('procesarkardex.listado');
+        Route::get('/historico', 'ProcesarKardexController@actionListarHistorico')->name('procesarkardex.historico');
+        Route::get('/proceso-activo', 'ProcesarKardexController@actionConsultarProcesoActivo')->name('procesarkardex.activo');
+        Route::post('/ejecutar', 'ProcesarKardexController@actionEjecutarProceso')->name('procesarkardex.ejecutar');
+        Route::get('/detalle/{id}', 'ProcesarKardexController@actionObtenerDetalle')->name('procesarkardex.detalle');
+        Route::delete('/eliminar/{id}', 'ProcesarKardexController@actionEliminarHistorico')->name('procesarkardex.eliminar');
+        Route::any('/validar-compras-201111', 'ProcesarKardexController@actionAjaxValidarComprasCuenta201111')->name('procesarkardex.validar201111');
+        Route::any('/validar-cuentas-pt', 'ProcesarKardexController@actionAjaxValidarCuentasPT')->name('procesarkardex.validar_pt');
+        Route::post('/cancelar/{id}', 'ProcesarKardexController@actionCancelarProceso')->name('procesarkardex.cancelar');
+    });
+    Route::any('/gestion-procesar-kardex/{idopcion?}', 'ProcesarKardexController@actionListarView');
 
 });
 

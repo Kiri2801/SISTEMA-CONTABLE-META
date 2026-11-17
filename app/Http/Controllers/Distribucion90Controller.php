@@ -39,9 +39,9 @@ class Distribucion90Controller extends Controller
 
         View::share('titulo', 'Distribución 90');
 
-        // Periodo por defecto (mes actual o mes anterior)
-        $fechainicio = date('Y-m-01');
-        $fechafin    = date('Y-m-t');
+        // Periodo por defecto (Enero del año corriente para consulta de cierre)
+        $fechainicio = date('Y-01-01');
+        $fechafin    = date('Y-01-31');
 
         // Combo de Centros / Sedes
         $combo_centro = [
@@ -68,6 +68,23 @@ class Distribucion90Controller extends Controller
      */
     public function actionAjaxBuscarDistribucion90(Request $request)
     {
+        // 0. Normalizar fechas si vienen en formato d/m/Y o d-m-Y
+        $fechainicio_raw = $request->input('fechainicio');
+        $fechafin_raw    = $request->input('fechafin');
+
+        if (!empty($fechainicio_raw) && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechainicio_raw)) {
+            $ts_ini = strtotime(str_replace('/', '-', $fechainicio_raw));
+            if ($ts_ini !== false) {
+                $request->merge(['fechainicio' => date('Y-m-d', $ts_ini)]);
+            }
+        }
+        if (!empty($fechafin_raw) && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $fechafin_raw)) {
+            $ts_fin = strtotime(str_replace('/', '-', $fechafin_raw));
+            if ($ts_fin !== false) {
+                $request->merge(['fechafin' => date('Y-m-d', $ts_fin)]);
+            }
+        }
+
         // 1. Validación Backend
         $rules = [
             'fechainicio' => 'required|date_format:Y-m-d',
@@ -99,17 +116,28 @@ class Distribucion90Controller extends Controller
 
         $empresa_id = Session::get('empresas_meta')->COD_EMPR;
 
-        // 2. Obtener matriz de distribución
+        // 2. Obtener matriz de elementos del costo (Tabla 1) y matriz de distribución (Tabla 2)
+        $matriz_elementos = $this->obtenerMatrizElementosCosto($fechainicio, $fechafin, $empresa_id, $cod_centro);
         $matriz = $this->obtenerMatrizDistribucion($fechainicio, $fechafin, $empresa_id, $cod_centro);
 
         // 3. Renderizar vista AJAX
         $html = View::make('reporte/ajax/listadistribucion90', [
-            'servicios'        => $matriz['servicios'],
-            'procesos'         => $matriz['procesos'],
-            'totales_procesos' => $matriz['totales_procesos'],
-            'gran_total'       => $matriz['gran_total'],
-            'idopcion'         => $idopcion,
-            'ajax'             => true
+            // Tabla 1: Resumen de Elementos del Costo por Proceso y Centro
+            'elementos_procesos' => $matriz_elementos['procesos'],
+            'elementos_centros'  => $matriz_elementos['centros'],
+            'elementos_filas'    => $matriz_elementos['filas'],
+            'totales_centros'    => $matriz_elementos['totales_centros'],
+            'total_general_elem' => $matriz_elementos['total_general'],
+            // Tabla 2: Distribución 90 - Servicios Prorrateados vs Procesos
+            'servicios'          => $matriz['servicios'],
+            'procesos'           => $matriz['procesos'],
+            'totales_procesos'   => $matriz['totales_procesos'],
+            'gran_total'         => $matriz['gran_total'],
+            // Metadatos y filtros
+            'empresa_id'         => $empresa_id,
+            'cod_centro'         => $cod_centro,
+            'idopcion'           => $idopcion,
+            'ajax'               => true
         ])->render();
 
         return response()->json([
@@ -132,6 +160,7 @@ class Distribucion90Controller extends Controller
         $empresa_id   = Session::get('empresas_meta')->COD_EMPR;
         $textoempresa = Session::get('empresas_meta')->NOM_EMPR;
 
+        $matriz_elementos = $this->obtenerMatrizElementosCosto($fechainicio, $fechafin, $empresa_id, $cod_centro);
         $matriz = $this->obtenerMatrizDistribucion($fechainicio, $fechafin, $empresa_id, $cod_centro);
 
         $combo_centro = [
@@ -145,17 +174,25 @@ class Distribucion90Controller extends Controller
 
         $titulo = 'DISTRIBUCION_90_' . str_replace(' ', '_', $textoempresa) . '_' . $fechafin;
 
-        Excel::create($titulo, function ($excel) use ($matriz, $fechainicio, $fechafin, $textoempresa, $nombre_centro) {
-            $excel->sheet('Distribucion 90', function ($sheet) use ($matriz, $fechainicio, $fechafin, $textoempresa, $nombre_centro) {
+        Excel::create($titulo, function ($excel) use ($matriz_elementos, $matriz, $fechainicio, $fechafin, $textoempresa, $nombre_centro) {
+            $excel->sheet('Distribucion 90', function ($sheet) use ($matriz_elementos, $matriz, $fechainicio, $fechafin, $textoempresa, $nombre_centro) {
                 $sheet->loadView('reporte/excel/listadistribucion90', [
-                    'servicios'        => $matriz['servicios'],
-                    'procesos'         => $matriz['procesos'],
-                    'totales_procesos' => $matriz['totales_procesos'],
-                    'gran_total'       => $matriz['gran_total'],
-                    'fechainicio'      => $fechainicio,
-                    'fechafin'         => $fechafin,
-                    'empresa'          => $textoempresa,
-                    'centro'           => $nombre_centro,
+                    // Tabla 1: Resumen de Elementos del Costo por Proceso y Centro
+                    'elementos_procesos' => $matriz_elementos['procesos'],
+                    'elementos_centros'  => $matriz_elementos['centros'],
+                    'elementos_filas'    => $matriz_elementos['filas'],
+                    'totales_centros'    => $matriz_elementos['totales_centros'],
+                    'total_general_elem' => $matriz_elementos['total_general'],
+                    // Tabla 2: Distribución 90 - Servicios Prorrateados vs Procesos
+                    'servicios'          => $matriz['servicios'],
+                    'procesos'           => $matriz['procesos'],
+                    'totales_procesos'   => $matriz['totales_procesos'],
+                    'gran_total'         => $matriz['gran_total'],
+                    // Metadatos
+                    'fechainicio'        => $fechainicio,
+                    'fechafin'           => $fechafin,
+                    'empresa'            => $textoempresa,
+                    'centro'             => $nombre_centro,
                 ]);
             });
         })->export('xls');
@@ -282,6 +319,151 @@ class Distribucion90Controller extends Controller
             'servicios'        => $servicios,
             'totales_procesos' => $totales_procesos,
             'gran_total'       => $gran_total
+        ];
+    }
+
+    /**
+     * Consulta y construye la matriz de elementos del costo (MP, MO, CIF) por proceso y centro
+     */
+    private function obtenerMatrizElementosCosto($fechainicio, $fechafin, $empresa_id, $cod_centro)
+    {
+        $centros_todos = [
+            'CEN0000000000001' => 'CHICLAYO',
+            'CEN0000000000004' => 'RIOJA',
+            'CEN0000000000006' => 'BELLAVISTA',
+            'CEN0000000000002' => 'LIMA'
+        ];
+
+        if (!empty($cod_centro) && $cod_centro !== 'TOD' && isset($centros_todos[$cod_centro])) {
+            $centros_activos = [$cod_centro => $centros_todos[$cod_centro]];
+        } else {
+            $centros_activos = $centros_todos;
+        }
+
+        $query = "
+            SELECT 
+                prd.COD_CENTRO,
+                ISNULL(NULLIF(LTRIM(RTRIM(prd.TXT_PROCESO_GEN)), ''), 'SIN_PROCESO') as proceso,
+                SUM(CASE WHEN t1.tipo_det = 'MPR' THEN t1.valor ELSE 0 END) as val_mp,
+                SUM(CASE WHEN t1.tipo_det IN ('MNO', 'MANO_OBRA') THEN t1.valor ELSE 0 END) as val_mo,
+                SUM(CASE WHEN ISNULL(t1.servicio, '') <> '' THEN t1.valor ELSE 0 END) as val_cif,
+                SUM(
+                    (CASE WHEN t1.tipo_det = 'MPR' THEN t1.valor ELSE 0 END) +
+                    (CASE WHEN t1.tipo_det IN ('MNO', 'MANO_OBRA') THEN t1.valor ELSE 0 END) +
+                    (CASE WHEN ISNULL(t1.servicio, '') <> '' THEN t1.valor ELSE 0 END)
+                ) as total_elemento
+            FROM WEB.COSTO_PRODUCCION_DETALLE t1 WITH (NOLOCK)
+            INNER JOIN PRD.PRODUCCION prd WITH (NOLOCK) ON t1.produccion_id = prd.COD_PRODUCCION
+            WHERE t1.activo = 1
+              AND t1.tipo = 'CP'
+              AND prd.COD_EMPR = ?
+              AND t1.fecha BETWEEN ? AND ?
+        ";
+
+        $params = [$empresa_id, $fechainicio, $fechafin];
+
+        if (!empty($cod_centro) && $cod_centro !== 'TOD') {
+            $query .= " AND prd.COD_CENTRO = ? ";
+            $params[] = $cod_centro;
+        }
+
+        $query .= " GROUP BY prd.COD_CENTRO, prd.TXT_PROCESO_GEN ORDER BY prd.TXT_PROCESO_GEN ASC, prd.COD_CENTRO ASC";
+
+        $rows = DB::connection('sqlsrv')->select($query, $params);
+
+        $raw = [];
+        $procesos_set = [];
+        foreach ($rows as $r) {
+            $cen = trim($r->COD_CENTRO);
+            $proc = trim($r->proceso);
+            $procesos_set[$proc] = true;
+            if (!isset($raw[$proc])) {
+                $raw[$proc] = [];
+            }
+            $raw[$proc][$cen] = [
+                'mp'    => floatval($r->val_mp),
+                'mo'    => floatval($r->val_mo),
+                'cif'   => floatval($r->val_cif),
+                'total' => floatval($r->total_elemento),
+            ];
+        }
+
+        // Orden de procesos estándar según requerimiento contable
+        $orden_estandar = [
+            'PILADO',
+            'REPROCESO',
+            'AÑEJAMIENTO',
+            'MEZCLAARTESANAL',
+            'MEZCLAINDUSTRIAL',
+            'COMPACTADO',
+            'SECADO',
+            'EMBOLSADO'
+        ];
+
+        $procesos_ordenados = [];
+        foreach ($orden_estandar as $p) {
+            if (isset($procesos_set[$p])) {
+                $procesos_ordenados[] = $p;
+                unset($procesos_set[$p]);
+            }
+        }
+        foreach (array_keys($procesos_set) as $p) {
+            $procesos_ordenados[] = $p;
+        }
+
+        // Estructura de totales
+        $totales_centros = [];
+        foreach ($centros_activos as $cId => $cNom) {
+            $totales_centros[$cId] = ['mp' => 0.0, 'mo' => 0.0, 'cif' => 0.0, 'total' => 0.0];
+        }
+        $total_general = ['mp' => 0.0, 'mo' => 0.0, 'cif' => 0.0, 'total' => 0.0];
+
+        $filas = [];
+        foreach ($procesos_ordenados as $proc) {
+            $fila = [
+                'proceso' => $proc,
+                'centros' => [],
+                'total'   => ['mp' => 0.0, 'mo' => 0.0, 'cif' => 0.0, 'total' => 0.0]
+            ];
+
+            foreach ($centros_activos as $cId => $cNom) {
+                $mp  = $raw[$proc][$cId]['mp'] ?? 0.0;
+                $mo  = $raw[$proc][$cId]['mo'] ?? 0.0;
+                $cif = $raw[$proc][$cId]['cif'] ?? 0.0;
+                $tot = $mp + $mo + $cif;
+
+                $fila['centros'][$cId] = [
+                    'mp'    => $mp,
+                    'mo'    => $mo,
+                    'cif'   => $cif,
+                    'total' => $tot
+                ];
+
+                $fila['total']['mp']    += $mp;
+                $fila['total']['mo']    += $mo;
+                $fila['total']['cif']   += $cif;
+                $fila['total']['total'] += $tot;
+
+                $totales_centros[$cId]['mp']    += $mp;
+                $totales_centros[$cId]['mo']    += $mo;
+                $totales_centros[$cId]['cif']   += $cif;
+                $totales_centros[$cId]['total'] += $tot;
+
+                $total_general['mp']    += $mp;
+                $total_general['mo']    += $mo;
+                $total_general['cif']   += $cif;
+                $total_general['total'] += $tot;
+            }
+
+            $filas[] = $fila;
+        }
+
+        return [
+            'procesos'        => $procesos_ordenados,
+            'centros'         => $centros_activos,
+            'filas'           => $filas,
+            'totales_centros' => $totales_centros,
+            'total_general'   => $total_general
         ];
     }
 }

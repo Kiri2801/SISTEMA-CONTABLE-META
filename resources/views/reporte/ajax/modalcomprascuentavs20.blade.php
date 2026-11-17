@@ -106,6 +106,13 @@
                     </td>
                     <td class="text-center" style="font-weight: bold; color: #16a085;">
                         {{ $item['comprobante'] }}
+                        @if(isset($item['contable']['ITEMS_AGRUPADOS']) && $item['contable']['ITEMS_AGRUPADOS'] > 1)
+                            <div style="margin-top: 3px;">
+                                <span class="badge" style="background: #8e44ad; color: #ffffff; font-size: 9px; padding: 2px 6px;" title="Agrupa {{ $item['contable']['ITEMS_AGRUPADOS'] }} comprobantes contables: {{ $item['contable']['COMPROBANTE'] }}">
+                                    <i class="fa fa-clone"></i> {{ $item['contable']['ITEMS_AGRUPADOS'] }} docs contables
+                                </span>
+                            </div>
+                        @endif
                     </td>
 
                     <!-- DATOS KARDEX -->
@@ -147,6 +154,11 @@
                         @if($item['contable'])
                             <span style="font-size: 10px; font-weight: 600; color: #8e44ad;">{{ $item['contable']['NUMERO_ASIENTO'] ?? '' }}</span>
                             <br><small style="font-size: 9px; color: #7f8c8d;">{{ $item['contable']['NRO_LIBRO'] ?? '' }}</small>
+                            @if(isset($item['contable']['ITEMS_AGRUPADOS']) && $item['contable']['ITEMS_AGRUPADOS'] > 1)
+                                <small style="display:block; color: #6d28d9; font-weight: 600; margin-top: 2px;" title="{{ $item['contable']['COMPROBANTE'] }}">
+                                    <i class="fa fa-files-o"></i> {{ $item['contable']['COMPROBANTE'] }}
+                                </small>
+                            @endif
                         @else
                             <span class="text-muted" style="font-style: italic;">-</span>
                         @endif

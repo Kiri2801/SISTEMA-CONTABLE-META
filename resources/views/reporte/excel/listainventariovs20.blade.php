@@ -121,7 +121,7 @@
         <th rowspan="3" class='center tablaho border' style="vertical-align: middle; text-align: center;">Nro Cuenta</th>
         <th rowspan="3" class='center tablaho border' style="vertical-align: middle; text-align: center;">Nombre Cuenta</th>
         <th colspan="8" class='center tablaho border' style="text-align: center;">Operativo</th>
-        <th colspan="4" rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Contable</th>
+        <th colspan="5" rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Contable</th>
         <th rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Diferencias (Soles)</th>
     </tr>
     <tr>
@@ -139,7 +139,8 @@
         <th class='center tablaho border' style="text-align: center;">Tot. Sal</th>
         <th class='center tablaho border' style="text-align: center;">Saldo Inicial</th>
         <th class='center tablaho border' style="text-align: center;">Compras</th>
-        <th class='center tablaho border' style="text-align: center;">Salidas</th>
+        <th class='center tablaho border' style="text-align: center;">Salida Kx</th>
+        <th class='center tablaho border' style="text-align: center;">Salida Otros</th>
         <th class='center tablaho border' style="text-align: center;">BC</th>
         <th class='center tablaho border' style="text-align: center;">HT vs BC</th>
     </tr>
@@ -156,6 +157,8 @@
         $tot_soles_ht = 0;
         $tot_soles_ini_contable = 0;
         $tot_soles_contable_debe = 0;
+        $tot_soles_contable_salida_kx = 0;
+        $tot_soles_contable_salida_otros = 0;
         $tot_soles_contable_haber = 0;
         $tot_soles_bc = 0;
         $tot_soles_eeff = 0;
@@ -177,6 +180,8 @@
             $tot_soles_ht += $item['soles_ht'];
             $tot_soles_ini_contable += $item['soles_ini_contable'];
             $tot_soles_contable_debe += $item['soles_contable_debe'];
+            $tot_soles_contable_salida_kx += $item['soles_contable_salida_kx'];
+            $tot_soles_contable_salida_otros += $item['soles_contable_salida_otros'];
             $tot_soles_contable_haber += $item['soles_contable_haber'];
             $tot_soles_bc += $item['soles_bc'];
             $tot_soles_eeff += $item['soles_eeff'];
@@ -196,7 +201,8 @@
             <td width="16" class="formatonumero border">{{number_format($item['soles_ht'], 2, '.', '')}}</td>
             <td width="16" class="formatonumero border">{{number_format($item['soles_ini_contable'], 2, '.', '')}}</td>
             <td width="16" class="formatonumero border">{{number_format($item['soles_contable_debe'], 2, '.', '')}}</td>
-            <td width="16" class="formatonumero border">{{number_format($item['soles_contable_haber'], 2, '.', '')}}</td>
+            <td width="16" class="formatonumero border">{{number_format($item['soles_contable_salida_kx'], 2, '.', '')}}</td>
+            <td width="16" class="formatonumero border">{{number_format($item['soles_contable_salida_otros'], 2, '.', '')}}</td>
             <td width="16" class="formatonumero border">{{number_format($item['soles_bc'], 2, '.', '')}}</td>
             <td width="15" class="formatonumero border @if($diff_bc == 0) verde-celda @else warning @endif">{{number_format($item['diferencia_bc'], 2, '.', '')}}</td>
         </tr>
@@ -216,7 +222,8 @@
         <td class="formatonumero border">{{number_format($tot_soles_ht, 2, '.', '')}}</td>
         <td class="formatonumero border">{{number_format($tot_soles_ini_contable, 2, '.', '')}}</td>
         <td class="formatonumero border">{{number_format($tot_soles_contable_debe, 2, '.', '')}}</td>
-        <td class="formatonumero border">{{number_format($tot_soles_contable_haber, 2, '.', '')}}</td>
+        <td class="formatonumero border">{{number_format($tot_soles_contable_salida_kx, 2, '.', '')}}</td>
+        <td class="formatonumero border">{{number_format($tot_soles_contable_salida_otros, 2, '.', '')}}</td>
         <td class="formatonumero border">{{number_format($tot_soles_bc, 2, '.', '')}}</td>
         <td class="formatonumero border @if(round($tot_diff_bc, 2) == 0) verde-celda @else warning @endif">{{number_format($tot_diff_bc, 2, '.', '')}}</td>
     </tr>

@@ -120,8 +120,25 @@ $(document).ready(function () {
     $(document).on('click', '.btn-ver-salidas-contables', function (e) {
         e.preventDefault();
         let cuenta = $(this).data('cuenta') || $(this).attr('data-cuenta');
+        let tipo = $(this).data('tipo') || 'todos';
         if (cuenta) {
-            verSalidasContablesCuenta(cuenta);
+            verSalidasContablesCuenta(cuenta, tipo);
+        }
+    });
+
+    $(document).on('click', '.btn-ver-salidas-contables-kx', function (e) {
+        e.preventDefault();
+        let cuenta = $(this).data('cuenta') || $(this).attr('data-cuenta');
+        if (cuenta) {
+            verSalidasContablesCuenta(cuenta, 'kx');
+        }
+    });
+
+    $(document).on('click', '.btn-ver-salidas-contables-otros', function (e) {
+        e.preventDefault();
+        let cuenta = $(this).data('cuenta') || $(this).attr('data-cuenta');
+        if (cuenta) {
+            verSalidasContablesCuenta(cuenta, 'otros');
         }
     });
 
@@ -512,8 +529,11 @@ function verSalidasInternasCuenta(cuenta) {
 /**
  * Abre el modal de detalle de salidas contables por cuenta
  * @param {string} cuenta
+ * @param {string} tipo_salida ('kx', 'otros', 'todos')
  */
-function verSalidasContablesCuenta(cuenta) {
+function verSalidasContablesCuenta(cuenta, tipo_salida) {
+    tipo_salida = tipo_salida || 'todos';
+
     if (cargandoSalidasContablesModal) return false;
     cargandoSalidasContablesModal = true;
     setTimeout(function () { cargandoSalidasContablesModal = false; }, 800);
@@ -534,11 +554,18 @@ function verSalidasContablesCuenta(cuenta) {
 
     asegurarModalSalidasContables();
 
+    let subtituloTipo = '';
+    if (tipo_salida === 'kx') {
+        subtituloTipo = ' - Salida Kx';
+    } else if (tipo_salida === 'otros') {
+        subtituloTipo = ' - Salida Otros';
+    }
+
     // Resetear contenido del modal a spinner de carga
     $('#modal-ver-salidas-contables-content').html(
         '<div class="modal-body text-center" style="padding: 45px;">' +
             '<i class="fa fa-spinner fa-spin fa-3x fa-fw" style="color: #1b4f72;"></i>' +
-            '<p style="margin-top: 15px; font-weight: bold; color: #34495e; font-size: 14px;">Cargando detalle de salidas contables para la cuenta ' + cuenta + '...</p>' +
+            '<p style="margin-top: 15px; font-weight: bold; color: #34495e; font-size: 14px;">Cargando detalle de salidas contables' + subtituloTipo + ' para la cuenta ' + cuenta + '...</p>' +
         '</div>'
     );
 
@@ -548,6 +575,7 @@ function verSalidasContablesCuenta(cuenta) {
     let data = {
         _token: _token,
         cuenta: cuenta,
+        tipo_salida: tipo_salida,
         fechainicio: fechainicio,
         fechafin: fechafin
     };

@@ -121,9 +121,10 @@
 
                     // colocamos el saldo inicial
                     $tot_ini = $stck_ini;
+                    $nro_mes_consulta = intval($mes);
 
                     for($i = 1; $i <= 12; $i++){
-                        if($i == $mes ){
+                        if($i == $nro_mes_consulta ){
                             $sumaPorMes[$i]['INI'] = $tot_ini;
                             
                             $entradas_mes = 0;
@@ -138,7 +139,7 @@
                             }
                             
                             $sumaPorMes[$i]['FIN'] = $tot_ini + $entradas_mes - $salidas_mes;
-                        }elseif($i > $mes ){
+                        }elseif($i > $nro_mes_consulta ){
                             $sumaPorMes[$i]['INI'] = $tot_ini; 
                             
                             $entradas_mes = 0;
@@ -206,17 +207,16 @@
                     // Calcular estilos por mes: verde si cuadra con BD, rojo si hay diferencia
                     $estilosMes = [];
                     for ($i = 1; $i <= 12; $i++) {
-                        $val_calc = isset($sumaPorMes[$i]["FIN"]) ? floatval($sumaPorMes[$i]["FIN"]) : 0.0;
-                        $val_db   = isset($saldos_db[$index][$i][$tip_rep]) ? floatval($saldos_db[$index][$i][$tip_rep]) : (isset($saldos_db[$index][$i]['RESUMEN']) ? floatval($saldos_db[$index][$i]['RESUMEN']) : (isset($saldos_db[$index][$i]['SOLES']) ? floatval($saldos_db[$index][$i]['SOLES']) : null));
-
-                        if ($val_db === null && !isset($sumaPorMes[$i]["FIN"])) {
-                            // Sin datos en ninguno: estilo neutro
+                        if (!isset($sumaPorMes[$i]["FIN"])) {
+                            // Sin datos calculados en este mes: estilo neutro
                             $estilosMes[$i] = 'text-align:right; border: 1px solid #000;';
                         } else {
+                            $val_calc = floatval($sumaPorMes[$i]["FIN"]);
+                            $val_db   = isset($saldos_db[$index][$i][$tip_rep]) ? floatval($saldos_db[$index][$i][$tip_rep]) : (isset($saldos_db[$index][$i]['RESUMEN']) ? floatval($saldos_db[$index][$i]['RESUMEN']) : (isset($saldos_db[$index][$i]['SOLES']) ? floatval($saldos_db[$index][$i]['SOLES']) : null));
                             $val_db_check = $val_db !== null ? $val_db : 0.0;
                             $diff = abs($val_calc - $val_db_check);
-                            if ($diff < 0.0001) {
-                                // VERDE: saldo calculado coincide con saldo en BD
+                            if ($diff < 0.01) {
+                                // VERDE: saldo calculado coincide con saldo en BD (tolerancia contable de 1 centavo)
                                 $estilosMes[$i] = 'text-align:right; border: 1px solid #000; background-color: #c6efce; color: #006100; font-weight: bold;';
                             } else {
                                 // ROJO: existe diferencia entre calculado y BD

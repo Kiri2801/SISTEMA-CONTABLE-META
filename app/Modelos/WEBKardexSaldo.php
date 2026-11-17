@@ -39,9 +39,15 @@ class WEBKardexSaldo extends Model
         }
         return $query;
     }
-    
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::saving(function ($model) {
+            if ($model->costo_uni !== null && floatval($model->costo_uni) < 0) {
+                throw new \Exception("Error: Se detectó costo unitario negativo ({$model->costo_uni}) en WEB.kardex_saldo para el Producto '{$model->producto_id}', Centro '{$model->centro_id}', Proceso '{$model->proceso}', Fecha '{$model->fecha}'. El proceso ha sido cancelado.");
+            }
+        });
+    }
 }
-
-
-
-

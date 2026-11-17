@@ -54,6 +54,14 @@ trait EcuacionCostoVentaTraits
                                 'COMERCIALIZACION',
                                 'IMPORTACION',
                                 'TEMPORAL',
+                                'TRANSITO_PILADO',
+                                'TEMPORAL_PILADO',
+                                'TRANSITO_COMERCIALIZACION',
+                                'TEMPORAL_COMERCIALIZACION',
+                                'TRANSITO_MEZCLAARTESANAL',
+                                'TEMPORAL_MEZCLAARTESANAL',
+                                'TRANSITO_REPROCESO',
+                                'TEMPORAL_REPROCESO',
                                 'COMPACTADO',
                                 'CASCARILLA');
 
