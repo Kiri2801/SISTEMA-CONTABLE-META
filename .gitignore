@@ -19,5 +19,6 @@ scratch/
 /storage/**/*.xlsx
 *.docx
 *.doc
+*.csv
 INFORME_*
 Informe_*

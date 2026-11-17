@@ -16,24 +16,24 @@ BEGIN
     -- 1. IDENTIFICAR ASIENTOS ACTIVOS DEL PERÍODO Y FILTRO
     --------------------------------------------------------------------------------
     CREATE TABLE #TMP_ASIENTOS (
-        COD_ASIENTO                     VARCHAR(16) PRIMARY KEY,
-        NRO_ASIENTO                     VARCHAR(50),
+        COD_ASIENTO                     VARCHAR(16) COLLATE database_default PRIMARY KEY,
+        NRO_ASIENTO                     VARCHAR(50) COLLATE database_default,
         FEC_ASIENTO                     DATE,
-        TXT_GLOSA                       VARCHAR(500),
-        COD_CATEGORIA_TIPO_ASIENTO      VARCHAR(16),
-        TXT_CATEGORIA_TIPO_ASIENTO      VARCHAR(100),
-        COD_CATEGORIA_ESTADO_ASIENTO    VARCHAR(16),
-        TXT_CATEGORIA_ESTADO_ASIENTO    VARCHAR(100),
-        COD_CATEGORIA_MONEDA            VARCHAR(16),
-        TXT_CATEGORIA_MONEDA            VARCHAR(50),
+        TXT_GLOSA                       VARCHAR(500) COLLATE database_default,
+        COD_CATEGORIA_TIPO_ASIENTO      VARCHAR(16) COLLATE database_default,
+        TXT_CATEGORIA_TIPO_ASIENTO      VARCHAR(100) COLLATE database_default,
+        COD_CATEGORIA_ESTADO_ASIENTO    VARCHAR(16) COLLATE database_default,
+        TXT_CATEGORIA_ESTADO_ASIENTO    VARCHAR(100) COLLATE database_default,
+        COD_CATEGORIA_MONEDA            VARCHAR(16) COLLATE database_default,
+        TXT_CATEGORIA_MONEDA            VARCHAR(50) COLLATE database_default,
         CAN_TOTAL_DEBE                  DECIMAL(16, 4),
         CAN_TOTAL_HABER                 DECIMAL(16, 4),
-        COD_PERIODO                     VARCHAR(16),
+        COD_PERIODO                     VARCHAR(16) COLLATE database_default,
         COD_MES                         INT,
         COD_ANIO                        INT,
-        TXT_PERIODO                     VARCHAR(100),
-        TXT_REFERENCIA                  VARCHAR(100),
-        TXT_TIPO_REFERENCIA             VARCHAR(100)
+        TXT_PERIODO                     VARCHAR(100) COLLATE database_default,
+        TXT_REFERENCIA                  VARCHAR(100) COLLATE database_default,
+        TXT_TIPO_REFERENCIA             VARCHAR(100) COLLATE database_default
     );
 
     INSERT INTO #TMP_ASIENTOS
@@ -69,7 +69,7 @@ BEGIN
     -- 2. CALCULAR LÍNEAS ORIGEN CON DESTINO CONFIGURADO (IND_PRODUCTO <> 2)
     --------------------------------------------------------------------------------
     CREATE TABLE #TMP_ORIGEN (
-        COD_ASIENTO             VARCHAR(16) PRIMARY KEY,
+        COD_ASIENTO             VARCHAR(16) COLLATE database_default PRIMARY KEY,
         CANT_LINEAS_ORIGEN      INT,
         TOTAL_ORIGEN_BASE_MN    DECIMAL(18, 4),
         TOTAL_ORIGEN_BASE_ME    DECIMAL(18, 4)
@@ -96,7 +96,7 @@ BEGIN
     -- 3. CALCULAR LÍNEAS DE DESTINO EXISTENTES EN CADA ASIENTO (IND_PRODUCTO = 2)
     --------------------------------------------------------------------------------
     CREATE TABLE #TMP_DESTINO (
-        COD_ASIENTO             VARCHAR(16) PRIMARY KEY,
+        COD_ASIENTO             VARCHAR(16) COLLATE database_default PRIMARY KEY,
         CANT_LINEAS_DESTINO     INT,
         TOTAL_DESTINO_DEBE_MN   DECIMAL(18, 4),
         TOTAL_DESTINO_HABER_MN  DECIMAL(18, 4),
@@ -123,22 +123,22 @@ BEGIN
     -- 4. CONSOLIDAR Y CLASIFICAR DIAGNÓSTICO
     --------------------------------------------------------------------------------
     CREATE TABLE #TMP_EVALUACION (
-        COD_ASIENTO                 VARCHAR(16) PRIMARY KEY,
-        NRO_ASIENTO                 VARCHAR(50),
+        COD_ASIENTO                 VARCHAR(16) COLLATE database_default PRIMARY KEY,
+        NRO_ASIENTO                 VARCHAR(50) COLLATE database_default,
         FEC_ASIENTO                 DATE,
-        TXT_GLOSA                   VARCHAR(500),
-        COD_CATEGORIA_TIPO_ASIENTO  VARCHAR(16),
-        TXT_TIPO_ASIENTO            VARCHAR(100),
-        COD_CATEGORIA_ESTADO_ASIENTO VARCHAR(16),
-        TXT_CATEGORIA_ESTADO_ASIENTO VARCHAR(100),
-        COD_CATEGORIA_MONEDA        VARCHAR(16),
-        TXT_MONEDA                  VARCHAR(50),
-        COD_PERIODO                 VARCHAR(16),
+        TXT_GLOSA                   VARCHAR(500) COLLATE database_default,
+        COD_CATEGORIA_TIPO_ASIENTO  VARCHAR(16) COLLATE database_default,
+        TXT_TIPO_ASIENTO            VARCHAR(100) COLLATE database_default,
+        COD_CATEGORIA_ESTADO_ASIENTO VARCHAR(16) COLLATE database_default,
+        TXT_CATEGORIA_ESTADO_ASIENTO VARCHAR(100) COLLATE database_default,
+        COD_CATEGORIA_MONEDA        VARCHAR(16) COLLATE database_default,
+        TXT_MONEDA                  VARCHAR(50) COLLATE database_default,
+        COD_PERIODO                 VARCHAR(16) COLLATE database_default,
         COD_MES                     INT,
         COD_ANIO                    INT,
-        TXT_PERIODO                 VARCHAR(100),
-        TXT_REFERENCIA              VARCHAR(100),
-        TXT_TIPO_REFERENCIA         VARCHAR(100),
+        TXT_PERIODO                 VARCHAR(100) COLLATE database_default,
+        TXT_REFERENCIA              VARCHAR(100) COLLATE database_default,
+        TXT_TIPO_REFERENCIA         VARCHAR(100) COLLATE database_default,
         CANT_LINEAS_ORIGEN          INT,
         TOTAL_ORIGEN_BASE_MN        DECIMAL(18, 4),
         TOTAL_ORIGEN_BASE_ME        DECIMAL(18, 4),
@@ -149,8 +149,8 @@ BEGIN
         TOTAL_DESTINO_HABER_ME      DECIMAL(18, 4),
         DIFERENCIA_CUADRE_MN        DECIMAL(18, 4),
         DIFERENCIA_MONTO_MN         DECIMAL(18, 4),
-        ESTADO_DESTINO              VARCHAR(30),
-        DESCRIPCION_ESTADO          VARCHAR(500)
+        ESTADO_DESTINO              VARCHAR(30) COLLATE database_default,
+        DESCRIPCION_ESTADO          VARCHAR(500) COLLATE database_default
     );
 
     INSERT INTO #TMP_EVALUACION
