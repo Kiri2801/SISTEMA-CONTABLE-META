@@ -199,8 +199,21 @@ class InventarioVs20Controller extends Controller
                     'fechafin' => $fechafin,
                     'empresa' => $textoempresa,
                 ]);
-                $sheet->mergeCells('A6:A8');
-                $sheet->mergeCells('B6:B8');
+                $sheet->mergeCells('A6:A8'); // Nro Cuenta
+                $sheet->mergeCells('B6:B8'); // Nombre Cuenta
+                // Fila 6: Grupos principales
+                $sheet->mergeCells('C6:J6'); // Operativo (8 cols: C-J)
+                $sheet->mergeCells('K6:O6'); // Contable (5 cols: K-O)
+                $sheet->mergeCells('P6:P8'); // Diferencia
+                // Fila 7: Sub-grupos
+                $sheet->mergeCells('C7:C8'); // Saldo Inicial (Operativo)
+                $sheet->mergeCells('D7:F7'); // Ingresos
+                $sheet->mergeCells('G7:I7'); // Salidas (Operativo)
+                $sheet->mergeCells('J7:J8'); // Saldo HT
+                $sheet->mergeCells('K7:K8'); // Saldo Inicial (Contable)
+                $sheet->mergeCells('L7:L8'); // Compras (Contable)
+                $sheet->mergeCells('M7:N7'); // Salidas (Contable)
+                $sheet->mergeCells('O7:O8'); // Saldo BC
                 $sheet->setColumnFormat([
                     'C' => '#,##0.00',
                     'D' => '#,##0.00',

@@ -117,32 +117,62 @@
     <tr>
         <td></td>
     </tr>
+    {{-- Fila 1: Grupos principales (16 celdas planas, sin colspan/rowspan — merges se hacen desde el controlador) --}}
     <tr>
-        <th rowspan="3" class='center tablaho border' style="vertical-align: middle; text-align: center;">Nro Cuenta</th>
-        <th rowspan="3" class='center tablaho border' style="vertical-align: middle; text-align: center;">Nombre Cuenta</th>
-        <th colspan="8" class='center tablaho border' style="text-align: center;">Operativo</th>
-        <th colspan="5" rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Contable</th>
-        <th rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Diferencias (Soles)</th>
+        <th class='center tablaho border' style="text-align: center;">Nro Cuenta</th>
+        <th class='center tablaho border' style="text-align: center;">Nombre Cuenta</th>
+        <th class='center tablaho border' style="text-align: center;">Operativo</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;">Contable</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;">Operativo vs BC</th>
     </tr>
+    {{-- Fila 2: Sub-grupos --}}
     <tr>
-        <th rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Saldo Inicial</th>
-        <th colspan="3" class='center tablaho border' style="text-align: center;">Ingresos</th>
-        <th colspan="3" class='center tablaho border' style="text-align: center;">Salidas</th>
-        <th rowspan="2" class='center tablaho border' style="vertical-align: middle; text-align: center;">Saldo</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;">Saldo Inicial</th>
+        <th class='center tablaho border' style="text-align: center;">Ingresos</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;">Salidas</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;">Saldo</th>
+        <th class='center tablaho border' style="text-align: center;">Saldo Inicial</th>
+        <th class='center tablaho border' style="text-align: center;">Compras</th>
+        <th class='center tablaho border' style="text-align: center;">Salidas</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;">Saldo BC</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
     </tr>
+    {{-- Fila 3: Columnas individuales (P8 vacío porque P6:P8 está fusionado con valor de P6) --}}
     <tr>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
         <th class='center tablaho border' style="text-align: center;">Compras</th>
         <th class='center tablaho border' style="text-align: center;">Internos</th>
         <th class='center tablaho border' style="text-align: center;">Total Ing.</th>
-        <th class='center tablaho border' style="text-align: center;">Ventas</th>
+        <th class='center tablaho border' style="text-align: center;">Sal. Kardex</th>
         <th class='center tablaho border' style="text-align: center;">Internas</th>
         <th class='center tablaho border' style="text-align: center;">Tot. Sal</th>
-        <th class='center tablaho border' style="text-align: center;">Saldo Inicial</th>
-        <th class='center tablaho border' style="text-align: center;">Compras</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
         <th class='center tablaho border' style="text-align: center;">Salida Kx</th>
         <th class='center tablaho border' style="text-align: center;">Salida Otros</th>
-        <th class='center tablaho border' style="text-align: center;">BC</th>
-        <th class='center tablaho border' style="text-align: center;">HT vs BC</th>
+        <th class='center tablaho border' style="text-align: center;"></th>
+        <th class='center tablaho border' style="text-align: center;"></th>
     </tr>
     </thead>
     <tbody>
