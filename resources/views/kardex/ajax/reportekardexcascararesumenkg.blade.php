@@ -68,7 +68,7 @@
                         return $obj['COD_PRODUCTO'] === $index;
                     });
                     usort($ls_producto, function ($a, $b) use ($codProceso) {
-                        if (($codProceso ?? '') === 'CASCARA_UNION') {
+                        if (($codProceso ?? '') === 'CASCARA_UNION' || ($codProceso ?? '') === 'CASCARA') {
                             $fA = substr($a['FEC_EMISION'] ?? '', 0, 10);
                             $fB = substr($b['FEC_EMISION'] ?? '', 0, 10);
                             $dateCompare = strcmp($fA, $fB);

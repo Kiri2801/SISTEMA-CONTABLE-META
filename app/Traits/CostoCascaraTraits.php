@@ -1244,7 +1244,7 @@ trait CostoCascaraTraits
                         $pMovs = $g_movs[$pid];
                         // Ordenar cronológicamente idéntico al reporte resumen de cáscara
                         usort($pMovs, function ($a, $b) use ($procesoSync, $prioridadOp) {
-                            if ($procesoSync === 'CASCARA_UNION') {
+                            if ($procesoSync === 'CASCARA_UNION' || $procesoSync === 'CASCARA') {
                                 $fA = substr($a->FEC_EMISION ?? '', 0, 10);
                                 $fB = substr($b->FEC_EMISION ?? '', 0, 10);
                                 $dateCompare = strcmp($fA, $fB);
