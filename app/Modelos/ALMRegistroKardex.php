@@ -42,6 +42,7 @@ class ALMRegistroKardex extends Model
     }
 
        protected $fillable = [
+        'ID',
         'TIPO',
         'TIPO_KX',
         'MES',
