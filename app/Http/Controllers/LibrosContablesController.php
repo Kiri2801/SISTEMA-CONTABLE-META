@@ -216,7 +216,11 @@ class LibrosContablesController extends Controller
                 'AST.IND_ANULADO',
                 'AST.IND_EXTORNO',
                 'AST.TXT_GLOSA',
-                DB::raw("CASE WHEN EXISTS (
+                DB::raw("CASE WHEN (
+                    AST.COD_CATEGORIA_TIPO_ASIENTO IN ('TAS0000000000001', 'TAS0000000000002') 
+                    OR UPPER(ISNULL(AST.TXT_CATEGORIA_TIPO_ASIENTO, '')) LIKE '%CAJA%' 
+                    OR UPPER(ISNULL(AST.TXT_CATEGORIA_TIPO_ASIENTO, '')) LIKE '%BANCO%'
+                ) AND EXISTS (
                     SELECT 1 
                     FROM WEB.asientomovimientos MOV 
                     INNER JOIN WEB.asientos AST_REF ON AST_REF.TXT_REFERENCIA = MOV.DOCUMENTO_REF AND AST_REF.COD_ESTADO = 1
@@ -224,7 +228,11 @@ class LibrosContablesController extends Controller
                       AND MOV.COD_ESTADO = 1 
                       AND ISNULL(MOV.DOCUMENTO_REF, '') <> ''
                 ) THEN 1 ELSE 0 END as IND_TIENE_REF_CLICKABLE"),
-                DB::raw("CASE WHEN EXISTS (
+                DB::raw("CASE WHEN (
+                    AST.COD_CATEGORIA_TIPO_ASIENTO IN ('TAS0000000000001', 'TAS0000000000002') 
+                    OR UPPER(ISNULL(AST.TXT_CATEGORIA_TIPO_ASIENTO, '')) LIKE '%CAJA%' 
+                    OR UPPER(ISNULL(AST.TXT_CATEGORIA_TIPO_ASIENTO, '')) LIKE '%BANCO%'
+                ) AND EXISTS (
                     SELECT 1 
                     FROM WEB.asientomovimientos MOV 
                     WHERE MOV.COD_ASIENTO = AST.COD_ASIENTO 
@@ -342,34 +350,37 @@ class LibrosContablesController extends Controller
                     || stripos($txtTipo, 'BANCO') !== false;
 
         // Buscar coincidencias donde DOCUMENTO_REF de los movimientos coincide con TXT_REFERENCIA de WEB.asientos (COD_ESTADO = 1)
+        // Únicamente para asientos de Caja y Bancos
         $asientosReferenciados = [];
-        $documentosRef = $movimientos->pluck('DOCUMENTO_REF')
-            ->map(function ($item) { return trim($item); })
-            ->filter(function ($item) { return !empty($item); })
-            ->unique()
-            ->values()
-            ->toArray();
+        if ($esCajaBanco) {
+            $documentosRef = $movimientos->pluck('DOCUMENTO_REF')
+                ->map(function ($item) { return trim($item); })
+                ->filter(function ($item) { return !empty($item); })
+                ->unique()
+                ->values()
+                ->toArray();
 
-        if (!empty($documentosRef)) {
-            $asientosRef = DB::table('WEB.asientos as AST')
-                ->whereIn('AST.TXT_REFERENCIA', $documentosRef)
-                ->where('AST.COD_ESTADO', 1)
-                ->select(
-                    'AST.COD_ASIENTO',
-                    'AST.NRO_ASIENTO',
-                    'AST.TXT_CATEGORIA_TIPO_ASIENTO',
-                    'AST.TXT_CATEGORIA_TIPO_DOCUMENTO',
-                    'AST.NRO_SERIE',
-                    'AST.NRO_DOC',
-                    'AST.TXT_REFERENCIA',
-                    'AST.TXT_GLOSA',
-                    'AST.FEC_ASIENTO'
-                )
-                ->get();
+            if (!empty($documentosRef)) {
+                $asientosRef = DB::table('WEB.asientos as AST')
+                    ->whereIn('AST.TXT_REFERENCIA', $documentosRef)
+                    ->where('AST.COD_ESTADO', 1)
+                    ->select(
+                        'AST.COD_ASIENTO',
+                        'AST.NRO_ASIENTO',
+                        'AST.TXT_CATEGORIA_TIPO_ASIENTO',
+                        'AST.TXT_CATEGORIA_TIPO_DOCUMENTO',
+                        'AST.NRO_SERIE',
+                        'AST.NRO_DOC',
+                        'AST.TXT_REFERENCIA',
+                        'AST.TXT_GLOSA',
+                        'AST.FEC_ASIENTO'
+                    )
+                    ->get();
 
-            foreach ($asientosRef as $ar) {
-                $keyRef = trim($ar->TXT_REFERENCIA);
-                $asientosReferenciados[$keyRef] = $ar;
+                foreach ($asientosRef as $ar) {
+                    $keyRef = trim($ar->TXT_REFERENCIA);
+                    $asientosReferenciados[$keyRef] = $ar;
+                }
             }
         }
 
@@ -411,7 +422,11 @@ class LibrosContablesController extends Controller
                       AND MOV.COD_ESTADO = 1 
                       AND ISNULL(MOV.DOCUMENTO_REF, '') <> ''
                 ) THEN 1 ELSE 0 END as IND_TIENE_REF_CLICKABLE"),
-                DB::raw("CASE WHEN EXISTS (
+                DB::raw("CASE WHEN (
+                    AST.COD_CATEGORIA_TIPO_ASIENTO IN ('TAS0000000000001', 'TAS0000000000002') 
+                    OR UPPER(ISNULL(AST.TXT_CATEGORIA_TIPO_ASIENTO, '')) LIKE '%CAJA%' 
+                    OR UPPER(ISNULL(AST.TXT_CATEGORIA_TIPO_ASIENTO, '')) LIKE '%BANCO%'
+                ) AND EXISTS (
                     SELECT 1 
                     FROM WEB.asientomovimientos MOV 
                     WHERE MOV.COD_ASIENTO = AST.COD_ASIENTO 

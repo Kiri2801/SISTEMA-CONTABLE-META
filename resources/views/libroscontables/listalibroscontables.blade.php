@@ -723,7 +723,7 @@
                                     </div>
                                 </div>
 
-                                <div class="tabla-cabecera-wrapper">
+                                <div class="tabla-cabecera-wrapper" id="contenedor_tabla_asientos_cajabanco">
                                     <table id="tabla_asientos" class="table table-bordered table-striped table-hover display nowrap" style="width: 100%;">
                                         <thead class="encabezado-tabla-azul">
                                             <tr>
@@ -741,6 +741,28 @@
                                         </thead>
                                         <tbody>
                                             <!-- Se llena dinámicamente vía Datatables AJAX -->
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- Tabla temporal para Asiento Referenciado (no destruye la original) -->
+                                <div class="tabla-cabecera-wrapper" id="contenedor_tabla_asiento_ref" style="display: none;">
+                                    <table id="tabla_asiento_ref" class="table table-bordered table-striped display nowrap" style="width: 100%;">
+                                        <thead class="encabezado-tabla-azul">
+                                            <tr>
+                                                <th style="width: 105px;">Tipo Asiento</th>
+                                                <th style="width: 75px;">Fecha</th>
+                                                <th style="width: 125px;">Compro</th>
+                                                <th style="width: 130px;">Tipo Documento</th>
+                                                <th style="width: 155px;">Documento</th>
+                                                <th style="width: 95px;">R.U.C.</th>
+                                                <th>Razón Social / Nombre</th>
+                                                <th>Glosa</th>
+                                                <th style="width: 120px;">N° Referencia</th>
+                                                <th style="width: 165px;">Doc. Referenciado (NC / ND)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="tbody_asiento_ref">
                                         </tbody>
                                     </table>
                                 </div>

@@ -4,6 +4,7 @@ $(document).ready(function () {
     let debounceTimer = null;
     let asientoSeleccionadoActual = '';
     let cacheAsientosCajaBanco = null;
+    let cacheDetalleCajaBancoHtml = null;
     let asientoCajaBancoSeleccionado = '';
     let paginaActualCajaBanco = 0;
     let modoReferenciaActivo = false;
@@ -25,6 +26,7 @@ $(document).ready(function () {
         if (modoReferenciaActivo) {
             modoReferenciaActivo = false;
             cacheAsientosCajaBanco = null;
+            cacheDetalleCajaBancoHtml = null;
             asientoCajaBancoSeleccionado = '';
             $('#banner_modo_referencia').stop(true, true).slideUp(200);
         }
@@ -132,10 +134,6 @@ $(document).ready(function () {
                             return '<span class="badge-asiento-clickable" title="Comprobante con documento referenciado vinculado. Clic en la fila para ver y acceder al comprobante origen en el detalle inferior.">' +
                                    '<i class="mdi mdi-link-variant"></i> ' + texto +
                                    '</span>';
-                        } else if (row && row.IND_TIENE_DOC_REF == 1) {
-                            return '<span class="badge-asiento-con-ref" title="Contiene documento de referencia informativo en el detalle inferior.">' +
-                                   '<i class="mdi mdi-file-document-outline"></i> ' + texto +
-                                   '</span>';
                         }
                         return '<span class="txt-asiento-normal">' + texto + '</span>';
                     }
@@ -183,16 +181,24 @@ $(document).ready(function () {
             }
         },
         drawCallback: function () {
-            // Seleccionar fila adecuada (asiento seleccionado previamente o la primera fila)
+            // Si hay un asiento seleccionado actualmente, buscarlo en la página actual
             let filaSeleccionar = null;
             if (asientoSeleccionadoActual) {
                 filaSeleccionar = $('#tabla_asientos tbody tr[data-asiento-id="' + asientoSeleccionadoActual + '"]');
+                if (!filaSeleccionar.length) {
+                    filaSeleccionar = $('#tabla_asientos tbody tr').filter(function () {
+                        let d = tablaAsientos.row(this).data();
+                        return d && (d.COD_ASIENTO === asientoSeleccionadoActual || (d.DT_RowAttr && d.DT_RowAttr['data-asiento-id'] === asientoSeleccionadoActual));
+                    });
+                }
             }
-            if (!filaSeleccionar || !filaSeleccionar.length) {
+
+            // SOLO si no había ningún asiento seleccionado previamente se elige la primera fila
+            if (!asientoSeleccionadoActual && (!filaSeleccionar || !filaSeleccionar.length)) {
                 filaSeleccionar = $('#tabla_asientos tbody tr:first');
             }
 
-            if (filaSeleccionar.length && filaSeleccionar.find('td').length > 1) {
+            if (filaSeleccionar && filaSeleccionar.length && filaSeleccionar.find('td').length > 1) {
                 $('#tabla_asientos tbody tr').removeClass('selected');
                 filaSeleccionar.addClass('selected');
                 let rowData = tablaAsientos.row(filaSeleccionar).data();
@@ -203,7 +209,7 @@ $(document).ready(function () {
                     $('#btnExportarExcelDetalleTop').removeClass('disabled').prop('disabled', false);
                     cargarDetalleAsiento(asientoId);
                 }
-            } else {
+            } else if (!asientoSeleccionadoActual) {
                 asientoSeleccionadoActual = '';
                 $('#btnExportarExcelDetalleBanner').stop(true, true).fadeOut(150);
                 $('#btnExportarExcelDetalleTop').addClass('disabled').prop('disabled', true);
@@ -295,11 +301,10 @@ $(document).ready(function () {
 
         if (!refId) return;
 
-        // Si aún no estábamos en modo referencia, respaldar la lista de asientos de Caja/Bancos
+        // Respaldar la selección y el HTML del detalle si no estábamos en modo referencia
         if (!modoReferenciaActivo) {
-            cacheAsientosCajaBanco = tablaAsientos.rows().data().toArray();
+            cacheDetalleCajaBancoHtml = $('#detalle_asiento_ajax').html();
             asientoCajaBancoSeleccionado = asientoSeleccionadoActual || origenId;
-            paginaActualCajaBanco = tablaAsientos.page();
         }
 
         // Mostrar indicador de carga en la cabecera
@@ -323,15 +328,26 @@ $(document).ready(function () {
                     $('#banner_ref_descripcion').html('Viendo <b>' + infoRef + '</b> &bull; Comprobante Origen: <b>' + infoOrigen + '</b>');
                     $('#banner_modo_referencia').stop(true, true).slideDown(250);
 
-                    // Reemplazar filas de la tabla superior por el asiento referenciado
-                    asientoSeleccionadoActual = refId;
-                    tablaAsientos.clear();
-                    let newRow = tablaAsientos.row.add(res.row);
-                    tablaAsientos.draw(false);
+                    // Ocultar la tabla principal intacta y mostrar la tabla de referencia
+                    let row = res.row;
+                    let htmlFila = '<tr class="selected fila-asiento" data-asiento-id="' + row.COD_ASIENTO + '">' +
+                        '<td class="text-center">' + (row.AUX || '-') + '</td>' +
+                        '<td class="text-center">' + (row.FEC_ASIENTO || '-') + '</td>' +
+                        '<td class="text-center negrita">' + (row.COMPRO || '-') + '</td>' +
+                        '<td class="text-center">' + (row.TXT_CATEGORIA_TIPO_DOCUMENTO || '-') + '</td>' +
+                        '<td class="text-center">' + (row.DOCUMENTO_TXT || '-') + '</td>' +
+                        '<td class="text-center">' + (row.RUC_CLI || '-') + '</td>' +
+                        '<td>' + (row.TXT_EMPR_CLI || '-') + '</td>' +
+                        '<td>' + (row.TXT_GLOSA || '-') + '</td>' +
+                        '<td class="text-center">' + (row.TXT_REFERENCIA || '-') + '</td>' +
+                        '<td class="text-center">' + (row.NCND_REF_TXT || '-') + '</td>' +
+                    '</tr>';
 
-                    // Asegurar que la fila añadida esté marcada como selected y tenga su data-asiento-id
-                    let $tr = $(newRow.node()).length ? $(newRow.node()) : $('#tabla_asientos tbody tr:first');
-                    $tr.attr('data-asiento-id', refId).addClass('selected fila-asiento');
+                    $('#tbody_asiento_ref').html(htmlFila);
+                    $('#contenedor_tabla_asientos_cajabanco').hide();
+                    $('#contenedor_tabla_asiento_ref').show();
+
+                    asientoSeleccionadoActual = refId;
 
                     // Cargar inmediatamente el detalle del asiento referenciado
                     cargarDetalleAsiento(refId);
@@ -339,7 +355,7 @@ $(document).ready(function () {
                     // Desplazar suavemente a la cabecera para ver el nuevo comprobante
                     $('html, body').animate({
                         scrollTop: $('.seccion-cabecera').offset().top - 70
-                    }, 300);
+                    }, 250);
                 } else {
                     alert(res.mensaje || 'No se pudo cargar el comprobante referenciado.');
                 }
@@ -358,27 +374,54 @@ $(document).ready(function () {
         $('#banner_modo_referencia').stop(true, true).slideUp(200);
         modoReferenciaActivo = false;
 
-        if (cacheAsientosCajaBanco && cacheAsientosCajaBanco.length) {
-            asientoSeleccionadoActual = asientoCajaBancoSeleccionado;
-            tablaAsientos.clear();
-            tablaAsientos.rows.add(cacheAsientosCajaBanco).draw(false);
-            if (typeof paginaActualCajaBanco === 'number') {
-                tablaAsientos.page(paginaActualCajaBanco).draw('page');
+        let asientoARestaurar = asientoCajaBancoSeleccionado;
+        let detalleEnCache    = cacheDetalleCajaBancoHtml;
+
+        // Ocultar la tabla de referencia y mostrar la tabla intacta de Caja/Bancos
+        $('#contenedor_tabla_asiento_ref').hide();
+        $('#tbody_asiento_ref').empty();
+        $('#contenedor_tabla_asientos_cajabanco').show();
+
+        asientoSeleccionadoActual = asientoARestaurar;
+
+        // Resaltar la fila en la tabla intacta (conserva su misma página y fila exacta)
+        if (asientoARestaurar) {
+            let $tr = $('#tabla_asientos tbody tr[data-asiento-id="' + asientoARestaurar + '"]');
+            if (!$tr.length) {
+                $tr = $('#tabla_asientos tbody tr').filter(function () {
+                    let d = tablaAsientos.row(this).data();
+                    return d && (d.COD_ASIENTO === asientoARestaurar || (d.DT_RowAttr && d.DT_RowAttr['data-asiento-id'] === asientoARestaurar));
+                });
             }
-            if (asientoSeleccionadoActual) {
-                let $tr = $('#tabla_asientos tbody tr[data-asiento-id="' + asientoSeleccionadoActual + '"]');
-                if ($tr.length) {
-                    $('#tabla_asientos tbody tr').removeClass('selected');
-                    $tr.addClass('selected');
-                }
-                cargarDetalleAsiento(asientoSeleccionadoActual);
+
+            if ($tr.length) {
+                $('#tabla_asientos tbody tr').removeClass('selected');
+                $tr.addClass('selected');
+
+                let posFila = $tr.offset().top - 180;
+                $('html, body').stop().animate({ scrollTop: posFila }, 200);
             }
-            cacheAsientosCajaBanco = null;
-            asientoCajaBancoSeleccionado = '';
-        } else {
-            asientoSeleccionadoActual = '';
-            tablaAsientos.ajax.reload();
         }
+
+        // Restaurar el HTML del detalle de movimientos de inmediato
+        if (detalleEnCache) {
+            $('#detalle_asiento_ajax').html(detalleEnCache);
+            let infoEl = $('#data_asiento_actual');
+            if (infoEl.length) {
+                let titulo = infoEl.attr('data-titulo') || 'Detalle de Cuentas';
+                let glosa = infoEl.attr('data-glosa') || '';
+                let moneda = infoEl.attr('data-moneda') || '';
+                let tc = infoEl.attr('data-tc') || '';
+
+                $('#banner_titulo').html('<i class="mdi mdi-format-list-bulleted" style="margin-right: 6px;"></i> ' + titulo + (glosa ? ' <span style="font-weight: 400; font-size: 12px; opacity: 0.9;">(' + glosa + ')</span>' : ''));
+                $('#banner_estado').text((moneda ? moneda : '') + (tc ? ' | T.C: ' + tc : ''));
+            }
+        } else if (asientoARestaurar) {
+            cargarDetalleAsiento(asientoARestaurar);
+        }
+
+        cacheDetalleCajaBancoHtml = null;
+        asientoCajaBancoSeleccionado = '';
     }
 
     // Botón Volver a Caja/Bancos
@@ -403,6 +446,7 @@ $(document).ready(function () {
         if (modoReferenciaActivo) {
             modoReferenciaActivo = false;
             cacheAsientosCajaBanco = null;
+            cacheDetalleCajaBancoHtml = null;
             asientoCajaBancoSeleccionado = '';
             $('#banner_modo_referencia').stop(true, true).slideUp(200);
         }
