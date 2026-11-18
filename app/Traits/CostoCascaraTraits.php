@@ -80,57 +80,31 @@ trait CostoCascaraTraits
             return 0;
         }
 
-        // 3. Ordenar cronológicamente (En la misma fecha: Compras -> Transferencias -> Consumos por Unión -> Ingreso Unión -> Consumo Pilado)
-        $prioridadMov = function ($item) {
-            $tipo = $item['TIPO'] ?? '';
-            $ope  = strtoupper(trim($item['OPERACION'] ?? ''));
-
-            if ($tipo === 'E' && stripos($ope, 'TRANSFERENCIA') === false && stripos($ope, 'UNION') === false && stripos($ope, 'UNIÓN') === false) {
-                return 1; // Entradas normales (compras LQ, etc.) abastecen stock inicial
-            } elseif ($tipo === 'S' && stripos($ope, 'TRANSFERENCIA') !== false) {
-                return 2; // Salidas por transferencia entre almacenes/centros
-            } elseif ($tipo === 'E' && stripos($ope, 'TRANSFERENCIA') !== false) {
-                return 3; // Ingresos por transferencia (ingresan al destino inmediatamente tras su salida)
-            } elseif ($tipo === 'S' && (stripos($ope, 'UNION') !== false || stripos($ope, 'UNIÓN') !== false)) {
-                return 4; // Salidas por unión de lotes (Consumo por Unión de Lotes) para costear la unión
-            } elseif ($tipo === 'E' && (stripos($ope, 'UNION') !== false || stripos($ope, 'UNIÓN') !== false)) {
-                return 5; // Ingresos por Unión (dan de alta el lote nuevo al costo ponderado)
-            } elseif ($tipo === 'S') {
-                return 6; // Consumos operativos posteriores (Consumo Pilado, Ventas)
-            }
-            return 7;
-        };
-
-        usort($datos, function ($a, $b) use ($prioridadMov) {
+        // 3. Ordenar cronológicamente (Fecha de emisión -> Si es la misma fecha y lote de transferencia, Salida precede a Entrada -> Correlativo físico de inventario COD_REGISTRO_INVENTARIO)
+        usort($datos, function ($a, $b) {
             $fA = strtotime($a['FEC_EMISION'] ?? '1970-01-01');
             $fB = strtotime($b['FEC_EMISION'] ?? '1970-01-01');
             if ($fA !== $fB) {
                 return $fA <=> $fB;
             }
 
-            // Si es la misma fecha y comparten lote u operación:
-            // 1) Para TRANSFERENCIAS: la Salida ('S') DEBE preceder al Ingreso ('E') para que el ingreso herede exactamente el costo de la salida.
-            // 2) Para UNIONES/PRODUCCIÓN: la Entrada ('E') precede a la Salida posterior ('S') (ej. Consumo Pilado).
-            $loteA = $a['COD_LOTE'] ?? '';
-            $loteB = $b['COD_LOTE'] ?? '';
-            $esTransfA = stripos($a['OPERACION'] ?? '', 'TRANSFERENCIA') !== false;
-            $esTransfB = stripos($b['OPERACION'] ?? '', 'TRANSFERENCIA') !== false;
+            $loteA = trim($a['COD_LOTE'] ?? '');
+            $loteB = trim($b['COD_LOTE'] ?? '');
+            $tipoA = $a['TIPO'] ?? '';
+            $tipoB = $b['TIPO'] ?? '';
 
-            if ($esTransfA || $esTransfB) {
-                if (($a['TIPO'] ?? '') !== ($b['TIPO'] ?? '')) {
-                    return ($a['TIPO'] === 'S') ? -1 : 1;
+            // Si comparten el mismo lote y uno es entrada y otro salida:
+            if (!empty($loteA) && $loteA !== '0000000000000000' && $loteA === $loteB && $tipoA !== $tipoB) {
+                $esTransfA = stripos($a['OPERACION'] ?? '', 'TRANSFERENCIA') !== false;
+                $esTransfB = stripos($b['OPERACION'] ?? '', 'TRANSFERENCIA') !== false;
+                // Para transferencia del mismo lote: salida precede al ingreso
+                if ($esTransfA && $esTransfB) {
+                    return ($tipoA === 'S') ? -1 : 1;
                 }
-            } else {
-                if (!empty($loteA) && $loteA === $loteB && ($a['TIPO'] ?? '') !== ($b['TIPO'] ?? '')) {
-                    return ($a['TIPO'] === 'E') ? -1 : 1;
-                }
+                // Para unión o producción del mismo lote: entrada precede a salida
+                return ($tipoA === 'E') ? -1 : 1;
             }
 
-            $pA = $prioridadMov($a);
-            $pB = $prioridadMov($b);
-            if ($pA !== $pB) {
-                return $pA <=> $pB;
-            }
             return strcmp($a['COD_REGISTRO_INVENTARIO'] ?? '', $b['COD_REGISTRO_INVENTARIO'] ?? '');
         });
 
