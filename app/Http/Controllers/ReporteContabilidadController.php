@@ -642,14 +642,16 @@ class ReporteContabilidadController extends Controller
                     return $obj['COD_PRODUCTO'] === $index;
                 });
                 usort($ls_producto, function ($a, $b) {
-                    //return strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']); // Orden alfabético ascendente
-                    
-                     // Primero comparar por fecha
-                    $dateCompare = strcmp($a['FEC_USUARIO_CREADO'], $b['FEC_USUARIO_CREADO']);
+                    // Ordenar por ID del registro kardex
+                    if (isset($a['ID']) && isset($b['ID'])) {
+                        return ($a['ID'] <=> $b['ID']);
+                    }
+                    // Primero comparar por fecha
+                    $dateCompare = strcmp($a['FEC_USUARIO_CREADO'] ?? '', $b['FEC_USUARIO_CREADO'] ?? '');
                     
                     if ($dateCompare === 0) {
                         // Si las fechas son iguales, ordenar por TIPO: 'E' antes que 'S'
-                        return strcmp($a['TIPO'], $b['TIPO']);
+                        return strcmp($a['TIPO'] ?? '', $b['TIPO'] ?? '');
                     }
 
                     return $dateCompare;
@@ -1079,6 +1081,7 @@ class ReporteContabilidadController extends Controller
                                 }, function ($q) use ($codProceso) {
                                     $q->where('TIPO_KX', $codProceso);
                                 })
+                            ->orderBy('ID', 'asc')
                             ->get()
                             ->toArray();
         return $datos;
@@ -1147,7 +1150,7 @@ class ReporteContabilidadController extends Controller
                     $datosQuery->Where('TIPO_KX', $codProceso);
                 }
 
-                $datos      = $datosQuery->get()->toArray();
+                $datos      = $datosQuery->orderBy('ID', 'asc')->get()->toArray();
 
                 foreach ($datos as &$d) {
                     $d['NRO_MES'] = intval(date('m', strtotime($d['FEC_EMISION'])));
@@ -1256,6 +1259,10 @@ class ReporteContabilidadController extends Controller
                     return $obj['COD_PRODUCTO'] === $index;
                 });
                 usort($ls_producto, function ($a, $b) use ($codProceso) {
+                    // Ordenar por ID del registro kardex
+                    if (isset($a['ID']) && isset($b['ID'])) {
+                        return ($a['ID'] <=> $b['ID']);
+                    }
                     if ($codProceso === 'CASCARA_UNION') {
                         // 1. Comparar fecha de emisión
                         $fA = substr($a['FEC_EMISION'] ?? '', 0, 10);
