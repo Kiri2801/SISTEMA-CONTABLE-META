@@ -131,6 +131,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-reporte-ov', 'ReporteOVController@actionAjaxListarOrdenVentas');
     Route::any('/descargar-archivo-reporte-ov', 'ReporteOVController@actionAjaxListarOrdenVentasExcel');
 
+    // Reporte Pedidos - Ventas
+    Route::any('/reporte-de-pedidos-ventas/{idopcion}', 'ReportePedidosVentasController@actionReportePedidosVentas');
+    Route::any('/ajax-buscar-pedidos-ventas', 'ReportePedidosVentasController@actionAjaxBuscarPedidosVentas');
+    Route::any('/descargar-pedidos-ventas-excel', 'ReportePedidosVentasController@actionDescargarPedidosVentasExcel');
+
     Route::any('/gestion-reporte-div-saldos/{idopcion}', 'ReporteDIVSaldosController@actionListarDivSaldos');
     Route::any('/ajax-reporte-div-saldos', 'ReporteDIVSaldosController@actionAjaxListarDivSaldos');
     Route::any('/descargar-archivo-reporte-div-saldos', 'ReporteDIVSaldosController@actionAjaxListarDivSaldosExcel');
