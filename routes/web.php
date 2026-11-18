@@ -913,6 +913,8 @@ Route::group(['middleware' => ['authaw']], function () {
         Route::delete('/eliminar/{id}', 'ProcesarKardexController@actionEliminarHistorico')->name('procesarkardex.eliminar');
         Route::any('/validar-compras-201111', 'ProcesarKardexController@actionAjaxValidarComprasCuenta201111')->name('procesarkardex.validar201111');
         Route::any('/validar-cuentas-pt', 'ProcesarKardexController@actionAjaxValidarCuentasPT')->name('procesarkardex.validar_pt');
+        Route::any('/cif-produccion/obtener-pendientes', 'ProcesarKardexController@actionAjaxObtenerPendientesCif')->name('procesarkardex.cif_pendientes');
+        Route::post('/cif-produccion/guardar-asignacion', 'ProcesarKardexController@actionAjaxGuardarAsignacionCif')->name('procesarkardex.cif_guardar');
         Route::post('/cancelar/{id}', 'ProcesarKardexController@actionCancelarProceso')->name('procesarkardex.cancelar');
     });
     Route::any('/gestion-procesar-kardex/{idopcion?}', 'ProcesarKardexController@actionListarView');

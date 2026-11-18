@@ -40,11 +40,12 @@ trait ValidacionCuentasPTTrait
         // 1. Balance general de comprobación detallado (Nivel 6)
         $listabalancecomprobaciondetail = $this->obtenerBalanceGeneralDetalladoNivel6($anioNum, $cod_empr, $mesNum, $mesNum);
 
-        // 2. Costo Prorrateado desde dbo.Cif_Produccion
+        // 2. Costo Prorrateado desde dbo.Cif_Produccion (solo registros con PROCESO asociado)
         $cif_data = DB::connection('sqlsrv')->select("
             SELECT LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) as cta, SUM(saldo) as total_cif
             FROM dbo.Cif_Produccion (NOLOCK)
             WHERE COD_EMPR = ? AND FEC_PERIODO BETWEEN ? AND ?
+              AND PROCESO IS NOT NULL AND LTRIM(RTRIM(PROCESO)) <> ''
             GROUP BY TXT_CUENTA_CONTABLE
         ", [$cod_empr, $fechainicio, $fechafin]);
 
@@ -52,6 +53,28 @@ trait ValidacionCuentasPTTrait
         foreach ($cif_data as $row) {
             $cuenta = trim($row->cta);
             $cif_map[$cuenta] = floatval($row->total_cif);
+        }
+
+        // 2.1 Identificar registros en Cif_Produccion que NO tienen proceso asociado (PROCESO IS NULL)
+        $cif_sin_proceso_data = DB::connection('sqlsrv')->select("
+            SELECT LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) as cta, COUNT(*) as cant, SUM(saldo) as total_sin_proceso
+            FROM dbo.Cif_Produccion (NOLOCK)
+            WHERE COD_EMPR = ? AND FEC_PERIODO BETWEEN ? AND ?
+              AND (PROCESO IS NULL OR LTRIM(RTRIM(PROCESO)) = '')
+            GROUP BY TXT_CUENTA_CONTABLE
+        ", [$cod_empr, $fechainicio, $fechafin]);
+
+        $cif_sin_proceso_map = [];
+        $total_general_sin_proceso = 0.00;
+        $cant_general_sin_proceso = 0;
+        foreach ($cif_sin_proceso_data as $row) {
+            $cuenta = trim($row->cta);
+            $cif_sin_proceso_map[$cuenta] = [
+                'total' => floatval($row->total_sin_proceso),
+                'cant'  => intval($row->cant)
+            ];
+            $total_general_sin_proceso += floatval($row->total_sin_proceso);
+            $cant_general_sin_proceso  += intval($row->cant);
         }
 
         // 3. Sueldos y Remuneraciones de Proceso (902111)
@@ -195,6 +218,11 @@ trait ValidacionCuentasPTTrait
                 $total_prorrateado          += $costo_prorateado;
                 $total_calculado            += $costo_calculado;
 
+                $sin_proc_info  = $cif_sin_proceso_map[$nro_cuenta] ?? null;
+                $saldo_sin_proc = $sin_proc_info ? $sin_proc_info['total'] : 0.00;
+                $cant_sin_proc  = $sin_proc_info ? $sin_proc_info['cant'] : 0;
+                $tiene_sin_proc = ($cant_sin_proc > 0);
+
                 $lista_cuentas[] = [
                     'nro_cuenta'        => $nro_cuenta,
                     'nombre_cuenta'     => $nombre_cuenta,
@@ -205,6 +233,9 @@ trait ValidacionCuentasPTTrait
                     'saldo_contable'    => $saldo_contable,
                     'costo_prorateado'  => $costo_prorateado,
                     'costo_calculado'   => $costo_calculado,
+                    'saldo_sin_proceso' => $saldo_sin_proc,
+                    'cant_sin_proceso'  => $cant_sin_proc,
+                    'tiene_sin_proceso' => $tiene_sin_proc,
                     'diferencia'        => $diferencia,
                     'cuadrado'          => $cuadrado,
                     'estado'            => $cuadrado ? 'COINCIDE' : 'DIFERENCIA'
@@ -227,6 +258,8 @@ trait ValidacionCuentasPTTrait
             'total_haber_considerado'   => $total_haber_considerado,
             'total_operativo'           => $total_prorrateado,
             'total_calculado'       => $total_calculado,
+            'total_sin_proceso'     => $total_general_sin_proceso,
+            'cant_sin_proceso'      => $cant_general_sin_proceso,
             'diferencia_total'      => $diferencia_total,
             'cuadrado_global'       => (abs($diferencia_total) < 0.01),
             'cant_coinciden'        => $cant_coinciden,

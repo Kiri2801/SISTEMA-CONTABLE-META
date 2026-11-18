@@ -208,3 +208,166 @@
     </div>
 </div>
 
+<!-- Modal Asignación de Costo / Cif Producción para Clase 90 -->
+<div class="modal fade" id="modal-asignar-cif-produccion" tabindex="-1" role="dialog" aria-labelledby="modalAsignarCifLabel" aria-hidden="true" style="z-index: 1060;">
+    <div class="modal-dialog modal-md" style="max-width: 780px; margin: 30px auto;">
+        <div class="modal-content" style="border-radius: 10px; overflow: hidden; box-shadow: 0 15px 35px rgba(0,0,0,0.35); border: none;">
+            <div class="modal-header" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%); color: #fff; padding: 14px 20px;">
+                <button type="button" class="close" data-dismiss="modal" aria-hidden="true" style="color: #fff; opacity: 0.8; font-size: 24px;">&times;</button>
+                <h4 class="modal-title" id="modalAsignarCifLabel" style="font-weight: 700; font-size: 16px; display: flex; align-items: center; gap: 8px;">
+                    <i class="mdi mdi-buffer" style="font-size: 20px; color: #38bdf8;"></i> Asignar Proceso a Cuenta Clase 90 (Cif Producción)
+                </h4>
+            </div>
+            
+            <form id="form-asignar-cif-produccion" autocomplete="off" style="margin-bottom: 0;">
+                <div class="modal-body" style="padding: 20px; background-color: #f8fafc;">
+                    
+                    <!-- Campos Hidden -->
+                    <input type="hidden" name="cod_empr" id="asig_cod_empr" value="">
+                    <input type="hidden" name="anio" id="asig_anio" value="">
+                    <input type="hidden" name="mes" id="asig_mes" value="">
+                    <input type="hidden" name="cuenta" id="asig_cuenta" value="">
+                    <input type="hidden" name="modo" id="asig_modo" value="nuevo">
+                    <input type="hidden" name="referencia" id="asig_referencia" value="">
+                    
+                    <!-- Resumen de Cuenta y Diferencia -->
+                    <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 14px 18px; margin-bottom: 18px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                        <div class="row">
+                            <div class="col-xs-7">
+                                <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.5px;">Cuenta Contable</div>
+                                <div style="font-size: 15px; font-weight: 800; color: #1e293b; margin-top: 2px;">
+                                    <span id="asig_txt_cuenta" class="label label-primary" style="font-size: 13px; font-weight: 700;">-</span>
+                                    <span id="asig_txt_nombre" style="margin-left: 6px;">-</span>
+                                </div>
+                            </div>
+                            <div class="col-xs-5 text-right">
+                                <div style="font-size: 11px; text-transform: uppercase; font-weight: 700; color: #64748b; letter-spacing: 0.5px;">Diferencia a Asignar</div>
+                                <div id="asig_txt_diferencia" style="font-size: 18px; font-weight: 900; color: #dc2626; margin-top: 2px;">
+                                    S/ 0.00
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row" style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed #e2e8f0; font-size: 12px; color: #475569;">
+                            <div class="col-xs-6">
+                                <span>Saldo Contable:</span> <strong id="asig_txt_contable" style="color: #0284c7;">S/ 0.00</strong>
+                            </div>
+                            <div class="col-xs-6 text-right">
+                                <span>Prorrateado Operativo:</span> <strong id="asig_txt_prorrateado" style="color: #10b981;">S/ 0.00</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Contenedor si hay Comprobantes Registrados sin Proceso -->
+                    <div id="contenedor-pendientes-sin-proceso" style="display: none; background: #fffbeb; border: 1px solid #fef3c7; border-left: 4px solid #f59e0b; border-radius: 6px; padding: 12px 15px; margin-bottom: 18px;">
+                        <label for="asig_sel_pendiente" style="font-weight: 700; color: #92400e; font-size: 13px; margin-bottom: 6px; display: block;">
+                            <i class="mdi mdi-alert-circle"></i> Comprobantes sin proceso detectados en Cif_Produccion:
+                        </label>
+                        <select id="asig_sel_pendiente" class="form-control" style="border-color: #fcd34d; font-size: 12px;">
+                            <option value="">-- [Crear nuevo registro independiente] --</option>
+                        </select>
+                        <small style="color: #b45309; display: block; margin-top: 5px;">
+                            Seleccione un comprobante existente para asignarle proceso, o elija "Crear nuevo registro" para insertar uno adicional.
+                        </small>
+                    </div>
+
+                    <!-- Campos del Formulario de Asignación -->
+                    <div class="row">
+                        <div class="col-md-6 col-sm-6">
+                            <div class="form-group">
+                                <label for="asig_cod_centro" style="font-weight: 700; color: #334155; font-size: 12px;">Centro de Costo <span style="color: #ef4444;">*</span></label>
+                                <select id="asig_cod_centro" name="cod_centro" class="form-control" required style="border-radius: 6px;">
+                                    <option value="">-- Seleccione Centro --</option>
+                                    <option value="CEN0000000000001">CHICLAYO (PLANTA)</option>
+                                    <option value="CEN0000000000002">LIMA</option>
+                                    <option value="CEN0000000000004">RIOJA (PLANTA)</option>
+                                    <option value="CEN0000000000006">BELLAVISTA (PLANTA)</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-sm-6">
+                            <div class="form-group">
+                                <label for="asig_proceso" style="font-weight: 700; color: #334155; font-size: 12px;">Proceso Destino <span style="color: #ef4444;">*</span></label>
+                                <select id="asig_proceso" name="proceso" class="form-control" required style="border-radius: 6px; font-weight: 600;">
+                                    <option value="">-- Seleccione Proceso --</option>
+                                    <option value="PILADO">PILADO</option>
+                                    <option value="EMBOLSADO">EMBOLSADO</option>
+                                    <option value="AÑEJAMIENTO">AÑEJAMIENTO</option>
+                                    <option value="REPROCESO">REPROCESO</option>
+                                    <option value="PERMAI">PERMAI</option>
+                                    <option value="ENERGIA">ENERGIA</option>
+                                    <option value="COMPACTADO">COMPACTADO</option>
+                                    <option value="MEZCLAARTESANAL">MEZCLA ARTESANAL</option>
+                                    <option value="ORDEN_COMPRA">ORDEN DE COMPRA</option>
+                                    <option value="REMUNERACION">REMUNERACION</option>
+                                    <option value="OTRO">-- OTRO (Personalizado) --</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Campo Proceso Personalizado (Oculto inicialmente) -->
+                    <div class="row" id="div-proceso-otro" style="display: none;">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label for="asig_proceso_otro" style="font-weight: 700; color: #0284c7; font-size: 12px;">Nombre del Proceso Personalizado <span style="color: #ef4444;">*</span></label>
+                                <input type="text" id="asig_proceso_otro" class="form-control" placeholder="Ej. MAQUILA, TRANSPORTE, etc." style="text-transform: uppercase; border-radius: 6px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-6 col-sm-6">
+                            <div class="form-group">
+                                <label for="asig_saldo" style="font-weight: 700; color: #334155; font-size: 12px;">Importe / Saldo S/ <span style="color: #ef4444;">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-addon" style="background: #f1f5f9; font-weight: 700;">S/</span>
+                                    <input type="number" step="0.01" min="0.01" id="asig_saldo" name="saldo" class="form-control" required style="font-weight: 700; font-size: 15px; color: #0f172a;" placeholder="0.00">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6 col-sm-6">
+                            <div class="form-group">
+                                <label for="asig_serie_numero" style="font-weight: 700; color: #334155; font-size: 12px;">Serie - Número / Doc</label>
+                                <input type="text" id="asig_serie_numero" name="serie_numero" class="form-control" placeholder="Ej. E001-1234 o MANUAL" style="text-transform: uppercase; border-radius: 6px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-5 col-sm-5">
+                            <div class="form-group">
+                                <label for="asig_ruc_dni" style="font-weight: 700; color: #334155; font-size: 12px;">RUC / DNI Proveedor</label>
+                                <input type="text" id="asig_ruc_dni" name="ruc_dni" class="form-control" maxlength="20" placeholder="20XXXXXXXXX" style="border-radius: 6px;">
+                            </div>
+                        </div>
+                        <div class="col-md-7 col-sm-7">
+                            <div class="form-group">
+                                <label for="asig_nombre_empresa" style="font-weight: 700; color: #334155; font-size: 12px;">Razón Social Proveedor</label>
+                                <input type="text" id="asig_nombre_empresa" name="nombre_empresa" class="form-control" placeholder="Ej. DISTRIBUIDORA DEL NORTE S.A.C." style="text-transform: uppercase; border-radius: 6px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group" style="margin-bottom: 0;">
+                                <label for="asig_nombre" style="font-weight: 700; color: #334155; font-size: 12px;">Glosa / Concepto del Gasto</label>
+                                <input type="text" id="asig_nombre" name="nombre" class="form-control" placeholder="Ej. GASTO POR SECADO Y EMBALAJE DE ARROZ" style="text-transform: uppercase; border-radius: 6px;">
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+                <div class="modal-footer" style="background-color: #f1f5f9; border-top: 1px solid #e2e8f0; padding: 12px 20px;">
+                    <button type="button" class="btn btn-default" data-dismiss="modal" style="font-weight: 600; border-radius: 6px;">
+                        <i class="mdi mdi-close"></i> Cancelar
+                    </button>
+                    <button type="submit" id="btn-guardar-asignacion-cif" class="btn btn-primary" style="background: #0284c7; border-color: #0284c7; font-weight: 700; border-radius: 6px; padding: 6px 20px; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);">
+                        <i class="mdi mdi-content-save"></i> Guardar Asignación
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+

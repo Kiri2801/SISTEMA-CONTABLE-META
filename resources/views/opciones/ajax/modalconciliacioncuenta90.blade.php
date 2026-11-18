@@ -1227,6 +1227,11 @@
                             <div style="margin-top: 4px; display: flex; gap: 4px; flex-wrap: wrap;">
                                 <span class="label label-success" style="font-size: 10px;">{{ $res90['cant_coinciden'] }} Cuadradas</span>
                                 <span class="label {{ $res90['cant_diferencias'] > 0 ? 'label-danger' : 'label-default' }}" style="font-size: 10px;">{{ $res90['cant_diferencias'] }} con Diferencia</span>
+                                @if(!empty($res90['cant_sin_proceso']) && $res90['cant_sin_proceso'] > 0)
+                                    <span class="label label-warning" style="font-size: 10px; background-color: #d97706;" title="Registros en Cif_Produccion que no tienen proceso asociado (columna proceso en NULL)">
+                                        <i class="mdi mdi-alert"></i> {{ $res90['cant_sin_proceso'] }} Sin Proceso (S/ {{ number_format($res90['total_sin_proceso'], 2) }})
+                                    </span>
+                                @endif
                             </div>
                         </div>
                     </div>
@@ -1243,6 +1248,11 @@
                     <button type="button" class="btn btn-danger btn-xs btn-filtro-conciliacion-pt" data-empresa="{{ $codEmpr }}" data-filter="diferencia">
                         <i class="mdi mdi-alert-circle"></i> Con Diferencia ({{ $res90['cant_diferencias'] }})
                     </button>
+                    @if(!empty($res90['cant_sin_proceso']) && $res90['cant_sin_proceso'] > 0)
+                    <button type="button" class="btn btn-warning btn-xs btn-filtro-conciliacion-pt" data-empresa="{{ $codEmpr }}" data-filter="sin_proceso" style="background-color: #d97706; border-color: #d97706; color: #ffffff;">
+                        <i class="mdi mdi-alert"></i> Sin Proceso
+                    </button>
+                    @endif
                 </div>
 
                 <!-- Tabla Comparativa Clase 90 -->
@@ -1261,10 +1271,17 @@
                         </thead>
                         <tbody>
                             @forelse($res90['lista_cuentas'] as $idx => $cta)
-                            <tr class="fila-conciliacion-pt fila-tipo-pt-{{ $cta['cuadrado'] ? 'coincide' : 'diferencia' }}" style="{{ !$cta['cuadrado'] ? 'background-color: #fef2f2;' : '' }}">
+                            <tr class="fila-conciliacion-pt fila-tipo-pt-{{ $cta['cuadrado'] ? 'coincide' : 'diferencia' }} {{ !empty($cta['tiene_sin_proceso']) ? 'fila-tipo-pt-sin_proceso' : '' }}" style="{{ !$cta['cuadrado'] ? 'background-color: #fef2f2;' : '' }}">
                                 <td class="text-center" style="color: #64748b;">{{ $idx + 1 }}</td>
                                 <td class="text-center font-bold" style="font-weight: 700; color: #1e293b;">{{ $cta['nro_cuenta'] }}</td>
-                                <td>{{ $cta['nombre_cuenta'] }}</td>
+                                <td>
+                                    <span>{{ $cta['nombre_cuenta'] }}</span>
+                                    @if(!empty($cta['tiene_sin_proceso']))
+                                        <span class="badge" style="background-color: #d97706; color: #ffffff; font-size: 10px; margin-left: 6px; padding: 2px 6px;" title="Esta cuenta tiene {{ $cta['cant_sin_proceso'] }} registro(s) en Cif_Produccion con columna 'proceso' en NULL por un total de S/ {{ number_format($cta['saldo_sin_proceso'], 2) }}">
+                                            <i class="mdi mdi-alert-circle"></i> Sin Proceso: S/ {{ number_format($cta['saldo_sin_proceso'], 2) }}
+                                        </span>
+                                    @endif
+                                </td>
                                 <td class="text-right font-bold" style="font-weight: 700; color: #1e3a8a;">
                                     {{ number_format($cta['saldo_contable'] ?? ($cta['sumas_debe'] - $cta['sumas_haber']), 2, '.', ',') }}
                                 </td>
@@ -1274,11 +1291,30 @@
                                 <td class="text-right" style="font-weight: 700; color: {{ $cta['cuadrado'] ? '#059669' : '#dc2626' }}; background-color: {{ !$cta['cuadrado'] ? '#fee2e2' : 'transparent' }};">
                                     {{ number_format($cta['diferencia'], 2, '.', ',') }}
                                 </td>
-                                <td class="text-center">
+                                <td class="text-center" style="vertical-align: middle;">
                                     @if($cta['cuadrado'])
                                         <span class="label label-success" style="font-size: 10px;">Coincide</span>
                                     @else
-                                        <span class="label label-danger" style="font-size: 10px;">Diferencia</span>
+                                        <div>
+                                            <span class="label label-danger" style="font-size: 10px;">Diferencia</span>
+                                        </div>
+                                        <button type="button" 
+                                                class="btn btn-primary btn-xs btn-asignar-cif" 
+                                                data-empresa="{{ $codEmpr }}"
+                                                data-nom-empresa="{{ $itemEmpr['nom_empr'] }}"
+                                                data-cuenta="{{ $cta['nro_cuenta'] }}"
+                                                data-nombre="{{ $cta['nombre_cuenta'] }}"
+                                                data-diferencia="{{ $cta['diferencia'] }}"
+                                                data-saldo-contable="{{ $cta['saldo_contable'] ?? ($cta['sumas_debe'] - $cta['sumas_haber']) }}"
+                                                data-costo-prorateado="{{ $cta['costo_prorateado'] }}"
+                                                data-saldo-sin-proceso="{{ $cta['saldo_sin_proceso'] ?? 0 }}"
+                                                data-cant-sin-proceso="{{ $cta['cant_sin_proceso'] ?? 0 }}"
+                                                data-anio="{{ $anio }}"
+                                                data-mes="{{ $mes }}"
+                                                style="margin-top: 5px; padding: 3px 8px; font-weight: 700; font-size: 10px; background-color: #2563eb; border-color: #1d4ed8; display: inline-flex; align-items: center; gap: 3px;"
+                                                title="Asignar proceso y centro en Cif_Produccion">
+                                            <i class="mdi mdi-plus-box"></i> Asignar
+                                        </button>
                                     @endif
                                 </td>
                             </tr>

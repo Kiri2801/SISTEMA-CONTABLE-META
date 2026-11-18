@@ -83,11 +83,12 @@ class CostoProduccionVs90Controller extends Controller
         // Se obtienen los datos de balance general de forma detallada (nivel 6)
         $listabalancecomprobaciondetail = $this->generar_balance_general($anio, $empresa_id, $mes_ini, $mes_fin, 'D', 6);
 
-        // Obtener datos de Costo Prorateado de Cif_Produccion
+        // Obtener datos de Costo Prorateado de Cif_Produccion (solo registros con PROCESO asociado)
         $cif_data = DB::connection('sqlsrv')->select("
             SELECT TXT_CUENTA_CONTABLE, SUM(saldo) as total_cif
             FROM dbo.Cif_Produccion (NOLOCK)
             WHERE COD_EMPR = ? AND FEC_PERIODO BETWEEN ? AND ?
+              AND PROCESO IS NOT NULL AND LTRIM(RTRIM(PROCESO)) <> ''
             GROUP BY TXT_CUENTA_CONTABLE
         ", [$empresa_id, $fechainicio, $fechafin]);
 
@@ -337,11 +338,12 @@ class CostoProduccionVs90Controller extends Controller
 
         $listabalancecomprobaciondetail = $this->generar_balance_general($anio, $empresa_id, $mes_ini, $mes_fin, 'D', 6);
 
-        // Obtener datos de Costo Prorateado de Cif_Produccion
+        // Obtener datos de Costo Prorateado de Cif_Produccion (solo registros con PROCESO asociado)
         $cif_data = DB::connection('sqlsrv')->select("
             SELECT TXT_CUENTA_CONTABLE, SUM(saldo) as total_cif
             FROM dbo.Cif_Produccion (NOLOCK)
             WHERE COD_EMPR = ? AND FEC_PERIODO BETWEEN ? AND ?
+              AND PROCESO IS NOT NULL AND LTRIM(RTRIM(PROCESO)) <> ''
             GROUP BY TXT_CUENTA_CONTABLE
         ", [$empresa_id, $fechainicio, $fechafin]);
 

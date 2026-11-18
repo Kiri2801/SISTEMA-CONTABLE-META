@@ -527,6 +527,188 @@ class ProcesarKardexController extends Controller
     }
 
     /**
+     * Obtiene registros de Cif_Produccion (pendientes de proceso y existentes)
+     * para una cuenta y periodo determinados.
+     */
+    public function actionAjaxObtenerPendientesCif(Request $request)
+    {
+        try {
+            $cod_empr = $request->input('cod_empr');
+            $anio     = (int)$request->input('anio');
+            $mes      = (int)$request->input('mes');
+            $cuenta   = trim($request->input('cuenta'));
+
+            $fechainicio = sprintf('%04d-%02d-01', $anio, $mes);
+            $fechafin    = date('Y-m-t', strtotime($fechainicio));
+
+            // Registros con PROCESO NULL o vacío
+            $pendientes = DB::connection('sqlsrv')->select("
+                SELECT 
+                    ANIO, MES, FEC_PERIODO, COD_EMPR, TXT_CUENTA_CONTABLE,
+                    saldo, nombre, cod_tabla, nombre_tabla, referencia,
+                    COD_CENTRO, SERIE_NUMERO, NOMBRE_EMPRESA, RUC_DNI, PROCESO, FECHA_REGISTRO
+                FROM dbo.Cif_Produccion (NOLOCK)
+                WHERE COD_EMPR = ? 
+                  AND FEC_PERIODO BETWEEN ? AND ?
+                  AND LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) = ?
+                  AND (PROCESO IS NULL OR LTRIM(RTRIM(PROCESO)) = '')
+                ORDER BY FECHA_REGISTRO DESC
+            ", [$cod_empr, $fechainicio, $fechafin, $cuenta]);
+
+            // Todos los registros de la cuenta en ese periodo
+            $todos = DB::connection('sqlsrv')->select("
+                SELECT 
+                    ANIO, MES, FEC_PERIODO, COD_EMPR, TXT_CUENTA_CONTABLE,
+                    saldo, nombre, cod_tabla, nombre_tabla, referencia,
+                    COD_CENTRO, SERIE_NUMERO, NOMBRE_EMPRESA, RUC_DNI, PROCESO, FECHA_REGISTRO
+                FROM dbo.Cif_Produccion (NOLOCK)
+                WHERE COD_EMPR = ? 
+                  AND FEC_PERIODO BETWEEN ? AND ?
+                  AND LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) = ?
+                ORDER BY FECHA_REGISTRO DESC
+            ", [$cod_empr, $fechainicio, $fechafin, $cuenta]);
+
+            // Lista de centros activos
+            $centros = DB::connection('sqlsrv')->select("
+                SELECT COD_CENTRO, NOM_CENTRO 
+                FROM ALM.CENTRO (NOLOCK) 
+                WHERE COD_ESTADO = 1 
+                ORDER BY NOM_CENTRO
+            ");
+
+            // Lista de procesos estándar
+            $procesos = [
+                'PILADO', 'EMBOLSADO', 'AÑEJAMIENTO', 'REPROCESO',
+                'PERMAI', 'ENERGIA', 'COMPACTADO', 'MEZCLAARTESANAL',
+                'ORDEN_COMPRA', 'REMUNERACION'
+            ];
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Registros obtenidos exitosamente.',
+                'data'    => [
+                    'pendientes' => $pendientes,
+                    'todos'      => $todos,
+                    'centros'    => $centros,
+                    'procesos'   => $procesos,
+                ]
+            ]);
+
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al obtener registros de Cif_Produccion: ' . $e->getMessage(),
+                'data'    => null
+            ], 500);
+        }
+    }
+
+    /**
+     * Guarda o actualiza la asignación de Cif_Produccion (PROCESO, CENTRO, etc.)
+     */
+    public function actionAjaxGuardarAsignacionCif(Request $request)
+    {
+        try {
+            $validator = \Validator::make($request->all(), [
+                'cod_empr'   => 'required',
+                'anio'       => 'required|numeric',
+                'mes'        => 'required|numeric',
+                'cuenta'     => 'required',
+                'cod_centro' => 'required',
+                'proceso'    => 'required',
+                'saldo'      => 'required|numeric',
+                'modo'       => 'nullable|string',
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $validator->errors()->first(),
+                    'data'    => null
+                ], 422);
+            }
+
+            $cod_empr   = $request->input('cod_empr');
+            $anio       = (int)$request->input('anio');
+            $mes        = (int)$request->input('mes');
+            $cuenta     = trim($request->input('cuenta'));
+            $cod_centro = trim($request->input('cod_centro'));
+            $proceso    = strtoupper(trim($request->input('proceso')));
+            $saldo      = floatval($request->input('saldo'));
+            $modo       = $request->input('modo', 'nuevo');
+
+            $nombre         = trim($request->input('nombre', ''));
+            $serie_numero   = trim($request->input('serie_numero', ''));
+            $ruc_dni        = trim($request->input('ruc_dni', ''));
+            $nombre_empresa = trim($request->input('nombre_empresa', ''));
+            $referencia     = trim($request->input('referencia', ''));
+
+            $fechainicio = sprintf('%04d-%02d-01', $anio, $mes);
+
+            if ($modo === 'actualizar' && !empty($referencia)) {
+                // Actualizar registro existente que no tenía proceso
+                DB::connection('sqlsrv')->table('dbo.Cif_Produccion')
+                    ->where('COD_EMPR', $cod_empr)
+                    ->where('ANIO', (string)$anio)
+                    ->where('MES', (string)$mes)
+                    ->where('TXT_CUENTA_CONTABLE', $cuenta)
+                    ->where('referencia', $referencia)
+                    ->update([
+                        'PROCESO'        => $proceso,
+                        'COD_CENTRO'     => $cod_centro,
+                        'FECHA_REGISTRO' => date('Y-m-d H:i:s')
+                    ]);
+
+                $msg = "Se actualizó la asignación del registro (Ref: {$referencia}) con el proceso {$proceso}.";
+            } else {
+                // Insertar nuevo registro en Cif_Produccion para compensar la diferencia
+                $refGenerada = !empty($referencia) ? $referencia : ('MAN_' . date('YmdHis') . '_' . rand(100, 999));
+                $codTablaGenerada = 'ASIG_' . date('YmdHis');
+
+                DB::connection('sqlsrv')->table('dbo.Cif_Produccion')->insert([
+                    'ANIO'                => (string)$anio,
+                    'MES'                 => (string)$mes,
+                    'FEC_PERIODO'         => $fechainicio,
+                    'COD_EMPR'            => $cod_empr,
+                    'TXT_CUENTA_CONTABLE' => $cuenta,
+                    'saldo'               => $saldo,
+                    'nombre'              => !empty($nombre) ? $nombre : 'Asignación Manual Cif',
+                    'cod_tabla'           => $codTablaGenerada,
+                    'nombre_tabla'        => 'WEB.asientos',
+                    'referencia'          => $refGenerada,
+                    'COD_CENTRO'          => $cod_centro,
+                    'SERIE_NUMERO'        => !empty($serie_numero) ? $serie_numero : 'S/N',
+                    'NOMBRE_EMPRESA'      => !empty($nombre_empresa) ? $nombre_empresa : '',
+                    'RUC_DNI'             => !empty($ruc_dni) ? $ruc_dni : '',
+                    'PROCESO'             => $proceso,
+                    'FECHA_REGISTRO'      => date('Y-m-d H:i:s')
+                ]);
+
+                $msg = "Se insertó exitosamente la asignación en Cif_Produccion por S/ " . number_format($saldo, 2) . " para la cuenta {$cuenta}.";
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'data'    => [
+                    'cuenta'     => $cuenta,
+                    'proceso'    => $proceso,
+                    'cod_centro' => $cod_centro,
+                    'saldo'      => $saldo,
+                    'modo'       => $modo
+                ]
+            ]);
+
+        } catch (\Throwable $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error al guardar la asignación en Cif_Produccion: ' . $e->getMessage(),
+                'data'    => null
+            ], 500);
+        }
+    }
+
+    /**
      * Cancela y detiene la ejecución de un proceso de Kardex en segundo plano.
      * Detiene el proceso del sistema operativo, restaura los saldos limpios
      * y purga los cálculos parciales del periodo.

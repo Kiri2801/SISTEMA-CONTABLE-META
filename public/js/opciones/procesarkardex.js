@@ -42,8 +42,8 @@ $(document).ready(function () {
     $('#btn_validar_modal_procesar').on('click', function (e) {
         e.preventDefault();
         var cod_empr = $('#modal_cod_empr').val();
-        var anio     = $('#modal_anio').val();
-        var mes      = $('#modal_mes').val();
+        var anio = $('#modal_anio').val();
+        var mes = $('#modal_mes').val();
 
         if (!cod_empr || !anio || !mes) {
             mostrarAlerta('warning', 'Validación', 'Por favor seleccione la empresa, año y mes en el formulario antes de validar.');
@@ -62,10 +62,10 @@ $(document).ready(function () {
     $(document).on('click', '.btn-confirmar-procesar-desde-validacion', function (e) {
         e.preventDefault();
 
-        var cod_empr     = $('#modal-conciliacion-pt').data('cod_empr') || $('#modal-conciliacion-compras-201111').data('cod_empr') || $('#modal_cod_empr').val();
-        var anio         = $('#modal-conciliacion-pt').data('anio') || $('#modal-conciliacion-compras-201111').data('anio') || $('#modal_anio').val();
-        var mes          = $('#modal-conciliacion-pt').data('mes') || $('#modal-conciliacion-compras-201111').data('mes') || $('#modal_mes').val();
-        var cod_centro   = $('#modal_cod_centro').val() || '';
+        var cod_empr = $('#modal-conciliacion-pt').data('cod_empr') || $('#modal-conciliacion-compras-201111').data('cod_empr') || $('#modal_cod_empr').val();
+        var anio = $('#modal-conciliacion-pt').data('anio') || $('#modal-conciliacion-compras-201111').data('anio') || $('#modal_anio').val();
+        var mes = $('#modal-conciliacion-pt').data('mes') || $('#modal-conciliacion-compras-201111').data('mes') || $('#modal_mes').val();
+        var cod_centro = $('#modal_cod_centro').val() || '';
         var tipo_proceso = $('#modal_tipo_proceso').val() || 'COMPLETO';
 
         if (!cod_empr || !anio || !mes) {
@@ -100,32 +100,32 @@ $(document).ready(function () {
     $('.btn-abrir-validacion-201111').on('click', function (e) {
         e.preventDefault();
         var cod_empr = $('#filtro_cod_empr').val() || 'TOD';
-        var anio     = $('#filtro_anio').val() || new Date().getFullYear();
-        var mes      = $('#filtro_mes').val() || (new Date().getMonth() + 1);
+        var anio = $('#filtro_anio').val() || new Date().getFullYear();
+        var mes = $('#filtro_mes').val() || (new Date().getMonth() + 1);
         abrirModalValidacion201111(cod_empr, anio, mes);
     });
 
     // Validar Compras 201111 desde fila histórica
     $('#tabla_historico_kardex').on('click', '.btn-validar-fila-201111', function () {
         var cod_empr = $(this).data('empr');
-        var anio     = $(this).data('anio');
-        var mes      = $(this).data('mes');
+        var anio = $(this).data('anio');
+        var mes = $(this).data('mes');
         abrirModalValidacion201111(cod_empr, anio, mes);
     });
 
     // Validar Compras 201111 desde el modal de detalle
     $(document).on('click', '.btn-abrir-validacion-desde-detalle', function () {
         var cod_empr = $('#modal-detalle-proceso').data('empr') || 'TOD';
-        var anio     = $('#modal-detalle-proceso').data('anio');
-        var mes      = $('#modal-detalle-proceso').data('mes');
+        var anio = $('#modal-detalle-proceso').data('anio');
+        var mes = $('#modal-detalle-proceso').data('mes');
         abrirModalValidacion201111(cod_empr, anio, mes);
     });
 
     // Validar Cuentas PT desde el modal de detalle
     $(document).on('click', '.btn-abrir-validacion-pt-desde-detalle', function () {
         var cod_empr = $('#modal-detalle-proceso').data('empr') || 'TOD';
-        var anio     = $('#modal-detalle-proceso').data('anio');
-        var mes      = $('#modal-detalle-proceso').data('mes');
+        var anio = $('#modal-detalle-proceso').data('anio');
+        var mes = $('#modal-detalle-proceso').data('mes');
         abrirModalValidacionCuenta90(cod_empr, anio, mes);
     });
 
@@ -183,7 +183,7 @@ $(document).ready(function () {
 
     // Filtrar filas de conciliación de Cuenta 201111 en el modal de PT
     $(document).on('click', '.btn-filtro-conciliacion-201111', function () {
-        var filter  = $(this).data('filter');
+        var filter = $(this).data('filter');
         var empresa = $(this).data('empresa');
         $(this).closest('div').find('.btn-filtro-conciliacion-201111').removeClass('active');
         $(this).addClass('active');
@@ -199,7 +199,7 @@ $(document).ready(function () {
 
     // Filtrar filas de conciliación de Cuenta 201113 (Fertilizantes) en el modal de PT
     $(document).on('click', '.btn-filtro-conciliacion-201113', function () {
-        var filter  = $(this).data('filter');
+        var filter = $(this).data('filter');
         var empresa = $(this).data('empresa');
         $(this).closest('div').find('.btn-filtro-conciliacion-201113').removeClass('active');
         $(this).addClass('active');
@@ -215,7 +215,7 @@ $(document).ready(function () {
 
     // Filtrar filas de conciliación de Cuenta 261111 (Envases) en el modal de PT
     $(document).on('click', '.btn-filtro-conciliacion-261111', function () {
-        var filter  = $(this).data('filter');
+        var filter = $(this).data('filter');
         var empresa = $(this).data('empresa');
         $(this).closest('div').find('.btn-filtro-conciliacion-261111').removeClass('active');
         $(this).addClass('active');
@@ -231,7 +231,7 @@ $(document).ready(function () {
 
     // Filtrar filas de conciliación de Cuenta 261112 (Bobinas) en el modal de PT
     $(document).on('click', '.btn-filtro-conciliacion-261112', function () {
-        var filter  = $(this).data('filter');
+        var filter = $(this).data('filter');
         var empresa = $(this).data('empresa');
         $(this).closest('div').find('.btn-filtro-conciliacion-261112').removeClass('active');
         $(this).addClass('active');
@@ -247,7 +247,7 @@ $(document).ready(function () {
 
     // Filtrar filas de conciliación PT en el modal (Clase 90)
     $(document).on('click', '.btn-filtro-conciliacion-pt', function () {
-        var filter  = $(this).data('filter');
+        var filter = $(this).data('filter');
         var empresa = $(this).data('empresa');
         $(this).closest('div').find('.btn-filtro-conciliacion-pt').removeClass('active');
         $(this).addClass('active');
@@ -263,7 +263,7 @@ $(document).ready(function () {
 
     // Filtrar filas de conciliación en el modal
     $(document).on('click', '.btn-filtro-conciliacion', function () {
-        var filter  = $(this).data('filter');
+        var filter = $(this).data('filter');
         var empresa = $(this).data('empresa');
         $(this).closest('div').find('.btn-filtro-conciliacion').removeClass('active');
         $(this).addClass('active');
@@ -285,9 +285,9 @@ $(document).ready(function () {
 
     $('#tabla_historico_kardex').on('click', '.btn-reintentar-proceso', function () {
         var cod_empr = $(this).data('empr');
-        var anio     = $(this).data('anio');
-        var mes      = $(this).data('mes');
-        var tipo     = $(this).data('tipo') || 'COMPLETO';
+        var anio = $(this).data('anio');
+        var mes = $(this).data('mes');
+        var tipo = $(this).data('tipo') || 'COMPLETO';
 
         resetModalProcesar();
         $('#modal_cod_empr').val(cod_empr).trigger('change');
@@ -312,11 +312,11 @@ $(document).ready(function () {
      * Carga el listado histórico de ejecuciones vía AJAX
      */
     function ajaxListarHistorico() {
-        var cod_empr     = $('#filtro_cod_empr').val();
-        var anio         = $('#filtro_anio').val();
-        var mes          = $('#filtro_mes').val();
+        var cod_empr = $('#filtro_cod_empr').val();
+        var anio = $('#filtro_anio').val();
+        var mes = $('#filtro_mes').val();
         var tipo_proceso = $('#filtro_tipo_proceso').val();
-        var estado       = $('#filtro_estado').val();
+        var estado = $('#filtro_estado').val();
 
         var $btn = $('#btn_aplicar_filtro');
         $btn.prop('disabled', true).html('<i class="mdi mdi-refresh mdi-spin"></i> Cargando...');
@@ -362,8 +362,8 @@ $(document).ready(function () {
 
         if (!data || data.length === 0) {
             tbodyHtml = '<tr><td colspan="12" class="text-center" style="padding: 30px; color: #94a3b8;">' +
-                        '<i class="mdi mdi-information-outline" style="font-size: 36px;"></i><br>' +
-                        'No se encontraron ejecuciones registradas para los filtros seleccionados.</td></tr>';
+                '<i class="mdi mdi-information-outline" style="font-size: 36px;"></i><br>' +
+                'No se encontraron ejecuciones registradas para los filtros seleccionados.</td></tr>';
             $('#tbody_historico_kardex').html(tbodyHtml);
             return;
         }
@@ -389,20 +389,20 @@ $(document).ready(function () {
             var fechaInicioFormateada = row.fecha_inicio ? row.fecha_inicio.substring(0, 19) : (row.created_at ? row.created_at.substring(0, 19) : '-');
 
             var btnDetalle = '<button type="button" class="btn btn-xs ' + (row.estado === 'FALLIDO' ? 'btn-danger' : 'btn-default') + ' btn-ver-detalle" data-id="' + row.id + '" title="Ver Detalle / Motivo">' +
-                             '<i class="mdi ' + (row.estado === 'FALLIDO' ? 'mdi-alert-circle' : 'mdi-eye') + '"></i>' +
-                             '</button>';
+                '<i class="mdi ' + (row.estado === 'FALLIDO' ? 'mdi-alert-circle' : 'mdi-eye') + '"></i>' +
+                '</button>';
 
             var btnValidar = '<button type="button" class="btn btn-xs btn-info btn-validar-fila-201111" data-empr="' + row.cod_empr + '" data-anio="' + row.anio + '" data-mes="' + row.mes + '" title="Validar Compras Cuenta 201111 vs Kardex" style="margin-left: 4px; background: #0284c7; border-color: #0284c7;">' +
-                             '<i class="mdi mdi-checkbox-marked-circle-outline"></i>' +
-                             '</button>';
+                '<i class="mdi mdi-checkbox-marked-circle-outline"></i>' +
+                '</button>';
 
             var btnReintentar = '<button type="button" class="btn btn-xs btn-primary btn-reintentar-proceso" data-empr="' + row.cod_empr + '" data-anio="' + row.anio + '" data-mes="' + row.mes + '" data-tipo="' + (row.tipo_proceso || 'COMPLETO') + '" title="Reintentar este periodo" style="margin-left: 4px;">' +
-                                '<i class="mdi mdi-replay"></i>' +
-                                '</button>';
+                '<i class="mdi mdi-replay"></i>' +
+                '</button>';
 
             var btnCancelar = '<button type="button" class="btn btn-xs btn-danger btn-cancelar-proceso" data-id="' + row.id + '" data-estado="' + row.estado + '" title="' + (row.estado === 'EN_PROCESO' ? 'Cancelar y detener este proceso en ejecución' : 'Cancelar Proceso #' + row.id) + '" style="margin-left: 4px; background-color: #dc2626 !important; border-color: #b91c1c !important; color: #ffffff !important;">' +
-                              '<i class="mdi mdi-close-circle"></i>' +
-                              '</button>';
+                '<i class="mdi mdi-close-circle"></i>' +
+                '</button>';
 
             var sedeHtml = row.nom_centro ? '<br><small style="color: #64748b;"><i class="mdi mdi-map-marker"></i> ' + row.nom_centro + '</small>' : '';
 
@@ -419,7 +419,7 @@ $(document).ready(function () {
                 '<td style="text-align: right;" data-order="' + (row.tiempo_segundos ? Number(row.tiempo_segundos) : 0) + '"><span title="' + (row.tiempo_segundos ? Number(row.tiempo_segundos).toFixed(1) + ' s' : '0 s') + '">' + formatearDuracionHorasMinutosSegundos(row.tiempo_segundos) + '</span></td>' +
                 '<td><span style="font-size: 11px; color: #64748b;">' + (row.nom_usuario || row.cod_usuario || 'SISTEMA') + '</span></td>' +
                 '<td style="text-align: center; white-space: nowrap;">' + btnDetalle + btnValidar + btnReintentar + btnCancelar + '</td>' +
-            '</tr>';
+                '</tr>';
         });
 
         $('#tbody_historico_kardex').html(tbodyHtml);
@@ -476,10 +476,10 @@ $(document).ready(function () {
      * Si es solo Maquilas, pide confirmación directa y despacha.
      */
     function ejecutarProcesamientoKardex() {
-        var cod_empr     = $('#modal_cod_empr').val();
-        var anio         = $('#modal_anio').val();
-        var mes          = $('#modal_mes').val();
-        var cod_centro   = $('#modal_cod_centro').val() || '';
+        var cod_empr = $('#modal_cod_empr').val();
+        var anio = $('#modal_anio').val();
+        var mes = $('#modal_mes').val();
+        var cod_centro = $('#modal_cod_centro').val() || '';
         var tipo_proceso = $('#modal_tipo_proceso').val() || 'COMPLETO';
 
         if (!cod_empr) {
@@ -511,8 +511,8 @@ $(document).ready(function () {
 
         // Si es COMPLETO o MAQUILAS: confirmación directa para iniciar el procesamiento
         var nomEmpresa = $('#modal_cod_empr option:selected').text();
-        var nomMes     = $('#modal_mes option:selected').text();
-        var descTipo   = (tipo_proceso === 'COMPLETO') ? 'Ambos Procesos (1° Cáscara y después Maquilas)' : 'Solo Maquilas (PT y Procesos)';
+        var nomMes = $('#modal_mes option:selected').text();
+        var descTipo = (tipo_proceso === 'COMPLETO') ? 'Ambos Procesos (1° Cáscara y después Maquilas)' : 'Solo Maquilas (PT y Procesos)';
         var confirmacionTexto = "¿Está seguro de iniciar el procesamiento de Kardex?\n\n• Empresa: " + nomEmpresa + "\n• Periodo: " + anio + " - " + nomMes + "\n• Modalidad: " + descTipo + "\n\nEl proceso se ejecutará en segundo plano en el servidor. Podrá cerrar la ventana o navegar libremente.";
 
         if (!confirm(confirmacionTexto)) {
@@ -858,8 +858,8 @@ $(document).ready(function () {
 
         $('#modal_conciliacion_content').html(
             '<div class="modal-body text-center" style="padding: 50px;">' +
-                '<i class="mdi mdi-refresh mdi-spin" style="font-size: 40px; color: #0284c7;"></i>' +
-                '<p style="margin-top: 15px; font-weight: 600; color: #334155;">Cargando conciliación de compras de la Cuenta 241111...</p>' +
+            '<i class="mdi mdi-refresh mdi-spin" style="font-size: 40px; color: #0284c7;"></i>' +
+            '<p style="margin-top: 15px; font-weight: 600; color: #334155;">Cargando conciliación de compras de la Cuenta 241111...</p>' +
             '</div>'
         );
         $('#modal-conciliacion-compras-201111').modal('show');
@@ -880,8 +880,8 @@ $(document).ready(function () {
                 } else {
                     $('#modal_conciliacion_content').html(
                         '<div class="modal-body text-center" style="padding: 40px; color: #dc2626;">' +
-                            '<i class="mdi mdi-alert-circle" style="font-size: 40px;"></i>' +
-                            '<p style="margin-top: 10px; font-weight: 600;">' + (res.message || 'No se pudo cargar la conciliación.') + '</p>' +
+                        '<i class="mdi mdi-alert-circle" style="font-size: 40px;"></i>' +
+                        '<p style="margin-top: 10px; font-weight: 600;">' + (res.message || 'No se pudo cargar la conciliación.') + '</p>' +
                         '</div>'
                     );
                 }
@@ -891,8 +891,8 @@ $(document).ready(function () {
                 if (xhr.responseJSON && xhr.responseJSON.message) err = xhr.responseJSON.message;
                 $('#modal_conciliacion_content').html(
                     '<div class="modal-body text-center" style="padding: 40px; color: #dc2626;">' +
-                        '<i class="mdi mdi-alert-circle" style="font-size: 40px;"></i>' +
-                        '<p style="margin-top: 10px; font-weight: 600;">' + err + '</p>' +
+                    '<i class="mdi mdi-alert-circle" style="font-size: 40px;"></i>' +
+                    '<p style="margin-top: 10px; font-weight: 600;">' + err + '</p>' +
                     '</div>'
                 );
             }
@@ -911,8 +911,8 @@ $(document).ready(function () {
 
         $('#modal_conciliacion_pt_content').html(
             '<div class="modal-body text-center" style="padding: 50px;">' +
-                '<i class="mdi mdi-refresh mdi-spin" style="font-size: 40px; color: #0284c7;"></i>' +
-                '<p style="margin-top: 15px; font-weight: 600; color: #334155;">Consultando Balance General y Cuentas Clase 90 vs Prorrateado...</p>' +
+            '<i class="mdi mdi-refresh mdi-spin" style="font-size: 40px; color: #0284c7;"></i>' +
+            '<p style="margin-top: 15px; font-weight: 600; color: #334155;">Consultando Balance General y Cuentas Clase 90 vs Prorrateado...</p>' +
             '</div>'
         );
         $('#modal-conciliacion-pt').modal('show');
@@ -933,8 +933,8 @@ $(document).ready(function () {
                 } else {
                     $('#modal_conciliacion_pt_content').html(
                         '<div class="modal-body text-center" style="padding: 40px; color: #dc2626;">' +
-                            '<i class="mdi mdi-alert-circle" style="font-size: 40px;"></i>' +
-                            '<p style="margin-top: 10px; font-weight: 600;">' + (res.message || 'No se pudo cargar la validación de cuentas para PT.') + '</p>' +
+                        '<i class="mdi mdi-alert-circle" style="font-size: 40px;"></i>' +
+                        '<p style="margin-top: 10px; font-weight: 600;">' + (res.message || 'No se pudo cargar la validación de cuentas para PT.') + '</p>' +
                         '</div>'
                     );
                 }
@@ -944,8 +944,8 @@ $(document).ready(function () {
                 if (xhr.responseJSON && xhr.responseJSON.message) err = xhr.responseJSON.message;
                 $('#modal_conciliacion_pt_content').html(
                     '<div class="modal-body text-center" style="padding: 40px; color: #dc2626;">' +
-                        '<i class="mdi mdi-alert-circle" style="font-size: 40px;"></i>' +
-                        '<p style="margin-top: 10px; font-weight: 600;">' + err + '</p>' +
+                    '<i class="mdi mdi-alert-circle" style="font-size: 40px;"></i>' +
+                    '<p style="margin-top: 10px; font-weight: 600;">' + err + '</p>' +
                     '</div>'
                 );
             }
@@ -1045,10 +1045,10 @@ $(document).ready(function () {
         }
 
         var mensajeConfirmacion = "¿Está seguro de cancelar y detener el procesamiento de Kardex #" + id + "?\n\n" +
-                                  "• Se detendrá inmediatamente el proceso en el servidor.\n" +
-                                  "• Se restaurarán los saldos iniciales del periodo.\n" +
-                                  "• Se limpiarán los registros calculados parcialmente.\n\n" +
-                                  "¿Desea continuar?";
+            "• Se detendrá inmediatamente el proceso en el servidor.\n" +
+            "• Se restaurarán los saldos iniciales del periodo.\n" +
+            "• Se limpiarán los registros calculados parcialmente.\n\n" +
+            "¿Desea continuar?";
 
         if (typeof Swal !== 'undefined' && Swal.fire) {
             Swal.fire({
@@ -1145,4 +1145,241 @@ $(document).ready(function () {
             }
         });
     }
+
+    /* ==========================================================================
+       GESTIÓN DE ASIGNACIÓN DE CIF PRODUCCIÓN (CLASE 90)
+       ========================================================================== */
+    var listaPendientesCifActual = [];
+
+    // 1. Abrir Modal de Asignación Cif
+    $(document).on('click', '.btn-asignar-cif', function (e) {
+        e.preventDefault();
+
+        var cod_empr = $(this).data('empresa') || '';
+        var anio = $(this).data('anio') || '';
+        var mes = $(this).data('mes') || '';
+        var cuenta = $(this).data('cuenta') || '';
+        var nombre = $(this).data('nombre') || '';
+        var diferencia = parseFloat($(this).data('diferencia')) || 0;
+        var contable = parseFloat($(this).data('saldo-contable')) || 0;
+        var prorrateo = parseFloat($(this).data('costo-prorateado')) || 0;
+
+        // Limpiar estado y cache
+        listaPendientesCifActual = [];
+
+        // Rellenar campos hidden
+        $('#asig_cod_empr').val(cod_empr);
+        $('#asig_anio').val(anio);
+        $('#asig_mes').val(mes);
+        $('#asig_cuenta').val(cuenta);
+        $('#asig_modo').val('nuevo');
+        $('#asig_referencia').val('');
+
+        // Rellenar tarjeta resumen
+        $('#asig_txt_cuenta').text(cuenta);
+        $('#asig_txt_nombre').text(nombre);
+        $('#asig_txt_diferencia').text('S/ ' + Math.abs(diferencia).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        $('#asig_txt_contable').text('S/ ' + contable.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+        $('#asig_txt_prorrateado').text('S/ ' + prorrateo.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+
+        // Rellenar formulario por defecto
+        $('#asig_saldo').val(Math.abs(diferencia).toFixed(2));
+        $('#asig_serie_numero').val('');
+        $('#asig_ruc_dni').val('');
+        $('#asig_nombre_empresa').val('');
+        $('#asig_nombre').val(nombre);
+        $('#asig_proceso').val('');
+        $('#asig_proceso_otro').val('');
+        $('#div-proceso-otro').hide();
+        $('#asig_cod_centro').val('CEN0000000000001'); // CHICLAYO por defecto
+
+        // Reiniciar selector de pendientes
+        $('#asig_sel_pendiente').html('<option value="">-- [Crear nuevo registro independiente] --</option>');
+        $('#contenedor-pendientes-sin-proceso').hide();
+
+        // Abrir modal inmediatamente para feedback visual
+        $('#modal-asignar-cif-produccion').modal('show');
+
+        // Consultar al backend si existen comprobantes registrados en Cif_Produccion sin proceso
+        $.ajax({
+            url: getBaseUrl() + '/procesar-kardex/cif-produccion/obtener-pendientes',
+            type: 'GET',
+            data: {
+                cod_empr: cod_empr,
+                anio: anio,
+                mes: mes,
+                cuenta: cuenta
+            },
+            dataType: 'json',
+            success: function (res) {
+                if (res.success && res.data && res.data.pendientes && res.data.pendientes.length > 0) {
+                    listaPendientesCifActual = res.data.pendientes;
+                    var opts = '<option value="">-- [Crear nuevo registro independiente] --</option>';
+
+                    $.each(res.data.pendientes, function (idx, item) {
+                        var doc = item.SERIE_NUMERO ? item.SERIE_NUMERO : (item.referencia ? item.referencia : 'S/N');
+                        var prov = item.NOMBRE_EMPRESA ? (' | ' + item.NOMBRE_EMPRESA.substring(0, 30)) : '';
+                        var mnt = parseFloat(item.saldo) || 0;
+                        opts += '<option value="' + item.referencia + '">Doc: ' + doc + ' (S/ ' + mnt.toFixed(2) + ')' + prov + '</option>';
+                    });
+
+                    $('#asig_sel_pendiente').html(opts);
+                    $('#contenedor-pendientes-sin-proceso').slideDown();
+
+                    // Si hay exactamente un pendiente, seleccionarlo por comodidad
+                    if (res.data.pendientes.length === 1) {
+                        $('#asig_sel_pendiente').val(res.data.pendientes[0].referencia).trigger('change');
+                    }
+                }
+            },
+            error: function (xhr) {
+                console.error('Error al consultar comprobantes pendientes:', xhr);
+            }
+        });
+    });
+
+    // 2. Cambio en el selector de comprobantes pendientes
+    $(document).on('change', '#asig_sel_pendiente', function () {
+        var ref = $(this).val();
+
+        if (ref && listaPendientesCifActual.length > 0) {
+            var item = listaPendientesCifActual.find(function (p) {
+                return p.referencia === ref;
+            });
+
+            if (item) {
+                $('#asig_modo').val('actualizar');
+                $('#asig_referencia').val(item.referencia);
+                $('#asig_saldo').val(parseFloat(item.saldo).toFixed(2));
+                $('#asig_serie_numero').val(item.SERIE_NUMERO || '');
+                $('#asig_ruc_dni').val(item.RUC_DNI || '');
+                $('#asig_nombre_empresa').val(item.NOMBRE_EMPRESA || '');
+                $('#asig_nombre').val(item.nombre || $('#asig_txt_nombre').text());
+
+                if (item.COD_CENTRO) {
+                    $('#asig_cod_centro').val(item.COD_CENTRO);
+                }
+                return;
+            }
+        }
+
+        // Si seleccionó "Crear nuevo registro independiente"
+        $('#asig_modo').val('nuevo');
+        $('#asig_referencia').val('');
+        var dif = $('#asig_txt_diferencia').text().replace(/[^\d.]/g, '');
+        if (dif) {
+            $('#asig_saldo').val(parseFloat(dif).toFixed(2));
+        }
+        $('#asig_serie_numero').val('');
+        $('#asig_ruc_dni').val('');
+        $('#asig_nombre_empresa').val('');
+        $('#asig_nombre').val($('#asig_txt_nombre').text());
+    });
+
+    // 3. Proceso "OTRO"
+    $(document).on('change', '#asig_proceso', function () {
+        if ($(this).val() === 'OTRO') {
+            $('#div-proceso-otro').slideDown();
+            $('#asig_proceso_otro').focus();
+        } else {
+            $('#div-proceso-otro').slideUp();
+        }
+    });
+
+    // 4. Guardar Asignación de Cif Producción vía AJAX
+    $(document).on('submit', '#form-asignar-cif-produccion', function (e) {
+        e.preventDefault();
+
+        var cod_empr = $('#asig_cod_empr').val();
+        var anio = $('#asig_anio').val();
+        var mes = $('#asig_mes').val();
+        var cuenta = $('#asig_cuenta').val();
+        var modo = $('#asig_modo').val() || 'nuevo';
+        var referencia = $('#asig_referencia').val() || '';
+        var cod_centro = $('#asig_cod_centro').val();
+        var proceso = $('#asig_proceso').val();
+        var saldo = parseFloat($('#asig_saldo').val()) || 0;
+        var serie_num = $.trim($('#asig_serie_numero').val());
+        var ruc_dni = $.trim($('#asig_ruc_dni').val());
+        var nom_empr = $.trim($('#asig_nombre_empresa').val());
+        var nombre = $.trim($('#asig_nombre').val());
+
+        // Validaciones en cliente
+        if (!cod_centro) {
+            mostrarAlerta('warning', 'Validación', 'Seleccione un Centro de Costo.');
+            $('#asig_cod_centro').focus();
+            return;
+        }
+
+        if (!proceso) {
+            mostrarAlerta('warning', 'Validación', 'Seleccione el Proceso al que se asignará el costo.');
+            $('#asig_proceso').focus();
+            return;
+        }
+
+        if (proceso === 'OTRO') {
+            proceso = $.trim($('#asig_proceso_otro').val()).toUpperCase();
+            if (!proceso) {
+                mostrarAlerta('warning', 'Validación', 'Especifique el nombre del proceso personalizado.');
+                $('#asig_proceso_otro').focus();
+                return;
+            }
+        }
+
+        if (saldo <= 0) {
+            mostrarAlerta('warning', 'Validación', 'El importe o saldo debe ser mayor a 0.00.');
+            $('#asig_saldo').focus();
+            return;
+        }
+
+        var $btnSubmit = $('#btn-guardar-asignacion-cif');
+        var btnHtmlOriginal = $btnSubmit.html();
+        $btnSubmit.prop('disabled', true).html('<i class="mdi mdi-refresh mdi-spin"></i> Guardando...');
+
+        $.ajax({
+            url: getBaseUrl() + '/procesar-kardex/cif-produccion/guardar-asignacion',
+            type: 'POST',
+            data: {
+                _token: $('input[name="_token"]').val(),
+                cod_empr: cod_empr,
+                anio: anio,
+                mes: mes,
+                cuenta: cuenta,
+                modo: modo,
+                referencia: referencia,
+                cod_centro: cod_centro,
+                proceso: proceso,
+                saldo: saldo,
+                serie_numero: serie_num,
+                ruc_dni: ruc_dni,
+                nombre_empresa: nom_empr,
+                nombre: nombre
+            },
+            dataType: 'json',
+            success: function (res) {
+                $btnSubmit.prop('disabled', false).html(btnHtmlOriginal);
+
+                if (res.success) {
+                    $('#modal-asignar-cif-produccion').modal('hide');
+                    mostrarToast('success', res.message || 'Asignación registrada exitosamente.');
+
+                    // Recargar automáticamente el modal de conciliación de cuentas PT para reflejar el cambio
+                    if (cod_empr && anio && mes) {
+                        abrirModalValidacionCuenta90(cod_empr, anio, mes);
+                    }
+                } else {
+                    mostrarAlerta('error', 'Error al Guardar', res.message || 'No se pudo guardar la asignación.');
+                }
+            },
+            error: function (xhr) {
+                $btnSubmit.prop('disabled', false).html(btnHtmlOriginal);
+                var errMsg = 'Ocurrió un error inesperado al procesar la solicitud.';
+                if (xhr.responseJSON && xhr.responseJSON.message) {
+                    errMsg = xhr.responseJSON.message;
+                }
+                mostrarAlerta('error', 'Error en el Servidor', errMsg);
+            }
+        });
+    });
+
 });
