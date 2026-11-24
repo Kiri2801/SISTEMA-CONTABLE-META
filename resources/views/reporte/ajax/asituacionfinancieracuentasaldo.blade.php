@@ -57,7 +57,7 @@
     .empresa-row:hover { background-color: #f1f5f9; }
     .empresa-row td { padding-left: 100px !important; border-bottom: 1px solid #f1f5f9 !important; }
     
-    .col-monto { text-align: right; padding-right: 15px !important; font-variant-numeric: tabular-nums; font-weight: 600; width: 140px; }
+    .col-monto { text-align: right; padding-right: 15px !important; font-variant-numeric: tabular-nums; font-weight: 600; width: 130px; }
     .col-diff { font-weight: 800; }
     
     .negative { color: var(--executive-negative) !important; }
@@ -79,9 +79,11 @@
         <thead>
             <tr style="color: #64748b; font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em;">
                 <th style="padding-left: 20px;">Estructura / Entidad</th>
-                <th class="text-right" style="width: 140px;">Saldo Contable</th>
-                <th class="text-right" style="width: 140px;">Saldo Gestión (PA)</th>
-                <th class="text-right" style="width: 140px; padding-right: 20px;">Diferencia</th>
+                <th class="text-right" style="width: 130px;">Saldo Contable</th>
+                <th class="text-right" style="width: 130px;">DIV Saldos</th>
+                <th class="text-right" style="width: 130px;">Pagar Saldo 485</th>
+                <th class="text-right" style="width: 130px;">SALDO TOTAL</th>
+                <th class="text-right" style="width: 130px; padding-right: 20px;">Diferencia</th>
             </tr>
         </thead>
         <tbody>
@@ -95,6 +97,8 @@
                     <td class="monto-total @if($dataN1['total'] < 0) negative @endif">
                         {{ number_format($dataN1['total'], 2) }}
                     </td>
+                    <td></td>
+                    <td></td>
                     <td></td>
                     <td></td>
                 </tr>
@@ -111,6 +115,8 @@
                         </td>
                         <td></td>
                         <td></td>
+                        <td></td>
+                        <td></td>
                     </tr>
 
                     @foreach($dataN2['subgrupos'] as $nivel3 => $dataN3)
@@ -118,11 +124,16 @@
                         <tr class="header-nivel3 child-{{ $id1 }} child-{{ $id2 }}" data-target="{{ $id3 }}" style="display: none;">
                             <td>
                                 <i class="mdi mdi-folder-outline mr-2"></i>
+                                @if(!empty($dataN3['txt_cuenta_contable']))
+                                    <span class="badge badge-light mr-1" style="color: #1e3a8a; font-weight: 800; font-size: 11px; padding: 2px 6px; background-color: #e0f2fe; border: 1px solid #bae6fd;">{{ $dataN3['txt_cuenta_contable'] }}</span>
+                                @endif
                                 {{ $nivel3 }}
                             </td>
                             <td class="text-right pr-3 font-weight-bold">
                                 {{ number_format($dataN3['total'], 2) }}
                             </td>
+                            <td></td>
+                            <td></td>
                             <td></td>
                             <td></td>
                         </tr>
@@ -133,12 +144,18 @@
                                 data-nivel1="{{ $nivel1 }}"
                                 title="Doble clic para descargar detalle comparativo Excel"
                                 style="display: none;">
-                                <td class="searchable">{{ $empresa }} <span style="color: #94a3b8; font-size: 10px; margin-left: 5px;">{{ $datos['txt_cuenta_contable'] ?? '' }}</span></td>
+                                <td class="searchable">{{ $empresa }}</td>
                                 <td class="col-monto @if($datos['monto_view'] < 0) negative @endif">
                                     {{ number_format($datos['monto_view'], 2) }}
                                 </td>
-                                <td class="col-monto @if($datos['monto_pa'] < 0) negative @endif">
-                                    {{ number_format($datos['monto_pa'], 2) }}
+                                <td class="col-monto @if(($datos['div_saldos'] ?? $datos['monto_pa'] ?? 0) < 0) negative @endif">
+                                    {{ number_format($datos['div_saldos'] ?? $datos['monto_pa'] ?? 0, 2) }}
+                                </td>
+                                <td class="col-monto @if(($datos['pagar_485'] ?? 0) < 0) negative @endif">
+                                    {{ number_format($datos['pagar_485'] ?? 0, 2) }}
+                                </td>
+                                <td class="col-monto @if(($datos['saldo_total'] ?? $datos['monto_pa'] ?? 0) < 0) negative @endif" style="font-weight: 700;">
+                                    {{ number_format($datos['saldo_total'] ?? $datos['monto_pa'] ?? 0, 2) }}
                                 </td>
                                 <td class="col-monto col-diff @if(abs($datos['diferencia']) > 0.01) text-danger @else text-success @endif">
                                     {{ number_format($datos['diferencia'], 2) }}
