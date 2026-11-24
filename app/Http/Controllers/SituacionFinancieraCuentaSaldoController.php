@@ -136,6 +136,13 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             $tc = 3.14;
             $vacio = '';
 
+            // Limpieza preventiva de la tabla temporal global para evitar colisiones en SQL Server
+            try {
+                DB::connection('sqlsrv')->statement("IF OBJECT_ID('tempdb..##TBL_GENERAL') IS NOT NULL DROP TABLE ##TBL_GENERAL;");
+            } catch (\Exception $ex) {
+                // Silenciar si está bloqueada temporalmente
+            }
+
             $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC RPS.REPORTE_CUENTAS_COBRAR_PAGAR_CONTABILIDAD
                 @FEC_HABILITACION = ?,
                 @TC_VENTA = ?,
@@ -156,6 +163,12 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             $stmt->bindParam(8, $vacio, PDO::PARAM_STR);
             $stmt->execute();
             $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            // Limpiar tabla temporal global después de la consulta
+            try {
+                DB::connection('sqlsrv')->statement("IF OBJECT_ID('tempdb..##TBL_GENERAL') IS NOT NULL DROP TABLE ##TBL_GENERAL;");
+            } catch (\Exception $ex) {
+            }
 
             $excluirTipos = [
                 'CONTRATO DE TRANSPORTE DE CARGA',
@@ -450,31 +463,10 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $periodo_inicio_id = $request['periodo_inicio_id'];
         $periodo_fin_id = $request['periodo_fin_id'];
         $idopcion = $request['idopcion'];
-        $tipo_excel = $request['tipo_excel'] ?? 'rapido';
         $cod_empr = Session::get('empresas_meta')->COD_EMPR;
 
         $p_ini = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_inicio_id)->first();
         $p_fin = DB::table('CON.Periodo')->where('COD_PERIODO', $periodo_fin_id)->first();
-
-        $listaperiodos = DB::table('CON.Periodo')
-            ->where('COD_ANIO', '=', $anio)
-            ->where('COD_EMPR', '=', $cod_empr)
-            ->where('CON.PERIODO.COD_MES', '>=', $p_ini->COD_MES)
-            ->where('CON.PERIODO.COD_MES', '<=', $p_fin->COD_MES)
-            ->orderBy('COD_PERIODO', 'ASC')
-            ->get();
-            
-        $periodo_array = $listaperiodos->pluck('COD_PERIODO')->toArray();
-        $periodos_str = "";
-        $contador = 0;
-        foreach ($periodo_array as $periodo) {
-            if ($contador == 0) {
-                $periodos_str = $periodos_str . "'" . $periodo . "'";
-            } else {
-                $periodos_str = $periodos_str . ",'" . $periodo . "'";
-            }
-            $contador++;
-        }
 
         Carbon::setLocale('es');
         setlocale(LC_TIME, 'es_ES.UTF-8');
@@ -482,46 +474,50 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $t_fin = Carbon::parse($p_fin->FEC_FIN)->formatLocalized('%d de %B del %Y');
         $subtitulo = "Del " . $t_ini . " Al " . $t_fin;
         $nombre_empresa = Session::get('empresas_meta')->NOM_EMPR;
-        
-        $letras = array("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ", "BA", "BB", "BC", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BK", "BL", "BM", "BN", "BO", "BP", "BQ", "BR");
 
-        // Lógica de exportación con WEB.GENERAR_ESTADO_FINANCIERO_AUXILIAR
-        $periodos_quoted = "'" . implode("','", $periodo_array) . "'";
-        $rows_sf = $this->generar_estado_situacion_financiera($cod_empr, $periodos_quoted, 'D');
+        // OPTIMIZACIÓN INSTANTÁNEA: Reusar directamente los datos ya agrupados en memoria al presionar GENERAR
+        $cacheKey = 'sf_cuenta_saldo_agrupado_' . $cod_empr . '_' . $periodo_inicio_id . '_' . $periodo_fin_id;
+        $agrupado = Cache::get($cacheKey);
 
-        $div_saldos_por_periodo = [];
-        $pagar_485_por_periodo = [];
-        $f_ini_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
-        foreach ($listaperiodos as $p_mes) {
-            $f_fin_mes = date('Y-m-d', strtotime($p_mes->FEC_FIN));
-            $div_saldos_por_periodo[$p_mes->COD_PERIODO] = $this->getDivSaldosMap($cod_empr, $f_ini_ymd, $f_fin_mes);
-            $pagar_485_por_periodo[$p_mes->COD_PERIODO] = $this->getPagarSaldo485Map($cod_empr, $f_fin_mes);
+        if (!$agrupado) {
+            $cacheKeySession = 'sf_cuenta_saldo_agrupado_' . $cod_empr . '_' . Session::getId();
+            $agrupado = Cache::get($cacheKeySession);
         }
 
-        $agrupado = $this->buildAgrupadoMensual($rows_sf, [], $listaperiodos, $div_saldos_por_periodo, $pagar_485_por_periodo);
+        if (!$agrupado) {
+            \Log::info('[CSC-EXCEL] Fallback: Reconstruyendo agrupado para excel');
+            // Si por alguna razón expiró la sesión/caché, se reconstruye de inmediato
+            $f_inicio_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
+            $f_fin_ymd    = date('Y-m-d', strtotime($p_fin->FEC_FIN));
 
-            $nombre_archivo = 'SF_MENSUAL_PA_' . date('Ymd_His');
-            ob_end_clean(); ob_start();
-            return Excel::create($nombre_archivo, function ($excel) use ($nombre_empresa, $subtitulo, $agrupado, $listaperiodos, $letras) {
-                $excel->sheet('Comparativo PA', function ($sheet) use ($nombre_empresa, $subtitulo, $agrupado, $listaperiodos, $letras) {
-                    $sheet->loadView('reporte.excel.asituacionfinancieracuentasaldomensual_excel')
-                        ->with('titulo', $nombre_empresa)
-                        ->with('subtitulo', $subtitulo)
-                        ->with('agrupado', $agrupado)
-                        ->with('periodos', $listaperiodos);
+            $lista_periodos = DB::table('CON.Periodo')
+                ->where('COD_EMPR', $cod_empr)
+                ->where('FEC_INICIO', '>=', date('Ymd', strtotime($p_ini->FEC_INICIO)))
+                ->where('FEC_FIN', '<=', date('Ymd', strtotime($p_fin->FEC_FIN)))
+                ->pluck('COD_PERIODO')
+                ->toArray();
 
-                    $sheet->setStyle(['font' => ['name' => 'Cambria', 'size' => 10]]);
-                    $letramerge = $letras[(count($listaperiodos) * 5)];
-                    $sheet->mergeCells('A1:' . $letramerge . '1');
-                    $sheet->mergeCells('A2:' . $letramerge . '2');
-                    $sheet->mergeCells('A3:' . $letramerge . '3');
-                    $sheet->mergeCells('A4:' . $letramerge . '4');
-                    $sheet->cell('A1:A4', function ($cell) { $cell->setFont(['bold' => true, 'italic' => true]); $cell->setAlignment('center'); });
+            $periodos_quoted = "'" . implode("','", $lista_periodos) . "'";
+            $rows_sf = $this->generar_estado_situacion_financiera($cod_empr, $periodos_quoted, 'D');
 
-                    $sheet->setColumnFormat(['B:'.$letramerge => '#,##0.00']);
+            $div_saldos_map = $this->getDivSaldosMap($cod_empr, $f_inicio_ymd, $f_fin_ymd, false);
+            $pagar_485_map  = $this->getPagarSaldo485Map($cod_empr, $f_fin_ymd, false);
 
-                });
-            })->export('xlsx');
+            $agrupado = $this->buildAgrupado($rows_sf, [], $periodo_fin_id, $div_saldos_map, $pagar_485_map);
+        }
+
+        $nombre_archivo = 'SF_CUENTA_SALDO_' . date('Ymd_His');
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
+        return Excel::create($nombre_archivo, function ($excel) use ($nombre_empresa, $subtitulo, $agrupado) {
+            $excel->sheet('Cuenta Saldo', function ($sheet) use ($nombre_empresa, $subtitulo, $agrupado) {
+                $sheet->loadView('reporte.excel.asituacionfinancieracuentasaldo_excel')
+                    ->with('titulo', $nombre_empresa)
+                    ->with('subtitulo', $subtitulo)
+                    ->with('agrupado', $agrupado);
+            });
+        })->export('xls');
     }
 
     public function actionDescargarDetalleComparativoEmpresaExcel(Request $request)
@@ -583,8 +579,9 @@ class SituacionFinancieraCuentaSaldoController extends Controller
 
         $nombre_archivo = 'SALDOS_' . str_slug($nom_empresa) . '_' . date('Ymd_His');
 
-        ob_end_clean();
-        ob_start();
+        if (ob_get_length()) {
+            ob_end_clean();
+        }
         return Excel::create($nombre_archivo, function ($excel) use ($nom_empresa, $detalle_pa, $detalle_485) {
             // Pestaña 1: DIV Saldos
             $excel->sheet('DIV Saldos', function ($sheet) use ($nom_empresa, $detalle_pa) {
@@ -664,8 +661,9 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         \Log::info('[CSC] PASO 6 - buildAgrupado', ['t_paso'=>round(microtime(true)-$__t4,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
         // 5. Caché y respuesta
-        $cacheKey = 'sf_cuenta_saldo_agrupado_' . $cod_empr . '_' . Session::getId();
+        $cacheKey = 'sf_cuenta_saldo_agrupado_' . $cod_empr . '_' . $periodo_inicio_id . '_' . $periodo_fin_id;
         Cache::put($cacheKey, $agrupado, 120);
+        Cache::put('sf_cuenta_saldo_agrupado_' . $cod_empr . '_' . Session::getId(), $agrupado, 120);
         Cache::put($cacheKeyFilters, [
             'anio'              => $anio,
             'periodo_inicio_id' => $periodo_inicio_id,
