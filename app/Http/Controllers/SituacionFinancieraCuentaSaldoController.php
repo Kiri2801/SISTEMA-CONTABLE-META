@@ -13,6 +13,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Session;
 use View;
+use PDO;
 
 class SituacionFinancieraCuentaSaldoController extends Controller
 {
@@ -115,6 +116,101 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         return $data['totales'] ?? [];
     }
 
+    /**
+     * Obtiene y cachea los datos de RPS.REPORTE_CUENTAS_COBRAR_PAGAR_CONTABILIDAD
+     * Filtros:
+     * - IND_CP = 'P'
+     * - TipoDocumento NOT IN ('CONTRATO DE TRANSPORTE DE CARGA', 'DOCUMENTO POR ESTIBA Y/O DESESTIBA', 'DOCUMENTO INTERNO SECADO')
+     * - Monto = CAN_CAPITAL_SALDO + CAN_INTERES_SALDO
+     */
+    private function getPagarSaldo485Data($cod_empr, $f_fin_habilitacion, $force = false)
+    {
+        $cacheKey = 'pagar_saldo_485_bundle_' . $cod_empr . '_' . str_replace('-', '', $f_fin_habilitacion);
+
+        if ($force) {
+            Cache::forget($cacheKey);
+        }
+
+        return Cache::remember($cacheKey, 120, function () use ($cod_empr, $f_fin_habilitacion) {
+            $fec_hab = date('Y-m-d 00:00:00', strtotime($f_fin_habilitacion));
+            $tc = 3.14;
+            $vacio = '';
+
+            $stmt = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC RPS.REPORTE_CUENTAS_COBRAR_PAGAR_CONTABILIDAD
+                @FEC_HABILITACION = ?,
+                @TC_VENTA = ?,
+                @TC_COMPRA = ?,
+                @COD_EMPR = ?,
+                @COD_CENTRO = ?,
+                @COD_RESPONSABLE = ?,
+                @COD_TIPO_CONTRATO = ?,
+                @COD_TIPO_COBRAR_PAGAR = ?');
+
+            $stmt->bindParam(1, $fec_hab, PDO::PARAM_STR);
+            $stmt->bindParam(2, $tc, PDO::PARAM_STR);
+            $stmt->bindParam(3, $tc, PDO::PARAM_STR);
+            $stmt->bindParam(4, $cod_empr, PDO::PARAM_STR);
+            $stmt->bindParam(5, $vacio, PDO::PARAM_STR);
+            $stmt->bindParam(6, $vacio, PDO::PARAM_STR);
+            $stmt->bindParam(7, $vacio, PDO::PARAM_STR);
+            $stmt->bindParam(8, $vacio, PDO::PARAM_STR);
+            $stmt->execute();
+            $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+            $excluirTipos = [
+                'CONTRATO DE TRANSPORTE DE CARGA',
+                'DOCUMENTO POR ESTIBA Y/O DESESTIBA',
+                'DOCUMENTO INTERNO SECADO'
+            ];
+
+            $map_totales = [];
+            $detalle_por_titular = [];
+
+            foreach ($rows as $item) {
+                if (trim($item['IND_CP'] ?? '') !== 'P') {
+                    continue;
+                }
+
+                $tipoDoc = trim($item['TipoDocumento'] ?? '');
+                if (in_array($tipoDoc, $excluirTipos)) {
+                    continue;
+                }
+
+                $nomCliente = trim($item['NOM_CLIENTE'] ?? '');
+                if ($nomCliente === '') {
+                    continue;
+                }
+
+                $capital = $this->toFloat($item['CAN_CAPITAL_SALDO'] ?? 0);
+                $interes = $this->toFloat($item['CAN_INTERES_SALDO'] ?? 0);
+                $monto = (float) ($capital + $interes);
+
+                $key = mb_strtoupper($nomCliente, 'UTF-8');
+                if (!isset($map_totales[$key])) {
+                    $map_totales[$key] = 0.0;
+                }
+                $map_totales[$key] += $monto;
+
+                $detalle_por_titular[$key][] = (object) array_merge($item, [
+                    'MONTO_485' => $monto,
+                    'CAN_CAPITAL_SALDO' => $capital,
+                    'CAN_INTERES_SALDO' => $interes,
+                ]);
+            }
+
+            return [
+                'totales' => $map_totales,
+                'detalle' => $detalle_por_titular,
+            ];
+        });
+    }
+
+    private function getPagarSaldo485Map($cod_empr, $f_fin_habilitacion, $force = false)
+    {
+        $data = $this->getPagarSaldo485Data($cod_empr, $f_fin_habilitacion, $force);
+        return $data['totales'] ?? [];
+    }
+
     private function getCachedReporteAdmin($cod_empr, $f_habilitacion, $force = false)
     {
         $cacheKey = 'pa_admin_' . $cod_empr . '_' . str_replace('-', '', $f_habilitacion);
@@ -169,7 +265,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         return $map;
     }
 
-    private function buildAgrupado($rows_sf, $pa_colec, $periodo_fin_id, $div_saldos_map = null)
+    private function buildAgrupado($rows_sf, $pa_colec, $periodo_fin_id, $div_saldos_map = null, $pagar_485_map = null)
     {
         $pa_map = !empty($pa_colec) ? $this->buildPaMap($pa_colec) : ['C' => [], 'P' => []];
         $agrupado = [];
@@ -217,7 +313,9 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                 if (!isset($agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp])) {
                     $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp] = [
                         'monto_view' => 0.0,
-                        'monto_pa' => 0.0,
+                        'div_saldos' => 0.0,
+                        'pagar_485' => 0.0,
+                        'saldo_total' => 0.0,
                         'diferencia' => 0.0,
                         'txt_cuenta_contable' => ''
                     ];
@@ -226,22 +324,37 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             }
         }
 
-        // Post-process to calculate PA and differences
+        // Post-process to calculate DIV Saldos, Pagar 485, Saldo Total and differences
         foreach ($agrupado as $n1 => &$dataN1) {
             $nivel1_text = strtoupper($n1);
             $ind_cp_val  = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
             $agrupado_pa_rel = $pa_map[$ind_cp_val] ?? [];
+            $es_pasivo = (strpos($nivel1_text, 'PASIVO') !== false);
             
             foreach ($dataN1['grupos'] as $n2 => &$dataN2) {
                 foreach ($dataN2['subgrupos'] as $n3 => &$dataN3) {
                     foreach ($dataN3['empresas'] as $emp => &$datos) {
+                        $empKey = mb_strtoupper(trim($emp), 'UTF-8');
+
                         if ($div_saldos_map !== null) {
-                            $monto_pa = (float) ($div_saldos_map[$emp] ?? 0);
+                            $monto_div = (float) ($div_saldos_map[$emp] ?? $div_saldos_map[$empKey] ?? 0);
                         } else {
-                            $monto_pa = (float) ($agrupado_pa_rel[$emp] ?? 0);
+                            $monto_div = (float) ($agrupado_pa_rel[$emp] ?? 0);
                         }
-                        $datos['monto_pa'] = $monto_pa;
-                        $datos['diferencia'] = (float) ($datos['monto_view'] - $monto_pa);
+
+                        $monto_485 = 0.0;
+                        if ($es_pasivo && $pagar_485_map !== null) {
+                            $monto_485 = (float) ($pagar_485_map[$empKey] ?? $pagar_485_map[$emp] ?? 0);
+                        }
+
+                        $saldo_total = (float) ($monto_div + $monto_485);
+
+                        $datos['div_saldos'] = $monto_div;
+                        $datos['pagar_485'] = $monto_485;
+                        $datos['saldo_total'] = $saldo_total;
+                        // Para compatibilidad previa con código que use monto_pa:
+                        $datos['monto_pa'] = $saldo_total;
+                        $datos['diferencia'] = (float) ($datos['monto_view'] - $saldo_total);
                     }
                 }
             }
@@ -250,7 +363,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         return collect($agrupado);
     }
 
-    private function buildAgrupadoMensual($rows_sf, $pa_por_periodo, $listaperiodos, $div_saldos_por_periodo = null)
+    private function buildAgrupadoMensual($rows_sf, $pa_por_periodo, $listaperiodos, $div_saldos_por_periodo = null, $pagar_485_por_periodo = null)
     {
         $agrupado = [];
         $curN1 = '';
@@ -295,20 +408,32 @@ class SituacionFinancieraCuentaSaldoController extends Controller
 
                 $nivel1_text = strtoupper($curN1);
                 $ind_cp_val  = (strpos($nivel1_text, 'ACTIVO') !== false) ? 'C' : 'P';
+                $es_pasivo   = (strpos($nivel1_text, 'PASIVO') !== false);
+                $empKey      = mb_strtoupper(trim($emp), 'UTF-8');
 
                 foreach ($listaperiodos as $p_mes) {
                     $cp = $p_mes->COD_PERIODO;
                     $monto_view = $this->toFloat($item[$cp] ?? 0);
                     if ($div_saldos_por_periodo !== null) {
-                        $monto_pa = (float)($div_saldos_por_periodo[$cp][$emp] ?? 0);
+                        $monto_div = (float)($div_saldos_por_periodo[$cp][$emp] ?? $div_saldos_por_periodo[$cp][$empKey] ?? 0);
                     } else {
-                        $monto_pa = (float)($pa_por_periodo[$cp][$ind_cp_val][$emp] ?? 0);
+                        $monto_div = (float)($pa_por_periodo[$cp][$ind_cp_val][$emp] ?? 0);
                     }
 
+                    $monto_485 = 0.0;
+                    if ($es_pasivo && $pagar_485_por_periodo !== null) {
+                        $monto_485 = (float)($pagar_485_por_periodo[$cp][$empKey] ?? $pagar_485_por_periodo[$cp][$emp] ?? 0);
+                    }
+
+                    $saldo_total = (float)($monto_div + $monto_485);
+
                     $agrupado[$curN1]['grupos'][$curN2]['subgrupos'][$curN3]['empresas'][$emp]['periodos'][$cp] = [
-                        'monto_view' => $monto_view,
-                        'monto_pa'   => $monto_pa,
-                        'diferencia' => (float)($monto_view - $monto_pa)
+                        'monto_view'  => $monto_view,
+                        'div_saldos'  => $monto_div,
+                        'pagar_485'   => $monto_485,
+                        'saldo_total' => $saldo_total,
+                        'monto_pa'    => $saldo_total,
+                        'diferencia'  => (float)($monto_view - $saldo_total)
                     ];
                 }
             }
@@ -358,20 +483,22 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $subtitulo = "Del " . $t_ini . " Al " . $t_fin;
         $nombre_empresa = Session::get('empresas_meta')->NOM_EMPR;
         
-        $letras = array("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN");
+        $letras = array("A", "B", "C", "D", "E", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R", "S", "T", "U", "V", "W", "X", "Y", "Z", "AA", "AB", "AC", "AD", "AE", "AF", "AG", "AH", "AI", "AJ", "AK", "AL", "AM", "AN", "AO", "AP", "AQ", "AR", "AS", "AT", "AU", "AV", "AW", "AX", "AY", "AZ", "BA", "BB", "BC", "BD", "BE", "BF", "BG", "BH", "BI", "BJ", "BK", "BL", "BM", "BN", "BO", "BP", "BQ", "BR");
 
         // Lógica de exportación con WEB.GENERAR_ESTADO_FINANCIERO_AUXILIAR
         $periodos_quoted = "'" . implode("','", $periodo_array) . "'";
         $rows_sf = $this->generar_estado_situacion_financiera($cod_empr, $periodos_quoted, 'D');
 
         $div_saldos_por_periodo = [];
+        $pagar_485_por_periodo = [];
         $f_ini_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
         foreach ($listaperiodos as $p_mes) {
             $f_fin_mes = date('Y-m-d', strtotime($p_mes->FEC_FIN));
             $div_saldos_por_periodo[$p_mes->COD_PERIODO] = $this->getDivSaldosMap($cod_empr, $f_ini_ymd, $f_fin_mes);
+            $pagar_485_por_periodo[$p_mes->COD_PERIODO] = $this->getPagarSaldo485Map($cod_empr, $f_fin_mes);
         }
 
-        $agrupado = $this->buildAgrupadoMensual($rows_sf, [], $listaperiodos, $div_saldos_por_periodo);
+        $agrupado = $this->buildAgrupadoMensual($rows_sf, [], $listaperiodos, $div_saldos_por_periodo, $pagar_485_por_periodo);
 
             $nombre_archivo = 'SF_MENSUAL_PA_' . date('Ymd_His');
             ob_end_clean(); ob_start();
@@ -384,7 +511,7 @@ class SituacionFinancieraCuentaSaldoController extends Controller
                         ->with('periodos', $listaperiodos);
 
                     $sheet->setStyle(['font' => ['name' => 'Cambria', 'size' => 10]]);
-                    $letramerge = $letras[(count($listaperiodos) * 3)];
+                    $letramerge = $letras[(count($listaperiodos) * 5)];
                     $sheet->mergeCells('A1:' . $letramerge . '1');
                     $sheet->mergeCells('A2:' . $letramerge . '2');
                     $sheet->mergeCells('A3:' . $letramerge . '3');
@@ -423,14 +550,12 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $f_inicio_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
         $f_fin_ymd = date('Y-m-d', strtotime($p_fin->FEC_FIN));
 
-        // 1. Obtener datos de DIV Saldos (Gestión) DIRECTAMENTE DESDE LA MEMORIA (getDivSaldosData)
-        // Ya calculada y guardada al momento de presionar GENERAR
+        // 1. Obtener datos de DIV Saldos (Gestión)
         $divData = $this->getDivSaldosData($cod_empr, $f_inicio_ymd, $f_fin_ymd, false);
         $nom_empresa_key = mb_strtoupper(trim($nom_empresa), 'UTF-8');
         $detalle_pa = $divData['detalle'][$nom_empresa_key] ?? [];
 
         if (empty($detalle_pa)) {
-            // Intento por coincidencia sin espacios extras o formato
             foreach ($divData['detalle'] as $k => $rows) {
                 if (strcasecmp(trim($k), trim($nom_empresa)) === 0) {
                     $detalle_pa = $rows;
@@ -439,19 +564,40 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             }
         }
 
-        if (empty($detalle_pa)) {
-            return "No se encontraron documentos en DIV Saldos para " . $nom_empresa;
+        // 2. Obtener datos de Pagar Saldo 485
+        $data485 = $this->getPagarSaldo485Data($cod_empr, $f_fin_ymd, false);
+        $detalle_485 = $data485['detalle'][$nom_empresa_key] ?? [];
+
+        if (empty($detalle_485)) {
+            foreach ($data485['detalle'] as $k => $rows) {
+                if (strcasecmp(trim($k), trim($nom_empresa)) === 0) {
+                    $detalle_485 = $rows;
+                    break;
+                }
+            }
         }
 
-        $nombre_archivo = 'SALDOS_DIV_' . str_slug($nom_empresa) . '_' . date('Ymd_His');
+        if (empty($detalle_pa) && empty($detalle_485)) {
+            return "No se encontraron documentos para " . $nom_empresa;
+        }
+
+        $nombre_archivo = 'SALDOS_' . str_slug($nom_empresa) . '_' . date('Ymd_His');
 
         ob_end_clean();
         ob_start();
-        return Excel::create($nombre_archivo, function ($excel) use ($nom_empresa, $detalle_pa) {
-            $excel->sheet('Saldos', function ($sheet) use ($nom_empresa, $detalle_pa) {
+        return Excel::create($nombre_archivo, function ($excel) use ($nom_empresa, $detalle_pa, $detalle_485) {
+            // Pestaña 1: DIV Saldos
+            $excel->sheet('DIV Saldos', function ($sheet) use ($nom_empresa, $detalle_pa) {
                 $sheet->loadView('reporte.excel.adetallecomparativoempresa_excel')
                     ->with('nom_empresa', $nom_empresa)
                     ->with('detalle_pa', $detalle_pa);
+            });
+
+            // Pestaña 2: Pagar Saldo 485
+            $excel->sheet('Pagar Saldo 485', function ($sheet) use ($nom_empresa, $detalle_485) {
+                $sheet->loadView('reporte.excel.adetalle485_excel')
+                    ->with('nom_empresa', $nom_empresa)
+                    ->with('detalle_485', $detalle_485);
             });
         })->export('xlsx');
     }
@@ -507,13 +653,14 @@ class SituacionFinancieraCuentaSaldoController extends Controller
         $f_ini_ymd = date('Y-m-d', strtotime($p_ini->FEC_INICIO));
         $f_fin_ymd = date('Y-m-d', strtotime($p_fin->FEC_FIN));
 
-        \Log::info('[CSC] PASO 4 - Obteniendo DIV Saldos (force='.(int)$force.')', ['f_ini'=>$f_ini_ymd, 'f_fin'=>$f_fin_ymd, 't'=>round(microtime(true)-$__t0,2).'s']);
+        \Log::info('[CSC] PASO 4 - Obteniendo DIV Saldos y Pagar 485 (force='.(int)$force.')', ['f_ini'=>$f_ini_ymd, 'f_fin'=>$f_fin_ymd, 't'=>round(microtime(true)-$__t0,2).'s']);
         $div_saldos_map = $this->getDivSaldosMap($cod_empr, $f_ini_ymd, $f_fin_ymd, $force);
-        \Log::info('[CSC] PASO 5 - DIV Saldos completado', ['titulares'=>count($div_saldos_map), 't_paso'=>round(microtime(true)-$__t3,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
+        $pagar_485_map  = $this->getPagarSaldo485Map($cod_empr, $f_fin_ymd, $force);
+        \Log::info('[CSC] PASO 5 - DIV Saldos y Pagar 485 completado', ['titulares_div'=>count($div_saldos_map), 'titulares_485'=>count($pagar_485_map), 't_paso'=>round(microtime(true)-$__t3,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
         // 4. Agrupación
         $__t4 = microtime(true);
-        $agrupado = $this->buildAgrupado($rows_sf, [], $periodo_fin_id, $div_saldos_map);
+        $agrupado = $this->buildAgrupado($rows_sf, [], $periodo_fin_id, $div_saldos_map, $pagar_485_map);
         \Log::info('[CSC] PASO 6 - buildAgrupado', ['t_paso'=>round(microtime(true)-$__t4,2).'s', 't_total'=>round(microtime(true)-$__t0,2).'s']);
 
         // 5. Caché y respuesta
@@ -598,11 +745,12 @@ class SituacionFinancieraCuentaSaldoController extends Controller
             || ($cachedFilters['periodo_fin_id'] ?? '') !== $periodo_fin_id;
 
         if ($force) {
-            \Log::info('[CSC] PRELOAD START - Background caching for DIV Saldos', ['empr' => $cod_empr, 'f_ini' => $f_ini_ymd, 'f_fin' => $f_fin_ymd]);
+            \Log::info('[CSC] PRELOAD START - Background caching for DIV Saldos y Pagar 485', ['empr' => $cod_empr, 'f_ini' => $f_ini_ymd, 'f_fin' => $f_fin_ymd]);
             $this->getDivSaldosMap($cod_empr, $f_ini_ymd, $f_fin_ymd, true);
-            \Log::info('[CSC] PRELOAD END - DIV Saldos cached');
+            $this->getPagarSaldo485Map($cod_empr, $f_fin_ymd, true);
+            \Log::info('[CSC] PRELOAD END - DIV Saldos y Pagar 485 cached');
         } else {
-            \Log::info('[CSC] PRELOAD SKIP - DIV Saldos already cached', ['empr' => $cod_empr, 'f_fin' => $f_fin_ymd]);
+            \Log::info('[CSC] PRELOAD SKIP - DIV Saldos y Pagar 485 already cached', ['empr' => $cod_empr, 'f_fin' => $f_fin_ymd]);
         }
 
         return response()->json(['status' => 'success']);
