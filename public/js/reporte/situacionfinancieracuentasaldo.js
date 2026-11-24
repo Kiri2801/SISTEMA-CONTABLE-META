@@ -91,13 +91,18 @@ $(document).ready(function () {
     });
 
 
-    // PRECARGA EN SEGUNDO PLANO: Cuando el usuario cambia los periodos, vamos calculando DIV Saldos en background
+    // PRECARGA EN SEGUNDO PLANO
+    let preloadXhr = null;
     function preloadDivSaldos() {
         let periodo_inicio_id = $('#periodo_inicio_id').val();
         let periodo_fin_id = $('#periodo_fin_id').val();
         if(!periodo_fin_id) return;
 
-        $.ajax({
+        if (preloadXhr) {
+            preloadXhr.abort();
+        }
+
+        preloadXhr = $.ajax({
             type: 'POST',
             url: carpeta + '/ajax-preload-situacion-financiera-cuenta-saldo',
             data: {
