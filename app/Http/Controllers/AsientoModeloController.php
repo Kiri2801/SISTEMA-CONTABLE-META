@@ -93,16 +93,46 @@ class AsientoModeloController extends Controller
 		{
 
 
-			$nombre 	 		 		= 	$request['nombre'];
+			$nombre_input 		 		= 	trim($request['nombre']);
 			$tipo_asiento_id 	 		= 	$request['tipo_asiento_id'];
 			$moneda_id 	 		 		= 	$request['moneda_id'];
 			$tipo_cliente 	 		 	= 	$request['tipo_cliente'];
 			$tipo_igv_id 	 		 	= 	$request['tipo_igv_id'];
 			$tipo_ivap_id 	 		 	= 	$request['tipo_ivap_id'];
 			$pago_cobro_id 	 		 	= 	$request['pago_cobro_id'];
-            $descripcion                = 	$request['descripcion'];
-			$idasientomodelo 			=   $this->funciones->getCreateIdMaestra('web.asientomodelos');
+            $descripcion                = 	trim($request['descripcion']);
 			$anio  						=   $this->anio;
+			$empresa_actual_id          =   Session::get('empresas_meta')->COD_EMPR;
+
+			// Normalizar nombre base (quitar IS_ o II_ inicial si lo tiene para homogeneizar)
+			$nombre_base = $nombre_input;
+			if (strpos($nombre_base, 'IS_') === 0) {
+				$nombre_base = substr($nombre_base, 3);
+			} else if (strpos($nombre_base, 'II_') === 0) {
+				$nombre_base = substr($nombre_base, 3);
+			}
+
+			// Prefijo para la empresa actual
+			$id_comer = 'IACHEM0000007086';
+			$id_inter = 'IACHEM0000010394';
+			$prefijo_actual = ($empresa_actual_id == $id_comer) ? 'IS_' : (($empresa_actual_id == $id_inter) ? 'II_' : '');
+			$nombre = $prefijo_actual . $nombre_base;
+
+			// Si descripción viene vacía o es igual al nombre, ajustarla
+			if (empty($descripcion) || $descripcion == $nombre_input) {
+				$descripcion = $nombre;
+			}
+
+			// Validar si ya existe en la empresa actual
+			$existeActual = WEBAsientoModelo::where('empresa_id', '=', $empresa_actual_id)
+				->where('nombre', '=', $nombre)
+				->first();
+
+			if ($existeActual) {
+				return Redirect::back()->withInput()->with('errorurl', 'El Asiento Modelo '.$nombre.' ya se encuentra registrado en esta empresa.');
+			}
+
+			$idasientomodelo 			=   $this->funciones->getCreateIdMaestra('web.asientomodelos');
 
 			$cabecera            	 	=	new WEBAsientoModelo;
 			$cabecera->id 	     	 	=   $idasientomodelo;
@@ -114,23 +144,65 @@ class AsientoModeloController extends Controller
 			$cabecera->tipo_ivap_id 	=   $tipo_ivap_id;
 			$cabecera->pago_cobro_id 	=   $pago_cobro_id;
 			$cabecera->anio 	   		=   $anio;
-			$cabecera->empresa_id 	 	=   Session::get('empresas_meta')->COD_EMPR;
+			$cabecera->empresa_id 	 	=   $empresa_actual_id;
 			$cabecera->fecha_crea 	 	=   $this->fechaactual;
 			$cabecera->usuario_crea 	=   Session::get('usuario_meta')->id;
             $cabecera->alias            =   $descripcion;
 			$cabecera->save();
 
-			//tipo documento
+			//tipo documento referencia
 			$tipo_documento 	= $request['tipo_documento'];
 			$this->am_agregar_modificar_asiento_modelo_referencia($tipo_documento,'TIPO_DOCUMENTO',$idasientomodelo,$this->fechaactual);
+
+			// REPLICACIÓN AUTOMÁTICA EN LA EMPRESA ESPEJO (COMER <-> INTER)
+			$mensaje_adicional = '';
+			if (in_array($empresa_actual_id, [$id_comer, $id_inter])) {
+				$empresa_destino_id = ($empresa_actual_id == $id_comer) ? $id_inter : $id_comer;
+				$nombre_empresa_destino = ($empresa_destino_id == $id_inter) ? 'INDUAMERICA INTERNACIONAL' : 'INDUAMERICA COMERCIAL';
+				$prefijo_destino = ($empresa_destino_id == $id_inter) ? 'II_' : 'IS_';
+				$nombre_destino = $prefijo_destino . $nombre_base;
+				$descripcion_destino = $prefijo_destino . $nombre_base;
+
+				$existeDestino = WEBAsientoModelo::where('empresa_id', '=', $empresa_destino_id)
+					->where('nombre', '=', $nombre_destino)
+					->first();
+
+				if ($existeDestino) {
+					$mensaje_adicional = ' (Nota: En ' . $nombre_empresa_destino . ' ya existía previamente ' . $nombre_destino . ').';
+				} else {
+					$idasientomodelo_dest = $this->funciones->getCreateIdMaestra('web.asientomodelos');
+					$cabecera_dest            	 	= new WEBAsientoModelo;
+					$cabecera_dest->id 	     	 	= $idasientomodelo_dest;
+					$cabecera_dest->nombre 	   		= $nombre_destino;
+					$cabecera_dest->tipo_asiento_id = $tipo_asiento_id;
+					$cabecera_dest->tipo_cliente 	= $tipo_cliente;
+					$cabecera_dest->moneda_id 	   	= $moneda_id;
+					$cabecera_dest->tipo_igv_id 	= $tipo_igv_id;
+					$cabecera_dest->tipo_ivap_id 	= $tipo_ivap_id;
+					$cabecera_dest->pago_cobro_id 	= $pago_cobro_id;
+					$cabecera_dest->anio 	   		= $anio;
+					$cabecera_dest->empresa_id 	 	= $empresa_destino_id;
+					$cabecera_dest->fecha_crea 	 	= $this->fechaactual;
+					$cabecera_dest->usuario_crea 	= Session::get('usuario_meta')->id;
+					$cabecera_dest->alias            = $descripcion_destino;
+					$cabecera_dest->save();
+
+					// Replicar referencia de tipo documento
+					if (!empty($tipo_documento)) {
+						$this->am_agregar_modificar_asiento_modelo_referencia($tipo_documento, 'TIPO_DOCUMENTO', $idasientomodelo_dest, $this->fechaactual);
+					}
+
+					$mensaje_adicional = ' ¡Replicado exitosamente en ' . $nombre_empresa_destino . ' como ' . $nombre_destino . '!';
+				}
+			}
 
             if (\Session::has('estado_modelo_registro')) {
                 $estado = \Session::get('estado_modelo_registro');
                 // We keep the state in session so ModeloRegistroController can pick it up when loading
-                return Redirect::to('/modelo-registro/'.$estado['idopcion_origen'])->with('bienhecho', 'Asiento Modelo '.$nombre.' registrado con éxito. Puede continuar con su registro.');
+                return Redirect::to('/modelo-registro/'.$estado['idopcion_origen'])->with('bienhecho', 'Asiento Modelo '.$nombre.' registrado con éxito. Puede continuar con su registro.' . $mensaje_adicional);
             }
 
- 		 	return Redirect::to('/gestion-asiento-modelo/'.$idopcion)->with('bienhecho', 'Asiento Modelo '.$nombre.' registrado con exito');
+ 		 	return Redirect::to('/gestion-asiento-modelo/'.$idopcion)->with('bienhecho', 'Asiento Modelo '.$nombre.' registrado con éxito.' . $mensaje_adicional);
 
 		}else{
 
@@ -188,7 +260,7 @@ class AsientoModeloController extends Controller
 		if($_POST)
 		{
 
-			$nombre 	 		 	 	= 	$request['nombre'];
+			$nombre_input 	 	 	 	= 	trim($request['nombre']);
 			$tipo_asiento_id 	 	 	= 	$request['tipo_asiento_id'];
 			$moneda_id 	 		 	 	= 	$request['moneda_id'];
 			$activo 	 		 	 	= 	$request['activo'];
@@ -196,9 +268,36 @@ class AsientoModeloController extends Controller
 			$tipo_igv_id 	 		 	= 	$request['tipo_igv_id'];
 			$pago_cobro_id 	 		 	= 	$request['pago_cobro_id'];
 			$tipo_ivap_id 	 		 	= 	$request['tipo_ivap_id'];
-            $descripcion                = 	$request['descripcion'];
+            $descripcion                = 	trim($request['descripcion']);
+			$empresa_actual_id          =   Session::get('empresas_meta')->COD_EMPR;
+
+			// Normalizar nombre base (quitar IS_ o II_ inicial si lo tiene)
+			$nombre_base = $nombre_input;
+			if (strpos($nombre_base, 'IS_') === 0) {
+				$nombre_base = substr($nombre_base, 3);
+			} else if (strpos($nombre_base, 'II_') === 0) {
+				$nombre_base = substr($nombre_base, 3);
+			}
+
+			// Prefijo para la empresa actual
+			$id_comer = 'IACHEM0000007086';
+			$id_inter = 'IACHEM0000010394';
+			$prefijo_actual = ($empresa_actual_id == $id_comer) ? 'IS_' : (($empresa_actual_id == $id_inter) ? 'II_' : '');
+			$nombre = $prefijo_actual . $nombre_base;
+
+			if (empty($descripcion) || $descripcion == $nombre_input) {
+				$descripcion = $nombre;
+			}
 
 			$cabecera            	 	=	WEBAsientoModelo::find($idasientomodelo);
+			$nombre_anterior			= 	$cabecera->nombre;
+			$nombre_base_anterior		= 	$nombre_anterior;
+			if (strpos($nombre_base_anterior, 'IS_') === 0) {
+				$nombre_base_anterior = substr($nombre_base_anterior, 3);
+			} else if (strpos($nombre_base_anterior, 'II_') === 0) {
+				$nombre_base_anterior = substr($nombre_base_anterior, 3);
+			}
+
 			$cabecera->nombre 	   		=   $nombre;
 			$cabecera->tipo_asiento_id 	=   $tipo_asiento_id;
 			$cabecera->moneda_id 	   	=   $moneda_id;
@@ -216,9 +315,46 @@ class AsientoModeloController extends Controller
 			$tipo_documento 			= 	$request['tipo_documento'];
 			$this->am_agregar_modificar_asiento_modelo_referencia($tipo_documento,'TIPO_DOCUMENTO',$idasientomodelo,$this->fechaactual);
 
+			// SINCRONIZACIÓN EN LA EMPRESA ESPEJO (COMER <-> INTER)
+			$mensaje_adicional = '';
+			if (in_array($empresa_actual_id, [$id_comer, $id_inter])) {
+				$empresa_destino_id = ($empresa_actual_id == $id_comer) ? $id_inter : $id_comer;
+				$nombre_empresa_destino = ($empresa_destino_id == $id_inter) ? 'INDUAMERICA INTERNACIONAL' : 'INDUAMERICA COMERCIAL';
+				$prefijo_destino = ($empresa_destino_id == $id_inter) ? 'II_' : 'IS_';
+				$nombre_destino_anterior = $prefijo_destino . $nombre_base_anterior;
+				$nombre_destino_nuevo = $prefijo_destino . $nombre_base;
 
+				// Buscar el asiento modelo espejo
+				$cabecera_dest = WEBAsientoModelo::where('empresa_id', '=', $empresa_destino_id)
+					->where(function($q) use ($nombre_destino_anterior, $nombre_destino_nuevo) {
+						$q->where('nombre', '=', $nombre_destino_anterior)
+						  ->orWhere('nombre', '=', $nombre_destino_nuevo);
+					})
+					->first();
 
- 			return Redirect::to('/gestion-asiento-modelo/'.$idopcion)->with('bienhecho', 'Asiento Modelo '.$nombre.' modificado con éxito');
+				if ($cabecera_dest) {
+					$cabecera_dest->nombre 	   		= $nombre_destino_nuevo;
+					$cabecera_dest->tipo_asiento_id = $tipo_asiento_id;
+					$cabecera_dest->moneda_id 	   	= $moneda_id;
+					$cabecera_dest->tipo_cliente 	= $tipo_cliente;
+					$cabecera_dest->tipo_igv_id 	= $tipo_igv_id;
+					$cabecera_dest->tipo_ivap_id 	= $tipo_ivap_id;
+					$cabecera_dest->pago_cobro_id 	= $pago_cobro_id;
+					$cabecera_dest->activo 	 	 	= $activo;
+					$cabecera_dest->fecha_mod 	 	= $this->fechaactual;
+					$cabecera_dest->alias            = $nombre_destino_nuevo;
+					$cabecera_dest->usuario_mod 	= Session::get('usuario_meta')->id;
+					$cabecera_dest->save();
+
+					if (!empty($tipo_documento)) {
+						$this->am_agregar_modificar_asiento_modelo_referencia($tipo_documento, 'TIPO_DOCUMENTO', $cabecera_dest->id, $this->fechaactual);
+					}
+
+					$mensaje_adicional = ' ¡Sincronizado también en ' . $nombre_empresa_destino . ' as ' . $nombre_destino_nuevo . '!';
+				}
+			}
+
+ 			return Redirect::to('/gestion-asiento-modelo/'.$idopcion)->with('bienhecho', 'Asiento Modelo '.$nombre.' modificado con éxito.' . $mensaje_adicional);
 
 		}else{
 
@@ -282,9 +418,28 @@ class AsientoModeloController extends Controller
 			$cuenta_contable_id 	 		= 	$request['cuenta_contable_id'];
 			$asiento_modelo_detalle_id 	 	= 	$request['asiento_modelo_detalle_id'];
 			$cuentacontable 				= 	WEBCuentaContable::where('id', $cuenta_contable_id)->first();
+			$empresa_actual_id 				= 	Session::get('empresas_meta')->COD_EMPR;
+
+			// Replicación en espejo (COMER <-> INTER)
+			$id_comer = 'IACHEM0000007086';
+			$id_inter = 'IACHEM0000010394';
+			$mensaje_adicional = '';
 
 			//agregar cuenta contable
 			if(trim($asiento_modelo_detalle_id)==''){
+
+				// Validación de duplicado: no permitir registrar dos veces la misma cuenta o el mismo orden en el asiento
+				$existeDetalleActual = WEBAsientoModeloDetalle::where('asiento_modelo_id', '=', $idasientomodelo)
+					->where('empresa_id', '=', $empresa_actual_id)
+					->where(function($q) use ($orden, $cuenta_contable_id) {
+						$q->where('orden', '=', $orden)
+						  ->orWhere('cuenta_contable_id', '=', $cuenta_contable_id);
+					})
+					->first();
+
+				if ($existeDetalleActual) {
+					return Redirect::to('/configurar-asiento-modelo/'.$idopcion.'/'.$sdidasientomodelo)->with('errorurl', 'La cuenta contable o el número de orden '.$orden.' ya se encuentra registrado en este Asiento Modelo.');
+				}
 
 				$idasientomodelodetalle 					=   $this->funciones->getCreateIdMaestra('web.asientomodelodetalles');
 				$cabecera            	 					=	new WEBAsientoModeloDetalle;
@@ -295,14 +450,77 @@ class AsientoModeloController extends Controller
 				$cabecera->asiento_modelo_id 				=   $idasientomodelo;
 				$cabecera->activo 	   						=   $activo;
 				$cabecera->partida_id 	   					=   $partida_id;
-				$cabecera->empresa_id 	 					=   Session::get('empresas_meta')->COD_EMPR;
+				$cabecera->empresa_id 	 					=   $empresa_actual_id;
 				$cabecera->fecha_crea 	 					=   $this->fechaactual;
 				$cabecera->usuario_crea 					=   Session::get('usuario_meta')->id;
 				$cabecera->save();
 
+				// REPLICAR EN OTRA EMPRESA
+				if (in_array($empresa_actual_id, [$id_comer, $id_inter])) {
+					$empresa_destino_id = ($empresa_actual_id == $id_comer) ? $id_inter : $id_comer;
+					$nombre_empresa_destino = ($empresa_destino_id == $id_inter) ? 'INDUAMERICA INTERNACIONAL' : 'INDUAMERICA COMERCIAL';
+
+					// Buscar asiento modelo espejo
+					$nom_actual = $asientomodelo->nombre;
+					$nom_base = (strpos($nom_actual, 'IS_') === 0 || strpos($nom_actual, 'II_') === 0) ? substr($nom_actual, 3) : $nom_actual;
+					$prefijo_destino = ($empresa_destino_id == $id_inter) ? 'II_' : 'IS_';
+					$nom_destino = $prefijo_destino . $nom_base;
+
+					$asiento_destino = WEBAsientoModelo::where('empresa_id', '=', $empresa_destino_id)
+						->where('nombre', '=', $nom_destino)
+						->first();
+
+					if ($asiento_destino && $cuentacontable) {
+						// Buscar cuenta contable homóloga en empresa destino
+						$cuenta_destino = WEBCuentaContable::where('empresa_id', '=', $empresa_destino_id)
+							->where('nro_cuenta', '=', $cuentacontable->nro_cuenta)
+							->where('anio', '=', $asiento_destino->anio)
+							->first();
+
+						if ($cuenta_destino) {
+							// Verificar si ya existe este detalle en el asiento modelo destino por orden o cuenta
+							$existeDetDest = WEBAsientoModeloDetalle::where('asiento_modelo_id', '=', $asiento_destino->id)
+								->where(function($q) use ($orden, $cuenta_destino) {
+									$q->where('orden', '=', $orden)
+									  ->orWhere('cuenta_contable_id', '=', $cuenta_destino->id);
+								})
+								->first();
+
+							if ($existeDetDest) {
+								$existeDetDest->orden 				= $orden;
+								$existeDetDest->moneda_id 			= $asiento_destino->moneda_id;
+								$existeDetDest->cuenta_contable_id 	= $cuenta_destino->id;
+								$existeDetDest->partida_id 			= $partida_id;
+								$existeDetDest->activo 				= $activo;
+								$existeDetDest->fecha_mod 			= $this->fechaactual;
+								$existeDetDest->usuario_mod 		= Session::get('usuario_meta')->id;
+								$existeDetDest->save();
+							} else {
+								$idasientomodelodetalle_dest 		= $this->funciones->getCreateIdMaestra('web.asientomodelodetalles');
+								$cabecera_dest            	 		= new WEBAsientoModeloDetalle;
+								$cabecera_dest->id 	     	 		= $idasientomodelodetalle_dest;
+								$cabecera_dest->orden 	   			= $orden;
+								$cabecera_dest->moneda_id 			= $asiento_destino->moneda_id;
+								$cabecera_dest->cuenta_contable_id 	= $cuenta_destino->id;
+								$cabecera_dest->asiento_modelo_id 	= $asiento_destino->id;
+								$cabecera_dest->activo 	   			= $activo;
+								$cabecera_dest->partida_id 	   		= $partida_id;
+								$cabecera_dest->empresa_id 	 		= $empresa_destino_id;
+								$cabecera_dest->fecha_crea 	 		= $this->fechaactual;
+								$cabecera_dest->usuario_crea 		= Session::get('usuario_meta')->id;
+								$cabecera_dest->save();
+							}
+							$mensaje_adicional = ' ¡Replicado en ' . $nombre_empresa_destino . '!';
+						} else {
+							$mensaje_adicional = ' [Aviso: No se encontró la cuenta ' . $cuentacontable->nro_cuenta . ' en ' . $nombre_empresa_destino . ' para el año ' . $asiento_destino->anio . ']';
+						}
+					}
+				}
+
 			}else{
 				//modificar cuenta contable
 				$asientomodelodetalle						= 	WEBAsientoModeloDetalle::where('id', $asiento_modelo_detalle_id)->first();
+				$orden_anterior 							= 	$asientomodelodetalle->orden;
 				$asientomodelodetalle->orden 	   			=   $orden;
 				$asientomodelodetalle->moneda_id 			=   $asientomodelo->moneda_id;
 				$asientomodelodetalle->cuenta_contable_id 	=   $cuenta_contable_id;
@@ -312,10 +530,56 @@ class AsientoModeloController extends Controller
 				$asientomodelodetalle->usuario_mod 			=   Session::get('usuario_meta')->id;
 				$asientomodelodetalle->save();
 
+				// REPLICAR EDICIÓN EN OTRA EMPRESA
+				if (in_array($empresa_actual_id, [$id_comer, $id_inter])) {
+					$empresa_destino_id = ($empresa_actual_id == $id_comer) ? $id_inter : $id_comer;
+					$nombre_empresa_destino = ($empresa_destino_id == $id_inter) ? 'INDUAMERICA INTERNACIONAL' : 'INDUAMERICA COMERCIAL';
+
+					$nom_actual = $asientomodelo->nombre;
+					$nom_base = (strpos($nom_actual, 'IS_') === 0 || strpos($nom_actual, 'II_') === 0) ? substr($nom_actual, 3) : $nom_actual;
+					$prefijo_destino = ($empresa_destino_id == $id_inter) ? 'II_' : 'IS_';
+					$nom_destino = $prefijo_destino . $nom_base;
+
+					$asiento_destino = WEBAsientoModelo::where('empresa_id', '=', $empresa_destino_id)
+						->where('nombre', '=', $nom_destino)
+						->first();
+
+					if ($asiento_destino && $cuentacontable) {
+						$cuenta_destino = WEBCuentaContable::where('empresa_id', '=', $empresa_destino_id)
+							->where('nro_cuenta', '=', $cuentacontable->nro_cuenta)
+							->where('anio', '=', $asiento_destino->anio)
+							->first();
+
+						if ($cuenta_destino) {
+							// Buscar el detalle por el orden anterior o por la cuenta
+							$detalle_dest = WEBAsientoModeloDetalle::where('asiento_modelo_id', '=', $asiento_destino->id)
+								->where(function($q) use ($orden_anterior, $orden, $cuenta_destino) {
+									$q->where('orden', '=', $orden_anterior)
+									  ->orWhere('orden', '=', $orden)
+									  ->orWhere('cuenta_contable_id', '=', $cuenta_destino->id);
+								})
+								->first();
+
+							if ($detalle_dest) {
+								$detalle_dest->orden 				= $orden;
+								$detalle_dest->moneda_id 			= $asiento_destino->moneda_id;
+								$detalle_dest->cuenta_contable_id 	= $cuenta_destino->id;
+								$detalle_dest->partida_id 			= $partida_id;
+								$detalle_dest->activo 				= $activo;
+								$detalle_dest->fecha_mod 			= $this->fechaactual;
+								$detalle_dest->usuario_mod 			= Session::get('usuario_meta')->id;
+								$detalle_dest->save();
+
+								$mensaje_adicional = ' ¡Sincronizado también en ' . $nombre_empresa_destino . '!';
+							}
+						}
+					}
+				}
+
 			}
 
 
- 			return Redirect::to('/configurar-asiento-modelo/'.$idopcion.'/'.$sdidasientomodelo)->with('bienhecho', 'Cuenta contable '.$cuentacontable->nombre.' agregada con éxito');
+ 			return Redirect::to('/configurar-asiento-modelo/'.$idopcion.'/'.$sdidasientomodelo)->with('bienhecho', 'Cuenta contable '.$cuentacontable->nombre.' procesada con éxito.' . $mensaje_adicional);
 
 		}else{
 

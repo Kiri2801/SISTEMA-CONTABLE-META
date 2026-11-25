@@ -97,12 +97,14 @@ class ModeloRegistroController extends Controller
             $cod_asiento_modelo = $request['cod_asiento_modelo'];
             $activo = $request['activo'];
 
+            $empresa_actual_id = Session::get('empresas_meta')->COD_EMPR;
+
             $origen = DB::table('CMP.CATEGORIA')->where('COD_CATEGORIA', '=', $cod_origen)->first();
             $tipo_doc = DB::table('CMP.CATEGORIA')->where('COD_CATEGORIA', '=', $cod_tipo_documento)->first();
             $tipo_op = DB::table('CMP.CATEGORIA')->where('COD_CATEGORIA', '=', $cod_tipo_operacion)->first();
             $flujo = DB::table('CON.FLUJO_CAJA')->where('COD_FLUJO_CAJA', '=', $cod_tipo_flujo)->first();
             $item = DB::table('CON.ITEM_MOVIMIENTO')
-                ->where('COD_EMPR', '=', Session::get('empresas_meta')->COD_EMPR)
+                ->where('COD_EMPR', '=', $empresa_actual_id)
                 ->where('COD_ITEM_MOVIMIENTO', '=', $cod_item)
                 ->select('TXT_NOMBRE as TXT_ITEM_MOV', 'COD_ITEM_MOVIMIENTO as COD_ITEM_MOV')
                 ->first();
@@ -110,6 +112,45 @@ class ModeloRegistroController extends Controller
 
             $id_modelo_registro = $request['id_modelo_registro'];
 
+            // 1. VALIDACIÓN DE DUPLICADOS EN LA EMPRESA ACTUAL
+            $existeQuery = WEBModeloRegistro::where('COD_EMPRESA', '=', $empresa_actual_id)
+                ->where('COD_ORIGEN', '=', $cod_origen)
+                ->where('COD_TIPO_OPERACION', '=', $cod_tipo_operacion);
+
+            if (!empty($cod_tipo_documento)) {
+                $existeQuery->where('COD_TIPO_DOCUMENTO', '=', $cod_tipo_documento);
+            } else {
+                $existeQuery->where(function($q) {
+                    $q->whereNull('COD_TIPO_DOCUMENTO')->orWhere('COD_TIPO_DOCUMENTO', '=', '');
+                });
+            }
+
+            if (!empty($cod_item)) {
+                $existeQuery->where('COD_ITEM', '=', $cod_item);
+            } else {
+                $existeQuery->where(function($q) {
+                    $q->whereNull('COD_ITEM')->orWhere('COD_ITEM', '=', '');
+                });
+            }
+
+            if (!empty($cod_asiento_modelo)) {
+                $existeQuery->where('COD_ASIENTO_MODELO', '=', $cod_asiento_modelo);
+            } else {
+                $existeQuery->where(function($q) {
+                    $q->whereNull('COD_ASIENTO_MODELO')->orWhere('COD_ASIENTO_MODELO', '=', '');
+                });
+            }
+
+            if ($id_modelo_registro) {
+                $existeQuery->where('ID', '<>', $id_modelo_registro);
+            }
+
+            $yaExiste = $existeQuery->first();
+            if ($yaExiste) {
+                return Redirect::to('/modelo-registro/'.$idopcion)->with('errorurl', 'Esta combinación de Origen, Tipo Documento, Tipo Operación, Ítem y Asiento Modelo ya se encuentra registrada en esta empresa.');
+            }
+
+            // 2. GUARDAR O MODIFICAR EN EMPRESA ACTUAL
             if ($id_modelo_registro) {
                 $registro = WEBModeloRegistro::find($id_modelo_registro);
             } else {
@@ -117,7 +158,7 @@ class ModeloRegistroController extends Controller
                 $registro = new WEBModeloRegistro();
                 $registro->ID = $idmodeloregistro;
             }
-            $registro->COD_EMPRESA = Session::get('empresas_meta')->COD_EMPR;
+            $registro->COD_EMPRESA = $empresa_actual_id;
             $registro->COD_ORIGEN = $cod_origen;
             $registro->TXT_ORIGEN = $origen ? $origen->NOM_CATEGORIA : '';
             $registro->COD_TIPO_DOCUMENTO = $cod_tipo_documento;
@@ -131,11 +172,197 @@ class ModeloRegistroController extends Controller
             $registro->COD_ASIENTO_MODELO = $cod_asiento_modelo;
             $registro->TXT_ASIENTO_MODELO = $asiento_modelo ? $asiento_modelo->nombre : '';
             $registro->COD_ESTADO = $activo;
-            $registro->FEC_USUARIO_CREA_AUD = $this->fechaactual;
-            $registro->COD_USUARIO_CREA_AUD = Session::get('usuario_meta')->id;
+            if (!$id_modelo_registro) {
+                $registro->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                $registro->COD_USUARIO_CREA_AUD = Session::get('usuario_meta')->id;
+            } else {
+                $registro->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                $registro->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+            }
             $registro->save();
 
-            return Redirect::to('/modelo-registro/'.$idopcion)->with('bienhecho', 'Modelo Registro creado con éxito');
+            // 3. ACTUALIZACIÓN / REGISTRO AUTOMÁTICO EN LA EMPRESA ESPEJO (COMER <-> INTER)
+            $mensaje_adicional = '';
+            $id_comer = 'IACHEM0000007086';
+            $id_inter = 'IACHEM0000010394';
+
+            if (in_array($empresa_actual_id, [$id_comer, $id_inter])) {
+                $empresa_destino_id = ($empresa_actual_id == $id_comer) ? $id_inter : $id_comer;
+                $nombre_empresa_destino = ($empresa_destino_id == $id_inter) ? 'INDUAMERICA INTERNACIONAL' : 'INDUAMERICA COMERCIAL';
+
+                // Buscar Asiento Modelo equivalente (IS_ <-> II_)
+                $cod_am_destino = '';
+                $txt_am_destino = '';
+                if ($asiento_modelo) {
+                    $nom_actual = $asiento_modelo->nombre;
+                    if ($empresa_actual_id == $id_comer && strpos($nom_actual, 'IS_') === 0) {
+                        $nom_destino = 'II_' . substr($nom_actual, 3);
+                    } else if ($empresa_actual_id == $id_inter && strpos($nom_actual, 'II_') === 0) {
+                        $nom_destino = 'IS_' . substr($nom_actual, 3);
+                    } else {
+                        $nom_destino = $nom_actual;
+                    }
+
+                    $am_dest = DB::table('WEB.asientomodelos')
+                        ->where('empresa_id', '=', $empresa_destino_id)
+                        ->where('activo', '=', 1)
+                        ->where('nombre', '=', $nom_destino)
+                        ->first();
+
+                    if ($am_dest) {
+                        $cod_am_destino = $am_dest->id;
+                        $txt_am_destino = $am_dest->nombre;
+                    }
+                }
+
+                // Buscar Flujo de Caja equivalente por nombre
+                $cod_flujo_destino = '';
+                $txt_flujo_destino = '';
+                if ($flujo) {
+                    $flujo_dest = DB::table('CON.FLUJO_CAJA')
+                        ->where('COD_EMPR', '=', $empresa_destino_id)
+                        ->where('COD_ESTADO', '=', 1)
+                        ->where(DB::raw('LTRIM(RTRIM(TXT_NOMBRE))'), '=', trim($flujo->TXT_NOMBRE))
+                        ->first();
+
+                    if ($flujo_dest) {
+                        $cod_flujo_destino = $flujo_dest->COD_FLUJO_CAJA;
+                        $txt_flujo_destino = $flujo_dest->TXT_NOMBRE;
+                    }
+                }
+
+                // Buscar Ítem de Movimiento equivalente por nombre
+                $cod_item_destino = '';
+                $txt_item_destino = '';
+                if ($item) {
+                    $item_dest = DB::table('CON.ITEM_MOVIMIENTO')
+                        ->where('COD_EMPR', '=', $empresa_destino_id)
+                        ->where('COD_ESTADO', '=', 1)
+                        ->where(DB::raw('LTRIM(RTRIM(TXT_NOMBRE))'), '=', trim($item->TXT_ITEM_MOV))
+                        ->first();
+
+                    if ($item_dest) {
+                        $cod_item_destino = $item_dest->COD_ITEM_MOVIMIENTO;
+                        $txt_item_destino = $item_dest->TXT_NOMBRE;
+                    }
+                }
+
+                // Evaluar si se encontraron los equivalentes necesarios
+                $faltantes = [];
+                if (!empty($cod_asiento_modelo) && empty($cod_am_destino)) {
+                    $faltantes[] = 'Asiento Modelo (' . ($nom_destino ?? 'No encontrado') . ')';
+                }
+                if (!empty($cod_tipo_flujo) && empty($cod_flujo_destino)) {
+                    $faltantes[] = 'Tipo Flujo (' . ($flujo ? $flujo->TXT_NOMBRE : '') . ')';
+                }
+                if (!empty($cod_item) && empty($cod_item_destino)) {
+                    $faltantes[] = 'Ítem (' . ($item ? $item->TXT_ITEM_MOV : '') . ')';
+                }
+
+                if (count($faltantes) > 0) {
+                    $mensaje_adicional = ' [Aviso: No se pudo sincronizar automáticamente en ' . $nombre_empresa_destino . ' porque no se encontró: ' . implode(', ', $faltantes) . ']';
+                } else {
+                    if ($id_modelo_registro) {
+                        // MODO EDICIÓN: Buscar el registro espejo correspondiente en la otra empresa
+                        // Primero buscar por Ítem y Asiento Modelo destino (o Tipo Flujo)
+                        $registroEspejo = WEBModeloRegistro::where('COD_EMPRESA', '=', $empresa_destino_id)
+                            ->where('COD_ORIGEN', '=', $cod_origen)
+                            ->where('COD_TIPO_OPERACION', '=', $cod_tipo_operacion)
+                            ->where('COD_ITEM', '=', $cod_item_destino)
+                            ->where('COD_ASIENTO_MODELO', '=', $cod_am_destino)
+                            ->first();
+
+                        // Si no lo encuentra con el mismo origen, buscar por ítem y asiento modelo (por si cambió origen)
+                        if (!$registroEspejo && !empty($cod_item_destino) && !empty($cod_am_destino)) {
+                            $registroEspejo = WEBModeloRegistro::where('COD_EMPRESA', '=', $empresa_destino_id)
+                                ->where('COD_ITEM', '=', $cod_item_destino)
+                                ->where('COD_ASIENTO_MODELO', '=', $cod_am_destino)
+                                ->first();
+                        }
+
+                        if ($registroEspejo) {
+                            $registroEspejo->COD_ORIGEN = $cod_origen;
+                            $registroEspejo->TXT_ORIGEN = $origen ? $origen->NOM_CATEGORIA : '';
+                            $registroEspejo->COD_TIPO_DOCUMENTO = $cod_tipo_documento;
+                            $registroEspejo->TXT_TIPO_DOCUMENTO = $tipo_doc ? $tipo_doc->NOM_CATEGORIA : '';
+                            $registroEspejo->COD_TIPO_OPERACION = $cod_tipo_operacion;
+                            $registroEspejo->TXT_TIPO_OPERACION = $tipo_op ? $tipo_op->NOM_CATEGORIA : '';
+                            $registroEspejo->COD_TIPO_FLUJO = $cod_flujo_destino;
+                            $registroEspejo->TXT_TIPO_FLUJO = $txt_flujo_destino;
+                            $registroEspejo->COD_ITEM = $cod_item_destino;
+                            $registroEspejo->TXT_ITEM = $txt_item_destino;
+                            $registroEspejo->COD_ASIENTO_MODELO = $cod_am_destino;
+                            $registroEspejo->TXT_ASIENTO_MODELO = $txt_am_destino;
+                            $registroEspejo->COD_ESTADO = $activo;
+                            $registroEspejo->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                            $registroEspejo->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+                            $registroEspejo->save();
+
+                            $mensaje_adicional = ' ¡Sincronizado también en ' . $nombre_empresa_destino . '!';
+                        }
+                    } else {
+                        // MODO CREACIÓN: Validar si ya existe en la empresa destino antes de insertar
+                        $existeDestinoQuery = WEBModeloRegistro::where('COD_EMPRESA', '=', $empresa_destino_id)
+                            ->where('COD_ORIGEN', '=', $cod_origen)
+                            ->where('COD_TIPO_OPERACION', '=', $cod_tipo_operacion);
+
+                        if (!empty($cod_tipo_documento)) {
+                            $existeDestinoQuery->where('COD_TIPO_DOCUMENTO', '=', $cod_tipo_documento);
+                        } else {
+                            $existeDestinoQuery->where(function($q) {
+                                $q->whereNull('COD_TIPO_DOCUMENTO')->orWhere('COD_TIPO_DOCUMENTO', '=', '');
+                            });
+                        }
+
+                        if (!empty($cod_item_destino)) {
+                            $existeDestinoQuery->where('COD_ITEM', '=', $cod_item_destino);
+                        } else {
+                            $existeDestinoQuery->where(function($q) {
+                                $q->whereNull('COD_ITEM')->orWhere('COD_ITEM', '=', '');
+                            });
+                        }
+
+                        if (!empty($cod_am_destino)) {
+                            $existeDestinoQuery->where('COD_ASIENTO_MODELO', '=', $cod_am_destino);
+                        } else {
+                            $existeDestinoQuery->where(function($q) {
+                                $q->whereNull('COD_ASIENTO_MODELO')->orWhere('COD_ASIENTO_MODELO', '=', '');
+                            });
+                        }
+
+                        $yaExisteDestino = $existeDestinoQuery->first();
+
+                        if ($yaExisteDestino) {
+                            $mensaje_adicional = ' (Nota: En ' . $nombre_empresa_destino . ' ya existía previamente este registro).';
+                        } else {
+                            $idmodeloregistro_dest = $this->funciones->getCreateIdMaestra('web.modeloregistros');
+                            $registro_dest = new WEBModeloRegistro();
+                            $registro_dest->ID = $idmodeloregistro_dest;
+                            $registro_dest->COD_EMPRESA = $empresa_destino_id;
+                            $registro_dest->COD_ORIGEN = $cod_origen;
+                            $registro_dest->TXT_ORIGEN = $origen ? $origen->NOM_CATEGORIA : '';
+                            $registro_dest->COD_TIPO_DOCUMENTO = $cod_tipo_documento;
+                            $registro_dest->TXT_TIPO_DOCUMENTO = $tipo_doc ? $tipo_doc->NOM_CATEGORIA : '';
+                            $registro_dest->COD_TIPO_OPERACION = $cod_tipo_operacion;
+                            $registro_dest->TXT_TIPO_OPERACION = $tipo_op ? $tipo_op->NOM_CATEGORIA : '';
+                            $registro_dest->COD_TIPO_FLUJO = $cod_flujo_destino;
+                            $registro_dest->TXT_TIPO_FLUJO = $txt_flujo_destino;
+                            $registro_dest->COD_ITEM = $cod_item_destino;
+                            $registro_dest->TXT_ITEM = $txt_item_destino;
+                            $registro_dest->COD_ASIENTO_MODELO = $cod_am_destino;
+                            $registro_dest->TXT_ASIENTO_MODELO = $txt_am_destino;
+                            $registro_dest->COD_ESTADO = $activo;
+                            $registro_dest->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                            $registro_dest->COD_USUARIO_CREA_AUD = Session::get('usuario_meta')->id;
+                            $registro_dest->save();
+
+                            $mensaje_adicional = ' ¡Replicado exitosamente en ' . $nombre_empresa_destino . '!';
+                        }
+                    }
+                }
+            }
+
+            return Redirect::to('/modelo-registro/'.$idopcion)->with('bienhecho', 'Modelo Registro guardado con éxito.' . $mensaje_adicional);
         }
         else
         {
@@ -372,10 +599,75 @@ class ModeloRegistroController extends Controller
         $registro = WEBModeloRegistro::find($id_modelo_registro);
         
         if($registro) {
-            $registro->COD_ESTADO = $registro->COD_ESTADO == 1 ? 0 : 1;
+            $nuevo_estado = $registro->COD_ESTADO == 1 ? 0 : 1;
+            $registro->COD_ESTADO = $nuevo_estado;
             $registro->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
             $registro->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
             $registro->save();
+
+            // REPLICACIÓN DE ESTADO EN LA EMPRESA ESPEJO (COMER <-> INTER)
+            $empresa_actual_id = $registro->COD_EMPRESA;
+            $id_comer = 'IACHEM0000007086';
+            $id_inter = 'IACHEM0000010394';
+
+            if (in_array($empresa_actual_id, [$id_comer, $id_inter])) {
+                $empresa_destino_id = ($empresa_actual_id == $id_comer) ? $id_inter : $id_comer;
+
+                // 1. Buscar asiento modelo espejo por prefijo IS_ <-> II_
+                $nom_actual = $registro->TXT_ASIENTO_MODELO;
+                $nom_base = (strpos($nom_actual, 'IS_') === 0 || strpos($nom_actual, 'II_') === 0) ? substr($nom_actual, 3) : $nom_actual;
+                $prefijo_destino = ($empresa_destino_id == $id_inter) ? 'II_' : 'IS_';
+                $nom_destino = $prefijo_destino . $nom_base;
+
+                $am_dest = DB::table('WEB.asientomodelos')
+                    ->where('empresa_id', '=', $empresa_destino_id)
+                    ->where('nombre', '=', $nom_destino)
+                    ->first();
+
+                // 2. Buscar ítem espejo por nombre
+                $item_dest = DB::table('CON.ITEM_MOVIMIENTO')
+                    ->where('COD_EMPR', '=', $empresa_destino_id)
+                    ->where(DB::raw('LTRIM(RTRIM(TXT_NOMBRE))'), '=', trim($registro->TXT_ITEM))
+                    ->first();
+
+                // 3. Buscar registro homólogo en la empresa destino
+                $queryEspejo = WEBModeloRegistro::where('COD_EMPRESA', '=', $empresa_destino_id)
+                    ->where('COD_ORIGEN', '=', $registro->COD_ORIGEN)
+                    ->where('COD_TIPO_OPERACION', '=', $registro->COD_TIPO_OPERACION);
+
+                if (!empty($registro->COD_TIPO_DOCUMENTO)) {
+                    $queryEspejo->where('COD_TIPO_DOCUMENTO', '=', $registro->COD_TIPO_DOCUMENTO);
+                } else {
+                    $queryEspejo->where(function($q) {
+                        $q->whereNull('COD_TIPO_DOCUMENTO')->orWhere('COD_TIPO_DOCUMENTO', '=', '');
+                    });
+                }
+
+                if ($item_dest) {
+                    $queryEspejo->where('COD_ITEM', '=', $item_dest->COD_ITEM_MOVIMIENTO);
+                }
+
+                if ($am_dest) {
+                    $queryEspejo->where('COD_ASIENTO_MODELO', '=', $am_dest->id);
+                }
+
+                $registroEspejo = $queryEspejo->first();
+
+                // Si no lo encuentra con coincidencia estricta, buscar por ítem y asiento modelo espejo
+                if (!$registroEspejo && $item_dest && $am_dest) {
+                    $registroEspejo = WEBModeloRegistro::where('COD_EMPRESA', '=', $empresa_destino_id)
+                        ->where('COD_ITEM', '=', $item_dest->COD_ITEM_MOVIMIENTO)
+                        ->where('COD_ASIENTO_MODELO', '=', $am_dest->id)
+                        ->first();
+                }
+
+                if ($registroEspejo) {
+                    $registroEspejo->COD_ESTADO = $nuevo_estado;
+                    $registroEspejo->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                    $registroEspejo->COD_USUARIO_MODIF_AUD = Session::get('usuario_meta')->id;
+                    $registroEspejo->save();
+                }
+            }
             
             return response()->json([
                 'success' => true,
