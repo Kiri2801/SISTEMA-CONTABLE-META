@@ -98,7 +98,7 @@
 	</div>
 
 	<div class="modal-footer">
-	  <button type="submit" data-dismiss="modal" class="btn btn-success btn-guardar-configuracion">Guardar</button>
+	  <button type="submit" class="btn btn-success btn-guardar-configuracion">Guardar</button>
 	</div>
 </form>
 @if(isset($ajax))

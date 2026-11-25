@@ -61,7 +61,13 @@ $(document).ready(function(){
 
     });
 
-    $(".asientomodelo").on('click','.btn-guardar-configuracion', function() {
+    $(".asientomodelo").on('click','.btn-guardar-configuracion', function(e) {
+
+        var btn = $(this);
+        if (btn.hasClass('disabled') || btn.prop('disabled')) {
+            e.preventDefault();
+            return false;
+        }
 
         var partida_id                =   $('#partida_id').val();
         var orden                     =   $('#orden').val();
@@ -70,6 +76,10 @@ $(document).ready(function(){
         if(cuenta_contable_id ==''){ alerterrorajax("Seleccione una cuenta contable."); return false;}
         if(partida_id ==''){ alerterrorajax("Seleccione una partida."); return false;}
         if(orden ==''){ alerterrorajax("Ingrese un orden."); return false;}
+
+        // Prevenir doble clic o envíos múltiples
+        btn.prop('disabled', true).addClass('disabled').html('<i class="mdi mdi-spinner mdi-spin"></i> Guardando...');
+        btn.closest('form').submit();
         return true;
 
     });
