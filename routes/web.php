@@ -206,6 +206,16 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-libros-contables-detalle-excel/{asiento_id?}', 'LibrosContablesController@actionDescargarDetalleExcel');
     Route::any('/ajax-libros-contables-asiento-referenciado', 'LibrosContablesController@actionAjaxCargarAsientoReferenciado');
 
+    // NETEO DE CAJA Y BANCOS
+    Route::any('/neteo-caja-bancos/{idopcion?}', 'NeteoCajaBancosController@actionListarNeteoCajaBancos');
+    Route::any('/ajax-neteo-caja-bancos-registros', 'NeteoCajaBancosController@actionAjaxBuscarNeteo');
+    Route::any('/descargar-neteo-caja-bancos-excel', 'NeteoCajaBancosController@actionDescargarExcel');
+
+    // OPERACIONES CAJA BANCOS SIN PROVISIONAR
+    Route::any('/caja-banco-sin-provisionar/{idopcion?}', 'CajaBancosSinProvisionarController@actionListarSinProvisionar');
+    Route::any('/ajax-caja-bancos-sin-provisionar-registros', 'CajaBancosSinProvisionarController@actionAjaxBuscarSinProvisionar');
+    Route::any('/descargar-caja-bancos-sin-provisionar-excel', 'CajaBancosSinProvisionarController@actionDescargarExcel');
+
     Route::any('/gestion-estado-comprobantes-compras/{idopcion}', 'ReporteComprasController@actionListarEstadoComprobanteCompra');
     Route::any('/ajax-estado-comprobantes-compras', 'ReporteComprasController@actionAjaxListarEstadoComprobanteCompra');
     Route::any('/descargar-estado-comprobante-excel', 'ReporteComprasController@actionAjaxDescargarAsientoContable');
