@@ -865,6 +865,38 @@ var App = (function () {
             autoWidth: true,
         });
 
+        $("#tablecompuestos").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv',
+                'excel',
+                'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+        });
+
+        $("#tableobrasalmacen").dataTable({
+            dom: 'Bfrtip',
+            buttons: [
+                'csv',
+                'excel',
+                'pdf'
+            ],
+            lengthMenu: [[500, 1000, -1], [500, 1000, "All"]],
+            columnDefs: [{
+                targets: "_all",
+                sortable: false
+            }],
+            ordering: false,
+            autoWidth: true,
+        });
+
         $("#tablareporte").dataTable({
             dom: 'Bfrtip',
             buttons: [

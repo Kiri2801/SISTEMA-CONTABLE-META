@@ -24,6 +24,39 @@
                 </div>
                 <div class="panel-body selectfiltro">
 
+                  <style>
+                    .btn-descargar-excel-pro {
+                        background-color: #107c41;
+                        border: 1px solid #0e6c38;
+                        color: #ffffff !important;
+                        font-weight: 700;
+                        font-size: 14px;
+                        padding: 8px 18px;
+                        border-radius: 6px;
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 8px;
+                        box-shadow: 0 2px 6px rgba(16, 124, 65, 0.3);
+                        transition: all 0.2s ease-in-out;
+                        cursor: pointer;
+                        height: 40px;
+                    }
+                    .btn-descargar-excel-pro:hover {
+                        background-color: #0d6334;
+                        border-color: #094725;
+                        box-shadow: 0 4px 10px rgba(16, 124, 65, 0.45);
+                        transform: translateY(-1px);
+                        color: #ffffff !important;
+                    }
+                    .btn-descargar-excel-pro:active {
+                        transform: translateY(0);
+                        box-shadow: 0 1px 3px rgba(16, 124, 65, 0.2);
+                    }
+                    .btn-descargar-excel-pro i {
+                        font-size: 20px;
+                    }
+                  </style>
+
                   <div class='filtrotabla row'>
                     <div class="col-xs-12">
 
@@ -46,23 +79,18 @@
                             </div>
                         </div>
 
-                        <div class="col-xs-12 col-sm-6 col-md-6 col-lg-6 cajareporte">
+                        <div class="col-xs-12 col-sm-5 col-md-5 col-lg-5 cajareporte">
 
                             <div class="form-group">
                                 <label class="col-sm-12 control-label labelleft" ><b>Formato :</b></label>
                                 <div class="col-sm-12 abajocaja" >
                                     <div class="be-radio inline">
-
                                         <input type="radio" 
                                         class='documentorb' 
-                                        name="formato" id="iatr"  value='iatr' >
-                                        <label for="iatr" style="display: none;">Formato Contable IAIS</label>
-        
-                                        <input type="radio" 
-                                        class='documentorb'
-                                        name="formato" id="iach"  value='iach' checked="checked">
-                                        <label for="iach">Formato Contable</label>
-                                      </div>
+                                        name="formato" id="control_depreciacion" value='control_depreciacion' checked="checked">
+                                        <label for="control_depreciacion" style="color: #27ae60; font-weight: 700; cursor: pointer;"><i class="mdi mdi-file-excel"></i> Control de Activos y Depreciación (Multihoja)</label>
+                                    </div>
+                                    
                                 </div>
                                 <div class="col-sm-12 abajocaja" style="align:justify;">
                                     <div class="be-radio inline">
@@ -103,16 +131,14 @@
                           </div>
                       </div>
 
-                        <div class="col-xs-12 col-sm-2 col-md-2 col-lg-2 cajareporte" style="padding-top: 28px;">
-
-                            <div class="form-group">
+                        <div class="col-xs-12 col-sm-3 col-md-3 col-lg-3 cajareporte" style="padding-top: 25px;">
+                            <div class="form-group" style="padding-top: 5px;">
                                 <button type="submit"
-                                class='tooltipcss'
-                                id="iatr" 
-                                title="Descargar Formato Contable IATR"
-                                style="padding: 4px;">
-                                <span class="tooltiptext">Descargar Formato Contable</span>
-                                <i class="fa fa-file-excel-o" style="font-size: 36px;"></i>
+                                class='btn btn-descargar-excel-pro'
+                                id="btn_descargar_formato" 
+                                title="Descargar Reporte Seleccionado">
+                                    <i class="mdi mdi-file-excel"></i>
+                                    <span>Descargar Excel</span>
                                 </button>
                             </div>
                         </div> 

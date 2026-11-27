@@ -84,8 +84,6 @@
 				border-top: none !important;
 				padding: 10px 14px !important;
 			}
-			/* Columna ACCIÓN oculta - para mostrarla eliminar esta regla */
-			.col-accion { display: none !important; }
 			/* Ocultar la fila extra que DataTables agrega debajo del encabezado */
 			.listatabla thead tr:not(:first-child) { display: none !important; }
 			.listatabla tbody td {
@@ -224,7 +222,13 @@
 																				 class="form-control input-sm dinero updateprice"
 																				 >
 																</td> -->
-																<td class="col-accion" style="text-align: center;"><a class="action-row" href="{{ url('/modificar-activo-fijo/'.$idopcion.'/'.$item->id) }}">Editar</a></td>
+																<td class="col-accion" style="text-align: center;">
+																	@if(trim($item->estado_depreciacion) == 'SIN DEPRECIAR')
+																		<a class="action-row btn btn-xs btn-primary" href="{{ url('/modificar-activo-fijo/'.$idopcion.'/'.$item->id) }}" style="color: #ffffff !important; font-weight: 600; padding: 4px 10px; border-radius: 4px;"><i class="icon mdi mdi-edit"></i> Editar</a>
+																	@else
+																		<a class="action-row btn btn-xs btn-info" href="{{ url('/modificar-activo-fijo/'.$idopcion.'/'.$item->id) }}" style="color: #ffffff !important; font-weight: 600; padding: 4px 10px; border-radius: 4px;"><i class="icon mdi mdi-eye"></i> Ver</a>
+																	@endif
+																</td>
 															</tr>                    
 														@endforeach
 
@@ -276,7 +280,13 @@
 																			{{$item->base_de_calculo}}
 																	@endif
 																</td>
-																<td class="col-accion" style="text-align: center;"><a class="action-row" href="{{ url('/modificar-obra/'.$idopcion.'/'.$item->id) }}">Editar</a></td>
+																<td class="col-accion" style="text-align: center;">
+																	@if(trim($item->estado_depreciacion) == 'SIN DEPRECIAR')
+																		<a class="action-row btn btn-xs btn-primary" href="{{ url('/modificar-obra/'.$idopcion.'/'.$item->id) }}" style="color: #ffffff !important; font-weight: 600; padding: 4px 10px; border-radius: 4px;"><i class="icon mdi mdi-edit"></i> Editar</a>
+																	@else
+																		<a class="action-row btn btn-xs btn-info" href="{{ url('/modificar-obra/'.$idopcion.'/'.$item->id) }}" style="color: #ffffff !important; font-weight: 600; padding: 4px 10px; border-radius: 4px;"><i class="icon mdi mdi-eye"></i> Ver</a>
+																	@endif
+																</td>
 															</tr>                    
 														@endforeach
 

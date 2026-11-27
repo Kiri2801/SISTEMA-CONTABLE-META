@@ -629,11 +629,13 @@ Route::group(['middleware' => ['authaw']], function () {
 
 	Route::any('/gestion-almacen-activos/{idopcion}', 'AlmacenActivoFijoController@actionListarActivosFijos');
 	Route::any('/registrar-activo-fijo/{idopcion}/{idproducto}/{iddocumento}/{cantidad}', 'ActivoFijoController@registrarActivoFijo');
+	Route::any('/registrar-activo-compuesto/{idopcion}/{iddocumento}', 'ActivoFijoController@registrarActivoCompuesto');
 	Route::any('/gestion-almacen-activos-transferidos/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarActivosFijosTransferidos');
 	Route::any('/mis-transferencias-activos/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarMisTransferencias');
 	Route::any('/activos-asignados/{idopcion}', 'AlmacenActivoFijoTransferidoController@actionListarActivosAsignados');
 	Route::any('/modificar-activo-fijo/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarActivoFijo');
 	Route::any('/modificar-obra/{idopcion}/{idactivofijo}', 'ActivoFijoController@modificarObra');
+	Route::post('/iniciar-depreciacion-obra/{idopcion}', 'ActivoFijoController@iniciarDepreciacionObra');
 	Route::any('/depreciacion-activo-fijo/{idopcion}', 'DepreciacionActivoFijoController@DepreciarActivosFijos');
     Route::any('/catalogo-activos-fijos/{idopcion}', 'ActivoFijoController@catalogoActivosFijos');
 	Route::any('/ajaxbuscarcatalogo', 'ActivoFijoController@AjaxCatalogoActivosFijos');
@@ -645,6 +647,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-excel-porcentaje-depreciacion/{idopcion}', 'CategoriaActivoFijoController@actionDescargarExcelPorcentajeDepreciacion');
 
 	Route::any('/registrar-obra-activo-fijo/{idopcion}', 'ActivoFijoController@registrarObraActivoFijo');
+	Route::any('/reporte-activos-fijos/{idopcion}', 'ExportarFormatoIatrController@reporteFormatoIATR');
 	Route::any('/reporte-formato-contable/{idopcion}', 'ExportarFormatoIatrController@reporteFormatoIATR');
 	Route::any('/reporte-formato-iach/{idopcion}', 'ExportarFormatoIachController@reporteFormatoIACH');
 	Route::any('/exportar-formato-iatr', 'ExportarFormatoIatrController@exportarFormatoIATR');

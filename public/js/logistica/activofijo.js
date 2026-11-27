@@ -551,14 +551,17 @@ function  ValidarCategoriaProdAF(selectedValue)
 			}
 		}
 
+		$('.sectiondepreciacion').css('display', 'block');
 		if (depaut.includes(selectedValue)) {
 			$('#fechainiciodepreciacion').attr("required", true);
-			$('.sectiondepreciacion').css('display', 'block');
+			$('#ayuda_depreciacion_auto').show();
+			$('#ayuda_depreciacion_no_auto').hide();
 		}
 		else
 		{
 			$('#fechainiciodepreciacion').attr("required", false);
-			$('.sectiondepreciacion').css('display', 'none');
+			$('#ayuda_depreciacion_auto').hide();
+			$('#ayuda_depreciacion_no_auto').show();
 		}
 	}
 	
