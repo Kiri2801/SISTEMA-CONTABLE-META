@@ -42,6 +42,7 @@ class AlmacenActivoFijoTransferidoController extends Controller
             $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
                                     //->where('cod_centro','=',$centro_id)
                                     ->where('modalidad_adquisicion','=','COMPRA')
+                                    ->orderBy('fecha_emision', 'desc')
                                     ->get();
             $obras = $this->listarObras();
         }
@@ -49,6 +50,7 @@ class AlmacenActivoFijoTransferidoController extends Controller
             $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
                                     ->where('COD_RECIBE','=',$COD_TRABAJADOR)
                                     ->where('modalidad_adquisicion','=','COMPRA')
+                                    ->orderBy('fecha_emision', 'desc')
                                     ->get();
             $obras = $this->listarObras($COD_TRABAJADOR);
 
@@ -73,6 +75,7 @@ class AlmacenActivoFijoTransferidoController extends Controller
         if($this->funciones->isUsuarioAdmin()){
             $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
                                     ->where('modalidad_adquisicion','=','COMPRA')
+                                    ->orderBy('fecha_emision', 'desc')
                                     ->get();
             $obras = $this->listarObras();
         }
@@ -81,6 +84,7 @@ class AlmacenActivoFijoTransferidoController extends Controller
             $productos = WEBActivoFijo::where('cod_empresa','=',$empresa_id)
                                     ->where('COD_ASIGNA','=',$COD_TRABAJADOR)
                                     ->where('modalidad_adquisicion','=','COMPRA')
+                                    ->orderBy('fecha_emision', 'desc')
                                     ->get();
             $obras = $this->listarObrasMisTransferencias($COD_TRABAJADOR);
         }

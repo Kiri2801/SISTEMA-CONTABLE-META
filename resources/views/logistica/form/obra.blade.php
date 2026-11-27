@@ -1,4 +1,4 @@
-<div class="container">
+﻿<div class="container">
 	<div class="row">
 		{{-- <ul class="nav nav-tabs"> --}}
 		<ul class="nav nav-tabs" id="myTab" role="tablist">
@@ -16,7 +16,7 @@
 			</li>
 			<li class="nav-item tabdepreciacion">
 				<a id="tab-depreciacion" data-toggle="tab" href="#depreciacion">
-					Informaci&oacute;n de Depreciaci&oacute;n
+					Costo y Puesta en Marcha
 				</a>
 				<div class='errortab'>
 					<i class="fa fa-exclamation" aria-hidden="true"></i>
@@ -252,88 +252,73 @@
 			</div>
 			
 			<div class="tab-pane fade" id="depreciacion">
-				{{-- <input type="hidden" name="idtiposactivosdatoscompra" id='idtiposactivosdatoscompra' value={{ $idcategoriasdatoscompra }}> --}}
-				<input type="hidden" name="idtiposactivosdepaut" id='idtiposactivosdepaut' value={{ $idcategoriasdepaut }}>
-				<div class="row">
-					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-3 sectiondepreciacion">
+				<input type="hidden" name="idtiposactivosdepaut" id='idtiposactivosdepaut' value="{{ $idcategoriasdepaut }}">
+				
+				<div class="alert alert-info" style="margin-top: 15px; border-left: 4px solid #1f4e78; background-color: #f0f7fd; color: #1b4965;">
+					<i class="mdi mdi-information-outline" style="font-size: 18px; vertical-align: middle; margin-right: 5px;"></i>
+					<b>Nota Contable:</b> Las obras o proyectos en curso <b>no generan depreciación</b> mientras están en ejecución. Se acumulan costos y comienzan a depreciar una vez culminadas y puestas en funcionamiento.
+				</div>
+
+				<div class="row" style="margin-top: 15px;">
+					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
 						<div class="form-group">
 							<label class="control-label">
-								<div class="tooltipcss">Fecha de Inicio <span class='requerido'>*</span>
-									<span class="tooltiptext">Fecha de Inicio de Depreciaci&oacute;n</span>
+								<div class="tooltipcss"><b>Costo / Presupuesto Inicial (S/.)</b>
+									<span class="tooltiptext">Monto estimado o presupuesto inicial asignado al proyecto/obra</span>
 								</div>
 							</label>
-							{{-- <input type="text" id="fechainiciodepreciacion" name='fechainiciodepreciacion' value="{{ old('fechainiciodepreciacion') }}" placeholder="dd/mm/aaaa" required="" maxlength="10" autocomplete="off" class="form-control input-sm" data-aw="1" /> --}}
-							<div data-min-view="2" 
-								data-date-format="dd-mm-yyyy"  
-								class="input-group date datetimepicker">
-								  <input size="16" type="text" 
-								  value="@if(isset($activofijo)){{old('fechainiciodepreciacion',$activofijo->fecha_inicio_depreciacion)}}@elseif(isset($producto)){{old('fechainiciodepreciacion',date_format(date_create($producto->FEC_EMISION), 'd/m/Y'))}}@else{{old('fechainiciodepreciacion',date('d/m/Y'))}}@endif"
-								  id='fechainiciodepreciacion' name='fechainiciodepreciacion' required = ""
-								  placeholder="Fecha Inicio" class="form-control input-sm" {{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'disabled' : '' }}>
-								  <span class="input-group-addon btn btn-primary">
-									  <i class="icon-th mdi mdi-calendar"></i>
-								  </span>
-							  </div>
-							{{-- @include('error.erroresvalidate', [ 'id' => $errors->has('fechainiciodepreciacion') ,
-							'error' => $errors->first('fechainiciodepreciacion', ':message') ,
-							'data' => '1']) --}}
+							<input type="number" step="0.01" id="basedecalculo" 
+								name='basedecalculo' 
+								value="{{ isset($activofijo) ? old('basedecalculo', $activofijo->base_de_calculo) : old('basedecalculo', '0.00') }}" 
+								placeholder="0.00" 
+								maxlength="14" autocomplete="off" class="form-control input-sm importe" data-aw="1" />
+							@include('error.erroresvalidate', [ 'id' => $errors->has('basedecalculo') ,
+							'error' => $errors->first('basedecalculo', ':message') ,
+							'data' => '1'])
 						</div>
 					</div>
-					<div class="col-xs-12 col-sm-6 col-md-6 col-lg-3" 
-						id="base-calculo">
-					  <div class="form-group">
-						  <label class="control-label">
-							  <div class="tooltipcss">Base de C&aacute;lculo <span class='requerido'>*</span>
-								  <span class="tooltiptext">Base de C&aacute;lculo</span>
-							  </div>
-						  </label>
-						  <input type="number" id="basedecalculo" 
-						  name='basedecalculo' 
-						  value="@if(isset($activofijo) || isset($producto)){{ isset($activofijo) ? old('basedecalculo', $activofijo->base_de_calculo) : old('basedecalculo', $producto->CAN_PRECIO_UNIT) }}@endif" 
-						  placeholder="Saldo Inicial de Depreciación" 
-						  required="" maxlength="14" autocomplete="off" class="form-control input-sm importe" data-aw="1" 
-						  {{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'disabled' : '' }}/>
-						  @include('error.erroresvalidate', [ 'id' => $errors->has('basedecalculo') ,
-						  'error' => $errors->first('basedecalculo', ':message') ,
-						  'data' => '1'])
-					  </div>
-					</div>
-				<div class="col-xs-12 col-sm-6 col-md-6 col-lg-3" id="base-calculo-compuesto" style="display: none;">
-				  <div class="form-group">
-					  <label class="control-label">
-						  <div class="tooltipcss">Base de C&aacute;lculo Compuesto<span class='requerido'>*</span>
-							  <span class="tooltiptext">Base de C&aacute;lculo Activo Fijo Compuesto</span>
-						  </div>
-					  </label>
-					  <input type="number" id="basedecalculocompuesto" 
-					  name='basedecalculocompuesto'
-					   value="@if(isset($activofijo) || isset($producto)){{ isset($activofijo) ? old('basedecalculo', $activofijo->base_de_calculo) : old('basedecalculo', $producto->CAN_VALOR_VTA) }}@endif" placeholder="Saldo Inicial de Depreciación" maxlength="14" autocomplete="off" class="form-control input-sm" data-aw="1" {{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'disabled' : '' }}/>
-					  @include('error.erroresvalidate', [ 'id' => $errors->has('basedecalculocompuesto') ,
-					  'error' => $errors->first('basedecalculocompuesto', ':message') ,
-					  'data' => '1'])
-				  </div>
-				</div>
-				<div class="col-xs-12 col-sm-6 col-md-6 col-lg-4">
-				  <div class="form-group">
-					  <label class="control-label">
-						  <div class="tooltipcss">{{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'Depreciación Acumulada' : 'Saldo Inicial D. Acumulada'}}  <span class='requerido'>*</span>
-							  <span class="tooltiptext">Saldo Inicial de Depreciaci&oacute;n Acumulada</span>
-						  </div>
-					  </label>
-					  <input type="text" id="saldoiniciodepreciacionacumulada" name='saldoiniciodepreciacionacumulada' value="{{ isset($activofijo) ? old('saldoiniciodepreciacionacumulada', $activofijo->depreciacion_acumulada) : old('saldoiniciodepreciacionacumulada', 0) }}" placeholder="Saldo Inicial Dep. Acumulada" required="" maxlength="14" autocomplete="off" class="form-control input-sm" data-aw="1" {{ (isset($activofijo) && ($activofijo->estado_depreciacion != "SIN DEPRECIAR")) ? 'disabled' : '' }}/>
-					  @include('error.erroresvalidate', [ 'id' => $errors->has('saldoiniciodepreciacionacumulada') ,
-					  'error' => $errors->first('saldoiniciodepreciacionacumulada', ':message') ,
-					  'data' => '1'])
-				  </div>
-				</div>
-			  </div> 
-			  <div class="row">
-				  <div class="col-sm-12" style="display:flex; justify-content:end;">
-					  <button type="submit" id='btnsincactivofijo' class="btnsincactivofijo btn btn-primary btn-lg" style="width: 110px;">{{ isset($activofijo) ? 'Modificar': 'Transferir'}} <i class="icon mdi mdi-chevron-right"></i></button>
-				  </div>
-			  </div>           
-			</div>
 
+					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
+						<div class="form-group">
+							<label class="control-label">
+								<div class="tooltipcss"><b>Fecha Estimada de Término (Opcional)</b>
+									<span class="tooltiptext">Fecha estimada en la que la obra culmina y comenzará a depreciar</span>
+								</div>
+							</label>
+							<div data-min-view="2" data-date-format="dd-mm-yyyy" class="input-group date datetimepicker">
+								<input size="16" type="text" 
+									value="{{ isset($activofijo) ? old('fechainiciodepreciacion', $activofijo->fecha_inicio_depreciacion) : old('fechainiciodepreciacion', '') }}"
+									id='fechainiciodepreciacion' name='fechainiciodepreciacion'
+									placeholder="Opcional (dd-mm-yyyy)" class="form-control input-sm">
+								<span class="input-group-addon btn btn-primary">
+									<i class="icon-th mdi mdi-calendar"></i>
+								</span>
+							</div>
+						</div>
+					</div>
+
+					<div class="col-xs-12 col-sm-6 col-md-4 col-lg-4">
+						<div class="form-group">
+							<label class="control-label">
+								<div class="tooltipcss"><b>Depreciación Acumulada Inicial</b>
+									<span class="tooltiptext">En una obra nueva el valor siempre es 0.00</span>
+								</div>
+							</label>
+							<input type="text" id="saldoiniciodepreciacionacumulada" name='saldoiniciodepreciacionacumulada' 
+								value="0.00" readonly="readonly"
+								class="form-control input-sm" style="background-color: #f9f9f9; cursor: not-allowed;" data-aw="1" />
+						</div>
+					</div>
+				</div> 
+
+				<div class="row" style="margin-top: 25px; margin-bottom: 15px;">
+					<div class="col-sm-12" style="display:flex; justify-content:end;">
+						<button type="submit" id='btnsincactivofijo' class="btnsincactivofijo btn btn-success btn-lg" style="font-weight: 700; padding: 10px 24px;">
+							<i class="mdi mdi-content-save"></i> {{ isset($activofijo) ? 'Guardar Cambios': 'Crear Obra'}}
+						</button>
+					</div>
+				</div>           
+			</div>
 			@if ((isset($activos_obra) and count($activos_obra)>0) or (isset($bajas_obra) and count($bajas_obra)>0))
 			<div class="tab-pane fade" id="activosobra">
 

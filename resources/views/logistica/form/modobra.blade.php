@@ -323,9 +323,16 @@
 				  </div>
 				</div>
 			  </div> 
-			  <div class="row">
-				  <div class="col-sm-12" style="display:flex; justify-content:end;">
-					  <button type="submit" id='btnsincactivofijo' class="btnsincactivofijo btn btn-primary btn-lg" style="width: 110px;">{{ isset($activofijo) ? 'Modificar': 'Transferir'}} <i class="icon mdi mdi-chevron-right"></i></button>
+			  <div class="row" style="margin-top: 30px; margin-bottom: 20px;">
+				  <div class="col-sm-12" style="display:flex; justify-content:end; align-items:center; gap: 15px;">
+					  <a href="{{ url('gestion-almacen-activos/'.$idopcion) }}" class="btn btn-default btn-lg" style="min-width: 110px; margin-right: 10px;">
+						  <i class="icon mdi mdi-chevron-left"></i> Atras
+					  </a>
+					  @if(isset($activofijo) && $activofijo->estado_depreciacion == 'SIN DEPRECIAR')
+						  <button type="submit" id='btnsincactivofijo' class="btnsincactivofijo btn btn-primary btn-lg" style="min-width: 120px;">
+							  Modificar <i class="icon mdi mdi-check"></i>
+						  </button>
+					  @endif
 				  </div>
 			  </div>           
 			</div>

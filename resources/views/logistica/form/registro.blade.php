@@ -99,6 +99,25 @@
 								</div>
 							</div>
 						@endif
+						@if(isset($producto) && isset($cuarto_uit))
+							@php
+								$precio_unit_comp = (float)$producto->CAN_PRECIO_UNIT;
+								$supera_uit_ind = $precio_unit_comp >= (float)$cuarto_uit;
+							@endphp
+							<div class="col-xs-12 col-sm-12" style="margin-top: 10px;">
+								@if($supera_uit_ind)
+									<div class="alert alert-success" style="padding: 8px 15px; margin-bottom: 12px; border-radius: 6px; font-size: 13px; background-color: #d4edda; border-color: #c3e6cb; color: #155724;">
+										<i class="mdi mdi-check-circle" style="font-size: 16px; vertical-align: middle; margin-right: 5px;"></i>
+										<b>Control 1/4 UIT:</b> El precio unitario (S/ {{ number_format($precio_unit_comp, 2) }}) supera el 1/4 de UIT vigente (S/ {{ number_format($cuarto_uit, 2) }}). Califica formalmente como <b>Activo Fijo Individual</b>.
+									</div>
+								@else
+									<div class="alert alert-warning" style="padding: 8px 15px; margin-bottom: 12px; border-radius: 6px; font-size: 13px; background-color: #fff3cd; border-color: #ffeeba; color: #856404;">
+										<i class="mdi mdi-alert" style="font-size: 16px; vertical-align: middle; margin-right: 5px;"></i>
+										<b>Control 1/4 UIT:</b> El precio unitario (S/ {{ number_format($precio_unit_comp, 2) }}) es <b>menor a 1/4 de UIT</b> (S/ {{ number_format($cuarto_uit, 2) }}). Según SUNAT califica como <b>Gasto</b>, salvo que forme parte de un activo <b>COMPUESTO</b> o de una <b>OBRA</b>.
+									</div>
+								@endif
+							</div>
+						@endif
 					@else
 						<div class="col-xs-12 col-sm-12 col-md-12 col-lg-12">
 								<div class="form-group">
@@ -192,7 +211,7 @@
 							'required'=>'true',
 							'data-aw' => '1',
 							]) !!}
-							<input type="hidden" id='cad_trab_asigna_bien' name="cad_trab_asigna_bien" value="@if(isset($activofijo)){{ $activofijo->CAD_RECIBE }}@else {{ '' }}@endif">
+							<input type="hidden" id='cad_trab_asigna_bien' name="cad_trab_asigna_bien" value="@if(isset($activofijo)){{ $activofijo->CAD_RECIBE }}@elseif(isset($nombre_responsable_oc) && !empty($nombre_responsable_oc)){{ $nombre_responsable_oc }}@else {{ '' }}@endif">
 						</div>
 					</div>
 
@@ -221,31 +240,9 @@
 									<span class="tooltiptext">Tipo de Activo</span>
 								</div>
 							</label>
-							{!! Form::select( 'tipoactivo', $combo_tipo_activo_fijo, array(),
-							[
-							'class' => 'form-control control select2' ,
-							'id' => 'tipoactivo',
-							'required'=>'',
-							'data-aw' => '1',
-							]) !!}
+							<input type="text" class="form-control input-sm" value="INDIVIDUAL" readonly style="font-weight: 700; background: #eef2f7; color: #1a3a5c;">
+							<input type="hidden" name="tipoactivo" id="tipoactivo" value="INDIVIDUAL">
 						</div>
-					</div>
-
-					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
-							<div class="form-group">
-									<label class="control-label">
-											<div class="tooltipcss">Activo Principal
-													<span class="tooltiptext">Activo Principal</span>
-											</div>
-									</label>
-
-									{!! Form::select( 'activoprincipal', $combo_obra, array(),
-									[
-									'class' => 'form-control control select2' ,
-									'id' => 'activoprincipal',
-									'data-aw' => '1',
-									]) !!}
-							</div>
 					</div>
 
 					<div class="col-xs-12 col-sm-4 col-md-4 col-lg-4">
@@ -531,6 +528,12 @@
 									<i class="icon-th mdi mdi-calendar"></i>
 								</span>
 							</div>
+							<span id="ayuda_depreciacion_auto" class="help-block" style="font-size: 11px; color: #27ae60; margin-top: 4px; display: block;">
+								<i class="mdi mdi-check-circle" style="color: #27ae60;"></i> <b>Depreciación directa:</b> Indicar la fecha en que el bien fue entregado/puesto a disposición del área usuaria.
+							</span>
+							<span id="ayuda_depreciacion_no_auto" class="help-block" style="font-size: 11px; color: #7f8c8d; margin-top: 4px; display: none;">
+								<i class="mdi mdi-information-outline" style="color: #3498db;"></i> <b>Activo en proceso / edificación:</b> Si aún no está en funcionamiento, puede dejar vacía la fecha. Se activará luego al editar el activo en <i>Activos Transferidos</i>.
+							</span>
 							
 						</div>
 					</div>

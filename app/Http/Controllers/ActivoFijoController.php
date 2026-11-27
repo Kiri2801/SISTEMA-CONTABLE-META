@@ -947,5 +947,316 @@ class ActivoFijoController extends Controller
 															'combo_trabajadores_asignar'=>$combo_trabajadores_asignar,
 															]);
 		}
-	}    
+	}
+
+	public function iniciarDepreciacionObra($idopcion, Request $request)
+	{
+		$validarurl = $this->funciones->getUrl($idopcion, 'Modificar');
+		if ($validarurl <> 'true') { return $validarurl; }
+
+		$obra_id = $request->input('obra_id');
+		$fecha_inicio_raw = $request->input('fecha_inicio_depreciacion');
+		$categoria_id = $request->input('categoria_id');
+
+		if (empty($obra_id)) {
+			return Redirect::back()->with('errorbd', 'No se especificó la obra a culminar.');
+		}
+
+		if (empty($fecha_inicio_raw)) {
+			return Redirect::back()->with('errorbd', 'Debe ingresar la fecha de inicio de depreciación.');
+		}
+
+		try {
+			DB::beginTransaction();
+
+			$obra = WEBActivoFijo::findOrFail($obra_id);
+
+			// Consolidar costo total acumulado sumando todos los documentos/activos operativos vinculados
+			$total_acumulado = DB::table('WEB.activosfijos')
+				->where('activo_principal', $obra->id)
+				->where('estado', 'OPERATIVO')
+				->sum('base_de_calculo');
+
+			if ((float)$total_acumulado > 0) {
+				$obra->base_de_calculo = (float)$total_acumulado;
+				$obra->saldo_depreciar = (float)$total_acumulado;
+			} else {
+				// Si no tiene activos hijos o ya se le asignó costo directo
+				if ((float)$obra->base_de_calculo > 0 && (float)$obra->saldo_depreciar <= 0) {
+					$obra->saldo_depreciar = (float)$obra->base_de_calculo;
+				}
+			}
+
+			// Formatear fecha
+			$fecha_inicio_dt = date('d-m-Y', strtotime(str_replace('/', '-', $fecha_inicio_raw)));
+			$obra->fecha_inicio_depreciacion = $fecha_inicio_dt;
+			$obra->fecha_inicio = date('Y-m-d', strtotime(str_replace('/', '-', $fecha_inicio_raw)));
+			$obra->estado_depreciacion = 'DEPRECIANDOSE';
+			$obra->fecha_modificacion = date('d-m-Y H:i:s');
+
+			// Si el usuario seleccionó una categoría definitiva para el activo terminado
+			if (!empty($categoria_id)) {
+				$cat = WEBCategoriaActivoFijo::find($categoria_id);
+				if ($cat) {
+					$obra->categoria_activo_fijo_id = $cat->id;
+					$consulta_categoria = $this->gn_getCuentaDebeSegunTrabajador($obra->COD_ASIGNA ?: Session::get('trabajador_meta')['NRO_DOCUMENTO'], Session::get('empresas_meta')->COD_EMPR);
+					$cuenta_debe_activo = $consulta_categoria['cuenta_debe'];
+					if (!empty($cat->$cuenta_debe_activo)) {
+						$obra->cuenta_debe = $cat->$cuenta_debe_activo;
+						$obra->cuenta = $cat->$cuenta_debe_activo;
+					}
+					if (!empty($cat->cuenta_haber)) {
+						$obra->cuenta_haber = $cat->cuenta_haber;
+					}
+				}
+			}
+
+			$obra->save();
+
+			DB::commit();
+
+			return Redirect::to('/gestion-almacen-activos/'.$idopcion)
+				->with('bienhecho', '¡Obra culminada con éxito! Se inició la depreciación del activo ' . $obra->item_ple . ' con un costo consolidado de S/ ' . number_format((float)$obra->base_de_calculo, 2));
+
+		} catch (\Exception $ex) {
+			DB::rollback();
+			$msj = $this->funciones->getmensajeerror($ex);
+			return Redirect::back()->with('errorbd', 'Ocurrió un error al iniciar depreciación: ' . $msj);
+		}
+	}
+
+
+	public function registrarActivoCompuesto($idopcion, $iddocumento, Request $request)
+	{
+		$validarurl = $this->funciones->getUrl($idopcion, 'Anadir');
+		if ($validarurl <> 'true') { return $validarurl; }
+
+		$opcionalmacen = WEBOpcion::where('nombre', '=', 'Entrega de Activos')->first();
+		$idopcionalmacen = !empty($opcionalmacen) ? Hashids::encode(substr($opcionalmacen->id, -8)) : $idopcion;
+		$COD_EMPR = Session::get('empresas_meta')->COD_EMPR;
+
+		if ($_POST) {
+			$items_sel = $request->input('items_seleccionados', []);
+			if (empty($items_sel)) {
+				return Redirect::back()->withInput()->with('errorbd', 'Debes seleccionar al menos un ítem de la factura para conformar el activo compuesto.');
+			}
+
+			// Validar corte contable
+			$fec_emision_comparar = date('Y-m-d', strtotime($request['hfechaemision']));
+			if ($fec_emision_comparar <= '2026-10-31') {
+				return Redirect::back()->withInput()->with('errorbd', 'OPERACIÓN DENEGADA: El documento corresponde a un periodo ya cerrado/cargado (hasta 31/10/2026).');
+			}
+
+			$categoria_id = $request['categoria'];
+			$categoria = WEBCategoriaActivoFijo::where('id', $categoria_id)->first();
+			$consulta_categoria = $this->gn_getCuentaDebeSegunTrabajador($request['trab_asigna_bien'], $COD_EMPR);
+			if ($consulta_categoria['error']) {
+				return Redirect::back()->withInput()->with('errorbd', $consulta_categoria['mensaje']);
+			}
+			$cuenta_debe_activo = $consulta_categoria['cuenta_debe'];
+
+			DB::beginTransaction();
+			try {
+				$id_activo_fijo = $this->funciones->getCreateIdActivoFijo('WEB.activosfijos');
+				$item_ple = $this->funciones->getItemPleAF("WEB.activosfijos", 1);
+
+				$cantidades = $request->input('cantidades', []);
+				$precios = $request->input('precios', []);
+				$nombres = $request->input('nombres', []);
+
+				$base_calculo_total = 0.0;
+
+				// 1. Insertar detalle de componentes en WEB.activosfijos_detalle
+				foreach ($items_sel as $cod_prod) {
+					$cant = isset($cantidades[$cod_prod]) ? (float)$cantidades[$cod_prod] : 1.0;
+					$prec = isset($precios[$cod_prod]) ? (float)$precios[$cod_prod] : 0.0;
+					$nom = isset($nombres[$cod_prod]) ? trim($nombres[$cod_prod]) : '';
+					$total_it = round($cant * $prec, 4);
+					$base_calculo_total += $total_it;
+
+					DB::table('WEB.activosfijos_detalle')->insert([
+						'activofijo_id' => $id_activo_fijo,
+						'cod_documento_ctble' => $iddocumento,
+						'cod_orden' => null,
+						'cod_producto' => $cod_prod,
+						'nombre_producto' => $nom,
+						'cantidad' => $cant,
+						'precio_unitario' => $prec,
+						'total_item' => $total_it,
+						'fecha_creacion' => date('Y-m-d H:i:s'),
+						'usuario_creacion' => Session::get('usuario_meta')->id ?? 'SISTEMA'
+					]);
+				}
+
+				// 2. Insertar cabecera única consolidada en WEB.activosfijos
+				$cabecera = new WEBActivoFijo;
+				$cabecera->id = $id_activo_fijo;
+				$cabecera->item_ple = $item_ple;
+				$cabecera->nombre = trim($request['nomproducto']);
+				$cabecera->observacion = trim($request['observacion']);
+				$cabecera->estado = 'OPERATIVO';
+				$cabecera->origen = 'MANUAL';
+				$cabecera->ruc_empresa = trim($request['hruc_empresa']);
+				$cabecera->factura = trim($request['hfactura']);
+				$cabecera->fecha_emision = date('d-m-Y', strtotime($request['hfechaemision']));
+				$cabecera->proveedor = trim($request['hproveedor']);
+				$cabecera->tipo_activo = 'COMPUESTO';
+				$cabecera->activo_principal = trim($request['activoprincipal']);
+				$cabecera->estado_conservacion = trim($request['estadoconservacion']);
+				$cabecera->base_de_calculo = (float)$base_calculo_total;
+				$cabecera->saldo_inicio_depreciacion_acumulada = 0.0;
+				$cabecera->depreciacion_acumulada = 0.0;
+				$cabecera->cantidad = 1;
+				$cabecera->modalidad_adquisicion = 'COMPRA';
+
+				// Cuentas contables
+				$cabecera->catnombre = $categoria ? $categoria->nombre : 'COMPUESTO';
+				$cabecera->cuenta_debe = $categoria ? $categoria->$cuenta_debe_activo : '333111';
+				$cabecera->cuenta_haber = $categoria ? $categoria->cuenta_haber : '395211';
+				$cabecera->categoria_activo_fijo_id = $categoria_id;
+
+				// Fechas y depreciación
+				if (!empty($request['fechainiciodepreciacion'])) {
+					$cabecera->fecha_inicio_depreciacion = date('d-m-Y', strtotime($request['fechainiciodepreciacion']));
+					$cabecera->estado_depreciacion = 'SIN DEPRECIAR';
+				} else {
+					$cabecera->fecha_inicio_depreciacion = null;
+					$cabecera->estado_depreciacion = 'SIN DEPRECIAR';
+				}
+
+				$cabecera->cod_empresa = $COD_EMPR;
+				$cabecera->cod_centro = 'CEN0000000000001';
+				$cabecera->COD_ASIGNA = Session::get('trabajador_meta')['NRO_DOCUMENTO'] ?? '';
+				$cabecera->CAD_ASIGNA = Session::get('trabajador_meta')['TRABAJADOR'] ?? '';
+				$cabecera->COD_RECIBE = $request['trab_asigna_bien'];
+				$cabecera->CAD_RECIBE = $request['cad_trab_asigna_bien'];
+				$cabecera->cod_documento_ctble = $iddocumento;
+				$cabecera->usuario_id = Session::get('usuario_meta')->id ?? '';
+				$cabecera->fecha_registro = date("d-m-Y H:i:s");
+				$cabecera->fecha_modificacion = date("d-m-Y H:i:s");
+
+				// Campos contables de auditoría
+				$cabecera->cuenta = $cabecera->cuenta_debe;
+				$cabecera->ruc = $cabecera->ruc_empresa;
+				$cabecera->centro_data = 'CEN0000000000001';
+				$cabecera->centro_costo = 'Producción';
+				$cabecera->proceso = 'Pilado';
+				$cabecera->saldo_inicial = 0.00;
+				$cabecera->adiciones = (float)$base_calculo_total;
+				$cabecera->baja_ejercicios_anteriores = 0.00;
+				$cabecera->bajas = 0.00;
+				$cabecera->valor_residual = 0.00;
+				$cabecera->fecha_adquision = date('Y-m-d', strtotime($request['hfechaemision']));
+				$cabecera->fecha_inicio = !is_null($cabecera->fecha_inicio_depreciacion) ? date('Y-m-d', strtotime($cabecera->fecha_inicio_depreciacion)) : date('Y-m-d');
+				$cabecera->Dias_depreciar_nuevo_mes = 0.00;
+				$cabecera->saldo_inicio_depreciacion_acumulada_data = 0.00;
+				$cabecera->depreciacion_data = 0.00;
+				$cabecera->depreciacion_acumulada_data = 0.00;
+				$cabecera->depreciacion_por_hora = 0.00;
+				$cabecera->saldo_depreciar = (float)$base_calculo_total;
+
+				$cabecera->save();
+				DB::commit();
+
+				return Redirect::to('/gestion-almacen-activos-transferidos/'.$idopcionalmacen)
+					->with('mensaje', 'Activo Compuesto transferido con éxito (Costo total: S/ ' . number_format($base_calculo_total, 2) . ' con ' . count($items_sel) . ' ítems consolidados).');
+
+			} catch (\Exception $ex) {
+				DB::rollback();
+				$msj = $this->funciones->getmensajeerror($ex);
+				return Redirect::back()->withInput()->with('errorbd', $msj);
+			}
+		} else {
+			// GET: Preparar datos de la factura e ítems
+			$webactivofijo = new WEBActivoFijo();
+			$todos_productos = DB::select('EXEC WEB.LISTAR_ACTIVOS_FIJOS_NEWPRC " "," "');
+			$items_documento = collect($todos_productos)->filter(function ($it) use ($iddocumento) {
+				return trim($it->COD_DOCUMENTO_CTBLE) == trim($iddocumento);
+			})->values()->all();
+
+			if (empty($items_documento)) {
+				return Redirect::to('/gestion-almacen-activos/'.$idopcion)
+					->with('errorbd', 'No se encontraron ítems disponibles para transferir en el documento seleccionado.');
+			}
+
+			$doc_cabecera = $items_documento[0];
+			$fec_emision_doc = substr($doc_cabecera->FEC_EMISION, 0, 10);
+			if ($fec_emision_doc <= '2026-10-31') {
+				return Redirect::to('/gestion-almacen-activos/'.$idopcion)
+					->with('errorbd', 'OPERACIÓN DENEGADA: El documento seleccionado corresponde a un periodo cerrado (hasta 31/10/2026).');
+			}
+
+			// Valor de 1/4 UIT del año de emisión
+			$anio_doc = (int)date('Y', strtotime($doc_cabecera->FEC_EMISION));
+			$reg_uit = DB::table('WEB.uit_anual')->where('anio', $anio_doc)->first();
+			$cuarto_uit = $reg_uit ? (float)$reg_uit->cuarto_uit : 1337.50;
+
+			// Combos
+			$combo_categoria_activo_fijo = $this->funciones->combo_categoria_activo_fijo();
+			$combo_obra = $this->funciones->combo_obra();
+			$combo_estado_conservacion_activo_fijo = $this->funciones->combo_estado_conservacion_activo_fijo();
+
+			// Trabajadores
+			$combo_trabajadores_asignar = ['' => 'SELECCIONE TRABAJADOR'] + DB::table('WEB.ListaplatrabajadoresGenereal')
+				->where('empresa_osiris_id', '=', $COD_EMPR)
+				->where('cadsituacion', '=', 'ACTIVO O SUBSIDIADO')
+				->selectRaw("dni, CONCAT(apellidopaterno, ' ', apellidomaterno, ' ', nombres) AS trabajador")
+				->pluck('trabajador', 'dni')
+				->toArray();
+
+			// Preseleccionar responsable desde la OC si existe
+			$select_combo_trabajadores_asignar = '';
+			$nombre_responsable_oc = '';
+			$refOrden = DB::table('CMP.REFERENCIA_ASOC')
+				->where('COD_TABLA_ASOC', $iddocumento)
+				->where('TXT_TABLA', 'CMP.ORDEN')
+				->first();
+			if (!$refOrden) {
+				$refOrden = DB::table('CMP.REFERENCIA_ASOC')
+					->where('COD_TABLA', $iddocumento)
+					->where('TXT_TABLA_ASOC', 'CMP.ORDEN')
+					->first();
+				$cod_orden_ref = $refOrden ? $refOrden->COD_TABLA_ASOC : null;
+			} else {
+				$cod_orden_ref = $refOrden->COD_TABLA;
+			}
+
+			if ($cod_orden_ref) {
+				$ordenCompra = DB::table('CMP.ORDEN')->where('COD_ORDEN', $cod_orden_ref)->first();
+				if ($ordenCompra) {
+					$cod_trab_resp = !empty(trim($ordenCompra->COD_TRABAJADOR_SOLICITA)) ? trim($ordenCompra->COD_TRABAJADOR_SOLICITA) : trim($ordenCompra->COD_TRABAJADOR_ENCARGADO);
+					if (!empty($cod_trab_resp)) {
+						$trabajadorDoc = DB::table('STD.TRABAJADOR')->where('COD_TRAB', $cod_trab_resp)->first();
+						if ($trabajadorDoc && !empty(trim($trabajadorDoc->NRO_DOCUMENTO))) {
+							$dni_candidato = trim($trabajadorDoc->NRO_DOCUMENTO);
+							if (isset($combo_trabajadores_asignar[$dni_candidato])) {
+								$select_combo_trabajadores_asignar = $dni_candidato;
+								$nombre_responsable_oc = $combo_trabajadores_asignar[$dni_candidato];
+							}
+						}
+					}
+				}
+			}
+
+			$item_ple = $this->funciones->getItemPleAF("WEB.activosfijos", 1);
+			$combo_estado_activo_fijo = $this->funciones->combo_estado_activo_fijo();
+
+			return view('logistica/registraractivocompuesto', [
+				'idopcion' => $idopcion,
+				'iddocumento' => $iddocumento,
+				'item_ple' => $item_ple,
+				'doc_cabecera' => $doc_cabecera,
+				'items_documento' => $items_documento,
+				'cuarto_uit' => $cuarto_uit,
+				'combo_categoria_activo_fijo' => $combo_categoria_activo_fijo,
+				'combo_obra' => $combo_obra,
+				'combo_estado_activo_fijo' => $combo_estado_activo_fijo,
+				'combo_estado_conservacion_activo_fijo' => $combo_estado_conservacion_activo_fijo,
+				'combo_trabajadores_asignar' => $combo_trabajadores_asignar,
+				'select_combo_trabajadores_asignar' => $select_combo_trabajadores_asignar,
+				'nombre_responsable_oc' => $nombre_responsable_oc,
+			]);
+		}
+	}
+
 }
