@@ -216,8 +216,8 @@
                     <div class="form-group">
                       <label class="control-label" style="font-weight: 700;">Nombre del Activo Fijo Consolidado <span class="text-danger">*</span></label>
                       <input type="text" name="nomproducto" id="nomproducto" required class="form-control input-sm" 
-                             value="MEJORA / MANTENIMIENTO MAYOR: {{ strlen($doc_cabecera->NOM_EMPR) > 30 ? substr($doc_cabecera->NOM_EMPR, 0, 30) : $doc_cabecera->NOM_EMPR }}"
-                             placeholder="Ej. REPOTENCIACIÓN DE MONTACARGA / INSTALACIÓN DE FAJA">
+                             value="ACTIVO COMPUESTO - {{ strlen($doc_cabecera->NOM_EMPR) > 30 ? substr($doc_cabecera->NOM_EMPR, 0, 30) : $doc_cabecera->NOM_EMPR }}"
+                             placeholder="Ej. LOTE DE PARIHUELAS / COMPONENTES DE OBRA">
                     </div>
                   </div>
                   <div class="col-md-6">
@@ -235,13 +235,12 @@
                 <div class="row" style="margin-top: 10px;">
                   <div class="col-md-6">
                     <div class="form-group">
-                      <label class="control-label" style="font-weight: 700;">Activo Principal / Obra Destino <span class="text-danger">*</span></label>
+                      <label class="control-label" style="font-weight: 700;">Activo Principal / Obra Destino <small class="text-muted">(Opcional)</small></label>
                       {!! Form::select('activoprincipal', $combo_obra, null, [
                           'class' => 'form-control control select2',
-                          'id' => 'activoprincipal',
-                          'required' => ''
+                          'id' => 'activoprincipal'
                       ]) !!}
-                      <small style="color: #7f8c8d;">Selecciona la Obra matriz o la Máquina existente a la cual se sumará esta compra.</small>
+                      <small style="color: #7f8c8d;">Selecciona una Obra o Máquina existente si esta compra se sumará a ella; déjalo vacío si es un activo independiente.</small>
                     </div>
                   </div>
                   <div class="col-md-6">
