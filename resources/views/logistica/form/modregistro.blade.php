@@ -41,14 +41,6 @@
 			<div class="tab-pane fade active in" id="general">
 				<div class="row" style="margin-top: 20px; margin-bottom: 32px;">
 					@if (isset($producto) || (isset($activofijo) && $activofijo->modalidad_adquisicion != 'OBRA'))
-						<div class="col-xs-12 col-sm-8 col-md-6 col-lg-3">
-								<div class="card border-primary mb-3">
-										<div class="card-icon"><i class="icon mdi mdi-key info-card"></i></div>
-										<div class="card-body">
-												<h5 class="card-title">C&oacute;digo de Producto</h5>
-												<p class="card-text">{{ isset($producto) ? $producto->COD_PRODUCTO : $activofijo->cod_producto }}</p>
-				<div class="row" style="margin-top: 20px; margin-bottom: 32px;">
-					@if (isset($producto) || (isset($activofijo) && $activofijo->modalidad_adquisicion != 'OBRA'))
 						<div class="col-xs-12 col-sm-4 col-md-3 col-lg-3">
 								<div class="card border-primary mb-3">
 										<div class="card-icon"><i class="icon mdi mdi-key info-card"></i></div>
@@ -277,7 +269,7 @@
 					</div>
 				</div>
 
-				<div class="row">
+				<div class="row" style="margin-top: 25px;">
 					@if (isset($activofijo) && $activofijo->estado == 'BAJA')
 						<div class="col-xs-12 col-sm-6 col-md-3 col-lg-4">
 								<div class="form-group">
@@ -291,9 +283,13 @@
 						</div> 
 					@endif
 				</div>
-				<div class="row">
+				<div class="row" style="margin-top: 20px;">
 						<div class="col-sm-12" style="display:flex; justify-content:end;">
-								<a id="acompra" class="btn btn-primary btn-lg" style="width: 80px;"><i class="icon mdi mdi-chevron-right"></i></a>
+							@if (isset($producto) || (isset($activofijo) && $activofijo->modalidad_adquisicion != 'OBRA'))
+								<a id="acompra" class="btn btn-primary btn-lg" style="width: 80px;" title="Siguiente"><i class="icon mdi mdi-chevron-right"></i></a>
+							@else
+								<a id="adepreciacion_directo" class="btn btn-primary btn-lg" style="width: 80px;" onclick="$('#tab-depreciacion').click();" title="Siguiente"><i class="icon mdi mdi-chevron-right"></i></a>
+							@endif
 						</div>
 				</div>
 			</div>
@@ -305,10 +301,10 @@
 								<div class="card-icon"><i class="icon mdi mdi-key info-card"></i></div>
 								<div class="card-body">
 									<h5 class="card-title">RUC Proveedor</h5>
-									<p class="card-text">{{ isset($activofijo) ? $activofijo->empresa->NRO_DOCUMENTO : $producto->NRO_DOCUMENTO }}</p>
-									<input type="hidden" name="coddocumentoctble" value="{{ isset($activofijo) ? $activofijo->cod_documento_ctble  : $producto->COD_DOCUMENTO_CTBLE }}" />
-									<input type="hidden" name="codtabla" value="{{ isset($activofijo) ? $activofijo->cod_tabla  : $producto->COD_TABLA }}" />
-									<input type="hidden" name="codtablaasoc" value="{{ isset($activofijo) ? $activofijo->cod_tabla_asoc  : $producto->COD_TABLA_ASOC }}" />
+									<p class="card-text">{{ isset($activofijo) ? (!empty($activofijo->ruc_empresa) ? $activofijo->ruc_empresa : (isset($activofijo->empresa) ? $activofijo->empresa->NRO_DOCUMENTO : '')) : (isset($producto) ? $producto->NRO_DOCUMENTO : '') }}</p>
+									<input type="hidden" name="coddocumentoctble" value="{{ isset($activofijo) ? $activofijo->cod_documento_ctble  : (isset($producto) ? $producto->COD_DOCUMENTO_CTBLE : '') }}" />
+									<input type="hidden" name="codtabla" value="{{ isset($activofijo) ? $activofijo->cod_tabla  : (isset($producto) ? $producto->COD_TABLA : '') }}" />
+									<input type="hidden" name="codtablaasoc" value="{{ isset($activofijo) ? $activofijo->cod_tabla_asoc  : (isset($producto) ? $producto->COD_TABLA_ASOC : '') }}" />
 								</div>
 							</div>
 						</div>
@@ -317,7 +313,7 @@
 								<div class="card-icon"><i class="icon mdi mdi-info info-card"></i></div>
 								<div class="card-body">
 									<h5 class="card-title">Razón Social</h5>
-									<p class="card-text">{{ isset($activofijo) ? $activofijo->empresa->NOM_EMPR : $producto->NOM_EMPR }}</p>
+									<p class="card-text">{{ isset($activofijo) ? (!empty($activofijo->proveedor) ? $activofijo->proveedor : (isset($activofijo->empresa) ? $activofijo->empresa->NOM_EMPR : '')) : (isset($producto) ? $producto->NOM_EMPR : '') }}</p>
 								</div>
 							</div>
 						</div>
@@ -326,7 +322,7 @@
 								<div class="card-icon"><i class="icon mdi mdi-present-to-all info-card"></i></div>
 								<div class="card-body">
 									<h5 class="card-title">Factura</h5>
-									<p class="card-text">{{ isset($activofijo) ? $activofijo->documento->NRO_SERIE : $producto->NRO_SERIE }}-{{ isset($activofijo) ? $activofijo->documento->NRO_DOC : $producto->NRO_DOC }}</p>
+									<p class="card-text">{{ isset($activofijo) ? (!empty($activofijo->factura) ? $activofijo->factura : (isset($activofijo->documento) ? $activofijo->documento->NRO_SERIE.'-'.$activofijo->documento->NRO_DOC : '-')) : (isset($producto) ? $producto->NRO_SERIE.'-'.$producto->NRO_DOC : '-') }}</p>
 								</div>
 							</div>
 						</div>
@@ -335,7 +331,7 @@
 								<div class="card-icon"><i class="icon mdi mdi-calendar-alt info-card"></i></div>
 								<div class="card-body">
 									<h5 class="card-title">Fecha Adquisici&oacute;n</h5>
-									<p class="card-text">{{ isset($activofijo) ? date("d/m/Y", strtotime($activofijo->documento->FEC_EMISION)) : date("d/m/Y", strtotime($producto->FEC_EMISION)) }}</p>
+									<p class="card-text">{{ isset($activofijo) ? (!empty($activofijo->fecha_emision) ? date("d/m/Y", strtotime($activofijo->fecha_emision)) : (isset($activofijo->documento) ? date("d/m/Y", strtotime($activofijo->documento->FEC_EMISION)) : '-')) : (isset($producto) ? date("d/m/Y", strtotime($producto->FEC_EMISION)) : '-') }}</p>
 								</div>
 							</div>
 						</div>
@@ -344,7 +340,7 @@
 								<div class="card-icon"><i class="icon mdi mdi-calendar-alt info-card"></i></div>
 								<div class="card-body">
 									<h5 class="card-title">Precio (No Inc. IGV)</h5>
-									<p class="card-text">{{ isset($activofijo) ? $activofijo->detalle->CAN_PRECIO_UNIT : $producto->CAN_PRECIO_UNIT }}</p>
+									<p class="card-text">{{ isset($activofijo) ? (!empty($activofijo->base_de_calculo) ? number_format($activofijo->base_de_calculo, 4) : (isset($activofijo->detalle) ? $activofijo->detalle->CAN_PRECIO_UNIT : '0.00')) : (isset($producto) ? $producto->CAN_PRECIO_UNIT : '0.00') }}</p>
 								</div>
 							</div>
 						</div>
@@ -493,11 +489,16 @@
 					</div>
 
 				</div> 
-				<div class="row">
-					<div class="col-sm-12" style="display:flex; justify-content:end;">
-						<a href="{{ url('gestion-almacen-activos-transferidos/'.$idopcion) }}"><button type="button" id='btnatras' class="btncancelar btn btn-danger btn-lg" style="width: 110px;">Atras <i class="icon mdi mdi-chevron-left"></i></button></a>
-						<span> &nbsp;&nbsp;&nbsp;</span>
-						<button type="submit" id='btnsincactivofijo' class="btnsincactivofijo btn btn-primary btn-lg" style="width: 110px;">Modificar <i class="icon mdi mdi-chevron-right"></i></button>
+				<div class="row" style="margin-top: 30px; margin-bottom: 20px;">
+					<div class="col-sm-12" style="display:flex; justify-content:end; align-items:center; gap: 15px;">
+						<a href="{{ url('gestion-almacen-activos-transferidos/'.$idopcion) }}" class="btn btn-default btn-lg" style="min-width: 110px; margin-right: 10px;">
+							<i class="icon mdi mdi-chevron-left"></i> Atras
+						</a>
+						@if(isset($activofijo) && $activofijo->estado_depreciacion == 'SIN DEPRECIAR')
+							<button type="submit" id='btnsincactivofijo' class="btnsincactivofijo btn btn-primary btn-lg" style="min-width: 120px;">
+								Modificar <i class="icon mdi mdi-check"></i>
+							</button>
+						@endif
 					</div>
 				</div>
 			</div>

@@ -59,7 +59,7 @@ class ExportarFormatoIatrController extends Controller
             9 => 'Setiembre', 10 => 'Octubre', 11 => 'Noviembre', 12 => 'Diciembre'
         ];
 
-        if ($formato == 'iatr' || $formato == 'iach') {
+        if ($formato == 'iatr' || $formato == 'iach' || $formato == 'control_depreciacion') {
             // OPTIMIZACIÓN: Una sola consulta con todas las depreciaciones calculadas
 
 
@@ -158,7 +158,7 @@ class ExportarFormatoIatrController extends Controller
             $depreciacion_anio = $item->depreciacion_anio ?? 0;
             
             // Determinar el índice según el formato
-            $index = ($formato == 'iatr' || $formato == 'iach') ? $item->id : $i;
+            $index = ($formato == 'iatr' || $formato == 'iach' || $formato == 'control_depreciacion') ? $item->id : $i;
             
             // Calcular campos comunes una sola vez
             $saldo_inicial = $item->saldo_inicio_depreciacion_acumulada > 0 ? 
@@ -173,8 +173,8 @@ class ExportarFormatoIatrController extends Controller
             $dias = $this->funciones->dias_mes(date("m", strtotime($item->fecha_inicio_depreciacion))) - 
                     date("d", strtotime($item->fecha_inicio_depreciacion)) + 1;
             
-            // Para formatos iatr/iach
-            if ($formato == 'iatr' || $formato == 'iach') {
+            // Para formatos iatr/iach/control_depreciacion
+            if ($formato == 'iatr' || $formato == 'iach' || $formato == 'control_depreciacion') {
                 if ($item->mes > $mes) {
                     $mes = $item->mes;
                 }
@@ -183,38 +183,41 @@ class ExportarFormatoIatrController extends Controller
                 if (!isset($catalogo[$index])) {
                     $catalogo[$index] = [
                         "fecha_registro" => $item->fecha_registro,
-                        "cuenta_activo" => $item->cuenta_activo,
+                        "cuenta_activo" => !empty($item->cuenta) ? $item->cuenta : $item->cuenta_activo,
                         "periodo" => $anio . '0000',
                         "item_ple" => $item->item_ple,
-                        "tipo_activo" => "",
-                        "saldo_inicial" => $saldo_inicial,
+                        "tipo_activo" => $item->tipo_activo,
+                        "placa" => $item->placa,
+                        "saldo_inicial" => !empty($item->saldo_inicial) ? (float)$item->saldo_inicial : (float)$saldo_inicial,
+                        "adquisicion" => !empty($item->adiciones) ? (float)$item->adiciones : (float)$item->CAN_TOTAL,
+                        "baja_ejercicios_anteriores" => (float)($item->baja_ejercicios_anteriores ?? 0),
+                        "bajas" => (float)($item->bajas ?? 0),
+                        "valor_residual" => (float)($item->valor_residual ?? 0),
                         "nombre" => $item->nombre,
-                        "factura" => $item->NRO_SERIE . "-" . $item->NRO_DOC,
+                        "factura" => !empty($item->factura) ? $item->factura : ($item->NRO_SERIE . "-" . $item->NRO_DOC),
                         "empresa" => $item->NOM_EMPR,
-                        "ruc" => $item->NRO_DOCUMENTO,
+                        "ruc" => !empty($item->ruc) ? $item->ruc : $item->NRO_DOCUMENTO,
                         "modelo" => $item->modelo,
                         "marca" => $item->marca,
                         "numero_serie" => $item->numero_serie,
                         "centro_costo" => $item->centro_costo,
                         "proceso" => $item->proceso,
-
-
                         "categoria" => $item->categoria,
-                        "fecha_adquisicion" => $fecha_adquisicion,
+                        "fecha_adquisicion" => !empty($item->fecha_adquision) ? $item->fecha_adquision : $fecha_adquisicion,
                         "mes_adquisicion" => $mes_adquisicion,
-                        "adquisicion" => $item->CAN_TOTAL,
                         "fecha_baja" => $item->fecha_baja,
-                        "base_de_calculo" => $item->base_de_calculo,
+                        "base_de_calculo" => (float)$item->base_de_calculo,
                         "fecha_inicio_depreciacion" => $fecha_inicio_depreciacion,
-                        "tasa_depreciacion" => $item->tasa_depreciacion,
-                        "depreciacion_acumulada_anio_anterior" => $item->saldo_inicio_depreciacion_acumulada_data,
+                        "tasa_depreciacion" => (float)$item->tasa_depreciacion,
+                        "depreciacion_acumulada_anio_anterior" => (float)$item->saldo_inicio_depreciacion_acumulada_data,
                         "dias" => $dias,
-                        "por_depreciar" => $item->base_de_calculo - $depreciacion_acumulada_anio_anterior,
+                        "Dias_depreciar_nuevo_mes" => (float)($item->Dias_depreciar_nuevo_mes ?? $dias),
+                        "por_depreciar" => (float)$item->base_de_calculo - (float)$depreciacion_acumulada_anio_anterior,
                         "condicion" => $item->estado_depreciacion,
-                        "depreciacion_acumulada_total" => $item->depreciacion_acumulada_data,
-                        "depreciacion_anio" => $depreciacion_anio,
-                        "saldo_final_depreciacion" => $depreciacion_acumulada_total,
-                        "saldo_a_depreciar" => $item->base_de_calculo - $depreciacion_acumulada_total,
+                        "depreciacion_acumulada_total" => (float)$item->depreciacion_acumulada_data,
+                        "depreciacion_anio" => (float)$depreciacion_anio,
+                        "saldo_final_depreciacion" => (float)$depreciacion_acumulada_total,
+                        "saldo_a_depreciar" => (float)($item->saldo_depreciar ?? ((float)$item->base_de_calculo - (float)($item->depreciacion_acumulada_data ?? $depreciacion_acumulada_total))),
                         "mes" => $meses_esp,
                         "meses" => []
                     ];
@@ -264,13 +267,50 @@ class ExportarFormatoIatrController extends Controller
                 $i++;
             }
         }
-		//dd($catalogo);		
+		//dd($catalogo);
+        // Construir Resumen de Cuentas para el formato de Control y Resumen
+        $resumen_cuentas = [];
+        if ($formato == 'control_depreciacion') {
+            $glosas_cuentas = [
+                '322401' => 'Maquinaria-Leasing',
+                '331111' => 'Terrenos',
+                '332111' => 'Edificaciones',
+                '333111' => 'Maquinaria y equipos de explotación',
+                '334111' => 'Unidades de transporte',
+                '335111' => 'Muebles y enseres',
+                '336111' => 'Equipos diversos'
+            ];
+            foreach ($catalogo as $itemCat) {
+                $cuenta = !empty($itemCat['cuenta_activo']) ? trim($itemCat['cuenta_activo']) : 'SIN_CUENTA';
+                if (!isset($resumen_cuentas[$cuenta])) {
+                    $resumen_cuentas[$cuenta] = [
+                        'cuenta' => $cuenta,
+                        'glosa' => isset($glosas_cuentas[$cuenta]) ? $glosas_cuentas[$cuenta] : (!empty($itemCat['tipo_activo']) ? $itemCat['tipo_activo'] : $itemCat['categoria']),
+                        'saldo_inicial' => 0.0,
+                        'meses' => array_fill(1, 12, 0.0),
+                        'total' => 0.0
+                    ];
+                }
+                $resumen_cuentas[$cuenta]['saldo_inicial'] += (float)$itemCat['saldo_inicial'];
+                for ($m = 1; $m <= 12; $m++) {
+                    if (isset($itemCat['meses'][$m])) {
+                        $resumen_cuentas[$cuenta]['meses'][$m] += (float)$itemCat['meses'][$m];
+                    }
+                }
+            }
+            ksort($resumen_cuentas);
+        }
+
         $pestana = 'IAIS';
         if(Session::get('empresas_meta')->COD_EMPR == 'IACHEM0000010394'){
             $pestana = 'IAII';
         }
 
         switch ($formato) {
+            case 'control_depreciacion':
+                $view = 'logistica/excel/controlactivosfijos';
+                $titulo = 'Control Activos Fijos y Depreciacion ' . $anio;
+                break;
             case 'iatr':
                 $view = 'logistica/excel/formatoiatr';
                 $titulo = 'Formato Contable ' . $pestana;
@@ -299,23 +339,49 @@ class ExportarFormatoIatrController extends Controller
 
         $ext = $extension == 'excel' ? 'xls' : 'csv';
 
+        if ($formato == 'control_depreciacion') {
+            Excel::create($titulo, function($excel) use ($catalogo, $resumen_cuentas, $titulo, $funcion, $empresa, $centro, $mes, $meses_esp, $anio, $ruc_empresa) {
+                // Hoja 1: Control Detallado de Activos Fijos
+                $excel->sheet('Regist Activo Fijo', function($sheet) use ($catalogo, $titulo, $funcion, $empresa, $centro, $mes, $meses_esp, $anio, $ruc_empresa) {
+                    $sheet->loadView('logistica/excel/controlactivosfijos')
+                        ->with('catalogo', $catalogo)
+                        ->with('titulo', $titulo)
+                        ->with('empresa', $empresa)
+                        ->with('centro', $centro)
+                        ->with('funcion', $funcion)
+                        ->with('mes', 12)
+                        ->with('meses_esp', $meses_esp)
+                        ->with('ruc_empresa', $ruc_empresa)
+                        ->with('anio', $anio);
+                });
 
-
-	    Excel::create($titulo, function($excel) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view,$ruc_empresa,$pestana) {
-
-	        $excel->sheet('Formato '.$pestana, function($sheet) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view,$ruc_empresa) {
-
-	            $sheet->loadView($view)->with('catalogo',$catalogo)
-	                                         		 ->with('titulo',$titulo)
-	                                         		 ->with('empresa',$empresa)
-	                                         		 ->with('centro',$centro)	                                         		 
-	                                         		 ->with('funcion',$funcion)
-	                                         		 ->with('mes',$mes)
-                                                     ->with('meses_esp',$meses_esp)
-                                                     ->with('ruc_empresa',$ruc_empresa)
-                                                     ->with('anio_actual',$anio);	                                         		 
-	        });
-	    })->export($ext);
-
+                // Hoja 2: Resumen Contable por Cuentas
+                $excel->sheet('Resumen Activ.', function($sheet) use ($resumen_cuentas, $titulo, $funcion, $empresa, $centro, $meses_esp, $anio, $ruc_empresa) {
+                    $sheet->loadView('logistica/excel/resumenactivoscuentas')
+                        ->with('resumen_cuentas', $resumen_cuentas)
+                        ->with('titulo', $titulo)
+                        ->with('empresa', $empresa)
+                        ->with('centro', $centro)
+                        ->with('funcion', $funcion)
+                        ->with('meses_esp', $meses_esp)
+                        ->with('ruc_empresa', $ruc_empresa)
+                        ->with('anio', $anio);
+                });
+            })->export($ext);
+        } else {
+	        Excel::create($titulo, function($excel) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view,$ruc_empresa,$pestana) {
+	            $excel->sheet('Formato '.$pestana, function($sheet) use ($catalogo,$titulo,$funcion,$empresa,$centro,$mes,$meses_esp,$anio,$view,$ruc_empresa) {
+	                $sheet->loadView($view)->with('catalogo',$catalogo)
+	                                             		 ->with('titulo',$titulo)
+	                                             		 ->with('empresa',$empresa)
+	                                             		 ->with('centro',$centro)	                                         		 
+	                                             		 ->with('funcion',$funcion)
+	                                             		 ->with('mes',$mes)
+                                                         ->with('meses_esp',$meses_esp)
+                                                         ->with('ruc_empresa',$ruc_empresa)
+                                                         ->with('anio_actual',$anio);	                                         		 
+	            });
+	        })->export($ext);
+        }
 	}
 }
