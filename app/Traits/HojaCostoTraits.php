@@ -172,6 +172,40 @@ trait HojaCostoTraits
         $prdc_mes               =   $this->ListarProduccionPTSUBHora('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);        
               
         $depreciacion           =   $this->ListarDepreciacionProcesoPromedio('I',$cod_empr,$cod_centro,$fecha_ini, $fecha_fin,$codProceso)->fetchAll(PDO::FETCH_ASSOC);
+
+        // Obtención de Materia Prima recalculada desde WEB.COSTO_PRODUCCION_DETALLE
+        $bindingsMPR = array_merge([$cod_empr, $cod_empr, $cod_centro, $cod_centro, $fecha_ini, $fecha_fin], $bindingsProcFiltro);
+        $mpr_cpd_rows = DB::connection('sqlsrv')->select("
+            SELECT 
+                t1.produccion_id,
+                t1.producto_id,
+                SUM(t1.can_kg) as tot_kg,
+                SUM(t1.valor) as tot_val
+            FROM WEB.COSTO_PRODUCCION_DETALLE (NOLOCK) t1
+            INNER JOIN prd.PRODUCCION (NOLOCK) t2 ON t1.produccion_id = t2.COD_PRODUCCION
+            WHERE t1.activo = 1
+              AND (t2.COD_EMPR = ? OR ? = '')
+              AND (? = '' OR t2.COD_CENTRO = ?)
+              AND t1.fecha BETWEEN ? AND ?
+              {$sqlProcFiltro}
+              AND t1.tipo = 'CP'
+              AND t1.tipo_det = 'MPR'
+            GROUP BY t1.produccion_id, t1.producto_id
+        ", $bindingsMPR);
+
+        $cpd_mpr_map = [];
+        if (!empty($mpr_cpd_rows)) {
+            foreach ($mpr_cpd_rows as $c) {
+                $k = trim($c->produccion_id) . '_' . trim($c->producto_id);
+                $tot_kg_c = floatval($c->tot_kg ?? 0);
+                $tot_val_c = floatval($c->tot_val ?? 0);
+                $cpd_mpr_map[$k] = [
+                    'tot_kg'  => $tot_kg_c,
+                    'tot_val' => $tot_val_c,
+                    'cu'      => ($tot_kg_c > 0) ? ($tot_val_c / $tot_kg_c) : 0
+                ];
+            }
+        }
        
         // Obtención de montos CIF ya prorrateados directamente de WEB.COSTO_PRODUCCION_DETALLE
         if ($procesoNormClean === 'COMPACTADO' || $procesoNormClean === 'MEZCLAARTESANAL') {
@@ -328,7 +362,18 @@ trait HojaCostoTraits
             $cod_cen = $item['COD_CENTRO'];
             $n_mes = intval($item['NRO_MES'] ?? (int)date('m', strtotime($item['FEC_EMISION'] ?? $fecha_ini)));
             $kg = floatval($item['CAN_PRODUCTO'] ?? 0);
-            $costo_raw = floatval($item['CAN_PRECIO_TOTAL'] ?? ($kg * floatval($item['CAN_PRECIO_COSTO'] ?? 0)));
+
+            // Sincronizar costo unitario y total con WEB.COSTO_PRODUCCION_DETALLE si la orden fue costeada
+            $op_id = trim($item['COD_PRODUCCION'] ?? '');
+            $k_cpd = $op_id . '_' . trim($cod_pro);
+            if (!empty($op_id) && isset($cpd_mpr_map[$k_cpd]) && $cpd_mpr_map[$k_cpd]['cu'] > 0) {
+                $cu_item = $cpd_mpr_map[$k_cpd]['cu'];
+                $costo_raw = $kg * $cu_item;
+                $item['CAN_PRECIO_COSTO'] = $cu_item;
+                $item['CAN_PRECIO_TOTAL'] = $costo_raw;
+            } else {
+                $costo_raw = floatval($item['CAN_PRECIO_TOTAL'] ?? ($kg * floatval($item['CAN_PRECIO_COSTO'] ?? 0)));
+            }
 
             $casc_desc = 0;
             if (isset($cascarilla_mes_map[$n_mes]) && $cascarilla_mes_map[$n_mes] > 0 && isset($total_kg_mp_mes[$n_mes]) && $total_kg_mp_mes[$n_mes] > 0) {

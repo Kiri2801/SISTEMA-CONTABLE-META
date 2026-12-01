@@ -1101,37 +1101,37 @@ class ComparacionHojaValidacionCostoController extends Controller
                 foreach ($sevicios_cif as $item) {
                     $datos[] = [
                         'tipo'        => 'Servicio CIF',
-                        'concepto'    => $item['TXT_NOMBRE_SERVICIO'],
-                        'nro_mes'     => $item['NRO_MES'],
-                        'fec_emision' => $item['FEC_EMISION'],
-                        'total'       => (float)$item['CAN_TOTAL_SERV']
+                        'concepto'    => $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'SERVICIO CIF'),
+                        'nro_mes'     => $item['NRO_MES'] ?? '',
+                        'fec_emision' => $item['FEC_EMISION'] ?? ($item['FEC_EMISION_DOC'] ?? date('Y-m-d')),
+                        'total'       => (float)($item['CAN_TOTAL_SERV'] ?? 0)
                     ];
                 }
                 foreach ($mat_aux as $item) {
                     $datos[] = [
                         'tipo'        => 'Material Auxiliar',
-                        'concepto'    => $item['TXT_NOMBRE_SERVICIO'],
-                        'nro_mes'     => $item['NRO_MES'],
-                        'fec_emision' => $item['FEC_EMISION'],
-                        'total'       => (float)$item['CAN_TOTAL_SERV']
+                        'concepto'    => !empty($item['NOM_PRODUCTO']) ? $item['TXT_NOMBRE_SERVICIO'] . ' - ' . $item['NOM_PRODUCTO'] : ($item['TXT_NOMBRE_SERVICIO'] ?? 'MATERIAL AUXILIAR'),
+                        'nro_mes'     => $item['NRO_MES'] ?? '',
+                        'fec_emision' => $item['FEC_EMISION_DOC'] ?? ($item['FEC_EMISION'] ?? date('Y-m-d')),
+                        'total'       => (float)($item['CAN_TOTAL_SERV'] ?? ($item['CAN_TOTAL'] ?? 0))
                     ];
                 }
                 foreach ($envases as $item) {
                     $datos[] = [
                         'tipo'        => 'Envase',
-                        'concepto'    => $item['TIPO_KX'],
-                        'nro_mes'     => $item['NRO_MES'],
-                        'fec_emision' => $item['FEC_EMISION'],
-                        'total'       => (float)$item['CAN_TOTAL_SERV']
+                        'concepto'    => !empty($item['NOM_PRODUCTO']) ? $item['NOM_PRODUCTO'] : ($item['TIPO_KX'] ?? 'ENVASE'),
+                        'nro_mes'     => $item['NRO_MES'] ?? '',
+                        'fec_emision' => $item['FEC_EMISION'] ?? ($item['FEC_EMISION_DOC'] ?? date('Y-m-d')),
+                        'total'       => (float)($item['CAN_TOTAL_SERV'] ?? 0)
                     ];
                 }
                 foreach ($bobinas as $item) {
                     $datos[] = [
                         'tipo'        => 'Bobina',
-                        'concepto'    => $item['TIPO_KX'],
-                        'nro_mes'     => $item['NRO_MES'],
-                        'fec_emision' => $item['FEC_EMISION'],
-                        'total'       => (float)$item['CAN_TOTAL_SERV']
+                        'concepto'    => !empty($item['NOM_PRODUCTO']) ? $item['NOM_PRODUCTO'] : ($item['TIPO_KX'] ?? 'BOBINA'),
+                        'nro_mes'     => $item['NRO_MES'] ?? '',
+                        'fec_emision' => $item['FEC_EMISION'] ?? ($item['FEC_EMISION_DOC'] ?? date('Y-m-d')),
+                        'total'       => (float)($item['CAN_TOTAL_SERV'] ?? 0)
                     ];
                 }
 
@@ -1140,10 +1140,10 @@ class ComparacionHojaValidacionCostoController extends Controller
                     foreach ($mat_aux_cif as $item) {
                         $datos[] = [
                             'tipo'        => 'Material Auxiliar CIF',
-                            'concepto'    => $item['TXT_NOMBRE_SERVICIO'],
-                            'nro_mes'     => $item['NRO_MES'],
-                            'fec_emision' => $item['FEC_EMISION'],
-                            'total'       => (float)$item['CAN_TOTAL_SERV']
+                            'concepto'    => $item['TXT_NOMBRE_SERVICIO'] ?? ($item['nombre'] ?? 'MATERIAL AUXILIAR CIF'),
+                            'nro_mes'     => $item['NRO_MES'] ?? '',
+                            'fec_emision' => $item['FEC_EMISION'] ?? ($item['FEC_EMISION_DOC'] ?? date('Y-m-d')),
+                            'total'       => (float)($item['CAN_TOTAL_SERV'] ?? 0)
                         ];
                     }
                 }

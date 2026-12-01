@@ -123,12 +123,13 @@ class CostoProduccionVs90Controller extends Controller
 
         $total_kardex = isset($kardex_data[0]->total_kardex) ? floatval($kardex_data[0]->total_kardex) : 0.00;
 
-        // Obtener datos para la cuenta 901121 del consumo de materiales auxiliares desde dbo.tb_ConsumoMatAux
+        // Obtener datos para la cuenta 901121 del consumo de materiales auxiliares desde dbo.tb_ConsumoMatAux (excluyendo gastos administrativos)
         $materiales_data = DB::connection('sqlsrv')->select("
             SELECT SUM(CANTIDAD_CONSUMIDA * CAN_COSTO) AS total_materiales
             FROM dbo.tb_ConsumoMatAux (NOLOCK)
             WHERE COD_EMPR = ?
               AND FEC_MOV BETWEEN ? AND ?
+              AND ISNULL(REPLACE(PROCESO, ' ', ''), '') <> 'GASTOSADMINISTRATIVOS'
         ", [$empresa_id, $fechainicio, $fechafin]);
 
         $total_materiales = isset($materiales_data[0]->total_materiales) ? floatval($materiales_data[0]->total_materiales) : 0.00;
@@ -238,8 +239,14 @@ class CostoProduccionVs90Controller extends Controller
                 $costo_calculado = isset($costo_calculado_map[$nro_cuenta]) ? round($costo_calculado_map[$nro_cuenta], 4) : 0.00;
 
                 $sumas_debe = floatval($detalle[4]);
-                $diferencia = round($sumas_debe - $costo_prorateado, 4);
+                $sumas_haber = floatval($detalle[5]);
+                $saldo_contable = round($sumas_debe - $sumas_haber, 4);
+                $diferencia = round($saldo_contable - $costo_prorateado, 4);
+                if (abs($diferencia) < 0.001) {
+                    $diferencia = 0.0000;
+                }
 
+                $detalle[4] = $saldo_contable;
                 $detalle[14] = $costo_prorateado;
                 $detalle[15] = $diferencia;
                 $detalle[16] = $costo_calculado;
@@ -377,12 +384,13 @@ class CostoProduccionVs90Controller extends Controller
 
         $total_kardex = isset($kardex_data[0]->total_kardex) ? floatval($kardex_data[0]->total_kardex) : 0.00;
 
-        // Obtener datos para la cuenta 901121 del consumo de materiales auxiliares desde dbo.tb_ConsumoMatAux
+        // Obtener datos para la cuenta 901121 del consumo de materiales auxiliares desde dbo.tb_ConsumoMatAux (excluyendo gastos administrativos)
         $materiales_data = DB::connection('sqlsrv')->select("
             SELECT SUM(CANTIDAD_CONSUMIDA * CAN_COSTO) AS total_materiales
             FROM dbo.tb_ConsumoMatAux (NOLOCK)
             WHERE COD_EMPR = ?
               AND FEC_MOV BETWEEN ? AND ?
+              AND ISNULL(REPLACE(PROCESO, ' ', ''), '') <> 'GASTOSADMINISTRATIVOS'
         ", [$empresa_id, $fechainicio, $fechafin]);
 
         $total_materiales = isset($materiales_data[0]->total_materiales) ? floatval($materiales_data[0]->total_materiales) : 0.00;
@@ -468,8 +476,14 @@ class CostoProduccionVs90Controller extends Controller
                 $costo_calculado = isset($costo_calculado_map[$nro_cuenta]) ? round($costo_calculado_map[$nro_cuenta], 4) : 0.00;
 
                 $sumas_debe = floatval($detalle[4]);
-                $diferencia = round($sumas_debe - $costo_prorateado, 4);
+                $sumas_haber = floatval($detalle[5]);
+                $saldo_contable = round($sumas_debe - $sumas_haber, 4);
+                $diferencia = round($saldo_contable - $costo_prorateado, 4);
+                if (abs($diferencia) < 0.001) {
+                    $diferencia = 0.0000;
+                }
 
+                $detalle[4] = $saldo_contable;
                 $detalle[14] = $costo_prorateado;
                 $detalle[15] = $diferencia;
                 $detalle[16] = $costo_calculado;
@@ -546,10 +560,10 @@ class CostoProduccionVs90Controller extends Controller
                     ]
                 ]);
 
-                $sheet->mergeCells('A1:G1');
-                $sheet->mergeCells('A2:G2');
-                $sheet->mergeCells('A3:G3');
-                $sheet->mergeCells('A4:G4');
+                $sheet->mergeCells('A1:F1');
+                $sheet->mergeCells('A2:F2');
+                $sheet->mergeCells('A3:F3');
+                $sheet->mergeCells('A4:F4');
 
                 $sheet->cell('A1:A4', function ($cell) {
                     $cell->setFont([
@@ -581,8 +595,8 @@ class CostoProduccionVs90Controller extends Controller
         $cif_map = DB::connection('sqlsrv')->select("
             SELECT DISTINCT LTRIM(RTRIM(nombre)) as nombre, LTRIM(RTRIM(TXT_CUENTA_CONTABLE)) as cta
             FROM dbo.Cif_Produccion (NOLOCK)
-            WHERE ISNULL(nombre, '') <> ''
-        ");
+            WHERE COD_EMPR = ? AND ISNULL(nombre, '') <> ''
+        ", [$empresa_id]);
         $map_nombre_cta = [];
         foreach ($cif_map as $cm) {
             $map_nombre_cta[mb_strtoupper(trim($cm->nombre), 'UTF-8')] = trim($cm->cta);
@@ -620,7 +634,7 @@ class CostoProduccionVs90Controller extends Controller
             'SERVICIO DE ENVASADO DE PACAS Y CASCARILLA' => '901327',
             'ASESORIA Y CONSULTORIA DE PRODUCCION' => '901411',
             'SERVICIO DE TRANSPORTE PERSONAL - VIAJE' => '901412',
-            'ALOJAMIENTO - PRODUCCION' => '901413',
+            'ALOJAMIENTO - PRODUCCION' => ($empresa_id == 'IACHEM0000007086' ? '901414' : '901413'),
             'ALIMENTACION - PRODUCCION' => '901415',
             'ESTACIONAMIENTO DE VEHICULOS' => '901415',
             '**ANULADO**' => '901415',
@@ -676,8 +690,8 @@ class CostoProduccionVs90Controller extends Controller
 
             $cta = null;
             if ($tipo_det == 'MPR') {
-                // Para la cuenta 901111, solo considerar los que en alm.producto tienen nombre con 'CASCARA'
-                if (strpos($nom_prod, 'CASCARA') !== false) {
+                // Para la cuenta 901111, solo considerar los que en alm.producto tienen nombre con 'CASCARA' o 'CÁSCARA'
+                if (strpos($nom_prod, 'CASCARA') !== false || strpos($nom_prod, 'CÁSCARA') !== false) {
                     $cta = '901111'; // Consumo Arroz Cáscara
                 }
             } elseif ($tipo_det == 'BOB') {
@@ -693,10 +707,10 @@ class CostoProduccionVs90Controller extends Controller
             } elseif ($tipo_det == 'DEP') {
                 $depreciacion_total_cpd += $monto;
                 continue;
-            } elseif (isset($map_fijos[$serv_upper])) {
-                $cta = $map_fijos[$serv_upper];
             } elseif (isset($map_nombre_cta[$serv_upper])) {
                 $cta = $map_nombre_cta[$serv_upper];
+            } elseif (isset($map_fijos[$serv_upper])) {
+                $cta = $map_fijos[$serv_upper];
             } else {
                 // Búsqueda aproximada si no coincide exacto
                 foreach ($map_nombre_cta as $nom_cif => $cta_cif) {

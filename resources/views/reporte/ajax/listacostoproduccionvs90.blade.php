@@ -100,8 +100,7 @@
     <tr>
         <th class='center background-th-azul'>Nro Cuenta</th>
         <th class='center background-th-azul'>Nombre</th>
-        <th class='center background-th-azul'>Sumas Debe</th>
-        <th class='center background-th-azul'>Sumas Haber</th>
+        <th class='center background-th-azul'>Saldo Contable</th>
         <th class='center background-th-azul'>Costo Prorateado</th>
         <th class='center background-th-azul'>Costo Calculado</th>
         <th class='center background-th-azul'>Diferencia</th>
@@ -114,7 +113,6 @@
             <td>{{$item[0]}}</td>
             <td>{{$item[1]}}</td>
             <td class="formatonumero">{{number_format($item[4], $redondeo, '.', ',')}}</td>
-            <td class="formatonumero">{{number_format($item[5], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item[14], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item[16], $redondeo, '.', ',')}}</td>
             <td class="formatonumero @if($item[15] != 0) warning @endif">{{number_format($item[15], $redondeo, '.', ',')}}</td>
@@ -127,7 +125,6 @@
         <tr class="negrita">
             <td colspan="2">{{$item2[0]}}</td>
             <td class="formatonumero">{{number_format($item2[4], $redondeo, '.', ',')}}</td>
-            <td class="formatonumero">{{number_format($item2[5], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item2[14], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item2[16], $redondeo, '.', ',')}}</td>
             <td class="formatonumero">{{number_format($item2[15], $redondeo, '.', ',')}}</td>

@@ -654,15 +654,15 @@ class ProcesarKardexController extends Controller
                     ->where('TXT_CUENTA_CONTABLE', $cuenta)
                     ->where('referencia', $referencia)
                     ->update([
-                        'PROCESO'        => $proceso,
-                        'COD_CENTRO'     => $cod_centro,
-                        'FECHA_REGISTRO' => date('Y-m-d H:i:s')
+                        'PROCESO'        => mb_substr($proceso, 0, 20),
+                        'COD_CENTRO'     => mb_substr($cod_centro, 0, 20),
+                        'FECHA_REGISTRO' => DB::raw('GETDATE()')
                     ]);
 
                 $msg = "Se actualizó la asignación del registro (Ref: {$referencia}) con el proceso {$proceso}.";
             } else {
                 // Insertar nuevo registro en Cif_Produccion para compensar la diferencia
-                $refGenerada = !empty($referencia) ? $referencia : ('MAN_' . date('YmdHis') . '_' . rand(100, 999));
+                $refGenerada = !empty($referencia) ? mb_substr($referencia, 0, 64) : ('MAN_' . date('YmdHis') . '_' . rand(100, 999));
                 $codTablaGenerada = 'ASIG_' . date('YmdHis');
 
                 DB::connection('sqlsrv')->table('dbo.Cif_Produccion')->insert([
@@ -672,16 +672,16 @@ class ProcesarKardexController extends Controller
                     'COD_EMPR'            => $cod_empr,
                     'TXT_CUENTA_CONTABLE' => $cuenta,
                     'saldo'               => $saldo,
-                    'nombre'              => !empty($nombre) ? $nombre : 'Asignación Manual Cif',
+                    'nombre'              => !empty($nombre) ? mb_substr($nombre, 0, 5000) : 'Asignación Manual Cif',
                     'cod_tabla'           => $codTablaGenerada,
                     'nombre_tabla'        => 'WEB.asientos',
-                    'referencia'          => $refGenerada,
-                    'COD_CENTRO'          => $cod_centro,
-                    'SERIE_NUMERO'        => !empty($serie_numero) ? $serie_numero : 'S/N',
-                    'NOMBRE_EMPRESA'      => !empty($nombre_empresa) ? $nombre_empresa : '',
-                    'RUC_DNI'             => !empty($ruc_dni) ? $ruc_dni : '',
-                    'PROCESO'             => $proceso,
-                    'FECHA_REGISTRO'      => date('Y-m-d H:i:s')
+                    'referencia'          => mb_substr($refGenerada, 0, 64),
+                    'COD_CENTRO'          => mb_substr($cod_centro, 0, 20),
+                    'SERIE_NUMERO'        => !empty($serie_numero) ? mb_substr($serie_numero, 0, 64) : 'S/N',
+                    'NOMBRE_EMPRESA'      => !empty($nombre_empresa) ? mb_substr($nombre_empresa, 0, 5000) : '',
+                    'RUC_DNI'             => !empty($ruc_dni) ? mb_substr($ruc_dni, 0, 20) : '',
+                    'PROCESO'             => mb_substr($proceso, 0, 20),
+                    'FECHA_REGISTRO'      => DB::raw('GETDATE()')
                 ]);
 
                 $msg = "Se insertó exitosamente la asignación en Cif_Produccion por S/ " . number_format($saldo, 2) . " para la cuenta {$cuenta}.";

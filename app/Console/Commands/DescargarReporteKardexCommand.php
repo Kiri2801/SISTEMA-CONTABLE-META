@@ -63,28 +63,28 @@ class DescargarReporteKardexCommand extends Command
     public function getProcesos()
     {
         return [
-            'AÑEJAMIENTO'         => 'AÑEJAMIENTO',
-            'BOBINAS'             => 'BOBINAS',
+            // 'AÑEJAMIENTO'         => 'AÑEJAMIENTO',
+            // 'BOBINAS'             => 'BOBINAS',
             'CASCARA'             => 'CASCARA',
             'CASCARA_UNION'       => 'CASCARA_UNION',
-            'CASCARA_CONSOLIDADO' => 'CASCARA CONSOLIDADO',
-            'CASCARILLA'          => 'CASCARILLA',
-            'COMERCIALIZACION'    => 'COMERCIALIZACION',
-            'COMPRAS_ENVASES'     => 'COMPRAS_ENVASES',
-            'COMPACTADO'          => 'COMPACTADO',
-            'ENVASES'             => 'ENVASES',
-            'EMBOLSADO'           => 'EMBOLSADO',
-            'FERTILIZANTES'       => 'FERTILIZANTES',
-            'IMPORTACION'         => 'IMPORTACION',
-            'MEZCLAARTESANAL'     => 'MEZCLAARTESANAL',
-            'MEZCLAINDUSTRIAL'    => 'MEZCLAINDUSTRIAL',
-            'PILADO'              => 'PILADO',
-            'REPROCESO'           => 'REPROCESO',
-            'MATERIALESAUXILIARES' => 'MATERIALES AUXILIARES',
-            'TEMPORAL'            => 'TEMPORAL',
-            'TRANSITO'            => 'TRANSITO',
-            'TRANSITO_CHICLAYO'   => 'TRANSITO_CHICLAYO',
-            'TEMPORAL_CHICLAYO'   => 'TEMPORAL_CHICLAYO'
+            // 'CASCARA_CONSOLIDADO' => 'CASCARA CONSOLIDADO',
+            // 'CASCARILLA'          => 'CASCARILLA',
+            // 'COMERCIALIZACION'    => 'COMERCIALIZACION',
+            // 'COMPRAS_ENVASES'     => 'COMPRAS_ENVASES',
+            // 'COMPACTADO'          => 'COMPACTADO',
+            // 'ENVASES'             => 'ENVASES',
+            // 'EMBOLSADO'           => 'EMBOLSADO',
+            // 'FERTILIZANTES'       => 'FERTILIZANTES',
+            // 'IMPORTACION'         => 'IMPORTACION',
+            // 'MEZCLAARTESANAL'     => 'MEZCLAARTESANAL',
+            // 'MEZCLAINDUSTRIAL'    => 'MEZCLAINDUSTRIAL',
+            // 'PILADO'              => 'PILADO',
+            // 'REPROCESO'           => 'REPROCESO',
+            // 'MATERIALESAUXILIARES' => 'MATERIALES AUXILIARES',
+            // 'TEMPORAL'            => 'TEMPORAL',
+            // 'TRANSITO'            => 'TRANSITO',
+            // 'TRANSITO_CHICLAYO'   => 'TRANSITO_CHICLAYO',
+            // 'TEMPORAL_CHICLAYO'   => 'TEMPORAL_CHICLAYO'
         ];
     }
 
@@ -94,7 +94,7 @@ class DescargarReporteKardexCommand extends Command
     public function getCentros()
     {
         return [
-            'TOD'              => 'TODOS',
+            // 'TOD'              => 'TODOS',
             'CEN0000000000001' => 'CHICLAYO',
             'CEN0000000000004' => 'RIOJA',
             'CEN0000000000006' => 'BELLAVISTA',
@@ -163,12 +163,18 @@ class DescargarReporteKardexCommand extends Command
         $datos = $modelo->selectRaw("*, MONTH(FEC_EMISION) as NRO_MES,
                                         CASE OPERACION
                                             WHEN 'CONSUMO PILADO' THEN 'SPR'
+                                            WHEN 'CONSUMO POR PRODUCCION' THEN 'SPR'
                                             WHEN 'CONSUMO POR UNIÓN DE LOTES' THEN 'SUN'
+                                            WHEN 'SALIDA DE ARROZ CASCARA UNION' THEN 'SUN'
                                             WHEN 'INGRESO POR UNION DE LOTES' THEN 'IUN'
+                                            WHEN 'INGRESO DE ARROZ CASCARA UNION' THEN 'IUN'
                                             WHEN 'FACTURA' THEN 'CLQ'
                                             WHEN 'INGRESO POR EXTORNO' THEN 'IOT'
                                             WHEN 'INGRESO POR TRANSFERENCIA' THEN 'IOT'
                                             WHEN 'LIQUIDACION COMPRA' THEN 'CLQ'
+                                            WHEN 'INGRESO DE ARROZ CASCARA' THEN 'CLQ'
+                                            WHEN 'COMPRAS ARROZ CASCARA' THEN 'CLQ'
+                                            WHEN 'COMPRA' THEN 'CLQ'
                                             WHEN 'SALIDA POR EXTORNO' THEN 'SOT'
                                             WHEN 'SALIDA POR TRANSFERENCIA' THEN 'SOT'
                                             ELSE ''
@@ -182,6 +188,7 @@ class DescargarReporteKardexCommand extends Command
                     }, function ($q) use ($codProceso) {
                         $q->where('TIPO_KX', $codProceso);
                     })
+                    ->orderBy('ID', 'asc')
                     ->get()
                     ->toArray();
         return $datos;
@@ -242,11 +249,11 @@ class DescargarReporteKardexCommand extends Command
         return $saldos_db;
     }
 
-    public function AgregarHojaResumen($excel, $titulo, $g_producto, $datos, $mes, $cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = '')
+    public function AgregarHojaResumen($excel, $titulo, $g_producto, $datos, $mes, $cod_empr = '', $cod_centro = '', $codProceso = '', $fecha_ini = '', $fecha_fin = '')
     {
         $saldos_db = $this->ObtenerSaldosDBResumen($cod_empr, $cod_centro, $codProceso, $fecha_ini);
 
-        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db, $codProceso) {
+        $excel->sheet($titulo, function($sheet) use ($titulo, $g_producto, $mes, $datos, $saldos_db, $fecha_fin, $codProceso) {
             $sheet->setWidth('A', 28);
             $sheet->setWidth('B', 30);
             $sheet->setWidth('C', 15);
@@ -266,6 +273,7 @@ class DescargarReporteKardexCommand extends Command
                                                                          ->with('mes', $mes)
                                                                          ->with('tip_rep', $titulo)
                                                                          ->with('saldos_db', $saldos_db)
+                                                                         ->with('fecha_fin', $fecha_fin)
                                                                          ->with('codProceso', $codProceso);
         });
     }
@@ -330,10 +338,21 @@ class DescargarReporteKardexCommand extends Command
             $empUpper = strtoupper(trim($empresaFilter));
             if ($empUpper === 'TOD' || $empUpper === 'TODOS') {
                 $empresas = $allEmpresas;
-            } else if (isset($allEmpresas[$empresaFilter])) {
-                $empresas = [$empresaFilter => $allEmpresas[$empresaFilter]];
             } else {
-                $empresas = [$empresaFilter => $empresaFilter];
+                $foundKey = null;
+                foreach ($allEmpresas as $k => $v) {
+                    if (strcasecmp($k, $empUpper) === 0 || strcasecmp($v, $empUpper) === 0) {
+                        $foundKey = $k;
+                        break;
+                    }
+                }
+                if ($foundKey) {
+                    $empresas = [$foundKey => $allEmpresas[$foundKey]];
+                } else if (isset($allEmpresas[$empresaFilter])) {
+                    $empresas = [$empresaFilter => $allEmpresas[$empresaFilter]];
+                } else {
+                    $empresas = [$empresaFilter => $empresaFilter];
+                }
             }
         } else {
             $empresas = $allEmpresas;
@@ -358,10 +377,21 @@ class DescargarReporteKardexCommand extends Command
             $centroUpper = strtoupper(trim($centroFilter));
             if ($centroUpper === 'TOD' || $centroUpper === 'TODOS') {
                 $centros = $allCentros;
-            } else if (isset($allCentros[$centroFilter])) {
-                $centros = [$centroFilter => $allCentros[$centroFilter]];
             } else {
-                $centros = [$centroFilter => $centroFilter];
+                $foundKey = null;
+                foreach ($allCentros as $k => $v) {
+                    if (strcasecmp($k, $centroFilter) === 0 || strcasecmp($v, $centroFilter) === 0) {
+                        $foundKey = $k;
+                        break;
+                    }
+                }
+                if ($foundKey) {
+                    $centros = [$foundKey => $allCentros[$foundKey]];
+                } else if (isset($allCentros[$centroFilter])) {
+                    $centros = [$centroFilter => $allCentros[$centroFilter]];
+                } else {
+                    $centros = [$centroFilter => $centroFilter];
+                }
             }
         } else {
             $centros = $allCentros;
@@ -513,7 +543,7 @@ class DescargarReporteKardexCommand extends Command
                     $this->line("   -> [2/2] Generando y guardando archivo Excel .xls...");
 
                     $cmdSelf = $this;
-                    $excelObj = Excel::create($fileName, function($excel) use ($cmdSelf, $g_producto, $datos, $f_ini, $codProceso, $cod_empr, $cod_centro_param) {
+                    $excelObj = Excel::create($fileName, function($excel) use ($cmdSelf, $g_producto, $datos, $f_ini, $f_fin, $codProceso, $cod_empr, $cod_centro_param) {
                         $stck_ini = 0;
                         $fecha = new DateTime($f_ini);
                         $mes = $fecha->format('m');
@@ -549,6 +579,10 @@ class DescargarReporteKardexCommand extends Command
                             });
 
                             usort($ls_producto, function ($a, $b) use ($codProceso) {
+                                // Ordenar prioritariamente por ID del registro kardex
+                                if (isset($a['ID']) && isset($b['ID'])) {
+                                    return ($a['ID'] <=> $b['ID']);
+                                }
                                 if ($codProceso === 'CASCARA_UNION') {
                                     $fA = substr($a['FEC_EMISION'] ?? '', 0, 10);
                                     $fB = substr($b['FEC_EMISION'] ?? '', 0, 10);
@@ -610,8 +644,8 @@ class DescargarReporteKardexCommand extends Command
                         }
 
                         if ($cmdSelf->EsCascara($codProceso)) {
-                            $cmdSelf->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes, $cod_empr, $cod_centro_param, $codProceso, $f_ini);
-                            $cmdSelf->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes, $cod_empr, $cod_centro_param, $codProceso, $f_ini);
+                            $cmdSelf->AgregarHojaResumen($excel, 'SOLES', $g_producto, $datos, $mes, $cod_empr, $cod_centro_param, $codProceso, $f_ini, $f_fin);
+                            $cmdSelf->AgregarHojaResumen($excel, 'KG', $g_producto, $datos, $mes, $cod_empr, $cod_centro_param, $codProceso, $f_ini, $f_fin);
                         } else {
                             $cmdSelf->AgregarHojaResumenPT($excel, 'RESUMEN', $g_producto, $datos, $mes, $cod_empr, $cod_centro_param, $codProceso, $f_ini);
                         }

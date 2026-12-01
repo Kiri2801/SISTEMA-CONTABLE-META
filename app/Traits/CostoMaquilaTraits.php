@@ -89,8 +89,11 @@ trait CostoMaquilaTraits
             if ($tipo === 'E' && (stripos($operacion, 'NOTA DE CREDITO') !== false || stripos($operacion, 'NOTA DE CRÉDITO') !== false)) {
                 $codRegInv = trim($row["COD_REGISTRO_INVENTARIO"] ?? '');
                 if (!empty($codRegInv)) {
+                    $esLimaMaq = (trim($row["COD_CENTRO"] ?? $cod_centro) === 'CEN0000000000002' || trim($row["COD_CENTRO"] ?? $cod_centro) === 'CEN000000000002');
+                    $filtroKxLimaMaq = $esLimaMaq ? "AND R.TIPO_KX <> 'PILADO'" : "";
+
                     $resOri = DB::connection('sqlsrv')->selectOne("
-                        SELECT TOP 1 ISNULL(TX.TIPO_KX, 'PILADO') AS KARDEX_ORI
+                        SELECT TOP 1 TX.TIPO_KX AS KARDEX_ORI
                         FROM TB_DATOSKARDEX(NOLOCK) T1
                         INNER JOIN CMP.REFERENCIA_ASOC(NOLOCK) T2 ON T1.COD_ORDEN = T2.COD_TABLA
                         INNER JOIN CMP.REFERENCIA_ASOC(NOLOCK) T3 ON T2.COD_TABLA_ASOC = T3.COD_TABLA AND (T3.COD_TABLA_ASOC LIKE '%FC%' OR T3.COD_TABLA_ASOC LIKE '%BL%')
@@ -100,8 +103,13 @@ trait CostoMaquilaTraits
                             INNER JOIN TB_DATOSKARDEX(NOLOCK) D ON R.COD_REGISTRO_INVENTARIO = D.COD_REGISTRO_INVENTARIO
                             WHERE D.COD_ORDEN = T4.COD_TABLA_ASOC
                               AND R.COD_PRODUCTO = T1.COD_PRODUCTO
+                              AND R.COD_ACTIVO = 1
+                              AND R.TIPO_KX IS NOT NULL
+                              AND R.TIPO_KX <> '' {$filtroKxLimaMaq}
                         ) AS TX
                         WHERE T1.COD_REGISTRO_INVENTARIO = ?
+                          AND TX.TIPO_KX IS NOT NULL
+                          AND TX.TIPO_KX <> ''
                         ORDER BY TX.TIPO_KX DESC
                     ", [$codRegInv]);
 

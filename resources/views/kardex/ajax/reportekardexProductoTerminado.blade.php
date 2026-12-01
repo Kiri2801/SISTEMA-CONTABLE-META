@@ -110,8 +110,14 @@
                     }else{                        
                         $can_saldo -= $item["CAN_PRODUCTO"];
                         
-                        $cos_sal = $cos_ant;
-                        $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+                        $esTransfSal = (stripos($item['OPERACION'] ?? '', 'TRANSFERENCIA') !== false);
+                        if ($esTransfSal && floatval($item['CAN_PRECIO_COSTO'] ?? 0) > 0) {
+                            $cos_sal = floatval($item['CAN_PRECIO_COSTO']);
+                            $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+                        } else {
+                            $cos_sal = $cos_ant;
+                            $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+                        }
                         
                         $tot_saldo = $tot_ant - $tot_sal;
 

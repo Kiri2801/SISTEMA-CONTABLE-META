@@ -154,30 +154,30 @@
                                     @php
                                         $cData = $f['centros'][$cId];
                                     @endphp
-                                    <td class="text-right @if($cData['mp'] != 0) text-primary @else text-muted @endif">
+                                    <td class="text-right @if($cData['mp'] < 0) text-danger @elseif($cData['mp'] > 0) text-primary @else text-muted @endif">
                                         {{ number_format($cData['mp'], 2) }}
                                     </td>
-                                    <td class="text-right @if($cData['mo'] != 0) text-primary @else text-muted @endif">
+                                    <td class="text-right @if($cData['mo'] < 0) text-danger @elseif($cData['mo'] > 0) text-primary @else text-muted @endif">
                                         {{ number_format($cData['mo'], 2) }}
                                     </td>
-                                    <td class="text-right @if($cData['cif'] != 0) text-primary @else text-muted @endif">
+                                    <td class="text-right @if($cData['cif'] < 0) text-danger @elseif($cData['cif'] > 0) text-primary @else text-muted @endif">
                                         {{ number_format($cData['cif'], 2) }}
                                     </td>
-                                    <td class="text-right col-total negrita">
+                                    <td class="text-right col-total negrita @if($cData['total'] < 0) text-danger @endif">
                                         {{ number_format($cData['total'], 2) }}
                                     </td>
                                 @endforeach
                                 <!-- Totales por proceso (Total General) -->
-                                <td class="text-right negrita @if($f['total']['mp'] != 0) text-primary @else text-muted @endif">
+                                <td class="text-right negrita @if($f['total']['mp'] < 0) text-danger @elseif($f['total']['mp'] > 0) text-primary @else text-muted @endif">
                                     {{ number_format($f['total']['mp'], 2) }}
                                 </td>
-                                <td class="text-right negrita @if($f['total']['mo'] != 0) text-primary @else text-muted @endif">
+                                <td class="text-right negrita @if($f['total']['mo'] < 0) text-danger @elseif($f['total']['mo'] > 0) text-primary @else text-muted @endif">
                                     {{ number_format($f['total']['mo'], 2) }}
                                 </td>
-                                <td class="text-right negrita @if($f['total']['cif'] != 0) text-primary @else text-muted @endif">
+                                <td class="text-right negrita @if($f['total']['cif'] < 0) text-danger @elseif($f['total']['cif'] > 0) text-primary @else text-muted @endif">
                                     {{ number_format($f['total']['cif'], 2) }}
                                 </td>
-                                <td class="text-right col-total negrita" style="background-color: #d1ecf1 !important; color: #0c5460;">
+                                <td class="text-right col-total negrita" style="@if($f['total']['total'] < 0) background-color: #f8d7da !important; color: #721c24; @else background-color: #d1ecf1 !important; color: #0c5460; @endif">
                                     {{ number_format($f['total']['total'], 2) }}
                                 </td>
                             </tr>

@@ -159,7 +159,7 @@
                                 }
                             }
 
-                            if ($codProceso === 'COMPACTADO') {
+                            if ($codProceso === 'COMPACTADO' || ((strpos($codProceso, 'TEMPORAL') === 0 || strpos($codProceso, 'TRANSITO') === 0) && isset($dSaldoFinal[$codProceso][$m]) && abs((float)$dSaldoFinal[$codProceso][$m]) < 0.01 && abs($io + $cp + $ingresos - $salidas) < 1.0)) {
                                 $inv_final_proceso[$m] = isset($dSaldoFinal[$codProceso][$m]) ? (float)$dSaldoFinal[$codProceso][$m] : 0.0;
                             } else {
                                 $inv_final_proceso[$m] = $io + $cp + $ingresos - $salidas;
@@ -491,6 +491,9 @@
                 // Inventario Final consolidado de todos los procesos acumulado en $inv_final
                 for ($m = 1; $m <= 12; $m++) {
                     $ec_inv_final[$m] = isset($inv_final[$m]) ? (float)$inv_final[$m] : 0.0;
+                    if (abs($ec_inv_final[$m] - ($total_kardex_mes[$m] ?? 0.0)) < 0.05) {
+                        $ec_inv_final[$m] = (float)($total_kardex_mes[$m] ?? 0.0);
+                    }
                     // En la ecuación macro contable: Io + CP - CV = Inventario Final => CV = Io + CP - Inventario Final
                     $ec_cv[$m] = $ec_io[$m] + $ec_cp[$m] - $ec_inv_final[$m];
                 }

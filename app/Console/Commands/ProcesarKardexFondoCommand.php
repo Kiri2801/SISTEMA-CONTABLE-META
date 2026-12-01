@@ -267,6 +267,10 @@ class ProcesarKardexFondoCommand extends Command
                             'mensaje' => "Fase 2: Costeando PT y Maquilas (Modo 1) para Empresa: {$empActual} | Centro: {$cenActual}..."
                         ]);
 
+                        if (method_exists($this, 'ValidarYReasignarDepreciacionSinProduccion')) {
+                            $this->ValidarYReasignarDepreciacionSinProduccion($empActual, $cenActual, $fecha_ini, $fecha_fin);
+                        }
+
                         if (method_exists($this, 'LlenarMateriaPrimaKardexMaquilaProceso')) {
                             $cant = $this->LlenarMateriaPrimaKardexMaquilaProceso(
                                 $empActual,
@@ -362,6 +366,11 @@ class ProcesarKardexFondoCommand extends Command
                 ob_end_clean();
             }
 
+            // Limpiar históricos posteriores (>= mes + 1) y guardar el cierre actual como histórico inicial del mes siguiente
+            if (method_exists($this, 'actualizarHistoricoMesSiguiente')) {
+                $this->actualizarHistoricoMesSiguiente($mes, $anio, $aEmpresa, $aCentro);
+            }
+
             $elapsed = round(microtime(true) - $startTime, 2);
 
             $msgFinal = "Procesamiento [{$descTipo}] finalizado exitosamente en {$elapsed} seg.";
@@ -385,6 +394,11 @@ class ProcesarKardexFondoCommand extends Command
         } catch (\Throwable $e) {
             if (ob_get_level() > 0) {
                 ob_end_clean();
+            }
+
+            // Limpiar históricos posteriores (>= mes + 1) y guardar el cierre actual como histórico inicial del mes siguiente
+            if (method_exists($this, 'actualizarHistoricoMesSiguiente')) {
+                $this->actualizarHistoricoMesSiguiente($mes, $anio, $aEmpresa, $aCentro);
             }
 
             $elapsed = round(microtime(true) - $startTime, 2);

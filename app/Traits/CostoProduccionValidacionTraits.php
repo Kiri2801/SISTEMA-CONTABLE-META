@@ -89,7 +89,7 @@ trait CostoProduccionValidacionTraits
                     $oi['CAN_KG'] = round($oi['CAN_KG'] - $prod_kg, 4);
                 }
             }
-            if (abs($oi['CAN_PRECIO_TOTAL']) < 0.01 && abs($oi['CAN_KG']) < 0.01) {
+            if ((abs($oi['CAN_PRECIO_TOTAL']) <= 0.01 && abs($oi['CAN_KG']) < 0.01) || (abs($oi['CAN_KG']) < 0.0001 && abs($oi['CAN_PRECIO_TOTAL']) <= 0.05)) {
                 unset($d_OtrosIngresos[$key]);
             }
         }

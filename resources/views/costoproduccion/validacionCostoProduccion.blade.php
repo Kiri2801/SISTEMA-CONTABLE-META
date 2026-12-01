@@ -610,6 +610,86 @@
                         <th></th>
                         <th colspan=12 style="text-align:center; background-color: #00B050; color:#FFFFFF;">VALIDACIONES</th>
                     </tr> 
+                    @php
+                        // Pre-cálculo de Costo Producido según Kardex
+                        $CostoProducidoPorMes = [];
+                        $CostoProducidoPorMesProducto = [];
+                        if (!empty($ls_Productos)) {
+                            foreach ($ls_Productos as $producto) {
+                                if (!empty($ls_Producido)) {
+                                    foreach ($ls_Producido as $index => $item) {
+                                        if ($index == $producto['COD_PRODUCTO']) {
+                                            foreach ($item as $centros) {
+                                                foreach ($centros as $det) {
+                                                    $producto_id = $det['COD_PRODUCTO'];
+                                                    $costo       = $det['CAN_PRECIO_TOTAL'];
+                                                    $nro_mes     = $det["NRO_MES"];
+
+                                                    if (!isset($CostoProducidoPorMes[$nro_mes])) { $CostoProducidoPorMes[$nro_mes] = 0; }
+                                                    $CostoProducidoPorMes[$nro_mes] += $costo;
+
+                                                    if (!isset($CostoProducidoPorMesProducto[$producto_id][$nro_mes])) {
+                                                        $CostoProducidoPorMesProducto[$producto_id][$nro_mes]['costo'] = 0;
+                                                    }
+                                                    $CostoProducidoPorMesProducto[$producto_id][$nro_mes]['costo'] += $costo;
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Pre-cálculo de Ecuación (If - Io + Sal + CV) para comparar totales mes a mes
+                        $CostoCalculoProducidoPorMes = [];
+                        $CostoCalculoProducidoPorMesProducto = [];
+                        if (!empty($ls_Productos)) {
+                            foreach ($ls_Productos as $prodCalc) {
+                                for ($mIdx = 1; $mIdx <= 12; $mIdx++) {
+                                    if ($mIdx <= $max_mes) {
+                                        $sal_fin = isset($saldoFinalPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo']) ? $saldoFinalPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo'] : 0;
+                                        $sal_fin_mes_ant = isset($saldoFinalPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx-1]['costo']) ? $saldoFinalPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx-1]['costo'] : 0;
+                                        $cos_ven = isset($VendidoPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costoventa']) ? $VendidoPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costoventa'] : 0;
+                                        $cos_sal = isset($SalidaOtrosPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costosalida']) ? $SalidaOtrosPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costosalida'] : 0;
+                                        $cos_ing_transf = isset($IngresoTransferenciaLocalMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo_ingreso']) ? $IngresoTransferenciaLocalMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo_ingreso'] : 0;
+                                        $cos_ing_otros = isset($OtrosIngresosMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo_ingreso']) ? $OtrosIngresosMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo_ingreso'] : 0;
+                                        $sal_maq = isset($SalidaPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costoventa']) ? $SalidaPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costoventa'] : 0;
+
+                                        $costoCalc = ($sal_fin + $cos_ven + $sal_maq + $cos_sal - $cos_ing_transf - $cos_ing_otros);
+                                        $costoCalc = $costoCalc - $sal_fin_mes_ant;
+
+                                        $salini_sum = collect(array_filter($ls_SaldoInicial, function($item) use ($prodCalc) {
+                                            return $item['COD_PRODUCTO'] == $prodCalc['COD_PRODUCTO'];
+                                        }))->sum('CAN_SALDO');
+
+                                        if ($mIdx == 1) {
+                                            $costoCalc -= $salini_sum;
+                                        }
+
+                                        // Normalizar residuo menor a 5 céntimos si el producto no tuvo producción en Kardex
+                                        $prodKxMes = $CostoProducidoPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo'] ?? 0;
+                                        if (abs($prodKxMes) < 0.0001 && abs($costoCalc) < 0.05) {
+                                            $costoCalc = 0;
+                                        }
+
+                                        if (stripos((string)$costoCalc, 'e') !== false) {
+                                            $costoCalc = sprintf('%.10f', $costoCalc);
+                                        }
+                                    } else {
+                                        $costoCalc = 0;
+                                    }
+
+                                    if (!isset($CostoCalculoProducidoPorMes[$mIdx])) { $CostoCalculoProducidoPorMes[$mIdx] = 0; }
+                                    $CostoCalculoProducidoPorMes[$mIdx] += $costoCalc;
+
+                                    if (!isset($CostoCalculoProducidoPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx])) {
+                                        $CostoCalculoProducidoPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo'] = 0;
+                                    }
+                                    $CostoCalculoProducidoPorMesProducto[$prodCalc['COD_PRODUCTO']][$mIdx]['costo'] += $costoCalc;
+                                }
+                            }
+                        }
+                    @endphp
                     <tr>
                         <th colspan=2 style="text-align: left">1.- Costo de Produccion según Kardex</th>                            
                     </tr>
@@ -621,36 +701,8 @@
                         </th>
                         @endfor 
                     </tr>    
-                    @php 
-                        $CostoProducidoPorMes = [];
-                        $CostoProducidoPorMesProducto = [];
-                    @endphp                    @foreach ($ls_Productos as $producto)                     
+                    @foreach ($ls_Productos as $producto)
                         @php  $nombre = $producto['NOM_PRODUCTO']; @endphp
-
-                        @foreach($ls_Producido as $index => $item)       
-                            @php 
-                                if ($index == $producto['COD_PRODUCTO']) {
-                                    foreach ($item as $centros) {            
-                                        foreach ($centros as $det) {
- 
-                                            $det_nombre     = $det['NOM_PRODUCTO'];
-                                            $producto_id    = $det['COD_PRODUCTO'];
-                                            $costo          = $det['CAN_PRECIO_TOTAL'];
-
-                                            $nro_mes      = $det["NRO_MES"];
-
-                                            if (!isset($CostoProducidoPorMes[$nro_mes])) { $CostoProducidoPorMes[$nro_mes] = 0; }                            
-                                            $CostoProducidoPorMes[$nro_mes] += $costo;
-                                            
-                                            if (!isset($CostoProducidoPorMesProducto[$producto_id][$nro_mes])) {
-                                                $CostoProducidoPorMesProducto[$producto_id][$nro_mes]['costo'] = 0;
-                                            }
-                                            $CostoProducidoPorMesProducto[$producto_id][$nro_mes]['costo'] += $costo;
-                                        }
-                                    }   
-                                } 
-                            @endphp   
-                        @endforeach   
                         <tr>
                             <td style="background-color: #00B050; color:#FFFFFF;">{{$nombre}}</td>  
                             @for ($i = 1; $i <= 12; $i++)                
@@ -660,10 +712,29 @@
                         </tr>
                     @endforeach      
                     <tr>
-                        <td></td>  
+                        <td style="font-weight:bold;">TOTAL KARDEX</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="font-weight:bold;text-align: right">{{ isset($CostoProducidoPorMes[$i]) ? $CostoProducidoPorMes[$i] : 0 }}</td>
-                            
+                            @php
+                                $totKx = $CostoProducidoPorMes[$i] ?? 0;
+                                $totCalc = $CostoCalculoProducidoPorMes[$i] ?? 0;
+                                $difKxCalc = abs($totKx - $totCalc);
+                                if ($i <= $max_mes) {
+                                    if ($difKxCalc >= 1.00) {
+                                        $bgCelda = 'background-color: #fca5a5; color: #991b1b;';
+                                        $tooltipVal = 'Diferencia mayor: S/. ' . number_format($difKxCalc, 4);
+                                    } elseif ($difKxCalc >= 0.01) {
+                                        $bgCelda = 'background-color: #D9DCC0; color: #166534;';
+                                        $tooltipVal = 'Diferencia por redondeo decimal: S/. ' . number_format($difKxCalc, 4);
+                                    } else {
+                                        $bgCelda = '';
+                                        $tooltipVal = 'Cuadrado';
+                                    }
+                                } else {
+                                    $bgCelda = '';
+                                    $tooltipVal = '';
+                                }
+                            @endphp
+                            <td style="font-weight:bold;text-align: right; {{ $bgCelda }}" title="{{ $tooltipVal }}">{{ isset($CostoProducidoPorMes[$i]) ? $CostoProducidoPorMes[$i] : 0 }}</td>
                         @endfor          
                     </tr>   
                     
@@ -684,68 +755,41 @@
                         </th>
                         @endfor 
                     </tr>    
-                    @php 
-                        $CostoCalculoProducidoPorMes = [];
-                        $CostoCalculoProducidoPorMesProducto = [];
-                    @endphp
-
                     @foreach ($ls_Productos as $producto)                     
                         @php  $nom = $producto['NOM_PRODUCTO']; @endphp
-                        
-                        @for ($i = 1; $i <= 12; $i++)      
-                                @php 
-                                    if ($i <= $max_mes) {
-                                        $sal_fin = isset($saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo']) ? $saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo']  : 0;
-                                        $sal_fin_mes_ant = isset($saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i-1]['costo']) ? $saldoFinalPorMesProducto[$producto['COD_PRODUCTO']][$i-1]['costo']  : 0;
-                                        $cos_ven = isset($VendidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']) ? $VendidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']  : 0;
-                                        $cos_sal = isset($SalidaOtrosPorMesProducto[$producto['COD_PRODUCTO']][$i]['costosalida']) ? $SalidaOtrosPorMesProducto[$producto['COD_PRODUCTO']][$i]['costosalida']  : 0;
-                                        $cos_ing_transf = isset($IngresoTransferenciaLocalMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']) ? $IngresoTransferenciaLocalMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']  : 0;
-                                        $cos_ing_otros = isset($OtrosIngresosMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']) ? $OtrosIngresosMesProducto[$producto['COD_PRODUCTO']][$i]['costo_ingreso']  : 0;
-
-                                        $sal_maq = isset($SalidaPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']) ? $SalidaPorMesProducto[$producto['COD_PRODUCTO']][$i]['costoventa']  : 0;
-                                    
-                                        $costo = ($sal_fin + $cos_ven + $sal_maq + $cos_sal - $cos_ing_transf - $cos_ing_otros); 
-                                        
-                                        $costo = $costo - $sal_fin_mes_ant;
-                                        
-                                        $salini_sum = collect(array_filter($ls_SaldoInicial, function($item) use ($producto) {
-                                            return $item['COD_PRODUCTO'] == $producto['COD_PRODUCTO'];
-                                        }))->sum('CAN_SALDO');
-                                        
-                                        if($i == 1){
-                                            $costo -= $salini_sum;
-                                        }
-                                        
-                                        if (stripos((string)$costo, 'e') !== false) {
-                                            $costo = sprintf('%.10f', $costo);
-                                        }
-                                    } else {
-                                        $costo = 0;
-                                    }
-                                    
-                                    if (!isset($CostoCalculoProducidoPorMes[$i])) { $CostoCalculoProducidoPorMes[$i] = 0; }                            
-                                    $CostoCalculoProducidoPorMes[$i] += $costo;
-
-                                    if (!isset($CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i])) {
-                                        $CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo'] = 0;
-                                    }
-                                    $CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo'] += $costo;
-                                @endphp
-                        @endfor  
                             <tr>
                                 <td style="background-color: #00B050; color:#FFFFFF;">{{$nom}}</td>                            
                                 @for ($i = 1; $i <= 12; $i++)                
                                     <td style="text-align: right"> 
                                         {{ isset($CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo']) ? $CostoCalculoProducidoPorMesProducto[$producto['COD_PRODUCTO']][$i]['costo'] : 0 }}
                                     </td>
-
                                 @endfor                             
                             </tr>  
                     @endforeach      
                     <tr>
-                        <td></td>  
+                        <td style="font-weight:bold;">TOTAL CÁLCULO</td>  
                         @for ($i = 1; $i <= 12; $i++)                
-                            <td style="font-weight:bold;text-align: right">{{ isset($CostoCalculoProducidoPorMes[$i]) ? $CostoCalculoProducidoPorMes[$i] : 0 }}</td>
+                            @php
+                                $totKx = $CostoProducidoPorMes[$i] ?? 0;
+                                $totCalc = $CostoCalculoProducidoPorMes[$i] ?? 0;
+                                $difKxCalc = abs($totKx - $totCalc);
+                                if ($i <= $max_mes) {
+                                    if ($difKxCalc >= 1.00) {
+                                        $bgCelda = 'background-color: #fca5a5; color: #991b1b;';
+                                        $tooltipVal = 'Diferencia mayor: S/. ' . number_format($difKxCalc, 4);
+                                    } elseif ($difKxCalc >= 0.01) {
+                                        $bgCelda = 'background-color: #D9DCC0; color: #166534;';
+                                        $tooltipVal = 'Diferencia por redondeo decimal: S/. ' . number_format($difKxCalc, 4);
+                                    } else {
+                                        $bgCelda = '';
+                                        $tooltipVal = 'Cuadrado';
+                                    }
+                                } else {
+                                    $bgCelda = '';
+                                    $tooltipVal = '';
+                                }
+                            @endphp
+                            <td style="font-weight:bold;text-align: right; {{ $bgCelda }}" title="{{ $tooltipVal }}">{{ isset($CostoCalculoProducidoPorMes[$i]) ? $CostoCalculoProducidoPorMes[$i] : 0 }}</td>
                          @endfor          
                     </tr>    
                     

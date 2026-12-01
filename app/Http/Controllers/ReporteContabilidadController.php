@@ -1058,6 +1058,7 @@ class ReporteContabilidadController extends Controller
          $datos = $modelo->selectRaw("*, MONTH(FEC_EMISION) as NRO_MES,
                                                 CASE OPERACION
                                                     WHEN 'CONSUMO PILADO' THEN 'SPR'
+                                                    WHEN 'CONSUMO POR PRODUCCION' THEN 'SPR'
                                                     WHEN 'CONSUMO POR UNIÓN DE LOTES' THEN 'SUN'
                                                     WHEN 'SALIDA DE ARROZ CASCARA UNION' THEN 'SUN'
                                                     WHEN 'INGRESO POR UNION DE LOTES' THEN 'IUN'
@@ -1067,6 +1068,8 @@ class ReporteContabilidadController extends Controller
                                                     WHEN 'INGRESO POR TRANSFERENCIA' THEN 'IOT'
                                                     WHEN 'LIQUIDACION COMPRA' THEN 'CLQ'
                                                     WHEN 'INGRESO DE ARROZ CASCARA' THEN 'CLQ'
+                                                    WHEN 'COMPRAS ARROZ CASCARA' THEN 'CLQ'
+                                                    WHEN 'COMPRA' THEN 'CLQ'
                                                     WHEN 'SALIDA POR EXTORNO' THEN 'SOT'
                                                     WHEN 'SALIDA POR TRANSFERENCIA' THEN 'SOT'
                                                     ELSE ''
@@ -1777,7 +1780,10 @@ class ReporteContabilidadController extends Controller
         try {
             $esPrimeraVezGuardado = true;
             // descomentar restuarr en 2 ------- no te olvidessss
-            for ($mes = 4; $mes <= 4; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
+            $mes_param = request()->get('mes');
+            $mes_inicio = !empty($mes_param) ? intval($mes_param) : 1;
+            $mes_fin = !empty($mes_param) ? intval($mes_param) : 1;
+            for ($mes = $mes_inicio; $mes <= $mes_fin; $mes++) {  /////////////// EN ABRIL CAMBIAR A KONDUU - EN CIXXXX ////////////////////
                 // Crear las fechas dinámicamente
                 $fecha_ini = date('Y-m-01', strtotime("$anio-$mes-01"));
                 $fecha_fin = date('Y-m-t', strtotime("$anio-$mes-01")); // último día del mes

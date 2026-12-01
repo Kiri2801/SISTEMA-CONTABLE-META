@@ -68,6 +68,9 @@
                         return $obj['COD_PRODUCTO'] === $index;
                     });
                     usort($ls_producto, function ($a, $b) use ($codProceso) {
+                        if (isset($a['ID']) && isset($b['ID'])) {
+                            return ($a['ID'] <=> $b['ID']);
+                        }
                         if (($codProceso ?? '') === 'CASCARA_UNION' || ($codProceso ?? '') === 'CASCARA') {
                             $fA = substr($a['FEC_EMISION'] ?? '', 0, 10);
                             $fB = substr($b['FEC_EMISION'] ?? '', 0, 10);
@@ -154,8 +157,14 @@
 
                             }else{                    
                                 $saldos_por_centro[$c_id]['can'] -= $item["CAN_PRODUCTO"];
-                                $cos_sal = $saldos_por_centro[$c_id]['cos'];
-                                $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+                                $esTransfSal = ($tipo === 'SOT' || stripos($item['OPERACION'] ?? '', 'TRANSFERENCIA') !== false);
+                                if ($esTransfSal && floatval($item['CAN_PRECIO_COSTO'] ?? 0) > 0) {
+                                    $cos_sal = floatval($item['CAN_PRECIO_COSTO']);
+                                    $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+                                } else {
+                                    $cos_sal = $saldos_por_centro[$c_id]['cos'];
+                                    $tot_sal = $item["CAN_PRODUCTO"] * $cos_sal;
+                                }
                                 
                                 if (abs($saldos_por_centro[$c_id]['can']) < 0.00001) {
                                     $saldos_por_centro[$c_id]['can'] = 0;

@@ -147,6 +147,7 @@ trait CostoProduccionRecalculoTraits
               AND (
                     CASE 
                         WHEN ? = 'IACHEM0000010394' AND ? = 'CEN0000000000002' THEN 'MEZCLAARTESANAL'
+                        WHEN REPLACE(c.PROCESO, ' ', '') IN ('CIF', 'ACTIVOS') THEN 'PILADO'
                         ELSE REPLACE(c.PROCESO, ' ', '')
                     END = IIF(? <> '', REPLACE(?, ' ', ''), REPLACE(c.PROCESO, ' ', ''))
               )

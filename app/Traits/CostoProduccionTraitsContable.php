@@ -220,7 +220,8 @@ trait CostoProduccionTraitsContable
         $stmt   =   DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ObtenerCostoUnionKxCtble @COD_LOTE = ?');                
         $stmt->bindParam(1, $row['COD_LOTE']  ,PDO::PARAM_STR);    
         $stmt->execute();
-        return $stmt;
+        $resultado = $stmt->fetch(PDO::FETCH_OBJ);
+        return $resultado;
     }
     
 

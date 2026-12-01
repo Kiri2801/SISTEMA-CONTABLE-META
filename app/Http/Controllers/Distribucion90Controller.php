@@ -224,14 +224,22 @@ class Distribucion90Controller extends Controller
     {
         $query = "
             SELECT 
-                t1.servicio,
+                CASE 
+                    WHEN ISNULL(t1.servicio, '') <> '' THEN LTRIM(RTRIM(t1.servicio))
+                    WHEN t1.tipo_det = 'DEP' THEN 'DEPRECIACIÓN'
+                    WHEN t1.tipo_det = 'ENE' THEN 'ENERGÍA ELÉCTRICA'
+                    WHEN t1.tipo_det = 'ENV' THEN 'ENVASES'
+                    ELSE ISNULL(NULLIF(LTRIM(RTRIM(t1.tipo_det)), ''), 'OTROS CIF')
+                END as servicio,
                 ISNULL(NULLIF(LTRIM(RTRIM(prd.TXT_PROCESO_GEN)), ''), 'SIN_PROCESO') as proceso,
                 SUM(t1.valor) as total_costo
             FROM WEB.COSTO_PRODUCCION_DETALLE t1 WITH (NOLOCK)
             INNER JOIN PRD.PRODUCCION prd WITH (NOLOCK) ON t1.produccion_id = prd.COD_PRODUCCION
+            LEFT JOIN ALM.PRODUCTO P WITH (NOLOCK) ON t1.producto_id = P.COD_PRODUCTO
             WHERE t1.activo = 1
               AND t1.tipo = 'CP'
-              AND ISNULL(t1.servicio, '') <> ''
+              AND t1.tipo_det NOT IN ('MPR', 'MNO', 'MANO_OBRA')
+              AND (t1.producto_id <> 'PRD0000000002138' AND ISNULL(P.NOM_PRODUCTO, '') NOT LIKE '%CASCARILLA%')
               AND prd.COD_EMPR = ?
               AND t1.fecha BETWEEN ? AND ?
         ";
@@ -243,7 +251,16 @@ class Distribucion90Controller extends Controller
             $params[] = $cod_centro;
         }
 
-        $query .= " GROUP BY t1.servicio, prd.TXT_PROCESO_GEN ORDER BY t1.servicio ASC, prd.TXT_PROCESO_GEN ASC";
+        $query .= " GROUP BY 
+                        CASE 
+                            WHEN ISNULL(t1.servicio, '') <> '' THEN LTRIM(RTRIM(t1.servicio))
+                            WHEN t1.tipo_det = 'DEP' THEN 'DEPRECIACIÓN'
+                            WHEN t1.tipo_det = 'ENE' THEN 'ENERGÍA ELÉCTRICA'
+                            WHEN t1.tipo_det = 'ENV' THEN 'ENVASES'
+                            ELSE ISNULL(NULLIF(LTRIM(RTRIM(t1.tipo_det)), ''), 'OTROS CIF')
+                        END, 
+                        prd.TXT_PROCESO_GEN 
+                    ORDER BY servicio ASC, prd.TXT_PROCESO_GEN ASC";
 
         $rows = DB::connection('sqlsrv')->select($query, $params);
 
@@ -344,16 +361,42 @@ class Distribucion90Controller extends Controller
             SELECT 
                 prd.COD_CENTRO,
                 ISNULL(NULLIF(LTRIM(RTRIM(prd.TXT_PROCESO_GEN)), ''), 'SIN_PROCESO') as proceso,
-                SUM(CASE WHEN t1.tipo_det = 'MPR' THEN t1.valor ELSE 0 END) as val_mp,
-                SUM(CASE WHEN t1.tipo_det IN ('MNO', 'MANO_OBRA') THEN t1.valor ELSE 0 END) as val_mo,
-                SUM(CASE WHEN ISNULL(t1.servicio, '') <> '' THEN t1.valor ELSE 0 END) as val_cif,
                 SUM(
-                    (CASE WHEN t1.tipo_det = 'MPR' THEN t1.valor ELSE 0 END) +
+                    CASE 
+                        -- En PILADO (y procesos productivos), la columna MP solo considera productos CASCARA o CÁSCARA
+                        WHEN t1.tipo_det = 'MPR' AND (UPPER(P.NOM_PRODUCTO) LIKE '%CASCARA%' OR UPPER(P.NOM_PRODUCTO) LIKE '%CÁSCARA%')
+                         AND (t1.producto_id <> 'PRD0000000002138' AND ISNULL(P.NOM_PRODUCTO, '') NOT LIKE '%CASCARILLA%')
+                            THEN t1.valor
+                        ELSE 0 
+                    END
+                ) as val_mp,
+                SUM(CASE WHEN t1.tipo_det IN ('MNO', 'MANO_OBRA') THEN t1.valor ELSE 0 END) as val_mo,
+                SUM(
+                    CASE 
+                        WHEN t1.tipo_det NOT IN ('MPR', 'MNO', 'MANO_OBRA') 
+                         AND (t1.producto_id <> 'PRD0000000002138' AND ISNULL(P.NOM_PRODUCTO, '') NOT LIKE '%CASCARILLA%')
+                            THEN t1.valor 
+                        ELSE 0 
+                    END
+                ) as val_cif,
+                SUM(
+                    (CASE 
+                        WHEN t1.tipo_det = 'MPR' AND (UPPER(P.NOM_PRODUCTO) LIKE '%CASCARA%' OR UPPER(P.NOM_PRODUCTO) LIKE '%CÁSCARA%')
+                         AND (t1.producto_id <> 'PRD0000000002138' AND ISNULL(P.NOM_PRODUCTO, '') NOT LIKE '%CASCARILLA%')
+                            THEN t1.valor
+                        ELSE 0 
+                    END) +
                     (CASE WHEN t1.tipo_det IN ('MNO', 'MANO_OBRA') THEN t1.valor ELSE 0 END) +
-                    (CASE WHEN ISNULL(t1.servicio, '') <> '' THEN t1.valor ELSE 0 END)
+                    (CASE 
+                        WHEN t1.tipo_det NOT IN ('MPR', 'MNO', 'MANO_OBRA') 
+                         AND (t1.producto_id <> 'PRD0000000002138' AND ISNULL(P.NOM_PRODUCTO, '') NOT LIKE '%CASCARILLA%')
+                            THEN t1.valor 
+                        ELSE 0 
+                    END)
                 ) as total_elemento
             FROM WEB.COSTO_PRODUCCION_DETALLE t1 WITH (NOLOCK)
             INNER JOIN PRD.PRODUCCION prd WITH (NOLOCK) ON t1.produccion_id = prd.COD_PRODUCCION
+            LEFT JOIN ALM.PRODUCTO P WITH (NOLOCK) ON t1.producto_id = P.COD_PRODUCTO
             WHERE t1.activo = 1
               AND t1.tipo = 'CP'
               AND prd.COD_EMPR = ?
@@ -367,7 +410,10 @@ class Distribucion90Controller extends Controller
             $params[] = $cod_centro;
         }
 
-        $query .= " GROUP BY prd.COD_CENTRO, prd.TXT_PROCESO_GEN ORDER BY prd.TXT_PROCESO_GEN ASC, prd.COD_CENTRO ASC";
+        $query .= " GROUP BY 
+                        prd.COD_CENTRO, 
+                        ISNULL(NULLIF(LTRIM(RTRIM(prd.TXT_PROCESO_GEN)), ''), 'SIN_PROCESO')
+                    ORDER BY proceso ASC, prd.COD_CENTRO ASC";
 
         $rows = DB::connection('sqlsrv')->select($query, $params);
 
@@ -426,8 +472,11 @@ class Distribucion90Controller extends Controller
                 'total'   => ['mp' => 0.0, 'mo' => 0.0, 'cif' => 0.0, 'total' => 0.0]
             ];
 
+            // Requerimiento contable: Solo PILADO registra Materia Prima (MP), para los demás procesos se asigna 0
+            $tieneMp = in_array(strtoupper(trim($proc)), ['PILADO']);
+
             foreach ($centros_activos as $cId => $cNom) {
-                $mp  = $raw[$proc][$cId]['mp'] ?? 0.0;
+                $mp  = $tieneMp ? ($raw[$proc][$cId]['mp'] ?? 0.0) : 0.0;
                 $mo  = $raw[$proc][$cId]['mo'] ?? 0.0;
                 $cif = $raw[$proc][$cId]['cif'] ?? 0.0;
                 $tot = $mp + $mo + $cif;

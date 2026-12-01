@@ -53,14 +53,9 @@ trait EcuacionCostoVentaTraits
                                 'REPROCESO',
                                 'COMERCIALIZACION',
                                 'IMPORTACION',
-                                'TEMPORAL',
-                                'TRANSITO_PILADO',
                                 'TEMPORAL_PILADO',
-                                'TRANSITO_COMERCIALIZACION',
                                 'TEMPORAL_COMERCIALIZACION',
-                                'TRANSITO_MEZCLAARTESANAL',
                                 'TEMPORAL_MEZCLAARTESANAL',
-                                'TRANSITO_REPROCESO',
                                 'TEMPORAL_REPROCESO',
                                 'COMPACTADO',
                                 'CASCARILLA');
@@ -69,6 +64,7 @@ trait EcuacionCostoVentaTraits
         $dSaldoFinal = [];
         $total_proceso = [];
         $materia_prima = [];
+        $materia_prima_proceso = [];
         $mano_obra = [];
         $cif = [];
         $g_SalidaDeMaquila = [];
@@ -130,8 +126,14 @@ trait EcuacionCostoVentaTraits
             }
 
             if ($tipo_det === 'MPR' || $isCascarillaDetectada) {
-                if (!isset($materia_prima[$procDestino][$nmes])) { $materia_prima[$procDestino][$nmes] = 0; }
-                $materia_prima[$procDestino][$nmes] += $val;
+                // Requerimiento contable: la fila Materia Prima solo debe llenar cuando el proceso es PILADO, los demas no
+                if ($esProcPilado) {
+                    if (!isset($materia_prima[$procDestino][$nmes])) { $materia_prima[$procDestino][$nmes] = 0; }
+                    $materia_prima[$procDestino][$nmes] += $val;
+                } else {
+                    if (!isset($materia_prima_proceso[$procDestino][$nmes])) { $materia_prima_proceso[$procDestino][$nmes] = 0; }
+                    $materia_prima_proceso[$procDestino][$nmes] += $val;
+                }
             } elseif ($tipo_det === 'MNO' || $tipo_det === 'MANO_OBRA') {
                 if (!isset($mano_obra[$procDestino][$nmes])) { $mano_obra[$procDestino][$nmes] = 0; }
                 $mano_obra[$procDestino][$nmes] += $val;
@@ -175,6 +177,30 @@ trait EcuacionCostoVentaTraits
                 $proceso        = trim($item['PROCESO']);
                 $proceso_ingreso = trim($item['PROCESO_INGRESO']);
                 $g_IngresoDeMaquila[$proceso][$proceso_ingreso][] = $item;    
+            }
+
+            // Sincronizar TRANSFERENCIA PARA PRODUCCION con la Materia Prima real para procesos que no son PILADO
+            if ($codProceso !== 'PILADO' && isset($materia_prima_proceso[$codProceso])) {
+                foreach ($materia_prima_proceso[$codProceso] as $m => $val_mp) {
+                    $found = false;
+                    if (isset($g_IngresoDeMaquila[$codProceso]['TRANSFERENCIA PARA PRODUCCION'])) {
+                        foreach ($g_IngresoDeMaquila[$codProceso]['TRANSFERENCIA PARA PRODUCCION'] as &$det) {
+                            if ((int)$det['NRO_MES'] === $m) {
+                                $det['CAN_PRECIO_TOTAL'] = $val_mp;
+                                $found = true;
+                            }
+                        }
+                        unset($det);
+                    }
+                    if (!$found) {
+                        $g_IngresoDeMaquila[$codProceso]['TRANSFERENCIA PARA PRODUCCION'][] = [
+                            'PROCESO' => $codProceso,
+                            'PROCESO_INGRESO' => 'TRANSFERENCIA PARA PRODUCCION',
+                            'NRO_MES' => $m,
+                            'CAN_PRECIO_TOTAL' => $val_mp
+                        ];
+                    }
+                }
             }
 
             if (in_array($codProceso, ['AÑEJAMIENTO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'PILADO', 'REPROCESO', 'COMPACTADO'])) {

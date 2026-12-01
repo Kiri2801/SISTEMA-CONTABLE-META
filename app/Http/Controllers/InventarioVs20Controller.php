@@ -278,27 +278,27 @@ class InventarioVs20Controller extends Controller
 
             switch ($info['tipo']) {
                 case 'mercaderia':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['COMERCIALIZACION', 'IMPORTACION']);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['COMERCIALIZACION', 'IMPORTACION'], false, false, false, '', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'fertilizante_merc':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['FERTILIZANTES']);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['FERTILIZANTES'], false, false, false, '', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
@@ -309,7 +309,7 @@ class InventarioVs20Controller extends Controller
 
                 case 'pilado':
                     // Saldo Kardex físico (considera ingresos con operación PILADO como Compras y solo VENTAS en Sal. Kardex)
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'TEMPORAL_PILADO', 'TEMPORAL_REPROCESO', 'TEMPORAL_MEZCLAINDUSTRIAL', 'TEMPORAL_MEZCLAARTESANAL'], false, false, true, '', true, true);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['PILADO', 'AÑEJAMIENTO', 'REPROCESO', 'EMBOLSADO', 'MEZCLAARTESANAL', 'MEZCLAINDUSTRIAL', 'TEMPORAL', 'TEMPORAL_PILADO', 'TEMPORAL_REPROCESO', 'TEMPORAL_MEZCLAINDUSTRIAL', 'TEMPORAL_MEZCLAARTESANAL'], false, false, true, '', true, true, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
 
@@ -319,42 +319,42 @@ class InventarioVs20Controller extends Controller
                     $soles_compras = $res['soles_compras'] + $valor_agregado_internos;
                     $soles_internos = 0.00;
                     $soles_ingresos = $soles_compras;
-                    $soles_ventas = $res['soles_ventas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
                     $soles_internas = 0.00;
-                    $soles_salidas = $soles_ventas;
+                    $soles_salidas = $res['soles_ventas'];
                     $soles_ht = $res['soles'];
 
                     break;
 
                 case 'pacas_cascarilla':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['CASCARILLA', 'COMPACTADO']);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['CASCARILLA', 'COMPACTADO'], false, false, false, '', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'arroz_cascara':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['CASCARA', 'CASCARA_UNION'], true);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['CASCARA', 'CASCARA_UNION'], true, false, false, '', false, false, true, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'materiales_aux':
-                    $res1 = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000005');
-                    $res2 = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000076');
+                    $res1 = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000005', [], false, false, false, '', false, false, false, $fecha_desde);
+                    $res2 = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000076', [], false, false, false, '', false, false, false, $fecha_desde);
 
                     // Saldo Inicial obtenido desde tb_SaldoDocMatAux filtrado por empresa
                     $saldo_ini_mat_aux = DB::connection('sqlsrv')->selectOne("
@@ -402,11 +402,11 @@ class InventarioVs20Controller extends Controller
                     $unidades = $unidades_ini_mat + $unidades_compras_mat + ($res1['unidades'] + $res2['unidades']) - $unidades_consumo_mat;
                     $soles_ini = $soles_ini_mat + ($res1['soles_ini'] + $res2['soles_ini']);
                     $soles_compras = $soles_compras_mat;
-                    $soles_internos = $res1['soles_internos'] + $res2['soles_internos'];
-                    $soles_ingresos = $soles_compras + $soles_internos;
+                    $soles_internos = $res1['soles_internos_periodo'] + $res2['soles_internos_periodo'];
+                    $soles_ingresos = $soles_compras + ($res1['soles_internos'] + $res2['soles_internos']);
                     $soles_ventas = $soles_consumo_mat;
-                    $soles_internas = $res1['soles_internas'] + $res2['soles_internas'];
-                    $soles_salidas = $soles_ventas + $soles_internas;
+                    $soles_internas = $res1['soles_internas_periodo'] + $res2['soles_internas_periodo'];
+                    $soles_salidas = $soles_ventas + ($res1['soles_internas'] + $res2['soles_internas']);
                     $soles_ht = $soles_ini + $soles_ingresos - $soles_salidas;
                     break;
 
@@ -415,80 +415,80 @@ class InventarioVs20Controller extends Controller
                     break;
 
                 case 'suministros':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000002');
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000002', [], false, false, false, '', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'repuestos':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000064');
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000064', [], false, false, false, '', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'envases':
                     // Exclusivo para este reporte de Inventario vs 20 (Cuenta 261111): considera ENVASES, COMPRAS_ENVASES y COMPRA_ENVASES
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['ENVASES', 'COMPRAS_ENVASES']);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['ENVASES', 'COMPRAS_ENVASES'], false, false, false, '', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'bobinas':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['BOBINAS'], false, false, false, 'FAM0000000000068');
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['BOBINAS'], false, false, false, 'FAM0000000000068', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'sacos_segunda':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['COSECHEROS']);
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, '', ['COSECHEROS'], false, false, false, '', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
 
                 case 'embalajes':
-                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000068');
+                    $res = $this->obtenerSaldoKardex($fecha_hasta, $cod_empr, 'FAM0000000000068', [], false, false, false, '', false, false, false, $fecha_desde);
                     $unidades = $res['unidades'];
                     $soles_ini = $res['soles_ini'];
                     $soles_compras = $res['soles_compras'];
-                    $soles_internos = $res['soles_internos'];
+                    $soles_internos = $res['soles_internos_periodo'];
                     $soles_ingresos = $res['soles_ingresos'];
-                    $soles_ventas = $res['soles_ventas'];
-                    $soles_internas = $res['soles_internas'];
+                    $soles_ventas = $res['soles_ventas_periodo'];
+                    $soles_internas = $res['soles_internas_periodo'];
                     $soles_salidas = $res['soles_salidas'];
                     $soles_ht = $res['soles'];
                     break;
@@ -544,7 +544,7 @@ class InventarioVs20Controller extends Controller
         return $result;
     }
 
-    private function obtenerSaldoKardex($fecha_hasta, $cod_empr, $familia_id = '', $tipo_kx_array = [], $excluir_transito = false, $solo_transito = false, $incluir_sacos_50 = false, $excluir_familia_id = '', $considerar_pilado_como_compra = false, $solo_ventas_en_salida_kardex = false)
+    private function obtenerSaldoKardex($fecha_hasta, $cod_empr, $familia_id = '', $tipo_kx_array = [], $excluir_transito = false, $solo_transito = false, $incluir_sacos_50 = false, $excluir_familia_id = '', $considerar_pilado_como_compra = false, $solo_ventas_en_salida_kardex = false, $es_arroz_cascara = false, $fecha_desde_internos = '')
     {
         // 1. OBTENER SALDO INICIAL AL 2025-12-31 (desde la tabla WEB.kardex_saldo)
         $fec_inv_ini = '2025-12-31';
@@ -592,9 +592,23 @@ class InventarioVs20Controller extends Controller
             $cond_compras = "($cond_compras OR LTRIM(RTRIM(t1.OPERACION)) = 'PILADO' OR (t1.OPERACION LIKE '%NOTA%' AND t1.TIPO = 'E'))";
         }
 
-        $cond_ventas = "(((t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '') OR (t1.OPERACION LIKE '%VENTA%')) OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%'))";
+        // Para la cuenta 241111 (Arroz Cáscara), las salidas por transferencia llevan guía en NRO_SERIE pero son movimientos internos entre almacenes/sedes, no ventas externas
+        $filtro_transferencia_cascara = ($es_arroz_cascara || in_array('CASCARA', $tipo_kx_array)) ? " AND t1.OPERACION NOT LIKE '%TRANSFERENCIA%'" : "";
+        $cond_ventas = "(((t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> ''" . $filtro_transferencia_cascara . ") OR (t1.OPERACION LIKE '%VENTA%')) OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%'))";
         if ($solo_ventas_en_salida_kardex) {
             $cond_ventas = "(t1.OPERACION LIKE '%VENTA%')";
+        }
+
+        $select_internos_periodo = '';
+        $params_mov = [];
+        if ($fecha_desde_internos !== '') {
+            $select_internos_periodo = ",
+                SUM(CASE WHEN t1.FEC_EMISION >= ? AND t1.TIPO = 'E' AND NOT $cond_compras THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_internos_periodo,
+                SUM(CASE WHEN t1.FEC_EMISION >= ? AND t1.TIPO = 'S' AND $cond_ventas THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_ventas_periodo,
+                SUM(CASE WHEN t1.FEC_EMISION >= ? AND t1.TIPO = 'S' AND NOT $cond_ventas THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_internas_periodo";
+            $params_mov[] = $fecha_desde_internos;
+            $params_mov[] = $fecha_desde_internos;
+            $params_mov[] = $fecha_desde_internos;
         }
 
         $query_mov = "
@@ -608,6 +622,7 @@ class InventarioVs20Controller extends Controller
                 SUM(CASE WHEN t1.TIPO = 'S' AND $cond_ventas THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_ventas,
                 SUM(CASE WHEN t1.TIPO = 'S' AND NOT $cond_ventas THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_internas,
                 SUM(CASE WHEN t1.TIPO = 'S' THEN CAST(t1.CAN_PRODUCTO AS FLOAT) * CAST(t1.CAN_PRECIO_COSTO AS FLOAT) ELSE 0 END) AS soles_salidas
+                $select_internos_periodo
             FROM ALM.REGISTRO_KARDEX(NOLOCK) t1
             INNER JOIN ALM.PRODUCTO t2 ON t1.COD_PRODUCTO = t2.COD_PRODUCTO
             LEFT JOIN ALM.ALMACEN A ON t1.COD_ALMACEN = A.COD_ALMACEN
@@ -616,7 +631,8 @@ class InventarioVs20Controller extends Controller
               AND t1.COD_ACTIVO = 1
         ";
 
-        $params_mov = [$cod_empr, $fecha_hasta];
+        $params_mov[] = $cod_empr;
+        $params_mov[] = $fecha_hasta;
 
         if ($familia_id !== '') {
             $query_mov .= " AND t2.COD_CATEGORIA_FAMILIA = ?";
@@ -648,9 +664,12 @@ class InventarioVs20Controller extends Controller
         $unidades_mov = floatval($row_mov->unidades_mov ?? 0.00);
         $soles_compras = floatval($row_mov->soles_compras ?? 0.00);
         $soles_internos = floatval($row_mov->soles_internos ?? 0.00);
+        $soles_internos_periodo = ($fecha_desde_internos !== '') ? floatval($row_mov->soles_internos_periodo ?? 0.00) : $soles_internos;
         $soles_ingresos = floatval($row_mov->soles_ingresos ?? 0.00);
         $soles_ventas = floatval($row_mov->soles_ventas ?? 0.00);
+        $soles_ventas_periodo = ($fecha_desde_internos !== '') ? floatval($row_mov->soles_ventas_periodo ?? 0.00) : $soles_ventas;
         $soles_internas = floatval($row_mov->soles_internas ?? 0.00);
+        $soles_internas_periodo = ($fecha_desde_internos !== '') ? floatval($row_mov->soles_internas_periodo ?? 0.00) : $soles_internas;
         $soles_salidas = floatval($row_mov->soles_salidas ?? 0.00);
 
         $soles_mov = $soles_ingresos - $soles_salidas;
@@ -725,9 +744,12 @@ class InventarioVs20Controller extends Controller
             'soles_ini' => $soles_ini,
             'soles_compras' => $soles_compras,
             'soles_internos' => $soles_internos,
+            'soles_internos_periodo' => $soles_internos_periodo,
             'soles_ingresos' => $soles_ingresos,
             'soles_ventas' => $soles_ventas,
+            'soles_ventas_periodo' => $soles_ventas_periodo,
             'soles_internas' => $soles_internas,
+            'soles_internas_periodo' => $soles_internas_periodo,
             'soles_salidas' => $soles_salidas,
             'soles' => $soles
         ];
@@ -1326,13 +1348,20 @@ class InventarioVs20Controller extends Controller
             WHERE t1.COD_EMPR = ?
               AND t1.FEC_EMISION BETWEEN ? AND ?
               AND t1.COD_ACTIVO = 1
+              AND t1.TIPO = 'S'
               AND " . ($cuenta === '211111'
-                  ? "(t1.TIPO = 'S' AND t1.OPERACION LIKE '%VENTA%')"
-                  : "(
-                      (t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
-                      OR (t1.OPERACION LIKE '%VENTA%')
-                      OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%')
-                  )") . "
+                  ? "(t1.OPERACION LIKE '%VENTA%')"
+                  : ($cuenta === '241111'
+                      ? "(
+                          (t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '' AND t1.OPERACION NOT LIKE '%TRANSFERENCIA%')
+                          OR (t1.OPERACION LIKE '%VENTA%')
+                          OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%')
+                      )"
+                      : "(
+                          (t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
+                          OR (t1.OPERACION LIKE '%VENTA%')
+                          OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%')
+                      )")) . "
         ";
 
         $params_ventas = [$empresa_id, $fechainicio, $fechafin];
@@ -1670,11 +1699,17 @@ class InventarioVs20Controller extends Controller
               AND t1.TIPO = 'S'
               AND " . ($cuenta === '211111'
                   ? "NOT (t1.OPERACION LIKE '%VENTA%')"
-                  : "NOT (
-                      (t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
-                      OR (t1.OPERACION LIKE '%VENTA%')
-                      OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%')
-                  )") . "
+                  : ($cuenta === '241111'
+                      ? "NOT (
+                          (t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '' AND t1.OPERACION NOT LIKE '%TRANSFERENCIA%')
+                          OR (t1.OPERACION LIKE '%VENTA%')
+                          OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%')
+                      )"
+                      : "NOT (
+                          (t1.NRO_SERIE IS NOT NULL AND LTRIM(RTRIM(t1.NRO_SERIE)) <> '')
+                          OR (t1.OPERACION LIKE '%VENTA%')
+                          OR (t1.OPERACION LIKE '%CONSUMO%' AND t1.OPERACION NOT LIKE '%UNIÓN%' AND t1.OPERACION NOT LIKE '%UNION%')
+                      )")) . "
         ";
 
         $params_internas = [$empresa_id, $fechainicio, $fechafin];

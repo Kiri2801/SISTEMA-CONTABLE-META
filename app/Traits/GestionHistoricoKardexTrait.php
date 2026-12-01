@@ -116,10 +116,15 @@ trait GestionHistoricoKardexTrait
             $whereCentroAlm = " AND COD_CENTRO IN ('$centroList')";
         }
 
-        // Si se procesa SOLO MAQUILAS, no tocar ni sobreescribir los saldos ya calculados de Cáscara
-        $filtroCascaraAlm = ($tipo_proceso === 'MAQUILAS')
-            ? " AND COD_PRODUCTO NOT IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046') AND ISNULL(NOM_MAQ, '') NOT IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO')"
-            : "";
+        // Si se procesa SOLO MAQUILAS, no tocar ni sobreescribir los saldos ya calculados de Cáscara.
+        // Si se procesa SOLO CASCARA, solo tocar los saldos de Cáscara y preservar los de PT/Maquilas.
+        if ($tipo_proceso === 'MAQUILAS') {
+            $filtroCascaraAlm = " AND COD_PRODUCTO NOT IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046') AND ISNULL(NOM_MAQ, '') NOT IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO')";
+        } elseif ($tipo_proceso === 'CASCARA') {
+            $filtroCascaraAlm = " AND (COD_PRODUCTO IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046') OR ISNULL(NOM_MAQ, '') IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO'))";
+        } else {
+            $filtroCascaraAlm = "";
+        }
 
         // 1. Limpiar registros actuales en ALM.SALDO_INICIAL_KARDEX para las empresas/centros
         DB::connection('sqlsrv')->statement("
@@ -155,9 +160,13 @@ trait GestionHistoricoKardexTrait
             $whereCentroWeb = " AND centro_id IN ('$centroList')";
         }
 
-        $filtroCascaraWeb = ($tipo_proceso === 'MAQUILAS')
-            ? " AND ISNULL(proceso, '') NOT IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO') AND producto_id NOT IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046')"
-            : "";
+        if ($tipo_proceso === 'MAQUILAS') {
+            $filtroCascaraWeb = " AND ISNULL(proceso, '') NOT IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO') AND producto_id NOT IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046')";
+        } elseif ($tipo_proceso === 'CASCARA') {
+            $filtroCascaraWeb = " AND (ISNULL(proceso, '') IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO') OR producto_id IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046'))";
+        } else {
+            $filtroCascaraWeb = "";
+        }
 
         DB::connection('sqlsrv')->statement("
             DELETE FROM WEB.kardex_saldo
@@ -202,10 +211,15 @@ trait GestionHistoricoKardexTrait
             $whereCentroAlm = " AND COD_CENTRO IN ('$centroList')";
         }
 
-        // Si se procesa SOLO MAQUILAS, preservar los registros ya costeados de Arroz Cáscara en ALM.REGISTRO_KARDEX
-        $filtroCascaraKx = ($tipo_proceso === 'MAQUILAS')
-            ? " AND COD_PRODUCTO NOT IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046') AND ISNULL(TIPO_KX, '') NOT IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO')"
-            : "";
+        // Si se procesa SOLO MAQUILAS, preservar los registros ya costeados de Arroz Cáscara en ALM.REGISTRO_KARDEX.
+        // Si se procesa SOLO CASCARA, limpiar únicamente los registros de Arroz Cáscara y preservar PT/Maquilas.
+        if ($tipo_proceso === 'MAQUILAS') {
+            $filtroCascaraKx = " AND COD_PRODUCTO NOT IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046') AND ISNULL(TIPO_KX, '') NOT IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO')";
+        } elseif ($tipo_proceso === 'CASCARA') {
+            $filtroCascaraKx = " AND (COD_PRODUCTO IN (SELECT COD_PRODUCTO FROM ALM.PRODUCTO (NOLOCK) WHERE COD_CATEGORIA_FAMILIA = 'FAM0000000000046') OR ISNULL(TIPO_KX, '') IN ('CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO'))";
+        } else {
+            $filtroCascaraKx = "";
+        }
 
         // 1. Eliminar del periodo en ALM.REGISTRO_KARDEX
         DB::connection('sqlsrv')->statement("
@@ -232,27 +246,29 @@ trait GestionHistoricoKardexTrait
             {$whereEmprWeb} {$whereCentroWeb};
         ");
 
-        // 3. Eliminar del periodo en WEB.costo_produccion_detalle
-        // Se eliminan los registros del rango de fechas de las órdenes correspondientes a las empresas/centros
-        $whereProdCpd = "";
-        if (!empty($aEmpresa) || !empty($aCentro)) {
-            $whereProdCpd = " AND (
-                produccion_id IN (
-                    SELECT COD_PRODUCCION FROM PRD.REGISTRO_PRODUCCION WITH (NOLOCK)
-                    WHERE 1=1 {$whereEmprAlm} {$whereCentroAlm}
-                )
-                OR produccion_id IN (
-                    SELECT COD_ORDEN FROM CMP.ORDEN WITH (NOLOCK)
-                    WHERE 1=1 {$whereEmprAlm} {$whereCentroAlm}
-                )
-            )";
-        }
+        // 3. Eliminar del periodo en WEB.costo_produccion_detalle (solo cuando se procesan MAQUILAS o COMPLETO; nunca cuando es solo CASCARA)
+        if ($tipo_proceso !== 'CASCARA') {
+            // Se eliminan los registros del rango de fechas de las órdenes correspondientes a las empresas/centros
+            $whereProdCpd = "";
+            if (!empty($aEmpresa) || !empty($aCentro)) {
+                $whereProdCpd = " AND (
+                    produccion_id IN (
+                        SELECT COD_PRODUCCION FROM PRD.REGISTRO_PRODUCCION WITH (NOLOCK)
+                        WHERE 1=1 {$whereEmprAlm} {$whereCentroAlm}
+                    )
+                    OR produccion_id IN (
+                        SELECT COD_ORDEN FROM CMP.ORDEN WITH (NOLOCK)
+                        WHERE 1=1 {$whereEmprAlm} {$whereCentroAlm}
+                    )
+                )";
+            }
 
-        DB::connection('sqlsrv')->statement("
-            DELETE FROM WEB.costo_produccion_detalle
-            WHERE fecha >= '{$fecha_ini}' AND fecha <= '{$fecha_fin}'
-            {$whereProdCpd};
-        ");
+            DB::connection('sqlsrv')->statement("
+                DELETE FROM WEB.costo_produccion_detalle
+                WHERE fecha >= '{$fecha_ini}' AND fecha <= '{$fecha_fin}'
+                {$whereProdCpd};
+            ");
+        }
 
         return true;
     }
@@ -286,6 +302,58 @@ trait GestionHistoricoKardexTrait
         $this->homologarTransferenciasKardexDatos();
 
         return $accionSaldos;
+    }
+
+    /**
+     * Al finalizar exitosamente el procesamiento de un mes, elimina los respaldos históricos
+     * de los meses posteriores (MES_HISTORIA >= $mes + 1) para evitar arrastres obsoletos
+     * y guarda el cierre recién calculado como nuevo histórico inicial del mes siguiente.
+     */
+    public function actualizarHistoricoMesSiguiente($mes, $anio, $aEmpresa = [], $aCentro = [])
+    {
+        $nro_mes  = (int)$mes;
+        $nro_anio = (int)$anio;
+
+        if ($nro_mes < 1 || $nro_mes >= 12) {
+            return false;
+        }
+
+        // Reconectar para evitar pérdida de conexión ODBC tras procesos largos
+        DB::reconnect('sqlsrv');
+
+        $mesSiguiente = $nro_mes + 1;
+
+        $whereEmprAlm = "";
+        $whereCentroAlm = "";
+        $whereEmprWeb = "";
+        $whereCentroWeb = "";
+
+        if (!empty($aEmpresa) && is_array($aEmpresa)) {
+            $emprList = implode("','", array_map('trim', $aEmpresa));
+            $whereEmprAlm = " AND COD_EMPR IN ('$emprList')";
+            $whereEmprWeb = " AND empresa_id IN ('$emprList')";
+        }
+        if (!empty($aCentro) && is_array($aCentro)) {
+            $centroList = implode("','", array_map('trim', $aCentro));
+            $whereCentroAlm = " AND COD_CENTRO IN ('$centroList')";
+            $whereCentroWeb = " AND centro_id IN ('$centroList')";
+        }
+
+        // Eliminar históricos obsoletos del mes siguiente en adelante (>= $mes + 1)
+        DB::connection('sqlsrv')->statement("
+            DELETE FROM ALM.SALDO_INICIAL_KARDEX_HISTORICO
+            WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA >= {$mesSiguiente}
+            {$whereEmprAlm} {$whereCentroAlm};
+        ");
+
+        DB::connection('sqlsrv')->statement("
+            DELETE FROM WEB.KardexSaldoHistorico
+            WHERE ANIO_HISTORIA = {$nro_anio} AND MES_HISTORIA >= {$mesSiguiente}
+            {$whereEmprWeb} {$whereCentroWeb};
+        ");
+
+        // Guardar el cierre recién calculado como nuevo histórico inicial del mes siguiente
+        return $this->guardarHistoricoSaldos($mesSiguiente, $nro_anio, $aEmpresa, $aCentro);
     }
 
     /**

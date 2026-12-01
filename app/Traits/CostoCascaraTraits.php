@@ -54,17 +54,22 @@ trait CostoCascaraTraits
             $datos_todos = $stmt->fetchAll(PDO::FETCH_ASSOC);
         }
 
-        // 2. FILTRADO EXCLUSIVO: Solo registros correspondientes a Arroz Cáscara
+        // 2. FILTRADO EXCLUSIVO: Solo registros correspondientes a Arroz Cáscara (Materia Prima)
         $datos = array_filter($datos_todos, function ($row) {
             $proceso = strtoupper(trim($row["PROCESO"] ?? ''));
             $codFamilia = trim($row["COD_CATEGORIA_FAMILIA"] ?? ($row["COD_FAMILIA"] ?? ''));
             $nomProd = strtoupper(trim($row["NOM_PRODUCTO"] ?? ''));
 
+            // Debe pertenecer a la familia de Arroz Cáscara o contener CASCARA en su nombre
+            $esProdMateriaPrima = ($codFamilia === 'FAM0000000000046' || stripos($nomProd, 'CASCARA') !== false);
+            if (!$esProdMateriaPrima) {
+                return false;
+            }
+
             return (
                 in_array($proceso, ['CASCARA', 'CASCARA_UNION', 'CASCARA CONSOLIDADO']) ||
                 $codFamilia === 'FAM0000000000046' ||
-                stripos($nomProd, 'CASCARA') !== false ||
-                stripos($nomProd, 'ARROZ CASCARA') !== false
+                stripos($nomProd, 'CASCARA') !== false
             );
         });
 
@@ -92,6 +97,17 @@ trait CostoCascaraTraits
             $loteB = trim($b['COD_LOTE'] ?? '');
             $tipoA = $a['TIPO'] ?? '';
             $tipoB = $b['TIPO'] ?? '';
+
+            // Si comparten el mismo NRO_PROCESO de unión de lotes (ej. CU0148-C26, RUI0045-C26):
+            $nroProcA = trim($a['NRO_PROCESO'] ?? '');
+            $nroProcB = trim($b['NRO_PROCESO'] ?? '');
+            $esUnionProcA = (stripos($a['OPERACION'] ?? '', 'UN') !== false);
+            $esUnionProcB = (stripos($b['OPERACION'] ?? '', 'UN') !== false);
+            if (!empty($nroProcA) && $nroProcA === $nroProcB && ($esUnionProcA || $esUnionProcB) && $tipoA !== $tipoB) {
+                // Las salidas (consumos por unión) DEBEN preceder a la entrada (ingreso por unión)
+                // para que el costo de los componentes consumidos determine el costo exacto del lote unido
+                return ($tipoA === 'S') ? -1 : 1;
+            }
 
             // Si comparten el mismo lote y uno es entrada y otro salida:
             if (!empty($loteA) && $loteA !== '0000000000000000' && $loteA === $loteB && $tipoA !== $tipoB) {
@@ -186,6 +202,7 @@ trait CostoCascaraTraits
         // Precargar mapa de costos de salidas por transferencia para que cada entrada tome exactamente el costo de su salida
         $mapaSalidasTransferencia = [];
         $mapaSalidasTransferenciaRef = [];
+        $costosUnionesGeneradas = [];
 
         // Precargar mapa de lotes generados por unión de lotes
         $lotesUnionDb = DB::connection('sqlsrv')->select("
@@ -306,16 +323,28 @@ trait CostoCascaraTraits
                         $row["CAN_PRECIO_COSTO"] = $row["COSTO_ORI"];
                     }
 
-                    // Entrada por Unión de Lotes
-                    if (stripos($row["OPERACION"] ?? '', 'UNION') !== false || stripos($row["PROCESO"] ?? '', 'UNION') !== false) {
+                    // Entrada por Unión de Lotes o Reingreso/Extorno de Lote de Unión
+                    $codLote = trim($row["COD_LOTE"] ?? '');
+                    $esLoteUnion = (!empty($codLote) && $codLote !== '0000000000000000' && isset($mapLotesUnion[$codLote]));
+                    if (stripos($row["OPERACION"] ?? '', 'UNION') !== false || stripos($row["PROCESO"] ?? '', 'UNION') !== false || $esLoteUnion) {
                         $row["PROCESO"] = 'CASCARA_UNION';
-                        $codLote = $row["COD_LOTE"] ?? '';
-                        if (!empty($codLote)) {
+                        $costoAsignadoUnion = false;
+
+                        // 1. Prioridad: Costo acumulado en memoria de las salidas del mismo proceso de unión
+                        $nroProcEnt = trim($row["NRO_PROCESO"] ?? '');
+                        if (!empty($nroProcEnt) && isset($costosUnionesGeneradas[$nroProcEnt]) && $costosUnionesGeneradas[$nroProcEnt]['kg'] > 0) {
+                            $row["CAN_PRECIO_COSTO"] = $costosUnionesGeneradas[$nroProcEnt]['soles'] / $costosUnionesGeneradas[$nroProcEnt]['kg'];
+                            $costoAsignadoUnion = true;
+                        }
+
+                        // 2. Prioridad: Procedimiento almacenado WEB.ObtenerCostoUnionKx
+                        if (!$costoAsignadoUnion && !empty($codLote)) {
                             $stmtUnion->execute([$codLote]);
                             $unido = $stmtUnion->fetch(PDO::FETCH_OBJ);
                             $stmtUnion->closeCursor();
                             if ($unido && floatval($unido->CAN_COSTO ?? 0) > 0) {
                                 $row["CAN_PRECIO_COSTO"] = $unido->CAN_COSTO;
+                                $costoAsignadoUnion = true;
                             }
                         }
                     }
@@ -461,6 +490,16 @@ trait CostoCascaraTraits
                             $row["CAN_PRECIO_COSTO"] = $costoPromedio;
                         }
                         $row["CAN_TOTAL_SOLES"] = round(floatval($row["CAN_PRODUCTO"]) * floatval($row["CAN_PRECIO_COSTO"]), 4);
+
+                        // Acumular en memoria el costo de la salida para el proceso de unión correspondiente
+                        $nroProcUnion = trim($row["NRO_PROCESO"] ?? '');
+                        if (!empty($nroProcUnion)) {
+                            if (!isset($costosUnionesGeneradas[$nroProcUnion])) {
+                                $costosUnionesGeneradas[$nroProcUnion] = ['kg' => 0, 'soles' => 0];
+                            }
+                            $costosUnionesGeneradas[$nroProcUnion]['kg'] += floatval($row["CAN_PRODUCTO"]);
+                            $costosUnionesGeneradas[$nroProcUnion]['soles'] += (floatval($row["CAN_PRODUCTO"]) * floatval($row["CAN_PRECIO_COSTO"]));
+                        }
                     } else {
                         // Si es salida por consumo a pilado, diferenciar si el lote proviene de una unión o de compra normal
                         if (stripos($row["OPERACION"] ?? '', 'CONSUMO') !== false) {
@@ -480,7 +519,7 @@ trait CostoCascaraTraits
                         $keyProcSal = $pIdSal . '_' . $procSal;
                         if (!empty($pIdSal) && isset($runningSaldosKx[$keyProcSal]) && $runningSaldosKx[$keyProcSal]['cu'] > 0) {
                             $costoPromedio = $runningSaldosKx[$keyProcSal]['cu'];
-                        } elseif (!empty($pIdSal) && isset($runningSaldosKx[$pIdSal]) && $runningSaldosKx[$pIdSal]['cu'] > 0) {
+                        } elseif ($procSal === 'CASCARA' && !empty($pIdSal) && isset($runningSaldosKx[$pIdSal]) && $runningSaldosKx[$pIdSal]['cu'] > 0) {
                             $costoPromedio = $runningSaldosKx[$pIdSal]['cu'];
                         }
 
@@ -496,7 +535,7 @@ trait CostoCascaraTraits
                                   AND fecha <= ?
                                   AND activo = 1
                                 ORDER BY fecha DESC, fec_mod DESC
-                            ", [$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $tipoKxSalida, $row["FEC_EMISION"]]);
+                            ", [$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $procSal, $row["FEC_EMISION"]]);
 
                             if (!$saldoKx || floatval($saldoKx->costo_uni) <= 0) {
                                 $saldoKx = DB::connection('sqlsrv')->selectOne("
@@ -508,7 +547,7 @@ trait CostoCascaraTraits
                                       AND proceso = ?
                                       AND activo = 1
                                     ORDER BY fecha DESC, fec_mod DESC
-                                ", [$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $tipoKxSalida]);
+                                ", [$row["COD_EMPR"], $row["COD_CENTRO"], $row["COD_PRODUCTO"], $procSal]);
                             }
 
                             if ($saldoKx && floatval($saldoKx->costo_uni) > 0) {
@@ -558,6 +597,7 @@ trait CostoCascaraTraits
                         } else {
                             $runningSaldosKx[$keyProcSal]['cant'] = 0;
                             $runningSaldosKx[$keyProcSal]['soles'] = 0;
+                            $runningSaldosKx[$keyProcSal]['cu'] = 0;
                         }
                         if ($procSal === 'CASCARA') {
                             $runningSaldosKx[$pIdSal] = $runningSaldosKx[$keyProcSal];
@@ -600,6 +640,9 @@ trait CostoCascaraTraits
             }
         </script>";
         if (ob_get_level() > 0) { ob_flush(); flush(); }
+
+        // 6.5 Sincronizar y conciliar costos de uniones de cáscara (garantiza cero diferencia entre salidas e ingresos)
+        $this->SincronizarCostosUnionesCascara($cod_empr, $cod_centro, $fecha_ini, $fecha_fin);
 
         // 7. Generar Asiento Contable Automático de Consumo de Arroz Cáscara (Cuentas 241111 / 612101)
         $this->GenerarAsientoConsumoCascara($cod_empr, $cod_centro, $fecha_ini, $fecha_fin);
@@ -1149,14 +1192,33 @@ trait CostoCascaraTraits
     {
         try {
             $mes = intval(date('m', strtotime($fecha_ini)));
+            $esInicioAnio = (date('m-d', strtotime($fecha_ini)) === '01-01');
+
+            // Si es inicio de año (Enero), precargar el saldo de apertura desde el SP ALM.OBTENER_SALDO_KX
+            $g_ini_apertura = [];
+            if ($esInicioAnio) {
+                try {
+                    $stmtApertura = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC ALM.OBTENER_SALDO_KX @EMPRESA = ?, @CENTRO = ?, @FECHA = ?, @NOM_MAQ = ?');
+                    $stmtApertura->execute([$cod_empr, $cod_centro, $fecha_ini, 'CASCARA']);
+                    $rowsSp = $stmtApertura->fetchAll(\PDO::FETCH_ASSOC);
+                    foreach ($rowsSp as $rSp) {
+                        $pidSp = trim($rSp['COD_PRODUCTO'] ?? '');
+                        if (!empty($pidSp)) {
+                            $g_ini_apertura[$pidSp]['stck'] = ($g_ini_apertura[$pidSp]['stck'] ?? 0) + floatval($rSp['CAN_FIN_MAT'] ?? 0);
+                            $g_ini_apertura[$pidSp]['soles'] = ($g_ini_apertura[$pidSp]['soles'] ?? 0) + (floatval($rSp['CAN_FIN_MAT'] ?? 0) * floatval($rSp['CAN_COSTO'] ?? 0));
+                        }
+                    }
+                } catch (\Exception $e) {}
+            }
+
             foreach (['CASCARA', 'CASCARA_UNION'] as $procesoSync) {
-                // 1. Obtener movimientos de cáscara registrados en ALM.REGISTRO_KARDEX
+                // 1. Obtener movimientos de cáscara registrados en ALM.REGISTRO_KARDEX ordenados por ID
                 $movs = DB::connection('sqlsrv')->select("
-                    SELECT COD_PRODUCTO, TIPO, CAN_PRODUCTO, CAN_PRECIO_COSTO, COD_REGISTRO_INVENTARIO, FEC_EMISION, FEC_USUARIO_CREADO, COD_LOTE, OPERACION
+                    SELECT COD_PRODUCTO, TIPO, CAN_PRODUCTO, CAN_PRECIO_COSTO, COD_REGISTRO_INVENTARIO, FEC_EMISION, FEC_USUARIO_CREADO, COD_LOTE, OPERACION, ID
                     FROM ALM.REGISTRO_KARDEX WITH(NOLOCK)
                     WHERE COD_EMPR = ? AND COD_CENTRO = ? AND TIPO_KX = ?
                       AND FEC_EMISION >= ? AND FEC_EMISION <= ? AND COD_ACTIVO = 1
-                    ORDER BY COD_REGISTRO_INVENTARIO ASC
+                    ORDER BY ID ASC
                 ", [$cod_empr, $cod_centro, $procesoSync, $fecha_ini, $fecha_fin]);
 
                 // 2. Obtener saldo inicial de cáscara desde WEB.kardex_saldo inmediatamente anterior a fecha_ini
@@ -1180,6 +1242,14 @@ trait CostoCascaraTraits
                     $g_inicial[$pid]['soles'] = floatval($ini->soles_ini);
                 }
 
+                // Si es inicio de año (Enero) y proceso principal CASCARA, asegurar que coincida con el saldo inicial del reporte
+                if ($esInicioAnio && $procesoSync === 'CASCARA' && !empty($g_ini_apertura)) {
+                    foreach ($g_ini_apertura as $pid => $vals) {
+                        $g_inicial[$pid]['stck'] = $vals['stck'];
+                        $g_inicial[$pid]['soles'] = $vals['soles'];
+                    }
+                }
+
                 // Agrupar movimientos por producto
                 $g_movs = [];
                 foreach ($movs as $m) {
@@ -1187,26 +1257,6 @@ trait CostoCascaraTraits
                 }
 
                 $todosPids = array_unique(array_merge(array_keys($g_inicial), array_keys($g_movs)));
-
-                $prioridadOp = function ($item) {
-                    $tipo = $item->TIPO ?? '';
-                    $ope  = strtoupper(trim($item->OPERACION ?? ''));
-
-                    if ($tipo === 'E' && stripos($ope, 'TRANSFERENCIA') === false && stripos($ope, 'UNION') === false && stripos($ope, 'UNIÓN') === false) {
-                        return 1;
-                    } elseif ($tipo === 'S' && stripos($ope, 'TRANSFERENCIA') !== false) {
-                        return 2;
-                    } elseif ($tipo === 'E' && stripos($ope, 'TRANSFERENCIA') !== false) {
-                        return 3;
-                    } elseif ($tipo === 'S' && (stripos($ope, 'UNION') !== false || stripos($ope, 'UNIÓN') !== false)) {
-                        return 4;
-                    } elseif ($tipo === 'E' && (stripos($ope, 'UNION') !== false || stripos($ope, 'UNIÓN') !== false)) {
-                        return 5;
-                    } elseif ($tipo === 'S') {
-                        return 6;
-                    }
-                    return 7;
-                };
 
                 foreach ($todosPids as $pid) {
                     $tot_saldo = $g_inicial[$pid]['soles'] ?? 0;
@@ -1216,39 +1266,12 @@ trait CostoCascaraTraits
 
                     if (isset($g_movs[$pid])) {
                         $pMovs = $g_movs[$pid];
-                        // Ordenar cronológicamente idéntico al reporte resumen de cáscara
-                        usort($pMovs, function ($a, $b) use ($procesoSync, $prioridadOp) {
-                            if ($procesoSync === 'CASCARA_UNION' || $procesoSync === 'CASCARA') {
-                                $fA = substr($a->FEC_EMISION ?? '', 0, 10);
-                                $fB = substr($b->FEC_EMISION ?? '', 0, 10);
-                                $dateCompare = strcmp($fA, $fB);
-                                if ($dateCompare !== 0) return $dateCompare;
-
-                                $loteA = $a->COD_LOTE ?? '';
-                                $loteB = $b->COD_LOTE ?? '';
-                                if (!empty($loteA) && $loteA === $loteB && ($a->TIPO ?? '') !== ($b->TIPO ?? '')) {
-                                    return ($a->TIPO === 'E') ? -1 : 1;
-                                }
-
-                                $pA = $prioridadOp($a);
-                                $pB = $prioridadOp($b);
-                                if ($pA !== $pB) return $pA <=> $pB;
-
-                                $invA = $a->COD_REGISTRO_INVENTARIO ?? '';
-                                $invB = $b->COD_REGISTRO_INVENTARIO ?? '';
-                                $invCompare = strcmp($invA, $invB);
-                                if ($invCompare !== 0) return $invCompare;
-
-                                return strcmp($a->TIPO ?? '', $b->TIPO ?? '');
-                            } else {
-                                $fecA = $a->FEC_USUARIO_CREADO ?? $a->FEC_EMISION ?? '';
-                                $fecB = $b->FEC_USUARIO_CREADO ?? $b->FEC_EMISION ?? '';
-                                $dateCompare = strcmp($fecA, $fecB);
-                                if ($dateCompare === 0) {
-                                    return strcmp($a->TIPO ?? '', $b->TIPO ?? '');
-                                }
-                                return $dateCompare;
+                        // Ordenar por ID físico idéntico al reporte de cáscara
+                        usort($pMovs, function ($a, $b) {
+                            if (isset($a->ID) && isset($b->ID)) {
+                                return ($a->ID <=> $b->ID);
                             }
+                            return 0;
                         });
 
                         foreach ($pMovs as $item) {
@@ -1264,8 +1287,15 @@ trait CostoCascaraTraits
                                 $cos_saldo = $can_saldo == 0 ? 0 : $tot_saldo / $can_saldo;
                             } else {
                                 $can_saldo -= $can;
-                                $cos_sal = $cos_ant;
-                                $tot_sal = $can * $cos_sal;
+                                // Para salidas por transferencia, asignar su costo registrado par
+                                $esTransfSal = (stripos($item->OPERACION ?? '', 'TRANSFERENCIA') !== false);
+                                if ($esTransfSal && floatval($item->CAN_PRECIO_COSTO ?? 0) > 0) {
+                                    $cos_sal = floatval($item->CAN_PRECIO_COSTO);
+                                    $tot_sal = $can * $cos_sal;
+                                } else {
+                                    $cos_sal = $cos_ant;
+                                    $tot_sal = $can * $cos_sal;
+                                }
                                 if (abs($can_saldo) < 0.00001) { $can_saldo = 0; $tot_sal = $tot_ant; }
                                 $tot_saldo = $tot_ant - $tot_sal;
                                 if (abs($tot_saldo) < 0.00001) { $tot_saldo = 0; }
@@ -1301,6 +1331,101 @@ trait CostoCascaraTraits
             }
         } catch (\Exception $e) {
             // Silencioso para no interrumpir el flujo principal
+        }
+    }
+
+    /**
+     * Sincroniza y concilia los costos de las entradas por Unión de Lotes de Cáscara
+     * garantizando que el costo unitario del ingreso resultante sea exactamente igual
+     * al promedio ponderado de las salidas que lo conformaron (Cero Diferencia).
+     *
+     * @param string $cod_empr Código de empresa
+     * @param string $cod_centro Código de centro / sede
+     * @param string $fecha_ini Fecha inicial del periodo
+     * @param string $fecha_fin Fecha final del periodo
+     * @return int Cantidad de uniones sincronizadas
+     */
+    public function SincronizarCostosUnionesCascara($cod_empr, $cod_centro, $fecha_ini, $fecha_fin)
+    {
+        try {
+            // Buscar todos los ingresos por unión de lotes registrados en el periodo
+            $uniones = DB::connection('sqlsrv')->select("
+                SELECT COD_REGISTRO_INVENTARIO, COD_LOTE, COD_PRODUCTO, FEC_EMISION, CAN_PRODUCTO, CAN_PRECIO_COSTO, NRO_PROCESO
+                FROM ALM.REGISTRO_KARDEX (NOLOCK)
+                WHERE COD_EMPR = ?
+                  AND COD_CENTRO = ?
+                  AND FEC_EMISION BETWEEN ? AND ?
+                  AND TIPO = 'E'
+                  AND (OPERACION LIKE '%UN%' OR OPERACION LIKE '%UNIÓN%')
+                  AND COD_ACTIVO = 1
+            ", [$cod_empr, $cod_centro, $fecha_ini, $fecha_fin]);
+
+            if (empty($uniones)) {
+                return 0;
+            }
+
+            $stmtSpUnion = DB::connection('sqlsrv')->getPdo()->prepare('SET NOCOUNT ON;EXEC WEB.ObtenerCostoUnionKx @COD_LOTE = ?');
+            $cantSincronizadas = 0;
+
+            foreach ($uniones as $u) {
+                $codLoteResultante = trim($u->COD_LOTE ?? '');
+                if (empty($codLoteResultante)) {
+                    continue;
+                }
+
+                // 1. Prioridad: Calcular directamente desde ALM.REGISTRO_KARDEX a partir de las salidas reales registradas (Soles Salida / Kilos Entrada)
+                // para garantizar una conciliación matemática exacta de S/ 0.00 entre ingresos y salidas internas
+                $salidasDirectas = DB::connection('sqlsrv')->selectOne("
+                    SELECT 
+                        SUM(CAN_PRODUCTO) as tot_kg,
+                        SUM(CAN_PRODUCTO * CAN_PRECIO_COSTO) as tot_soles
+                    FROM ALM.REGISTRO_KARDEX (NOLOCK)
+                    WHERE COD_EMPR = ?
+                      AND COD_CENTRO = ?
+                      AND TIPO = 'S'
+                      AND (OPERACION LIKE '%UN%' OR OPERACION LIKE '%UNIÓN%')
+                      AND COD_ACTIVO = 1
+                      AND (
+                          COD_LOTE IN (
+                              SELECT COD_LOTE FROM CMP.ORDEN_PRODUCTO_LOTE (NOLOCK)
+                              WHERE TXT_REFERENCIA = ? AND COD_ESTADO = 1
+                          )
+                          OR (NRO_PROCESO = ? AND NRO_PROCESO <> '')
+                      )
+                ", [$cod_empr, $cod_centro, $codLoteResultante, $u->NRO_PROCESO]);
+
+                $totKgSal = floatval($salidasDirectas->tot_kg ?? 0);
+                $totSolSal = floatval($salidasDirectas->tot_soles ?? 0);
+                $costoPonderado = ($totKgSal > 0 && $totSolSal > 0) ? ($totSolSal / $totKgSal) : 0;
+
+                // 2. Fallback defensivo: Si no se encontraron salidas registradas en el kardex, invocar el SP WEB.ObtenerCostoUnionKx
+                if ($costoPonderado <= 0) {
+                    $stmtSpUnion->execute([$codLoteResultante]);
+                    $resSp = $stmtSpUnion->fetch(PDO::FETCH_OBJ);
+                    $stmtSpUnion->closeCursor();
+                    $costoPonderado = floatval($resSp->CAN_COSTO ?? 0);
+                }
+
+                if ($costoPonderado > 0 && abs(floatval($u->CAN_PRECIO_COSTO) - $costoPonderado) > 0.00000001) {
+                    // Actualizar el costo de la entrada en ALM.REGISTRO_KARDEX
+                    DB::connection('sqlsrv')->statement("
+                        UPDATE ALM.REGISTRO_KARDEX
+                        SET CAN_PRECIO_COSTO = ?
+                        WHERE COD_REGISTRO_INVENTARIO = ?
+                          AND COD_PRODUCTO = ?
+                          AND COD_EMPR = ?
+                          AND COD_CENTRO = ?
+                          AND COD_ACTIVO = 1
+                    ", [$costoPonderado, $u->COD_REGISTRO_INVENTARIO, $u->COD_PRODUCTO, $cod_empr, $cod_centro]);
+
+                    $cantSincronizadas++;
+                }
+            }
+
+            return $cantSincronizadas;
+        } catch (\Exception $e) {
+            Log::warning('Error al sincronizar costos de uniones de cáscara: ' . $e->getMessage());
+            return 0;
         }
     }
 }
