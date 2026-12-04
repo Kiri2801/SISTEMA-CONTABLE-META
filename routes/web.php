@@ -109,6 +109,11 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/eliminar-modelo-registro', 'ModeloRegistroController@actionEliminarModeloRegistro');
     Route::any('/ajax-detalle-cuentas-asiento-modelo', 'ModeloRegistroController@actionAjaxDetalleCuentasAsientoModelo');
     Route::any('/descargar-excel-modelo-registro/{idopcion}', 'ModeloRegistroController@actionDescargarExcelModeloRegistro');
+    Route::any('/ajax-combos-planilla-provision', 'ModeloRegistroController@actionAjaxCombosPlanillaProvision');
+    Route::any('/ajax-items-por-flujo-planilla', 'ModeloRegistroController@actionAjaxItemsPorFlujoPlanilla');
+    Route::any('/ajax-listar-documentos-flujo', 'ModeloRegistroController@actionAjaxListarDocumentosFlujo');
+    Route::any('/ajax-guardar-documento-flujo', 'ModeloRegistroController@actionAjaxGuardarDocumentoFlujo');
+    Route::any('/ajax-eliminar-documento-flujo', 'ModeloRegistroController@actionAjaxEliminarDocumentoFlujo');
     Route::any('/ajax-modal-configuracion-asiento-modelo-detalle', 'AsientoModeloController@actionAjaxModalConfiguracionAsientoModelo');
     Route::any('/ajax-modal-modificar-configuracion-asiento-modelo-detalle', 'AsientoModeloController@actionAjaxModalModificarConfiguracionAsientoModelo');
 
@@ -205,6 +210,19 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/descargar-libros-contables-excel', 'LibrosContablesController@actionDescargarExcel');
     Route::any('/descargar-libros-contables-detalle-excel/{asiento_id?}', 'LibrosContablesController@actionDescargarDetalleExcel');
     Route::any('/ajax-libros-contables-asiento-referenciado', 'LibrosContablesController@actionAjaxCargarAsientoReferenciado');
+
+    // REGISTRO DE FLUJO CAJA E ITEM MOVIMIENTO
+    Route::any('/registro-flujo-item/{idopcion?}', 'FlujoCajaItemController@actionRegistroFlujoItem');
+    Route::any('/ajax-listar-flujo-caja', 'FlujoCajaItemController@actionAjaxListarFlujoCaja');
+    Route::any('/ajax-detalle-flujo-caja', 'FlujoCajaItemController@actionAjaxDetalleFlujoCaja');
+    Route::any('/ajax-validar-item-en-flujo', 'FlujoCajaItemController@actionAjaxValidarItemEnFlujo');
+    Route::any('/ajax-guardar-flujo-caja', 'FlujoCajaItemController@actionAjaxGuardarFlujoCaja');
+    Route::any('/ajax-eliminar-flujo-caja', 'FlujoCajaItemController@actionAjaxEliminarFlujoCaja');
+    Route::any('/ajax-listar-item-movimiento', 'FlujoCajaItemController@actionAjaxListarItemMovimiento');
+    Route::any('/ajax-detalle-item-movimiento', 'FlujoCajaItemController@actionAjaxDetalleItemMovimiento');
+    Route::any('/ajax-listar-cuentas-contables-item', 'FlujoCajaItemController@actionAjaxListarCuentasContables');
+    Route::any('/ajax-guardar-item-movimiento', 'FlujoCajaItemController@actionAjaxGuardarItemMovimiento');
+    Route::any('/ajax-eliminar-item-movimiento', 'FlujoCajaItemController@actionAjaxEliminarItemMovimiento');
 
     // NETEO DE CAJA Y BANCOS
     Route::any('/neteo-caja-bancos/{idopcion?}', 'NeteoCajaBancosController@actionListarNeteoCajaBancos');
