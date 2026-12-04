@@ -802,4 +802,219 @@ class ModeloRegistroController extends Controller
             });
         })->export('xlsx');
     }
+
+    // =========================================================================
+    // PLANILLA Y PROVISION (CON.DOCUMENTOS_FLUJO)
+    // =========================================================================
+
+    public function actionAjaxCombosPlanillaProvision(Request $request)
+    {
+        $cod_empr = Session::get('empresas_meta')->COD_EMPR;
+
+        $flujos = DB::table('CON.FLUJO_CAJA')
+            ->where('COD_EMPR', $cod_empr)
+            ->where('COD_ESTADO', 1)
+            ->where('IND_ACTIVO', 1)
+            ->select('COD_FLUJO_CAJA', 'TXT_NOMBRE')
+            ->orderBy('TXT_NOMBRE')
+            ->get();
+
+        $productos = DB::table('ALM.PRODUCTO')
+            ->where('IND_MATERIAL_SERVICIO', 'S')
+            ->where('COD_ESTADO', 1)
+            ->select('COD_PRODUCTO', 'NOM_PRODUCTO')
+            ->orderBy('NOM_PRODUCTO')
+            ->get();
+
+        $tipos_documento = DB::table('CMP.CATEGORIA')
+            ->where('TXT_GRUPO', 'TIPO_DOCUMENTO')
+            ->where('COD_ESTADO', 1)
+            ->select('COD_CATEGORIA', 'NOM_CATEGORIA')
+            ->orderBy('NOM_CATEGORIA')
+            ->get();
+
+        return response()->json([
+            'flujos'          => $flujos,
+            'productos'       => $productos,
+            'tipos_documento' => $tipos_documento,
+        ]);
+    }
+
+    public function actionAjaxItemsPorFlujoPlanilla(Request $request)
+    {
+        $cod_empr  = Session::get('empresas_meta')->COD_EMPR;
+        $cod_flujo = $request->input('cod_flujo', '');
+
+        $query = DB::table('CON.FLUJO_CAJA_ITEM_MOV')
+            ->where('COD_EMPR', $cod_empr)
+            ->where('COD_ESTADO', 1);
+
+        if ($cod_flujo !== '') {
+            $query->where('COD_FLUJO_CAJA', $cod_flujo);
+        }
+
+        $items = $query->select('COD_FLUJO_CAJA_ITEM_MOV', 'TXT_ITEM_MOV')
+            ->orderBy('TXT_ITEM_MOV')
+            ->get();
+
+        return response()->json(['items' => $items]);
+    }
+
+    public function actionAjaxListarDocumentosFlujo(Request $request)
+    {
+        $cod_empr = Session::get('empresas_meta')->COD_EMPR;
+
+        $lista = DB::table('CON.DOCUMENTOS_FLUJO')
+            ->where('COD_EMPRESA', $cod_empr)
+            ->where('estado', 1)
+            ->orderBy('id', 'desc')
+            ->get();
+
+        return response()->json(['data' => $lista]);
+    }
+
+    public function actionAjaxGuardarDocumentoFlujo(Request $request)
+    {
+        $cod_empr_orig = Session::get('empresas_meta')->COD_EMPR;
+        $usuario = Session::has('usuario_meta')
+            ? (Session::get('usuario_meta')->name ?? Session::get('usuario_meta')->id ?? 'SISTEMA')
+            : 'SISTEMA';
+
+        $cod_flujo          = trim($request->input('cod_flujo', ''));
+        $txt_flujo          = trim($request->input('txt_flujo', ''));
+        $cod_item           = trim($request->input('cod_item', ''));
+        $txt_item           = trim($request->input('txt_item', ''));
+        $cod_producto       = trim($request->input('cod_producto', ''));
+        $txt_producto       = trim($request->input('txt_producto', ''));
+        $cod_tipo_documento = trim($request->input('cod_tipo_documento', ''));
+        $txt_tipo_documento = trim($request->input('txt_tipo_documento', ''));
+
+        if ($cod_flujo === '' || $cod_item === '' || $cod_producto === '' || $cod_tipo_documento === '') {
+            return response()->json(['success' => false, 'message' => 'Todos los campos son obligatorios.'], 422);
+        }
+
+        $empresas = DB::table('STD.EMPRESA')
+            ->where('COD_ESTADO', 1)
+            ->where('IND_SISTEMA', 1)
+            ->pluck('COD_EMPR')
+            ->toArray();
+
+        if (!in_array($cod_empr_orig, $empresas)) {
+            $empresas[] = $cod_empr_orig;
+        }
+
+        $ahora = date('Y-m-d H:i:s');
+
+        try {
+            foreach ($empresas as $emp) {
+                $flujo_emp = $cod_flujo;
+                $item_emp  = $cod_item;
+
+                if ($emp !== $cod_empr_orig) {
+                    $f_dest = DB::table('CON.FLUJO_CAJA')
+                        ->where('COD_EMPR', $emp)
+                        ->where('TXT_NOMBRE', $txt_flujo)
+                        ->where('COD_ESTADO', 1)
+                        ->value('COD_FLUJO_CAJA');
+                    if (!$f_dest) {
+                        continue;
+                    }
+                    $flujo_emp = $f_dest;
+
+                    $i_dest = DB::table('CON.FLUJO_CAJA_ITEM_MOV')
+                        ->where('COD_EMPR', $emp)
+                        ->where('COD_FLUJO_CAJA', $flujo_emp)
+                        ->where('TXT_ITEM_MOV', $txt_item)
+                        ->where('COD_ESTADO', 1)
+                        ->value('COD_FLUJO_CAJA_ITEM_MOV');
+                    if (!$i_dest) {
+                        continue;
+                    }
+                    $item_emp = $i_dest;
+                }
+
+                $existe = DB::table('CON.DOCUMENTOS_FLUJO')
+                    ->where('COD_EMPRESA', $emp)
+                    ->where('cod_flujo', $flujo_emp)
+                    ->where('cod_item', $item_emp)
+                    ->where('cod_producto', $cod_producto)
+                    ->where('COD_TIPO_DOCUMENTO', $cod_tipo_documento)
+                    ->where('estado', 1)
+                    ->exists();
+
+                if (!$existe) {
+                    DB::table('CON.DOCUMENTOS_FLUJO')->insert([
+                        'cod_flujo'            => $flujo_emp,
+                        'txt_flujo'            => $txt_flujo,
+                        'cod_item'             => $item_emp,
+                        'txt_item'             => $txt_item,
+                        'cod_producto'         => $cod_producto,
+                        'txt_producto'         => $txt_producto,
+                        'cod_usuario_crea_aud' => $usuario,
+                        'fec_usuario_crea_aud' => $ahora,
+                        'estado'               => 1,
+                        'COD_TIPO_DOCUMENTO'   => $cod_tipo_documento,
+                        'TXT_TIPO_DOCUMENTO'   => $txt_tipo_documento,
+                        'COD_EMPRESA'          => $emp,
+                    ]);
+                }
+            }
+
+            return response()->json(['success' => true]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
+
+    public function actionAjaxEliminarDocumentoFlujo(Request $request)
+    {
+        $cod_empr_orig = Session::get('empresas_meta')->COD_EMPR;
+        $usuario = Session::has('usuario_meta')
+            ? (Session::get('usuario_meta')->name ?? Session::get('usuario_meta')->id ?? 'SISTEMA')
+            : 'SISTEMA';
+
+        $id                 = $request->input('id');
+        $txt_flujo          = $request->input('txt_flujo', '');
+        $txt_item           = $request->input('txt_item', '');
+        $cod_producto       = $request->input('cod_producto', '');
+        $cod_tipo_documento = $request->input('cod_tipo_documento', '');
+
+        $empresas = DB::table('STD.EMPRESA')
+            ->where('COD_ESTADO', 1)
+            ->where('IND_SISTEMA', 1)
+            ->pluck('COD_EMPR')
+            ->toArray();
+
+        $ahora = date('Y-m-d H:i:s');
+
+        try {
+            DB::table('CON.DOCUMENTOS_FLUJO')
+                ->where('id', $id)
+                ->update([
+                    'estado'                => 0,
+                    'cod_usuario_modif_aud' => $usuario,
+                    'fec_usuario_modif_aud' => $ahora,
+                ]);
+
+            foreach ($empresas as $emp) {
+                if ($emp === $cod_empr_orig) continue;
+                DB::table('CON.DOCUMENTOS_FLUJO')
+                    ->where('COD_EMPRESA', $emp)
+                    ->where('txt_flujo', $txt_flujo)
+                    ->where('txt_item', $txt_item)
+                    ->where('cod_producto', $cod_producto)
+                    ->where('COD_TIPO_DOCUMENTO', $cod_tipo_documento)
+                    ->where('estado', 1)
+                    ->update([
+                        'estado'                => 0,
+                        'cod_usuario_modif_aud' => $usuario,
+                        'fec_usuario_modif_aud' => $ahora,
+                    ]);
+            }
+
+            return response()->json(['success' => true]);
+        } catch (\Exception $e) {
+            return response()->json(['success' => false, 'message' => $e->getMessage()], 500);
+        }
+    }
 }

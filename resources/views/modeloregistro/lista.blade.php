@@ -173,6 +173,20 @@
                 </div>
 
                 <div class="panel-body">
+                  <ul class="nav nav-tabs" role="tablist" style="margin-bottom: 18px;">
+                    <li role="presentation" class="active">
+                      <a href="#tab-modelo-registro" aria-controls="tab-modelo-registro" role="tab" data-toggle="tab">
+                        <i class="mdi mdi-file-document-box"></i> Modelo Registro
+                      </a>
+                    </li>
+                    <li role="presentation">
+                      <a href="#tab-planilla-provision" aria-controls="tab-planilla-provision" role="tab" data-toggle="tab">
+                        <i class="mdi mdi-cash-multiple"></i> Planilla y Provisión
+                      </a>
+                    </li>
+                  </ul>
+                  <div class="tab-content">
+                    <div role="tabpanel" class="tab-pane active" id="tab-modelo-registro">
                   
                   <!-- Formulario Inline de Registro -->
                   <div class="row" style="margin-left: 0; margin-right: 0;">
@@ -335,8 +349,65 @@
                       </div>
                     </div>
                   </div>
-                </div>
-              </div>
+                    </div>
+
+                    <!-- ==================== TAB 2: PLANILLA Y PROVISION ==================== -->
+                    <div role="tabpanel" class="tab-pane" id="tab-planilla-provision">
+                      <div class="panel panel-default" style="border: 1px solid #e2e8f0; border-radius: 8px; padding: 15px; background: #f8fafc; margin-bottom: 18px;">
+                        <div class="row">
+                          <div class="col-md-3">
+                            <label style="font-size: 11px; font-weight: 700; color: #334155;">FLUJO <span class="text-danger">*</span></label>
+                            <select id="pp_flujo" class="form-control input-sm" style="width: 100%;">
+                              <option value="">-- Seleccione Flujo --</option>
+                            </select>
+                          </div>
+                          <div class="col-md-3">
+                            <label style="font-size: 11px; font-weight: 700; color: #334155;">ÍTEM <span class="text-danger">*</span></label>
+                            <select id="pp_item" class="form-control input-sm" style="width: 100%;">
+                              <option value="">-- Seleccione Ítem --</option>
+                            </select>
+                          </div>
+                          <div class="col-md-3">
+                            <label style="font-size: 11px; font-weight: 700; color: #334155;">PRODUCTO (SERVICIO) <span class="text-danger">*</span></label>
+                            <select id="pp_producto" class="form-control input-sm" style="width: 100%;">
+                              <option value="">-- Seleccione Producto --</option>
+                            </select>
+                          </div>
+                          <div class="col-md-3">
+                            <label style="font-size: 11px; font-weight: 700; color: #334155;">TIPO DE DOCUMENTO <span class="text-danger">*</span></label>
+                            <select id="pp_tipo_documento" class="form-control input-sm" style="width: 100%;">
+                              <option value="">-- Seleccione Tipo Doc. --</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div class="row" style="margin-top: 12px;">
+                          <div class="col-md-12 text-right">
+                            <button type="button" id="btn_pp_guardar" class="btn btn-primary btn-sm">
+                              <i class="mdi mdi-content-save"></i> Guardar y Replicar
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="table-responsive">
+                        <table id="tbl_planilla_provision" class="table table-striped table-hover table-bordered table-condensed" style="width: 100%;">
+                          <thead>
+                            <tr>
+                              <th>ID</th>
+                              <th>Flujo</th>
+                              <th>Ítem</th>
+                              <th>Producto</th>
+                              <th>Tipo Documento</th>
+                              <th>Usuario Crea</th>
+                              <th>Fecha Crea</th>
+                              <th class="text-center" style="width: 70px;">Acción</th>
+                            </tr>
+                          </thead>
+                          <tbody></tbody>
+                        </table>
+                      </div>
+                    </div>
+                  </div>
             </div>
           </div>
     </div>
@@ -733,6 +804,137 @@
               });
           }, 300);
       @endif
+
+      // =========================================================================
+      // PLANILLA Y PROVISION
+      // =========================================================================
+      var ppCombosCargados = false;
+      var tblPlanillaProv = null;
+
+      $('a[href="#tab-planilla-provision"]').on('shown.bs.tab', function () {
+          if (!ppCombosCargados) {
+              cargarCombosPlanillaProvision();
+              ppCombosCargados = true;
+          }
+          cargarDocumentosFlujo();
+      });
+
+      function cargarCombosPlanillaProvision() {
+          $.get('{{ url("/ajax-combos-planilla-provision") }}', function(res) {
+              var selFlujo = $('#pp_flujo').empty().append('<option value="">-- Seleccione Flujo --</option>');
+              (res.flujos || []).forEach(function(f) {
+                  selFlujo.append('<option value="' + f.COD_FLUJO_CAJA + '">' + f.TXT_NOMBRE + '</option>');
+              });
+
+              var selProd = $('#pp_producto').empty().append('<option value="">-- Seleccione Producto --</option>');
+              (res.productos || []).forEach(function(p) {
+                  selProd.append('<option value="' + p.COD_PRODUCTO + '">' + p.NOM_PRODUCTO + '</option>');
+              });
+
+              var selTd = $('#pp_tipo_documento').empty().append('<option value="">-- Seleccione Tipo Doc. --</option>');
+              (res.tipos_documento || []).forEach(function(t) {
+                  selTd.append('<option value="' + t.COD_CATEGORIA + '">' + t.NOM_CATEGORIA + '</option>');
+              });
+
+              $('#pp_flujo, #pp_item, #pp_producto, #pp_tipo_documento').select2({ width: '100%' });
+          });
+      }
+
+      $('#pp_flujo').on('change', function() {
+          var codFlujo = $(this).val();
+          var selItem = $('#pp_item').empty().append('<option value="">-- Seleccione Ítem --</option>');
+          if (!codFlujo) {
+              selItem.trigger('change.select2');
+              return;
+          }
+          $.get('{{ url("/ajax-items-por-flujo-planilla") }}', { cod_flujo: codFlujo }, function(res) {
+              (res.items || []).forEach(function(it) {
+                  selItem.append('<option value="' + it.COD_FLUJO_CAJA_ITEM_MOV + '">' + it.TXT_ITEM_MOV + '</option>');
+              });
+              selItem.trigger('change.select2');
+          });
+      });
+
+      function cargarDocumentosFlujo() {
+          $.get('{{ url("/ajax-listar-documentos-flujo") }}', function(res) {
+              if (tblPlanillaProv) tblPlanillaProv.destroy();
+              var tbody = $('#tbl_planilla_provision tbody').empty();
+              (res.data || []).forEach(function(row) {
+                  var tr = $('<tr>');
+                  tr.append('<td>' + row.id + '</td>');
+                  tr.append('<td>' + (row.txt_flujo || '') + '</td>');
+                  tr.append('<td>' + (row.txt_item || '') + '</td>');
+                  tr.append('<td>' + (row.txt_producto || '') + '</td>');
+                  tr.append('<td>' + (row.TXT_TIPO_DOCUMENTO || '') + '</td>');
+                  tr.append('<td>' + (row.cod_usuario_crea_aud || '') + '</td>');
+                  tr.append('<td>' + (row.fec_usuario_crea_aud || '') + '</td>');
+                  var btnDel = $('<button type="button" class="btn btn-xs btn-danger" title="Eliminar"><i class="mdi mdi-delete"></i></button>').data('row', row);
+                  tr.append($('<td class="text-center">').append(btnDel));
+                  tbody.append(tr);
+              });
+
+              tblPlanillaProv = $('#tbl_planilla_provision').DataTable({
+                  language: { url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json' },
+                  pageLength: 25,
+                  order: [[0, 'desc']]
+              });
+          });
+      }
+
+      $('#btn_pp_guardar').on('click', function() {
+          var $btn = $(this).prop('disabled', true).html('<i class="mdi mdi-loading mdi-spin"></i> Guardando...');
+          $.post('{{ url("/ajax-guardar-documento-flujo") }}', {
+              _token: '{{ csrf_token() }}',
+              cod_flujo: $('#pp_flujo').val(),
+              txt_flujo: $('#pp_flujo option:selected').text(),
+              cod_item: $('#pp_item').val(),
+              txt_item: $('#pp_item option:selected').text(),
+              cod_producto: $('#pp_producto').val(),
+              txt_producto: $('#pp_producto option:selected').text(),
+              cod_tipo_documento: $('#pp_tipo_documento').val(),
+              txt_tipo_documento: $('#pp_tipo_documento option:selected').text()
+          }, function(res) {
+              if (res.success) {
+                  cargarDocumentosFlujo();
+                  $.alert({ title: '¡Éxito!', content: 'Registro guardado y replicado en ambas empresas.', type: 'green' });
+              } else {
+                  $.alert({ title: 'Error', content: res.message || 'No se pudo guardar.', type: 'red' });
+              }
+          }).fail(function(xhr) {
+              $.alert({ title: 'Error', content: (xhr.responseJSON && xhr.responseJSON.message) || 'Error al guardar.', type: 'red' });
+          }).always(function() {
+              $btn.prop('disabled', false).html('<i class="mdi mdi-content-save"></i> Guardar y Replicar');
+          });
+      });
+
+      $('#tbl_planilla_provision').on('click', '.btn-danger', function() {
+          var row = $(this).data('row');
+          $.confirm({
+              title: 'Confirmar',
+              content: '¿Está seguro de eliminar este registro en ambas empresas?',
+              type: 'red',
+              buttons: {
+                  confirm: {
+                      text: 'Sí, Eliminar',
+                      btnClass: 'btn-red',
+                      action: function() {
+                          $.post('{{ url("/ajax-eliminar-documento-flujo") }}', {
+                              _token: '{{ csrf_token() }}',
+                              id: row.id,
+                              txt_flujo: row.txt_flujo,
+                              txt_item: row.txt_item,
+                              cod_producto: row.cod_producto,
+                              cod_tipo_documento: row.COD_TIPO_DOCUMENTO
+                          }, function(res) {
+                              if (res.success) cargarDocumentosFlujo();
+                              else $.alert({ title: 'Error', content: res.message || 'Error al eliminar.', type: 'red' });
+                          });
+                      }
+                  },
+                  cancel: { text: 'Cancelar' }
+              }
+          });
+      });
 
     });
   </script>
