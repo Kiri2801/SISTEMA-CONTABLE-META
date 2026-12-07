@@ -113,6 +113,7 @@ Route::group(['middleware' => ['authaw']], function () {
     Route::any('/ajax-items-por-flujo-planilla', 'ModeloRegistroController@actionAjaxItemsPorFlujoPlanilla');
     Route::any('/ajax-listar-documentos-flujo', 'ModeloRegistroController@actionAjaxListarDocumentosFlujo');
     Route::any('/ajax-guardar-documento-flujo', 'ModeloRegistroController@actionAjaxGuardarDocumentoFlujo');
+    Route::any('/ajax-editar-documento-flujo', 'ModeloRegistroController@actionAjaxEditarDocumentoFlujo');
     Route::any('/ajax-eliminar-documento-flujo', 'ModeloRegistroController@actionAjaxEliminarDocumentoFlujo');
     Route::any('/ajax-modal-configuracion-asiento-modelo-detalle', 'AsientoModeloController@actionAjaxModalConfiguracionAsientoModelo');
     Route::any('/ajax-modal-modificar-configuracion-asiento-modelo-detalle', 'AsientoModeloController@actionAjaxModalModificarConfiguracionAsientoModelo');

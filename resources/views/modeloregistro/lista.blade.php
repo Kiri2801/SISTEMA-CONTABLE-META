@@ -382,6 +382,9 @@
                         </div>
                         <div class="row" style="margin-top: 12px;">
                           <div class="col-md-12 text-right">
+                            <button type="button" id="btn_pp_cancelar" class="btn btn-default btn-sm" style="display: none; margin-right: 6px;">
+                              <i class="mdi mdi-close"></i> Cancelar
+                            </button>
                             <button type="button" id="btn_pp_guardar" class="btn btn-primary btn-sm">
                               <i class="mdi mdi-content-save"></i> Guardar y Replicar
                             </button>
@@ -400,7 +403,7 @@
                               <th>Tipo Documento</th>
                               <th>Usuario Crea</th>
                               <th>Fecha Crea</th>
-                              <th class="text-center" style="width: 70px;">Acción</th>
+                              <th class="text-center" style="width: 90px;">Acción</th>
                             </tr>
                           </thead>
                           <tbody></tbody>
@@ -810,6 +813,8 @@
       // =========================================================================
       var ppCombosCargados = false;
       var tblPlanillaProv = null;
+      var ppEditRow = null;
+      var ppPendingItem = null;
 
       $('a[href="#tab-planilla-provision"]').on('shown.bs.tab', function () {
           if (!ppCombosCargados) {
@@ -851,6 +856,10 @@
               (res.items || []).forEach(function(it) {
                   selItem.append('<option value="' + it.COD_FLUJO_CAJA_ITEM_MOV + '">' + it.TXT_ITEM_MOV + '</option>');
               });
+              if (ppPendingItem) {
+                  selItem.val(ppPendingItem);
+                  ppPendingItem = null;
+              }
               selItem.trigger('change.select2');
           });
       });
@@ -868,8 +877,9 @@
                   tr.append('<td>' + (row.TXT_TIPO_DOCUMENTO || '') + '</td>');
                   tr.append('<td>' + (row.cod_usuario_crea_aud || '') + '</td>');
                   tr.append('<td>' + (row.fec_usuario_crea_aud || '') + '</td>');
+                  var btnEdit = $('<button type="button" class="btn btn-xs btn-warning btn-pp-editar" title="Editar" style="margin-right: 4px;"><i class="mdi mdi-pencil"></i></button>').data('row', row);
                   var btnDel = $('<button type="button" class="btn btn-xs btn-danger" title="Eliminar"><i class="mdi mdi-delete"></i></button>').data('row', row);
-                  tr.append($('<td class="text-center">').append(btnDel));
+                  tr.append($('<td class="text-center">').append(btnEdit).append(btnDel));
                   tbody.append(tr);
               });
 
@@ -881,9 +891,43 @@
           });
       }
 
+      function resetearModoEdicionPP() {
+          ppEditRow = null;
+          ppPendingItem = null;
+          $('#pp_flujo').val('').trigger('change');
+          $('#pp_producto').val('').trigger('change.select2');
+          $('#pp_tipo_documento').val('').trigger('change.select2');
+          $('#btn_pp_guardar').html('<i class="mdi mdi-content-save"></i> Guardar y Replicar');
+          $('#btn_pp_cancelar').hide();
+      }
+
+      $('#btn_pp_cancelar').on('click', function() {
+          resetearModoEdicionPP();
+      });
+
+      $('#tbl_planilla_provision').on('click', '.btn-pp-editar', function() {
+          var row = $(this).data('row');
+          ppEditRow = row;
+          ppPendingItem = row.cod_item;
+
+          $('#pp_flujo').val(row.cod_flujo).trigger('change');
+          $('#pp_producto').val(row.cod_producto).trigger('change.select2');
+          $('#pp_tipo_documento').val(row.COD_TIPO_DOCUMENTO).trigger('change.select2');
+
+          $('#btn_pp_guardar').html('<i class="mdi mdi-content-save"></i> Actualizar y Replicar');
+          $('#btn_pp_cancelar').show();
+
+          $('html, body').animate({
+              scrollTop: $('#tab-planilla-provision').offset().top - 80
+          }, 300);
+      });
+
       $('#btn_pp_guardar').on('click', function() {
-          var $btn = $(this).prop('disabled', true).html('<i class="mdi mdi-loading mdi-spin"></i> Guardando...');
-          $.post('{{ url("/ajax-guardar-documento-flujo") }}', {
+          var esEdicion = !!ppEditRow;
+          var url = esEdicion
+              ? '{{ url("/ajax-editar-documento-flujo") }}'
+              : '{{ url("/ajax-guardar-documento-flujo") }}';
+          var payload = {
               _token: '{{ csrf_token() }}',
               cod_flujo: $('#pp_flujo').val(),
               txt_flujo: $('#pp_flujo option:selected').text(),
@@ -893,17 +937,36 @@
               txt_producto: $('#pp_producto option:selected').text(),
               cod_tipo_documento: $('#pp_tipo_documento').val(),
               txt_tipo_documento: $('#pp_tipo_documento option:selected').text()
-          }, function(res) {
+          };
+          if (esEdicion) {
+              payload.id = ppEditRow.id;
+              payload.orig_txt_flujo = ppEditRow.txt_flujo;
+              payload.orig_txt_item = ppEditRow.txt_item;
+              payload.orig_cod_producto = ppEditRow.cod_producto;
+              payload.orig_cod_tipo_documento = ppEditRow.COD_TIPO_DOCUMENTO;
+          }
+
+          var $btn = $(this).prop('disabled', true).html('<i class="mdi mdi-loading mdi-spin"></i> Guardando...');
+          $.post(url, payload, function(res) {
               if (res.success) {
+                  if (esEdicion) {
+                      resetearModoEdicionPP();
+                  }
                   cargarDocumentosFlujo();
-                  $.alert({ title: '¡Éxito!', content: 'Registro guardado y replicado en ambas empresas.', type: 'green' });
+                  $.alert({
+                      title: '¡Éxito!',
+                      content: esEdicion ? 'Registro actualizado y replicado en ambas empresas.' : 'Registro guardado y replicado en ambas empresas.',
+                      type: 'green'
+                  });
               } else {
                   $.alert({ title: 'Error', content: res.message || 'No se pudo guardar.', type: 'red' });
               }
           }).fail(function(xhr) {
               $.alert({ title: 'Error', content: (xhr.responseJSON && xhr.responseJSON.message) || 'Error al guardar.', type: 'red' });
           }).always(function() {
-              $btn.prop('disabled', false).html('<i class="mdi mdi-content-save"></i> Guardar y Replicar');
+              $btn.prop('disabled', false).html(ppEditRow
+                  ? '<i class="mdi mdi-content-save"></i> Actualizar y Replicar'
+                  : '<i class="mdi mdi-content-save"></i> Guardar y Replicar');
           });
       });
 
