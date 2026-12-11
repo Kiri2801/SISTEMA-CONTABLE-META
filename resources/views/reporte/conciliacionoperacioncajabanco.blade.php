@@ -22,6 +22,19 @@
         .cajareporte {
             margin-bottom: 12px;
         }
+        table.dataTable tbody tr.selected,
+        table.dataTable tbody tr.selected > td,
+        table.dataTable tbody tr.active,
+        table.dataTable tbody tr.active > td,
+        table.dataTable tbody tr.info,
+        table.dataTable tbody tr.info > td,
+        .table tbody tr.info,
+        .table tbody tr.info > td,
+        .table tbody tr.selected,
+        .table tbody tr.selected > td {
+            background-color: #fef3c7 !important;
+            color: #111827 !important;
+        }
         .cajareporte .form-group {
             margin-bottom: 0;
         }
