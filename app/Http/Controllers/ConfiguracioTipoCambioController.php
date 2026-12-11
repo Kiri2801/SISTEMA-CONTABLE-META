@@ -184,9 +184,29 @@ class ConfiguracioTipoCambioController extends Controller
             if($key > 0){
 
                 if(!is_null($value['fecha'])){
-                    $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO','=', $value['fecha'])
+                    $fecha_ts = strtotime($value['fecha']);
+                    $fecha_ymd = date('Ymd', $fecha_ts);
+
+                    $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO','=', $fecha_ymd)
                         ->where('COD_ESTADO', '=', 1)
                         ->first();
+
+                    if (!$tipo_cambio) {
+                        $tipo_cambio = new CMPTipoCambio();
+                        $tipo_cambio->COD_CATEGORIA_MONEDA_ORIG = 'MON0000000000001';
+                        $tipo_cambio->COD_CATEGORIA_MONEDA_DEST = 'MON0000000000002';
+                        $tipo_cambio->FEC_CAMBIO = $fecha_ymd;
+                        $tipo_cambio->IND_DIARIO_MENSUAL = 'D';
+                        $tipo_cambio->NRO_ANIO = date('Y', $fecha_ts);
+                        $tipo_cambio->NRO_MES = intval(date('m', $fecha_ts));
+                        $tipo_cambio->COD_USUARIO_CREA_AUD = 'SBS';
+                        $tipo_cambio->FEC_USUARIO_CREA_AUD = $this->fechaactual;
+                        $tipo_cambio->COD_USUARIO_MODIF_AUD = 'SBS';
+                        $tipo_cambio->FEC_USUARIO_MODIF_AUD = $this->fechaactual;
+                        $tipo_cambio->COD_ESTADO = 1;
+                        $tipo_cambio->CAN_COMPRA = $value['tipo_cambio_compra'];
+                        $tipo_cambio->CAN_VENTA = $value['tipo_cambio_venta'];
+                    }
 
                     $tipo_cambio->CAN_COMPRA_SBS = $value['tipo_cambio_compra'];
                     $tipo_cambio->CAN_VENTA_SBS = $value['tipo_cambio_venta'];
