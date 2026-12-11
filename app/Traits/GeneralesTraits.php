@@ -681,18 +681,26 @@ trait GeneralesTraits
 
     public function gn_tipo_cambio($fecha)
     {
-        $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO', '<=', $fecha)
-            ->orderBy('FEC_CAMBIO', 'DESC')
-            ->first();
+        $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO', '=', $fecha)->first();
+        if (!$tipo_cambio) {
+            $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO', '<=', $fecha)
+                ->orderBy('FEC_CAMBIO', 'DESC')
+                ->first();
+        }
         return $tipo_cambio;
     }
 
     public function gn_tipo_cambio_($fecha)
     {
-        $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO', '<=', $fecha)
+        $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO', '=', $fecha)
+            ->whereNotNull('CAN_VENTA_SBS')
+            ->first();
+        if (!$tipo_cambio) {
+            $tipo_cambio = CMPTipoCambio::where('FEC_CAMBIO', '<=', $fecha)
                 ->whereNotNull('CAN_VENTA_SBS')
                 ->orderBy('FEC_CAMBIO', 'DESC')
                 ->first();
+        }
         return $tipo_cambio;
     }
 
