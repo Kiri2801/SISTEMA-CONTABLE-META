@@ -903,7 +903,7 @@ class ModeloRegistroController extends Controller
             $empresas[] = $cod_empr_orig;
         }
 
-        $ahora = date('Y-m-d H:i:s');
+        $ahora = date('Y-m-d\TH:i:s');
 
         try {
             foreach ($empresas as $emp) {
@@ -1002,7 +1002,7 @@ class ModeloRegistroController extends Controller
             $empresas[] = $cod_empr_orig;
         }
 
-        $ahora = date('Y-m-d H:i:s');
+        $ahora = date('Y-m-d\TH:i:s');
 
         try {
             foreach ($empresas as $emp) {
@@ -1084,7 +1084,7 @@ class ModeloRegistroController extends Controller
             ->pluck('COD_EMPR')
             ->toArray();
 
-        $ahora = date('Y-m-d H:i:s');
+        $ahora = date('Y-m-d\TH:i:s');
 
         try {
             DB::table('CON.DOCUMENTOS_FLUJO')
