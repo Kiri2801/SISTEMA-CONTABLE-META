@@ -33,13 +33,35 @@ class CategoriaActivoFijoController extends Controller
         View::share('titulo', 'Configuración de Porcentaje de Depreciación');
 
         $listacategoria = WEBCategoriaActivoFijo::orderBy('id', 'asc')->get();
-        $funcion = $this;
+        $combo_cuentas  = $this->obtenerComboCuentasContables();
+        $funcion        = $this;
 
         return View::make('categoriaactivofijo/listaporcentajedepreciacion', [
             'idopcion'       => $idopcion,
             'funcion'        => $funcion,
             'listacategoria' => $listacategoria,
+            'combo_cuentas'  => $combo_cuentas,
         ]);
+    }
+
+    private function obtenerComboCuentasContables()
+    {
+        $empresa_id = Session::get('empresas_meta')->COD_EMPR;
+        $anio       = date('Y');
+        $cuentas    = DB::table('WEB.cuentacontables')
+            ->select('nro_cuenta', 'nombre')
+            ->where('empresa_id', $empresa_id)
+            ->where('anio', $anio)
+            ->where('activo', 1)
+            ->orderBy('nro_cuenta', 'asc')
+            ->get();
+
+        $combo = ['' => '-- Seleccione --'];
+        foreach ($cuentas as $c) {
+            $nombre = mb_strlen(trim($c->nombre)) > 45 ? mb_substr(trim($c->nombre), 0, 45) . '...' : trim($c->nombre);
+            $combo[trim($c->nro_cuenta)] = trim($c->nro_cuenta) . ' - ' . $nombre;
+        }
+        return $combo;
     }
 
     /**
@@ -81,7 +103,12 @@ class CategoriaActivoFijoController extends Controller
                     $tasa = (float)str_replace(',', '', $item['tasa_depreciacion']);
 
                     WEBCategoriaActivoFijo::where('id', $id)->update([
-                        'tasa_depreciacion' => $tasa
+                        'tasa_depreciacion' => $tasa,
+                        'cuenta_activo'     => trim($item['cuenta_activo'] ?? ''),
+                        'cuenta_haber'      => trim($item['cuenta_haber'] ?? ''),
+                        'cuenta_debe_admi'  => trim($item['cuenta_debe_admi'] ?? ''),
+                        'cuenta_debe_vtas'  => trim($item['cuenta_debe_vtas'] ?? ''),
+                        'cuenta_debe_prod'  => trim($item['cuenta_debe_prod'] ?? ''),
                     ]);
                 }
                 DB::commit();

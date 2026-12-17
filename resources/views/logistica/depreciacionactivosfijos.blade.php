@@ -132,6 +132,6 @@
 
 		{{-- <script src="{{ asset('public/js/catalogo/producto.js?v='.$version) }}" type="text/javascript"></script> --}}
 		{{-- <script src="{{ asset('public/js/logistica/activofijo.js?v='.$version) }}" type="text/javascript"></script> --}}
-		<script src="{{ asset('public/js/logistica/depreciacion.js?v='.$version) }}" type="text/javascript"></script>
+		<script src="{{ asset('public/js/logistica/depreciacion.js?v='.time()) }}" type="text/javascript"></script>
 
 @stop

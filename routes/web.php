@@ -960,3 +960,12 @@ Route::group(['middleware' => ['authaw']], function () {
 
 
 
+
+// Auditoria de Asientos Descuadrados
+Route::any('/auditoria-asientos-descuadrados/{idopcion}', 'AuditoriaAsientosDescuadradosController@actionListar');
+Route::post('/ajax-auditoria-asientos-descuadrados-buscar', 'AuditoriaAsientosDescuadradosController@actionAjaxBuscar');
+Route::post('/ajax-auditoria-asientos-descuadrados-detalle', 'AuditoriaAsientosDescuadradosController@actionAjaxDetalle');
+Route::post('/ajax-auditoria-asientos-descuadrados-agregar', 'AuditoriaAsientosDescuadradosController@actionAjaxAgregarLinea');
+Route::post('/ajax-auditoria-asientos-descuadrados-anular', 'AuditoriaAsientosDescuadradosController@actionAjaxAnularAsiento');
+Route::post('/ajax-auditoria-asientos-descuadrados-compras-sin-asiento', 'AuditoriaAsientosDescuadradosController@actionAjaxComprasSinAsiento');
+Route::post('/ajax-auditoria-asientos-descuadrados-reactivar', 'AuditoriaAsientosDescuadradosController@actionAjaxReactivarAsiento');

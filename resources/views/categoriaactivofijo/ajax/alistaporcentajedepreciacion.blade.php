@@ -12,9 +12,8 @@
                 <th class="text-center">CTA. VTAS</th>
                 <th class="text-center">CTA. PROD</th>
                 <th class="text-center" style="width: 80px;">DEP. AUT.</th>
-                <th class="text-center" style="width: 160px; background-color: #0e2a52;">
-                    TASA DEPR. (%) <i class="mdi mdi-border-color" title="Columna Editable" style="color: #f1c40f; margin-left: 4px;"></i>
-                </th>
+                <th class="text-center" style="width: 120px;">TASA DEPR. (%)</th>
+                <th class="text-center" style="width: 70px;">EDITAR</th>
             </tr>
         </thead>
         <tbody>
@@ -35,39 +34,24 @@
                         {{ $item->descripcion }}
                     </td>
                     <td class="text-center">
-                        @if(!empty(trim($item->cuenta_activo)))
-                            <span class="badge badge-info" style="font-family: monospace; font-size: 11px;">{{ trim($item->cuenta_activo) }}</span>
-                        @else
-                            <span style="color: #bdc3c7;">-</span>
-                        @endif
+                        <span class="cuenta_badge_cuenta_activo" style="font-family: monospace; font-size: 12px; color: #334155; font-weight: 600;">{{ !empty(trim($item->cuenta_activo)) ? trim($item->cuenta_activo) : '-' }}</span>
+                        <input type="hidden" class="cuenta_edit" data_id="{{ $item->id }}" data_campo="cuenta_activo" data_original="{{ trim($item->cuenta_activo) }}" value="{{ trim($item->cuenta_activo) }}">
                     </td>
                     <td class="text-center">
-                        @if(!empty(trim($item->cuenta_haber)))
-                            <span class="badge badge-primary" style="font-family: monospace; font-size: 11px;">{{ trim($item->cuenta_haber) }}</span>
-                        @else
-                            <span style="color: #bdc3c7;">-</span>
-                        @endif
+                        <span class="cuenta_badge_cuenta_haber" style="font-family: monospace; font-size: 12px; color: #334155; font-weight: 600;">{{ !empty(trim($item->cuenta_haber)) ? trim($item->cuenta_haber) : '-' }}</span>
+                        <input type="hidden" class="cuenta_edit" data_id="{{ $item->id }}" data_campo="cuenta_haber" data_original="{{ trim($item->cuenta_haber) }}" value="{{ trim($item->cuenta_haber) }}">
                     </td>
                     <td class="text-center">
-                        @if(!empty(trim($item->cuenta_debe_admi)))
-                            <span class="badge badge-default" style="font-family: monospace; font-size: 11px;">{{ trim($item->cuenta_debe_admi) }}</span>
-                        @else
-                            <span style="color: #bdc3c7;">-</span>
-                        @endif
+                        <span class="cuenta_badge_cuenta_debe_admi" style="font-family: monospace; font-size: 12px; color: #334155; font-weight: 600;">{{ !empty(trim($item->cuenta_debe_admi)) ? trim($item->cuenta_debe_admi) : '-' }}</span>
+                        <input type="hidden" class="cuenta_edit" data_id="{{ $item->id }}" data_campo="cuenta_debe_admi" data_original="{{ trim($item->cuenta_debe_admi) }}" value="{{ trim($item->cuenta_debe_admi) }}">
                     </td>
                     <td class="text-center">
-                        @if(!empty(trim($item->cuenta_debe_vtas)))
-                            <span class="badge badge-default" style="font-family: monospace; font-size: 11px;">{{ trim($item->cuenta_debe_vtas) }}</span>
-                        @else
-                            <span style="color: #bdc3c7;">-</span>
-                        @endif
+                        <span class="cuenta_badge_cuenta_debe_vtas" style="font-family: monospace; font-size: 12px; color: #334155; font-weight: 600;">{{ !empty(trim($item->cuenta_debe_vtas)) ? trim($item->cuenta_debe_vtas) : '-' }}</span>
+                        <input type="hidden" class="cuenta_edit" data_id="{{ $item->id }}" data_campo="cuenta_debe_vtas" data_original="{{ trim($item->cuenta_debe_vtas) }}" value="{{ trim($item->cuenta_debe_vtas) }}">
                     </td>
                     <td class="text-center">
-                        @if(!empty(trim($item->cuenta_debe_prod)))
-                            <span class="badge badge-default" style="font-family: monospace; font-size: 11px;">{{ trim($item->cuenta_debe_prod) }}</span>
-                        @else
-                            <span style="color: #bdc3c7;">-</span>
-                        @endif
+                        <span class="cuenta_badge_cuenta_debe_prod" style="font-family: monospace; font-size: 12px; color: #334155; font-weight: 600;">{{ !empty(trim($item->cuenta_debe_prod)) ? trim($item->cuenta_debe_prod) : '-' }}</span>
+                        <input type="hidden" class="cuenta_edit" data_id="{{ $item->id }}" data_campo="cuenta_debe_prod" data_original="{{ trim($item->cuenta_debe_prod) }}" value="{{ trim($item->cuenta_debe_prod) }}">
                     </td>
                     <td class="text-center">
                         @if($item->inddepaut == 1)
@@ -76,24 +60,27 @@
                             <span class="label label-default" style="font-size: 10px; background-color: #bdc3c7;">NO</span>
                         @endif
                     </td>
-                    <td class="text-center cell-tasa-depreciacion" style="background-color: #fcfcfc;">
-                        <span class="tasa-texto-valor" style="display: none;">{{ number_format($item->tasa_depreciacion, 2, '.', '') }} %</span>
-                        <div class="input-group input-group-sm" style="max-width: 135px; margin: 0 auto;">
-                            <input type="text"
-                                   class="form-control input-sm text-right dinero tasa_depreciacion_edit"
-                                   id="tasa_{{ $item->id }}"
-                                   name="tasa_depreciacion"
-                                   data_id="{{ $item->id }}"
-                                   data_original="{{ number_format($item->tasa_depreciacion, 2, '.', '') }}"
-                                   value="{{ number_format($item->tasa_depreciacion, 2, '.', '') }}"
-                                   autocomplete="off"
-                                   style="font-weight: bold; font-size: 13px; text-align: right; color: #1a3a60;"
-                            >
-                            <span class="input-group-addon addon-porcentaje" style="font-weight: bold; background: #eef2f7; color: #555;"></span>
-                        </div>
-                        <span class="label label-warning badge-modificado" style="display: none; font-size: 9px; margin-top: 3px;">
+                    <td class="text-center cell-tasa-depreciacion">
+                        <span class="badge badge-default tasa-texto-valor" style="font-family: monospace; font-size: 12px; font-weight: bold;">{{ number_format($item->tasa_depreciacion, 2, '.', '') }} %</span>
+                        <input type="hidden"
+                               class="tasa_depreciacion_edit"
+                               id="tasa_{{ $item->id }}"
+                               name="tasa_depreciacion"
+                               data_id="{{ $item->id }}"
+                               data_original="{{ number_format($item->tasa_depreciacion, 2, '.', '') }}"
+                               value="{{ number_format($item->tasa_depreciacion, 2, '.', '') }}">
+                        <span class="label label-warning badge-modificado" style="display: none; font-size: 9px; margin-left: 4px;">
                             <i class="mdi mdi-alert-circle-o"></i>
                         </span>
+                    </td>
+                    <td class="text-center">
+                        <button type="button"
+                                class="btn btn-xs btn-info btn-editar-cuentas"
+                                data_id="{{ $item->id }}"
+                                data_nombre="{{ $item->nombre }}"
+                                title="Editar cuentas en modal">
+                            <i class="fa fa-pencil"></i>
+                        </button>
                     </td>
                 </tr>
             @endforeach
