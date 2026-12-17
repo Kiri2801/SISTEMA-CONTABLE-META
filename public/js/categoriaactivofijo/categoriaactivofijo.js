@@ -55,8 +55,7 @@ $(document).ready(function () {
                 }
             ],
             paging: false,
-            scrollY: '520px',
-            scrollX: true,
+            scrollX: false,
             scrollCollapse: true,
             ordering: true,
             order: [[0, 'asc']],
@@ -103,35 +102,109 @@ $(document).ready(function () {
         }
     }
 
-    // Detección de cambios en la tasa editable
-    $('.categoriaactivofijo').on('input keyup change', '.tasa_depreciacion_edit', function () {
-        var input = $(this);
-        var id = input.attr('data_id');
-        var originalVal = parseFloat(input.attr('data_original')) || 0;
-        var rawVal = input.val().replace(/,/g, '');
-        var currentVal = parseFloat(rawVal) || 0;
-        var row = input.closest('tr');
+    function evaluarFilaModificada(row) {
+        var id = row.attr('data_id');
+        var tasaInput = row.find('.tasa_depreciacion_edit');
+        var originalTasa = parseFloat(tasaInput.attr('data_original')) || 0;
+        var currentTasa = parseFloat((tasaInput.val() || '0').replace(/,/g, '')) || 0;
         var badgeEdit = row.find('.badge-modificado');
         var spanExport = row.find('.tasa-texto-valor');
 
-        if (originalVal !== currentVal) {
+        var changed = (originalTasa !== currentTasa);
+        if (originalTasa !== currentTasa) {
+            tasaInput.addClass('input-modificado');
+            spanExport.text(currentTasa.toFixed(2) + ' %');
+        } else {
+            tasaInput.removeClass('input-modificado');
+            spanExport.text(originalTasa.toFixed(2) + ' %');
+        }
+
+        var cuentas = {};
+        row.find('.cuenta_edit').each(function () {
+            var cInput = $(this);
+            var campo = cInput.attr('data_campo');
+            var orig = $.trim(cInput.attr('data_original') || '');
+            var curr = $.trim(cInput.val() || '');
+            cuentas[campo] = curr;
+            if (orig !== curr) {
+                changed = true;
+                cInput.addClass('input-modificado');
+            } else {
+                cInput.removeClass('input-modificado');
+            }
+        });
+
+        if (changed) {
             row.addClass('fila-modificada');
-            input.addClass('input-modificado');
             badgeEdit.show();
-            spanExport.text(currentVal.toFixed(2) + ' %');
             modifiedRows[id] = {
                 id: id,
-                tasa_depreciacion: currentVal.toFixed(2)
+                tasa_depreciacion: currentTasa.toFixed(2),
+                cuenta_activo: cuentas.cuenta_activo || '',
+                cuenta_haber: cuentas.cuenta_haber || '',
+                cuenta_debe_admi: cuentas.cuenta_debe_admi || '',
+                cuenta_debe_vtas: cuentas.cuenta_debe_vtas || '',
+                cuenta_debe_prod: cuentas.cuenta_debe_prod || ''
             };
         } else {
             row.removeClass('fila-modificada');
-            input.removeClass('input-modificado');
             badgeEdit.hide();
-            spanExport.text(originalVal.toFixed(2) + ' %');
             delete modifiedRows[id];
         }
 
         actualizarContadorModificados();
+    }
+
+    // Detección de cambios en la tasa editable y cuentas contables
+    $('.categoriaactivofijo').on('input keyup change', '.tasa_depreciacion_edit, .cuenta_edit', function () {
+        evaluarFilaModificada($(this).closest('tr'));
+    });
+
+    // Abrir modal para editar cuentas con combo
+    $('.categoriaactivofijo').on('click', '.btn-editar-cuentas', function () {
+        var btn = $(this);
+        var row = btn.closest('tr');
+        var id = btn.attr('data_id');
+        var nombre = btn.attr('data_nombre');
+
+        $('#modal_cat_id').val(id);
+        $('#modal_cat_nombre').text(nombre);
+
+        if ($.fn.select2) {
+            $('#modalEditarCuentasCategoria .select2').select2({
+                dropdownParent: $('#modalEditarCuentasCategoria'),
+                width: '100%'
+            });
+        }
+
+        row.find('.cuenta_edit').each(function () {
+            var campo = $(this).attr('data_campo');
+            var val = $.trim($(this).val() || '');
+            $('#modal_' + campo).val(val).trigger('change');
+        });
+        $('#modal_tasa_depreciacion').val(row.find('.tasa_depreciacion_edit').val());
+
+        $('#modalEditarCuentasCategoria').modal('show');
+    });
+
+    // Aplicar cuentas seleccionadas en el modal a la fila
+    $('#btnAplicarCuentasModal').on('click', function () {
+        var id = $('#modal_cat_id').val();
+        var row = $('#fila_' + id);
+
+        row.find('.cuenta_edit').each(function () {
+            var campo = $(this).attr('data_campo');
+            var val = $('#modal_' + campo).val() || '';
+            $(this).val(val);
+            row.find('.cuenta_badge_' + campo).text(val !== '' ? val : '-');
+        });
+        var nuevaTasa = parseFloat(($('#modal_tasa_depreciacion').val() || '0').replace(/,/g, '')) || 0;
+        row.find('.tasa_depreciacion_edit').val(nuevaTasa.toFixed(2));
+        row.find('.tasa-texto-valor').text(nuevaTasa.toFixed(2) + ' %');
+
+        evaluarFilaModificada(row);
+        $('#modalEditarCuentasCategoria').modal('hide');
+        guardarCambiosPorcentaje();
     });
 
     // Guardar con Enter en el input
@@ -143,9 +216,7 @@ $(document).ready(function () {
     });
 
     // Guardar cambios
-    $('.categoriaactivofijo').on('click', '.guardarcambios', function (e) {
-        e.preventDefault();
-
+    function guardarCambiosPorcentaje() {
         var cambios = Object.values(modifiedRows);
 
         if (cambios.length === 0) {
@@ -231,6 +302,11 @@ $(document).ready(function () {
                 }
             }
         });
+    }
+
+    $('.categoriaactivofijo').on('click', '.guardarcambios', function (e) {
+        e.preventDefault();
+        guardarCambiosPorcentaje();
     });
 
     // Función auxiliar para ejecutar la recarga vía AJAX

@@ -611,8 +611,10 @@ trait PlanContableTraits
             return $data;
         } else {
             if ($nivel != 1) {
+                $nivel_int = intval($nivel);
                 foreach ($data as $row) {
-                    if (strlen(trim($row[0])) == intval($nivel)) {
+                    $orden = isset($row[14]) ? intval($row[14]) : $nivel_int;
+                    if (strlen(trim($row[0])) == $nivel_int && ($nivel_int == 6 || $orden == $nivel_int)) {
                         array_push($lista_balance, $row);
                     }
                 }

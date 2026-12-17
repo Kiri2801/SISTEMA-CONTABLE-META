@@ -47,6 +47,7 @@ class DepreciacionActivoFijoController extends Controller
 
 	public function DepreciarActivosFijos($idopcion,Request $request)
 	{
+		@set_time_limit(0);
 
 
 		/******************* validar url **********************/
@@ -73,13 +74,70 @@ class DepreciacionActivoFijoController extends Controller
 					$lactivos = json_decode($request['hactivosfijos'],true);
 					$periodo 	=	CONPeriodo::where('COD_PERIODO',$request['hperiodo_id'])->first();
 					$j = 0;
-					// dd($lactivos);
+
+					// Preload activos, categorias, duplicados y secuencia de IDs para evitar miles de consultas N+1
+					$activoIds = array_values(array_unique(array_filter(array_column($lactivos, 'data_cod_activo'))));
+					$activosMap = collect();
+					$yaDepreciadosMap = [];
+					$depAnioMap = collect();
+					$depFechasAnioMap = [];
+
+					foreach (array_chunk($activoIds, 500) as $chunkIds) {
+						$activosChunk = WEBActivoFijo::with('categoria')->whereIn('id', $chunkIds)->get()->keyBy('id');
+						$activosMap = $activosMap->merge($activosChunk);
+
+						$yaChunk = WEBDepreciacionActivoFijo::whereIn('activo_fijo_id', $chunkIds)
+							->where('mes', $periodo->COD_MES)
+							->where('anio', $periodo->COD_ANIO)
+							->pluck('id', 'activo_fijo_id')
+							->toArray();
+						$yaDepreciadosMap = $yaDepreciadosMap + $yaChunk;
+
+						$anioChunk = WEBDepreciacionActivosFijosAnio::whereIn('activo_fijo_id', $chunkIds)
+							->where('anio', $periodo->COD_ANIO)
+							->get()
+							->keyBy('activo_fijo_id');
+						$depAnioMap = $depAnioMap->merge($anioChunk);
+
+						$fechasChunk = DB::table('WEB.depreciacionesactivosfijos')
+							->select('activo_fijo_id', DB::raw('MIN(fecha_inicio) as fecha_inicio'), DB::raw('MAX(fecha_fin) as fecha_fin'))
+							->whereIn('activo_fijo_id', $chunkIds)
+							->where('anio', $periodo->COD_ANIO)
+							->groupBy('activo_fijo_id')
+							->get();
+						foreach ($fechasChunk as $fc) {
+							$depFechasAnioMap[$fc->activo_fijo_id] = $fc;
+						}
+					}
+
+					$maxDepId = DB::table('WEB.depreciacionesactivosfijos')->max('id');
+					$nextDepSeq = $maxDepId ? ((int)substr(trim($maxDepId), 4) + 1) : 1;
+					$maxAnioId = DB::table('WEB.depreciacionactivosfijosanio')->max('id');
+					$nextAnioSeq = $maxAnioId ? ((int)substr(trim($maxAnioId), 4) + 1) : 1;
+
+					$preloaded = [
+						'yaDepreciados'  => $yaDepreciadosMap,
+						'depAnioMap'     => $depAnioMap,
+						'depFechasAnio'  => $depFechasAnioMap,
+						'nextDepSeq'     => $nextDepSeq,
+						'nextAnioSeq'    => $nextAnioSeq,
+						'depInsertBatch' => [],
+					];
+
 					foreach($lactivos as $index => $activo){
-						$activofijo =  WEBActivoFijo::find($activo['data_cod_activo']);
-						// $resultado_depreciacion = $this->depreciar($request, $activofijo,$periodo);
-						$activofijo_res = $this->depreciar($request, $activofijo,$periodo,$idopcion);
+						$activofijo = $activosMap->get($activo['data_cod_activo']);
+						if (!$activofijo) {
+							$activofijo = WEBActivoFijo::find($activo['data_cod_activo']);
+						}
+						$activofijo_res = $this->depreciar($request, $activofijo,$periodo,$idopcion,$preloaded);
 						$depreciacion_total += $activofijo_res['resultado'];                         
 						$j++;
+					}
+
+					if (!empty($preloaded['depInsertBatch'])) {
+						foreach (array_chunk($preloaded['depInsertBatch'], 50) as $depChunk) {
+							DB::table('WEB.depreciacionesactivosfijos')->insert($depChunk);
+						}
 					}
 
 					$resultado_depreciacion = array(
@@ -233,7 +291,7 @@ class DepreciacionActivoFijoController extends Controller
 		}
 	}
 	
-	public function depreciar($request, $activofijo,$periodo,$idopcion)
+	public function depreciar($request, $activofijo,$periodo,$idopcion,&$preloaded = null)
 	{
 		//DEPRECIACION
 		// $periodo 	=	CONPeriodo::where('COD_PERIODO',$request['periodo_id'])->first();
@@ -266,12 +324,18 @@ class DepreciacionActivoFijoController extends Controller
 		//dd($fecha_inicio_depreciacion, $ultima_fecha_depreciacion, $saldo_inicio_depreciacion_acumulada);
 
 		if ($calculo == 'unico') { //periodo unico
-			$dep_anio							=	$this->gn_validarDepreciacionAnio($activofijo,$periodo,$condicion);
+			if ($preloaded !== null) {
+				$validacion_periodo_unico = $this->validarPeriodo($activo, $mes, $anio, $tipo_activo, $anio_inicio_depreciacion, $mes_inicio_depreciacion, $preloaded['yaDepreciados']);
+				if ($condicion == "procesado" && !($validacion_periodo_unico['error'])) {
+					$dep_anio = $this->validarDepreciacionAnioRapido($activofijo, $periodo, $condicion, $preloaded);
+				}
+			} else {
+				$dep_anio = $this->gn_validarDepreciacionAnio($activofijo,$periodo,$condicion);
+				$validacion_periodo_unico = $this->validarPeriodo($activo, $mes, $anio, $tipo_activo, $anio_inicio_depreciacion, $mes_inicio_depreciacion);
+			}
 
 			$fecha_inicio_periodo = date("Y-" . $mes . "-01"); //parametro anio
 			$fecha_fin_periodo = date("Y-" . $mes . "-t", strtotime($anio . "-" . $mes . "-01")); //parametro anio
-			
-			$validacion_periodo_unico = $this->validarPeriodo($activo, $mes, $anio, $tipo_activo, $anio_inicio_depreciacion, $mes_inicio_depreciacion);
 
 			if($validacion_periodo_unico['error'] && $todos != 'on'){
 				return $validacion_periodo_unico;
@@ -298,23 +362,46 @@ class DepreciacionActivoFijoController extends Controller
 			}
 
 			if ($condicion == "procesado" && !($validacion_periodo_unico['error'])) {
-				$depreciacion 						=	new WEBDepreciacionActivoFijo();
-				$depreciacion_id 					=	$this->funciones->getCreateIdDepreciacionActivoFijo('WEB.depreciacionesactivosfijos');
-				$depreciacion->id 					=	$depreciacion_id;
-				$depreciacion->activo_fijo_id		=	$activo;
-				$depreciacion->depreciacion_anio_id	=	$dep_anio->id;
+				if ($preloaded !== null && array_key_exists('depInsertBatch', $preloaded)) {
+					$depreciacion_id = 'DEPR' . str_pad($preloaded['nextDepSeq']++, 12, '0', STR_PAD_LEFT);
+					$preloaded['depInsertBatch'][] = [
+						'id'                   => $depreciacion_id,
+						'activo_fijo_id'       => $activo,
+						'depreciacion_anio_id' => $dep_anio->id,
+						'mes'                  => (int)$mes,
+						'anio'                 => (int)$anio,
+						'tasa_depreciacion'    => number_format((float)$tasa_depreciacion, 2, '.', ''),
+						'monto'                => number_format((float)$monto_depreciar, 4, '.', ''),
+						'fecha_inicio'         => date("Y-m-d", strtotime($fecha_inicio_periodo)),
+						'fecha_fin'            => date("Y-m-d", strtotime($fecha_fin_periodo)),
+						'calculo'              => $calculo,
+						'condicion'            => $condicion,
+						'COD_PERIODO'          => $periodo->COD_PERIODO,
+						'usuario_id'           => Session::get('usuario_meta')->id,
+					];
+				} else {
+					$depreciacion 						=	new WEBDepreciacionActivoFijo();
+					if ($preloaded !== null) {
+						$depreciacion_id = 'DEPR' . str_pad($preloaded['nextDepSeq']++, 12, '0', STR_PAD_LEFT);
+					} else {
+						$depreciacion_id = $this->funciones->getCreateIdDepreciacionActivoFijo('WEB.depreciacionesactivosfijos');
+					}
+					$depreciacion->id 					=	$depreciacion_id;
+					$depreciacion->activo_fijo_id		=	$activo;
+					$depreciacion->depreciacion_anio_id	=	$dep_anio->id;
 
-				$depreciacion->mes 					=	$mes;
-				$depreciacion->anio 				=	$anio;
-				$depreciacion->tasa_depreciacion	=	$tasa_depreciacion;
-				$depreciacion->monto				=	$monto_depreciar;
-				$depreciacion->fecha_inicio			=	date("Y-m-d", strtotime($fecha_inicio_periodo));
-				$depreciacion->fecha_fin			=	date("Y-m-d", strtotime($fecha_fin_periodo));
-				$depreciacion->calculo				=	$calculo;
-				$depreciacion->condicion			=	$condicion;
-				$depreciacion->COD_PERIODO			=	$periodo->COD_PERIODO;
-				$depreciacion->usuario_id			=	Session::get('usuario_meta')->id;
-				$depreciacion->save();
+					$depreciacion->mes 					=	$mes;
+					$depreciacion->anio 				=	$anio;
+					$depreciacion->tasa_depreciacion	=	$tasa_depreciacion;
+					$depreciacion->monto				=	$monto_depreciar;
+					$depreciacion->fecha_inicio			=	date("Y-m-d", strtotime($fecha_inicio_periodo));
+					$depreciacion->fecha_fin			=	date("Y-m-d", strtotime($fecha_fin_periodo));
+					$depreciacion->calculo				=	$calculo;
+					$depreciacion->condicion			=	$condicion;
+					$depreciacion->COD_PERIODO			=	$periodo->COD_PERIODO;
+					$depreciacion->usuario_id			=	Session::get('usuario_meta')->id;
+					$depreciacion->save();
+				}
 
 				$activofijo->estado_depreciacion	=	$estado_depreciacion;
 				$activofijo->depreciacion_acumulada	=	$depreciacion_acumulada_actualizada;
@@ -343,8 +430,8 @@ class DepreciacionActivoFijoController extends Controller
 
 
 
-			$combo_mes = $this->funciones->combo_mes();
-			$combo_activo_fijo = $this->funciones->combo_activo_fijo();
+			$combo_mes = ($todos == 'on') ? [] : $this->funciones->combo_mes();
+			$combo_activo_fijo = ($todos == 'on') ? [] : $this->funciones->combo_activo_fijo();
 			return [
 				'resultado'			=>	$resultado,
 				'combo_mes'			=>	$combo_mes,
@@ -510,8 +597,8 @@ class DepreciacionActivoFijoController extends Controller
 				);
 			}
 
-			$combo_mes = $this->funciones->combo_mes();
-			$combo_activo_fijo = $this->funciones->combo_activo_fijo();
+			$combo_mes = ($todos == 'on') ? [] : $this->funciones->combo_mes();
+			$combo_activo_fijo = ($todos == 'on') ? [] : $this->funciones->combo_activo_fijo();
 			// $combo_periodo          =   $this->gn_combo_periodo_activosfijos_xanio_xempresa($anio,Session::get('empresas_meta')->COD_EMPR,'','Seleccione periodo');
 			// $listaactivos           =   $this->getActivosFijos();
 
@@ -903,7 +990,8 @@ class DepreciacionActivoFijoController extends Controller
 								->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
 								->select('WEB.categoriaactivofijo.id', 'WEB.categoriaactivofijo.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
 								->where('WEB.depreciacionesactivosfijos.mes','=',$periodo->COD_MES)
-								->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)                        
+								->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)
+								->where('WEB.activosfijos.categoria_activo_fijo_id','<>','CAF0000000000004')
 								->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 								->groupBy('WEB.categoriaactivofijo.id', 'WEB.categoriaactivofijo.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 								->get();
@@ -916,7 +1004,8 @@ class DepreciacionActivoFijoController extends Controller
 									->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
 									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'))
 									->where('WEB.depreciacionesactivosfijos.mes','=',$periodo->COD_MES)
-									->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)                        
+									->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO)
+									->where('WEB.activosfijos.categoria_activo_fijo_id','<>','CAF0000000000004')
 									->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
@@ -929,7 +1018,8 @@ class DepreciacionActivoFijoController extends Controller
 									->join('WEB.categoriaactivofijo','WEB.activosfijos.categoria_activo_fijo_id','=','WEB.categoriaactivofijo.id')
 									->join('CMP.DOCUMENTO_CTBLE','WEB.activosfijos.cod_documento_ctble','=','CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE')
 									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.base_de_calculo as monto', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')                                 
-									->where('CMP.DOCUMENTO_CTBLE.FEC_EMISION','<',$periodo->COD_ANIO.'-01-01')                        
+									->where('CMP.DOCUMENTO_CTBLE.FEC_EMISION','<',$periodo->COD_ANIO.'-01-01')
+									->where('WEB.activosfijos.categoria_activo_fijo_id','<>','CAF0000000000004')
 									->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.base_de_calculo', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
@@ -943,7 +1033,8 @@ class DepreciacionActivoFijoController extends Controller
 									->join('CMP.DOCUMENTO_CTBLE','WEB.activosfijos.cod_documento_ctble','=','CMP.DOCUMENTO_CTBLE.COD_DOCUMENTO_CTBLE')
 									->select('WEB.activosfijos.id', 'WEB.activosfijos.nombre', DB::raw('SUM(WEB.depreciacionesactivosfijos.monto) as monto'), 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')                                 
 									->where('CMP.DOCUMENTO_CTBLE.FEC_EMISION','<',$periodo->COD_ANIO.'-01-01')  
-									->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO-1)                                                                               
+									->where('WEB.depreciacionesactivosfijos.anio','=',$periodo->COD_ANIO-1)
+									->where('WEB.activosfijos.categoria_activo_fijo_id','<>','CAF0000000000004')
 									->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
 									->groupBy('WEB.activosfijos.id', 'WEB.activosfijos.nombre', 'WEB.activosfijos.cuenta_debe', 'WEB.categoriaactivofijo.cuenta_haber')
 									->get();
@@ -955,15 +1046,42 @@ class DepreciacionActivoFijoController extends Controller
 		// }
 	
 		$i = 0;
-		//dd($activosFijos);
+		$cuentasMap = DB::table('WEB.cuentacontables')
+			->select('id', 'nro_cuenta', 'cuenta_contable_transferencia_debe', 'cuenta_contable_transferencia_haber')
+			->where('anio', '=', $periodo->COD_ANIO)
+			->where('empresa_id', '=', $empresa_id)
+			->get()
+			->keyBy('nro_cuenta');
 
-		foreach ($activosFijos as $activoFijo) {            
-			// CHANGE Agregar anio en busqueda de cuenta
-			$datos_cuenta_debe = DB::table('WEB.cuentacontables')->select('id', 'nro_cuenta', 'cuenta_contable_transferencia_debe', 'cuenta_contable_transferencia_haber')->where('nro_cuenta','=',$activoFijo->cuenta_debe)->where('empresa_id','=',$empresa_id)->first();
-			$datos_cuenta_haber = DB::table('WEB.cuentacontables')->select('id', 'nro_cuenta')->where('nro_cuenta','=',$activoFijo->cuenta_haber)->where('empresa_id','=',$empresa_id)->first();
+		$maxNroAsiento = DB::table('WEB.asientoscompraactivosfijos')->where('NRO_ASIENTO', 'like', 'RJ%')->select(DB::raw('max(SUBSTRING(NRO_ASIENTO,3,7)) as id'))->value('id');
+		$nroAsientoSeq = (int)$maxNroAsiento + 1;
 
-			$datos_cuenta_transferencia_debe = DB::table('WEB.cuentacontables')->select('id', 'nro_cuenta')->where('nro_cuenta','=',$datos_cuenta_debe->cuenta_contable_transferencia_debe)->where('empresa_id','=',$empresa_id)->first();
-			$datos_cuenta_transferencia_haber = DB::table('WEB.cuentacontables')->select('id', 'nro_cuenta')->where('nro_cuenta','=',$datos_cuenta_debe->cuenta_contable_transferencia_haber)->where('empresa_id','=',$empresa_id)->first();
+		$maxCodAsiento = DB::table('WEB.asientoscompraactivosfijos')->where('COD_ASIENTO', 'like', 'ICCHAC%')->select(DB::raw('max(SUBSTRING(COD_ASIENTO,7,10)) as id'))->value('id');
+		$codAsientoSeq = (int)$maxCodAsiento + 1;
+
+		$maxCodMov = DB::table('WEB.asientoscompraactivosfijosmovimientos')->where('COD_ASIENTO_MOVIMIENTO', 'like', 'ICCHAM%')->select(DB::raw('max(SUBSTRING(COD_ASIENTO_MOVIMIENTO,7,10)) as id'))->value('id');
+		$codMovSeq = (int)$maxCodMov + 1;
+
+		$asientosBatch = [];
+		$movimientosBatch = [];
+		$fechaHoyFmt = date("d-m-Y");
+		$fecCreaMov = date("Ymd H:i:s");
+
+		foreach ($activosFijos as $activoFijo) {
+			$datos_cuenta_debe = $cuentasMap->get($activoFijo->cuenta_debe);
+			$datos_cuenta_haber = $cuentasMap->get($activoFijo->cuenta_haber);
+
+			if(empty($datos_cuenta_debe)){
+				$mensaje	=	"No existe la cuenta Contable DEBE # {$activoFijo->cuenta_debe} ({$activoFijo->nombre}) para el Tipo: ".$condicion_asiento;
+				return	 ['error'=>true,'mensaje'=>$mensaje];
+			}
+			if(empty($datos_cuenta_haber)){
+				$mensaje	=	"No existe la cuenta Contable HABER # {$activoFijo->cuenta_haber} ({$activoFijo->nombre}) para el Tipo: ".$condicion_asiento;
+				return	 ['error'=>true,'mensaje'=>$mensaje];
+			}
+
+			$datos_cuenta_transferencia_debe = $cuentasMap->get($datos_cuenta_debe->cuenta_contable_transferencia_debe);
+			$datos_cuenta_transferencia_haber = $cuentasMap->get($datos_cuenta_debe->cuenta_contable_transferencia_haber);
 			if(empty($datos_cuenta_transferencia_debe)){
 				$mensaje	=	"No existe la cuenta Contable DEBE # {$datos_cuenta_debe->nro_cuenta} para el Tipo: ".$condicion_asiento;
 				return	 ['error'=>true,'mensaje'=>$mensaje];
@@ -972,147 +1090,119 @@ class DepreciacionActivoFijoController extends Controller
 				$mensaje	=	"No existe la cuenta Contable HABER # {$datos_cuenta_haber->nro_cuenta} para el Tipo: ".$condicion_asiento;
 				return	 ['error'=>true,'mensaje'=>$mensaje];
 			}
-			
-			$txt_glosa = 'ASIENTO DEPRECIACIÓN '.$condicion_asiento.' ';
-			$txt_glosa .= $activoFijo->nombre; 
-			//$nro_asiento = $this->funciones->getCreateINumeroAsiento('WEB.asientos');
-			$nro_asiento = $this->funciones->getCreateINumeroAsiento('WEB.asientoscompraactivosfijos');
-			
-			//$asiento_id = $this->funciones->getCreateIdAsientoContable('WEB.asientos');
-			$asiento_id								=	$this->funciones->getCreateIdAsientoContable('WEB.asientoscompraactivosfijos');
-			$asiento								=	new WEBAsientoCompraActivoFijo(); //WEBAsiento();
-			$asiento->COD_ASIENTO					=	$asiento_id;
-			$asiento->COD_EMPR						=	$empresa_id;
-			$asiento->COD_CENTRO					=	$centro_id;
-			$asiento->COD_PERIODO					=	$cod_periodo;
-			$asiento->COD_CATEGORIA_TIPO_ASIENTO	=	$tipo_asiento;
-			$asiento->TXT_CATEGORIA_TIPO_ASIENTO	=	$txt_tipo_asiento;
-			$asiento->NRO_ASIENTO					=	$nro_asiento;
-			$asiento->FEC_ASIENTO					=	$fec_asiento;        
-			$asiento->TXT_GLOSA						=	$txt_glosa;
-			$asiento->COD_CATEGORIA_ESTADO_ASIENTO	=	$cod_categoria_estado_asiento;
-			$asiento->TXT_CATEGORIA_ESTADO_ASIENTO	=	$txt_categoria_estado_asiento;
-			$asiento->COD_CATEGORIA_MONEDA			=	$cod_moneda;
-			$asiento->TXT_CATEGORIA_MONEDA			=	$txt_categoria_moneda;
-			$asiento->CAN_TIPO_CAMBIO				=	$tipo_cambio;
-			$asiento->CAN_TOTAL_DEBE				=	$activoFijo->monto;
-			$asiento->CAN_TOTAL_HABER				=	$activoFijo->monto;
-			$asiento->IND_EXTORNO					=	$ind_extorno;
-			$asiento->IND_ANULADO					=	$ind_anulado;
-			$asiento->TXT_TIPO_REFERENCIA			=	$txt_tipo_referencia;
-			$asiento->COD_USUARIO_CREA_AUD			=	$usuario_id;
-			$asiento->FEC_USUARIO_CREA_AUD			=	$fec_creacion;
-			$asiento->COD_USUARIO_MODIF_AUD			=	$usuario_id;
-			$asiento->FEC_USUARIO_MODIF_AUD			=	$fec_creacion;
-			$asiento->COD_ESTADO					=	$cod_estado;
-			$asiento->IND_AFECTO					=	$ind_afecto;
-			$asiento->COND_ASIENTO					=	$condicion_asiento;
-			$asiento->COD_ACTIVO_FIJO				=	$activoFijo->id;
-			$asiento->save();
 
-			$resultado[$i]['fecha']					=	date("d-m-Y"); //$fec_asiento;
-			$resultado[$i]['glosa']					=	$txt_glosa;
-			$resultado[$i]['debe']					=	$activoFijo->monto;
-			$resultado[$i]['haber']					=	$activoFijo->monto;
+			$txt_glosa = mb_substr('ASIENTO DEPRECIACIÓN '.$condicion_asiento.' '.$activoFijo->nombre, 0, 150);
+			$nro_asiento = 'RJ' . str_pad($nroAsientoSeq++, 7, '0', STR_PAD_LEFT);
+			$asiento_id  = 'ICCHAC' . str_pad($codAsientoSeq++, 10, '0', STR_PAD_LEFT);
 
-			$asientoMovimiento								=	new WEBAsientoCompraActivoFijoMovimiento(); //WEBAsientoMovimiento();
-			//$asientoMovimiento->COD_ASIENTO_MOVIMIENTO	=	$this->funciones->getCreateIdAsientoContableMovimiento('WEB.asientomovimientos');
-			$asientoMovimiento->COD_ASIENTO_MOVIMIENTO		=	$this->funciones->getCreateIdAsientoContableMovimiento('WEB.asientoscompraactivosfijosmovimientos');            
-			$asientoMovimiento->COD_EMPR					=	$empresa_id;
-			$asientoMovimiento->COD_CENTRO					=	$centro_id;                
-			$asientoMovimiento->COD_ASIENTO					=	$asiento_id;
-			$asientoMovimiento->COD_CUENTA_CONTABLE			=	$datos_cuenta_debe->id;
-			$asientoMovimiento->TXT_CUENTA_CONTABLE			=	$datos_cuenta_debe->nro_cuenta;            
-			$asientoMovimiento->TXT_GLOSA					=	$txt_glosa;   
-			$asientoMovimiento->CAN_DEBE_MN					=	$activoFijo->monto;            
-			$asientoMovimiento->CAN_HABER_MN				=	0; 
-			$asientoMovimiento->CAN_DEBE_ME					=	$activoFijo->monto/$tipo_cambio; 
-			$asientoMovimiento->CAN_HABER_ME				=	0; 
-			$asientoMovimiento->NRO_LINEA					=	1; 
-			$asientoMovimiento->IND_EXTORNO					=	0; 
-			$asientoMovimiento->COD_USUARIO_CREA_AUD		=	$usuario_id;
-			$asientoMovimiento->FEC_USUARIO_CREA_AUD		=	date("Ymd H:i:s");//$fec_asiento;
-			$asientoMovimiento->COD_USUARIO_MODIF_AUD		=	$usuario_id;
-			$asientoMovimiento->FEC_USUARIO_MODIF_AUD		=	$fec_asiento;
-			$asientoMovimiento->COD_ESTADO					=	$cod_estado;
-			$asientoMovimiento->save();
+			$montoMnFmt = number_format((float)$activoFijo->monto, 4, '.', '');
+			$montoMeFmt = number_format(((float)$activoFijo->monto / (float)$tipo_cambio), 4, '.', '');
+			$tipoCambioFmt = number_format((float)$tipo_cambio, 4, '.', '');
 
-			$resultado[$i]['detalle'][0] = array('cuenta' => $datos_cuenta_debe->nro_cuenta, 'glosa' => $txt_glosa, 'debe' => $activoFijo->monto, 'haber' => 0);
+			$asientosBatch[] = [
+				'COD_ASIENTO'                  => $asiento_id,
+				'COD_EMPR'                     => $empresa_id,
+				'COD_CENTRO'                   => $centro_id,
+				'COD_PERIODO'                  => $cod_periodo,
+				'COD_CATEGORIA_TIPO_ASIENTO'   => $tipo_asiento,
+				'TXT_CATEGORIA_TIPO_ASIENTO'   => $txt_tipo_asiento,
+				'NRO_ASIENTO'                  => $nro_asiento,
+				'FEC_ASIENTO'                  => $fec_asiento,
+				'TXT_GLOSA'                    => $txt_glosa,
+				'COD_CATEGORIA_ESTADO_ASIENTO' => $cod_categoria_estado_asiento,
+				'TXT_CATEGORIA_ESTADO_ASIENTO' => $txt_categoria_estado_asiento,
+				'COD_CATEGORIA_MONEDA'         => $cod_moneda,
+				'TXT_CATEGORIA_MONEDA'         => $txt_categoria_moneda,
+				'CAN_TIPO_CAMBIO'              => $tipoCambioFmt,
+				'CAN_TOTAL_DEBE'               => $montoMnFmt,
+				'CAN_TOTAL_HABER'              => $montoMnFmt,
+				'IND_EXTORNO'                  => $ind_extorno,
+				'IND_ANULADO'                  => $ind_anulado,
+				'TXT_TIPO_REFERENCIA'          => $txt_tipo_referencia,
+				'COD_USUARIO_CREA_AUD'         => $usuario_id,
+				'FEC_USUARIO_CREA_AUD'         => $fec_creacion,
+				'COD_USUARIO_MODIF_AUD'        => $usuario_id,
+				'FEC_USUARIO_MODIF_AUD'        => $fec_creacion,
+				'COD_ESTADO'                   => $cod_estado,
+				'IND_AFECTO'                   => $ind_afecto,
+				'COND_ASIENTO'                 => $condicion_asiento,
+				'COD_ACTIVO_FIJO'              => $activoFijo->id,
+			];
 
-			$asientoMovimiento = new WEBAsientoCompraActivoFijoMovimiento(); //WEBAsientoMovimiento();
-			//$asientoMovimiento->COD_ASIENTO_MOVIMIENTO = $this->funciones->getCreateIdAsientoContableMovimiento('WEB.asientomovimientos');
-			$asientoMovimiento->COD_ASIENTO_MOVIMIENTO = $this->funciones->getCreateIdAsientoContableMovimiento('WEB.asientoscompraactivosfijosmovimientos');            
-			$asientoMovimiento->COD_EMPR = $empresa_id;
-			$asientoMovimiento->COD_CENTRO = $centro_id;                
-			$asientoMovimiento->COD_ASIENTO = $asiento_id;
-			$asientoMovimiento->COD_CUENTA_CONTABLE = $datos_cuenta_haber->id;
-			$asientoMovimiento->TXT_CUENTA_CONTABLE = $datos_cuenta_haber->nro_cuenta;            
-			$asientoMovimiento->TXT_GLOSA = $txt_glosa;   
-			$asientoMovimiento->CAN_DEBE_MN = 0;            
-			$asientoMovimiento->CAN_HABER_MN = $activoFijo->monto; 
-			$asientoMovimiento->CAN_DEBE_ME = 0; 
-			$asientoMovimiento->CAN_HABER_ME = $activoFijo->monto/$tipo_cambio; 
-			$asientoMovimiento->NRO_LINEA = 2; 
-			$asientoMovimiento->IND_EXTORNO = 0; 
-			$asientoMovimiento->COD_USUARIO_CREA_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_CREA_AUD = date("Ymd H:i:s");//$fec_asiento;
-			$asientoMovimiento->COD_USUARIO_MODIF_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_MODIF_AUD = $fec_asiento;
-			$asientoMovimiento->COD_ESTADO = $cod_estado;
-			$asientoMovimiento->save();
+			$movBase = [
+				'COD_EMPR'              => $empresa_id,
+				'COD_CENTRO'            => $centro_id,
+				'COD_ASIENTO'           => $asiento_id,
+				'TXT_GLOSA'             => $txt_glosa,
+				'IND_EXTORNO'           => 0,
+				'COD_USUARIO_CREA_AUD'  => $usuario_id,
+				'FEC_USUARIO_CREA_AUD'  => $fecCreaMov,
+				'COD_USUARIO_MODIF_AUD' => $usuario_id,
+				'FEC_USUARIO_MODIF_AUD' => $fec_asiento,
+				'COD_ESTADO'            => $cod_estado,
+			];
 
-			$resultado[$i]['detalle'][1] = array('cuenta' => $datos_cuenta_haber->nro_cuenta, 'glosa' => $txt_glosa, 'debe' => 0, 'haber' =>  $activoFijo->monto);
+			$movimientosBatch[] = $movBase + [
+				'COD_ASIENTO_MOVIMIENTO' => 'ICCHAM' . str_pad($codMovSeq++, 10, '0', STR_PAD_LEFT),
+				'COD_CUENTA_CONTABLE'    => $datos_cuenta_debe->id,
+				'TXT_CUENTA_CONTABLE'    => $datos_cuenta_debe->nro_cuenta,
+				'CAN_DEBE_MN'            => $montoMnFmt,
+				'CAN_HABER_MN'           => '0.0000',
+				'CAN_DEBE_ME'            => $montoMeFmt,
+				'CAN_HABER_ME'           => '0.0000',
+				'NRO_LINEA'              => 1,
+			];
+			$movimientosBatch[] = $movBase + [
+				'COD_ASIENTO_MOVIMIENTO' => 'ICCHAM' . str_pad($codMovSeq++, 10, '0', STR_PAD_LEFT),
+				'COD_CUENTA_CONTABLE'    => $datos_cuenta_haber->id,
+				'TXT_CUENTA_CONTABLE'    => $datos_cuenta_haber->nro_cuenta,
+				'CAN_DEBE_MN'            => '0.0000',
+				'CAN_HABER_MN'           => $montoMnFmt,
+				'CAN_DEBE_ME'            => '0.0000',
+				'CAN_HABER_ME'           => $montoMeFmt,
+				'NRO_LINEA'              => 2,
+			];
+			$movimientosBatch[] = $movBase + [
+				'COD_ASIENTO_MOVIMIENTO' => 'ICCHAM' . str_pad($codMovSeq++, 10, '0', STR_PAD_LEFT),
+				'COD_CUENTA_CONTABLE'    => $datos_cuenta_transferencia_debe->id,
+				'TXT_CUENTA_CONTABLE'    => $datos_cuenta_transferencia_debe->nro_cuenta,
+				'CAN_DEBE_MN'            => $montoMnFmt,
+				'CAN_HABER_MN'           => '0.0000',
+				'CAN_DEBE_ME'            => $montoMeFmt,
+				'CAN_HABER_ME'           => '0.0000',
+				'NRO_LINEA'              => 3,
+			];
+			$movimientosBatch[] = $movBase + [
+				'COD_ASIENTO_MOVIMIENTO' => 'ICCHAM' . str_pad($codMovSeq++, 10, '0', STR_PAD_LEFT),
+				'COD_CUENTA_CONTABLE'    => $datos_cuenta_transferencia_haber->id,
+				'TXT_CUENTA_CONTABLE'    => $datos_cuenta_transferencia_haber->nro_cuenta,
+				'CAN_DEBE_MN'            => '0.0000',
+				'CAN_HABER_MN'           => $montoMnFmt,
+				'CAN_DEBE_ME'            => '0.0000',
+				'CAN_HABER_ME'           => $montoMeFmt,
+				'NRO_LINEA'              => 4,
+			];
 
-			$asientoMovimiento = new WEBAsientoCompraActivoFijoMovimiento(); //WEBAsientoMovimiento();
-			//$asientoMovimiento->COD_ASIENTO_MOVIMIENTO = $this->funciones->getCreateIdAsientoContableMovimiento('WEB.asientomovimientos');
-			$asientoMovimiento->COD_ASIENTO_MOVIMIENTO = $this->funciones->getCreateIdAsientoContableMovimiento('WEB.asientoscompraactivosfijosmovimientos');            
-			$asientoMovimiento->COD_EMPR = $empresa_id;
-			$asientoMovimiento->COD_CENTRO = $centro_id;                
-			$asientoMovimiento->COD_ASIENTO = $asiento_id;
-			$asientoMovimiento->COD_CUENTA_CONTABLE = $datos_cuenta_transferencia_debe->id;
-			$asientoMovimiento->TXT_CUENTA_CONTABLE = $datos_cuenta_transferencia_debe->nro_cuenta;            
-			$asientoMovimiento->TXT_GLOSA = $txt_glosa;   
-			$asientoMovimiento->CAN_DEBE_MN = $activoFijo->monto;            
-			$asientoMovimiento->CAN_HABER_MN = 0; 
-			$asientoMovimiento->CAN_DEBE_ME = $activoFijo->monto/$tipo_cambio; 
-			$asientoMovimiento->CAN_HABER_ME = 0; 
-			$asientoMovimiento->NRO_LINEA = 3; 
-			$asientoMovimiento->IND_EXTORNO = 0; 
-			$asientoMovimiento->COD_USUARIO_CREA_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_CREA_AUD = date("Ymd H:i:s");//$fec_asiento;
-			$asientoMovimiento->COD_USUARIO_MODIF_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_MODIF_AUD = $fec_asiento;
-			$asientoMovimiento->COD_ESTADO = $cod_estado;
-			$asientoMovimiento->save();
-
-			$resultado[$i]['detalle'][2] = array('cuenta' => $datos_cuenta_transferencia_debe->nro_cuenta, 'glosa' => $txt_glosa, 'debe' => $activoFijo->monto, 'haber' => 0);
-
-			$asientoMovimiento = new WEBAsientoCompraActivoFijoMovimiento(); //WEBAsientoMovimiento();
-			//$asientoMovimiento->COD_ASIENTO_MOVIMIENTO = $this->funciones->getCreateIdAsientoContableMovimiento('WEB.asientomovimientos');
-			$asientoMovimiento->COD_ASIENTO_MOVIMIENTO = $this->funciones->getCreateIdAsientoContableMovimiento('WEB.asientoscompraactivosfijosmovimientos');            
-			$asientoMovimiento->COD_EMPR = $empresa_id;
-			$asientoMovimiento->COD_CENTRO = $centro_id;                
-			$asientoMovimiento->COD_ASIENTO = $asiento_id;
-			$asientoMovimiento->COD_CUENTA_CONTABLE = $datos_cuenta_transferencia_haber->id;
-			$asientoMovimiento->TXT_CUENTA_CONTABLE = $datos_cuenta_transferencia_haber->nro_cuenta;            
-			$asientoMovimiento->TXT_GLOSA = $txt_glosa;   
-			$asientoMovimiento->CAN_DEBE_MN = 0;            
-			$asientoMovimiento->CAN_HABER_MN = $activoFijo->monto; 
-			$asientoMovimiento->CAN_DEBE_ME = 0; 
-			$asientoMovimiento->CAN_HABER_ME = $activoFijo->monto/$tipo_cambio; 
-			$asientoMovimiento->NRO_LINEA = 4; 
-			$asientoMovimiento->IND_EXTORNO = 0; 
-			$asientoMovimiento->COD_USUARIO_CREA_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_CREA_AUD = date("Ymd H:i:s");//$fec_asiento;
-			$asientoMovimiento->COD_USUARIO_MODIF_AUD = $usuario_id;
-			$asientoMovimiento->FEC_USUARIO_MODIF_AUD = $fec_asiento;
-			$asientoMovimiento->COD_ESTADO = $cod_estado;
-			$asientoMovimiento->save();
-
-			$resultado[$i]['detalle'][3] = array('cuenta' => $datos_cuenta_transferencia_haber->nro_cuenta, 'glosa' => $txt_glosa, 'debe' => 0, 'haber' => $activoFijo->monto);
-
+			$resultado[$i] = [
+				'fecha'   => $fechaHoyFmt,
+				'glosa'   => $txt_glosa,
+				'debe'    => $activoFijo->monto,
+				'haber'   => $activoFijo->monto,
+				'detalle' => [
+					['cuenta' => $datos_cuenta_debe->nro_cuenta, 'glosa' => $txt_glosa, 'debe' => $activoFijo->monto, 'haber' => 0],
+					['cuenta' => $datos_cuenta_haber->nro_cuenta, 'glosa' => $txt_glosa, 'debe' => 0, 'haber' => $activoFijo->monto],
+					['cuenta' => $datos_cuenta_transferencia_debe->nro_cuenta, 'glosa' => $txt_glosa, 'debe' => $activoFijo->monto, 'haber' => 0],
+					['cuenta' => $datos_cuenta_transferencia_haber->nro_cuenta, 'glosa' => $txt_glosa, 'debe' => 0, 'haber' => $activoFijo->monto],
+				],
+			];
 			$i++;
-			//dd($resultado);            
+		}
+
+		foreach (array_chunk($asientosBatch, 50) as $asientoChunk) {
+			DB::table('WEB.asientoscompraactivosfijos')->insert($asientoChunk);
+		}
+		foreach (array_chunk($movimientosBatch, 50) as $movChunk) {
+			DB::table('WEB.asientoscompraactivosfijosmovimientos')->insert($movChunk);
 		}
 		return $resultado;
 	}
@@ -1204,29 +1294,64 @@ class DepreciacionActivoFijoController extends Controller
 		}       
 	}
 
-	public function validarPeriodo($activo, $mes, $anio, $tipo_activo, $anio_inicio_depreciacion, $mes_inicio_depreciacion)
-	{        
-		$combo_mes = $this->funciones->combo_mes();
-		$combo_activo_fijo = $this->funciones->combo_activo_fijo();
-		
-		$existe_depreciacion = WEBDepreciacionActivoFijo::where('activo_fijo_id', $activo)->where('mes', $mes)->where('anio', $anio)->first();
+	public function validarPeriodo($activo, $mes, $anio, $tipo_activo, $anio_inicio_depreciacion, $mes_inicio_depreciacion, $yaDepreciadosMap = null)
+	{
+		if ($yaDepreciadosMap !== null) {
+			$existe_depreciacion = isset($yaDepreciadosMap[$activo]) ? true : null;
+		} else {
+			$existe_depreciacion = WEBDepreciacionActivoFijo::where('activo_fijo_id', $activo)->where('mes', $mes)->where('anio', $anio)->first();
+		}
 
 		$validacion = array('error' => 0);
 
 		if (isset($existe_depreciacion)) {
-			$validacion = ['error' => 1, 'mensaje' => 'El proceso de depreciación ya existe para el periodo elegido.', 'combo_mes' => $combo_mes, 'combo_activo_fijo' => $combo_activo_fijo, "resultado" => '', "alerta" => 'alert-danger'];
+			$validacion = ['error' => 1, 'mensaje' => 'El proceso de depreciación ya existe para el periodo elegido.', 'combo_mes' => $this->funciones->combo_mes(), 'combo_activo_fijo' => [], "resultado" => '', "alerta" => 'alert-danger'];
 		}
 		if ($tipo_activo == 'COMPUESTO') {
-			$validacion = ['error' => 1, 'mensaje' => 'El activo no puede ser depreciado.', 'combo_mes' => $combo_mes, 'combo_activo_fijo' => $combo_activo_fijo, "resultado" => '', "alerta" => 'alert-danger'];
+			$validacion = ['error' => 1, 'mensaje' => 'El activo no puede ser depreciado.', 'combo_mes' => $this->funciones->combo_mes(), 'combo_activo_fijo' => [], "resultado" => '', "alerta" => 'alert-danger'];
 		}
 		if ($anio_inicio_depreciacion > $anio) {
-			$validacion = ['error' => 1, 'mensaje' => 'El año de inicio que corresponde depreciar es mayor al año a procesar.', 'combo_mes' => $combo_mes, 'combo_activo_fijo' => $combo_activo_fijo, "resultado" => '', "alerta" => 'alert-danger'];
-		} 
+			$validacion = ['error' => 1, 'mensaje' => 'El año de inicio que corresponde depreciar es mayor al año a procesar.', 'combo_mes' => $this->funciones->combo_mes(), 'combo_activo_fijo' => [], "resultado" => '', "alerta" => 'alert-danger'];
+		}
 		if (($anio_inicio_depreciacion == $anio) && ($mes_inicio_depreciacion > $mes)) {
-			$validacion = ['error' => 1, 'mensaje' => 'El mes de inicio que corresponde depreciar es mayor al periodo a procesar.', 'combo_mes' => $combo_mes, 'combo_activo_fijo' => $combo_activo_fijo, "resultado" => '', "alerta" => "alert-danger"];
-		}        
+			$validacion = ['error' => 1, 'mensaje' => 'El mes de inicio que corresponde depreciar es mayor al periodo a procesar.', 'combo_mes' => $this->funciones->combo_mes(), 'combo_activo_fijo' => [], "resultado" => '', "alerta" => "alert-danger"];
+		}
 
 		return $validacion;
+	}
+
+	private function validarDepreciacionAnioRapido($activofijo, $periodo, $condicion, &$preloaded)
+	{
+		$anio = $periodo->COD_ANIO;
+		$consulta = $preloaded['depAnioMap']->get($activofijo->id);
+		$fechas = $preloaded['depFechasAnio'][$activofijo->id] ?? null;
+		$fecha_inicio = $fechas ? $fechas->fecha_inicio : $activofijo->fecha_inicio_depreciacion;
+		$fecha_fin = $fechas ? $fechas->fecha_fin : $activofijo->ultima_fecha_depreciacion;
+		$usuario_id = Session::get('usuario_meta')->id;
+
+		if (!$consulta) {
+			$registro = new WEBDepreciacionActivosFijosAnio();
+			$registro->id = 'ACTF' . str_pad($preloaded['nextAnioSeq']++, 12, '0', STR_PAD_LEFT);
+			$registro->activo_fijo_id = $activofijo->id;
+			$registro->anio = $anio;
+			$registro->fecha_inicio = $fecha_inicio;
+			$registro->fecha_fin = is_null($fecha_fin) ? $activofijo->fecha_inicio_depreciacion : $fecha_fin;
+			$registro->tasa_depreciacion = $activofijo->categoria->tasa_depreciacion;
+			$registro->condicion = $condicion;
+			$registro->activo = 1;
+			$registro->usuario_id = $usuario_id;
+			$registro->save();
+			return $registro;
+		}
+
+		$consulta->fecha_fin = is_null($fecha_fin) ? $activofijo->fecha_inicio_depreciacion : $fecha_fin;
+		$consulta->condicion = $condicion;
+		$consulta->activo = 1;
+		$consulta->usuario_id = $usuario_id;
+		if ($consulta->isDirty()) {
+			$consulta->save();
+		}
+		return $consulta;
 	}
 
 }

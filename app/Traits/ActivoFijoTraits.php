@@ -92,6 +92,7 @@ trait ActivoFijoTraits
 						  ->where('WEB.activosfijos.estado_depreciacion','<>','DEPRECIADO')
 						  ->where('WEB.activosfijos.estado','<>','BAJA')
 						  ->where('WEB.activosfijos.tipo_activo','<>','COMPUESTO')
+						  ->where('WEB.activosfijos.categoria_activo_fijo_id','<>','CAF0000000000004')
 						  ->where('WEB.activosfijos.base_de_calculo','>', 0)
 						  ->where('WEB.activosfijos.cod_empresa','=',$empresa_id)
                           ->whereNotNull('WEB.activosfijos.fecha_inicio_depreciacion')

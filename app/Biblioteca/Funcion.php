@@ -46,6 +46,7 @@ class Funcion{
   {
 	$id="";
 	$id = DB::table($tabla)
+			  ->where('COD_ASIENTO', 'like', 'ICCHAC%')
 			  ->select(DB::raw('max(SUBSTRING(COD_ASIENTO,7,10)) as id'))
 			  ->get();
 	$idsuma = (int)$id[0]->id + 1;
@@ -59,6 +60,7 @@ class Funcion{
   {
 	$id="";
 	$id = DB::table($tabla)
+			  ->where('COD_ASIENTO_MOVIMIENTO', 'like', 'ICCHAM%')
 			  ->select(DB::raw('max(SUBSTRING(COD_ASIENTO_MOVIMIENTO,7,10)) as id'))
 			  ->get();
 	$idsuma = (int)$id[0]->id + 1;

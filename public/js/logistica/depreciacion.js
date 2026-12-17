@@ -109,11 +109,11 @@ $(document).ready(function(){
 			var mes = fecha.getMonth() + 1;
 			$('#mes').val(mes);
 			$('#mes').trigger('change');
-			$('#periodo_id').attr('disabled',true);
+			// $('#periodo_id').attr('disabled',true);
 			marcarTodosActivos();
-			debugger;
-			selecionarElemento('periodo_id',2);
-			$('.listatabla').prop('disabled',true);
+			// debugger;
+			// selecionarElemento('periodo_id',2);
+			// $('.listatabla').prop('disabled',true);
 			//$('#mes').prop('disabled', true);
 		} else {
 			//$("#todos").prop('checked', false);
@@ -245,14 +245,6 @@ $(document).ready(function(){
 		debugger;
 		event.preventDefault();
 		var data = dataenviaractivos();
-		
-		if($("#asientos").prop('checked')){
-			marcarTodosActivos();
-			var data = dataenviaractivosasientos();
-		}
-		else{
-			var data = dataenviaractivos();
-		}
 
 		if(data.length<=0){alerterrorajax('Seleccione por lo menos una fila'); return false;}
 	   
