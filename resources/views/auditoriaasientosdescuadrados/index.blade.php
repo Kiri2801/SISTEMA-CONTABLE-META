@@ -62,6 +62,14 @@
                                     </button>
                                 </div>
                             </div>
+                            <div class="col-md-2">
+                                <div class="form-group">
+                                    <label>&nbsp;</label>
+                                    <button id="btnBuscarTcDiferente" class="btn btn-info btn-block btn-sm">
+                                        <i class="mdi mdi-search"></i> Buscar T.C. Diferente
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <hr>
@@ -72,6 +80,9 @@
                             </li>
                             <li role="presentation">
                                 <a href="#tab-compras-sin-asiento" aria-controls="tab-compras-sin-asiento" role="tab" data-toggle="tab">Compras sin Asiento</a>
+                            </li>
+                            <li role="presentation">
+                                <a href="#tab-tc-diferente" aria-controls="tab-tc-diferente" role="tab" data-toggle="tab">T.C. Diferente</a>
                             </li>
                         </ul>
 
@@ -115,6 +126,27 @@
                                                 <th class="text-right">Total</th>
                                                 <th>Glosa</th>
                                                 <th>Estado Asiento</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <div role="tabpanel" class="tab-pane" id="tab-tc-diferente">
+                                <div class="table-responsive">
+                                    <table id="tablaTcDiferente" class="table table-striped table-hover table-condensed table-bordered">
+                                        <thead>
+                                            <tr>
+                                                <th>Periodo</th>
+                                                <th>Fecha</th>
+                                                <th>Cod. Asiento</th>
+                                                <th>Serie - Nro</th>
+                                                <th>Glosa</th>
+                                                <th class="text-right">T.C. Asiento</th>
+                                                <th class="text-right">T.C. SUNAT</th>
+                                                <th class="text-right">Total Debe MN</th>
+                                                <th class="text-center">Acción</th>
                                             </tr>
                                         </thead>
                                         <tbody></tbody>
@@ -294,7 +326,58 @@ $(function() {
         }, function(res) {
             alert(res.msg);
             $('#modalDetalle').modal('hide');
-            buscar();
+            function buscarTcDiferente() {
+        var tbody = $('#tablaTcDiferente tbody');
+        tbody.html('<tr><td colspan="9" class="text-center">Cargando...</td></tr>');
+        $.post("{{ url('/ajax-auditoria-asientos-descuadrados-tc-diferente') }}", {
+            _token: "{{ csrf_token() }}",
+            anio: $('#anio').val(),
+            mes_ini: $('#mes_ini').val(),
+            mes_fin: $('#mes_fin').val()
+        }, function(res) {
+            tbody.empty();
+            if (!res.asientos || res.asientos.length === 0) {
+                tbody.html('<tr><td colspan="9" class="text-center text-success">No se encontraron diferencias de Tipo de Cambio.</td></tr>');
+                return;
+            }
+            res.asientos.forEach(function(a) {
+                tbody.append(
+                    '<tr>' +
+                    '<td>' + a.PERIODO_NOMBRE + '</td>' +
+                    '<td>' + a.FEC_ASIENTO + '</td>' +
+                    '<td>' + a.COD_ASIENTO + '</td>' +
+                    '<td>' + (a.NRO_SERIE || '') + '-' + (a.NRO_DOC || '') + '</td>' +
+                    '<td>' + (a.TXT_GLOSA || '') + '</td>' +
+                    '<td class="text-right">' + parseFloat(a.TC_ASIENTO).toFixed(4) + '</td>' +
+                    '<td class="text-right"><strong>' + parseFloat(a.TC_SUNAT).toFixed(4) + '</strong></td>' +
+                    '<td class="text-right">' + parseFloat(a.CAN_TOTAL_DEBE || 0).toFixed(2) + '</td>' +
+                    '<td class="text-center"><button class="btn btn-xs btn-info btn-recalcular-tc" data-asiento="' + a.COD_ASIENTO + '" data-tc="' + a.TC_SUNAT + '">Recalcular T.C.</button></td>' +
+                    '</tr>'
+                );
+            });
+        });
+    }
+
+    $('#btnBuscarTcDiferente').click(function() {
+        $('a[href="#tab-tc-diferente"]').tab('show');
+        buscarTcDiferente();
+    });
+
+    $(document).on('click', '.btn-recalcular-tc', function() {
+        var codAsiento = $(this).data('asiento');
+        var tc = $(this).data('tc');
+        if (!confirm('¿Recalcular ' + codAsiento + ' con T.C. ' + tc + '?')) return;
+        $.post("{{ url('/ajax-auditoria-asientos-descuadrados-recalcular-tc') }}", {
+            _token: "{{ csrf_token() }}",
+            cod_asiento: codAsiento,
+            tc_sunat: tc
+        }, function(res) {
+            alert(res.msg);
+            buscarTcDiferente();
+        });
+    });
+
+    buscar();
         }).fail(function(xhr) {
             alert(xhr.responseJSON ? xhr.responseJSON.msg : 'Error al agregar línea');
         });
@@ -308,7 +391,58 @@ $(function() {
         }, function(res) {
             alert(res.msg);
             $('#modalDetalle').modal('hide');
-            buscar();
+            function buscarTcDiferente() {
+        var tbody = $('#tablaTcDiferente tbody');
+        tbody.html('<tr><td colspan="9" class="text-center">Cargando...</td></tr>');
+        $.post("{{ url('/ajax-auditoria-asientos-descuadrados-tc-diferente') }}", {
+            _token: "{{ csrf_token() }}",
+            anio: $('#anio').val(),
+            mes_ini: $('#mes_ini').val(),
+            mes_fin: $('#mes_fin').val()
+        }, function(res) {
+            tbody.empty();
+            if (!res.asientos || res.asientos.length === 0) {
+                tbody.html('<tr><td colspan="9" class="text-center text-success">No se encontraron diferencias de Tipo de Cambio.</td></tr>');
+                return;
+            }
+            res.asientos.forEach(function(a) {
+                tbody.append(
+                    '<tr>' +
+                    '<td>' + a.PERIODO_NOMBRE + '</td>' +
+                    '<td>' + a.FEC_ASIENTO + '</td>' +
+                    '<td>' + a.COD_ASIENTO + '</td>' +
+                    '<td>' + (a.NRO_SERIE || '') + '-' + (a.NRO_DOC || '') + '</td>' +
+                    '<td>' + (a.TXT_GLOSA || '') + '</td>' +
+                    '<td class="text-right">' + parseFloat(a.TC_ASIENTO).toFixed(4) + '</td>' +
+                    '<td class="text-right"><strong>' + parseFloat(a.TC_SUNAT).toFixed(4) + '</strong></td>' +
+                    '<td class="text-right">' + parseFloat(a.CAN_TOTAL_DEBE || 0).toFixed(2) + '</td>' +
+                    '<td class="text-center"><button class="btn btn-xs btn-info btn-recalcular-tc" data-asiento="' + a.COD_ASIENTO + '" data-tc="' + a.TC_SUNAT + '">Recalcular T.C.</button></td>' +
+                    '</tr>'
+                );
+            });
+        });
+    }
+
+    $('#btnBuscarTcDiferente').click(function() {
+        $('a[href="#tab-tc-diferente"]').tab('show');
+        buscarTcDiferente();
+    });
+
+    $(document).on('click', '.btn-recalcular-tc', function() {
+        var codAsiento = $(this).data('asiento');
+        var tc = $(this).data('tc');
+        if (!confirm('¿Recalcular ' + codAsiento + ' con T.C. ' + tc + '?')) return;
+        $.post("{{ url('/ajax-auditoria-asientos-descuadrados-recalcular-tc') }}", {
+            _token: "{{ csrf_token() }}",
+            cod_asiento: codAsiento,
+            tc_sunat: tc
+        }, function(res) {
+            alert(res.msg);
+            buscarTcDiferente();
+        });
+    });
+
+    buscar();
         });
     });
 
@@ -366,6 +500,57 @@ $(function() {
         }, function(res) {
             alert(res.msg);
             buscarComprasSinAsiento();
+        });
+    });
+
+    function buscarTcDiferente() {
+        var tbody = $('#tablaTcDiferente tbody');
+        tbody.html('<tr><td colspan="9" class="text-center">Cargando...</td></tr>');
+        $.post("{{ url('/ajax-auditoria-asientos-descuadrados-tc-diferente') }}", {
+            _token: "{{ csrf_token() }}",
+            anio: $('#anio').val(),
+            mes_ini: $('#mes_ini').val(),
+            mes_fin: $('#mes_fin').val()
+        }, function(res) {
+            tbody.empty();
+            if (!res.asientos || res.asientos.length === 0) {
+                tbody.html('<tr><td colspan="9" class="text-center text-success">No se encontraron diferencias de Tipo de Cambio.</td></tr>');
+                return;
+            }
+            res.asientos.forEach(function(a) {
+                tbody.append(
+                    '<tr>' +
+                    '<td>' + a.PERIODO_NOMBRE + '</td>' +
+                    '<td>' + a.FEC_ASIENTO + '</td>' +
+                    '<td>' + a.COD_ASIENTO + '</td>' +
+                    '<td>' + (a.NRO_SERIE || '') + '-' + (a.NRO_DOC || '') + '</td>' +
+                    '<td>' + (a.TXT_GLOSA || '') + '</td>' +
+                    '<td class="text-right">' + parseFloat(a.TC_ASIENTO).toFixed(4) + '</td>' +
+                    '<td class="text-right"><strong>' + parseFloat(a.TC_SUNAT).toFixed(4) + '</strong></td>' +
+                    '<td class="text-right">' + parseFloat(a.CAN_TOTAL_DEBE || 0).toFixed(2) + '</td>' +
+                    '<td class="text-center"><button class="btn btn-xs btn-info btn-recalcular-tc" data-asiento="' + a.COD_ASIENTO + '" data-tc="' + a.TC_SUNAT + '">Recalcular T.C.</button></td>' +
+                    '</tr>'
+                );
+            });
+        });
+    }
+
+    $('#btnBuscarTcDiferente').click(function() {
+        $('a[href="#tab-tc-diferente"]').tab('show');
+        buscarTcDiferente();
+    });
+
+    $(document).on('click', '.btn-recalcular-tc', function() {
+        var codAsiento = $(this).data('asiento');
+        var tc = $(this).data('tc');
+        if (!confirm('¿Recalcular ' + codAsiento + ' con T.C. ' + tc + '?')) return;
+        $.post("{{ url('/ajax-auditoria-asientos-descuadrados-recalcular-tc') }}", {
+            _token: "{{ csrf_token() }}",
+            cod_asiento: codAsiento,
+            tc_sunat: tc
+        }, function(res) {
+            alert(res.msg);
+            buscarTcDiferente();
         });
     });
 
