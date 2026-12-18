@@ -271,21 +271,17 @@ class ExportarFormatoIatrController extends Controller
         // Construir Resumen de Cuentas para el formato de Control y Resumen
         $resumen_cuentas = [];
         if ($formato == 'control_depreciacion') {
-            $glosas_cuentas = [
-                '322401' => 'Maquinaria-Leasing',
-                '331111' => 'Terrenos',
-                '332111' => 'Edificaciones',
-                '333111' => 'Maquinaria y equipos de explotación',
-                '334111' => 'Unidades de transporte',
-                '335111' => 'Muebles y enseres',
-                '336111' => 'Equipos diversos'
-            ];
+            $glosas_cuentas = DB::table('WEB.cuentacontables')
+                ->where('empresa_id', Session::get('empresas_meta')->COD_EMPR)
+                ->where('anio', $anio)
+                ->pluck('nombre', 'nro_cuenta')
+                ->toArray();
             foreach ($catalogo as $itemCat) {
                 $cuenta = !empty($itemCat['cuenta_activo']) ? trim($itemCat['cuenta_activo']) : 'SIN_CUENTA';
                 if (!isset($resumen_cuentas[$cuenta])) {
                     $resumen_cuentas[$cuenta] = [
                         'cuenta' => $cuenta,
-                        'glosa' => isset($glosas_cuentas[$cuenta]) ? $glosas_cuentas[$cuenta] : (!empty($itemCat['tipo_activo']) ? $itemCat['tipo_activo'] : $itemCat['categoria']),
+                        'glosa' => isset($glosas_cuentas[$cuenta]) ? $glosas_cuentas[$cuenta] : $itemCat['categoria'],
                         'saldo_inicial' => 0.0,
                         'meses' => array_fill(1, 12, 0.0),
                         'total' => 0.0

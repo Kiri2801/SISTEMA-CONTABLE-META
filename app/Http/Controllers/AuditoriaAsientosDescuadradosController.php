@@ -295,4 +295,151 @@ class AuditoriaAsientosDescuadradosController extends Controller
 
         return response()->json(['ok' => true, 'msg' => 'Asiento reactivado correctamente.']);
     }
+
+    public function actionAjaxTcDiferente(Request $request)
+    {
+        $cod_empr = Session::get('empresas_meta')->COD_EMPR;
+        $anio = $request->input('anio', $this->anio);
+        $mes_ini = (int) $request->input('mes_ini', 1);
+        $mes_fin = (int) $request->input('mes_fin', 12);
+
+        $asientos = DB::connection('sqlsrv')->select("
+            SELECT
+                a.COD_ASIENTO,
+                CONVERT(VARCHAR(10), a.FEC_ASIENTO, 120) AS FEC_ASIENTO,
+                p.TXT_NOMBRE AS PERIODO_NOMBRE,
+                a.NRO_SERIE,
+                a.NRO_DOC,
+                a.TXT_GLOSA,
+                a.CAN_TIPO_CAMBIO AS TC_ASIENTO,
+                tc.CAN_VENTA AS TC_SUNAT,
+                a.CAN_TOTAL_DEBE
+            FROM WEB.asientos a WITH (NOLOCK)
+            INNER JOIN CON.PERIODO p WITH (NOLOCK) ON p.COD_PERIODO = a.COD_PERIODO
+            INNER JOIN CMP.TIPO_CAMBIO tc WITH (NOLOCK) ON tc.FEC_CAMBIO = a.FEC_ASIENTO
+            WHERE a.COD_EMPR = ?
+              AND p.COD_ANIO = ?
+              AND CAST(p.COD_MES AS INT) BETWEEN ? AND ?
+              AND a.COD_ESTADO = '1'
+              AND a.COD_CATEGORIA_TIPO_ASIENTO = 'TAS0000000000004'
+              AND (a.COD_CATEGORIA_MONEDA = 'MON0000000000002' OR a.TXT_GLOSA LIKE '%DOLAR%')
+              AND a.CAN_TIPO_CAMBIO <> 1
+              AND ABS(a.CAN_TIPO_CAMBIO - tc.CAN_VENTA) > 0.0001
+            ORDER BY a.FEC_ASIENTO DESC, a.NRO_SERIE, a.NRO_DOC
+        ", [$cod_empr, $anio, $mes_ini, $mes_fin]);
+
+        return response()->json(['asientos' => $asientos]);
+    }
+
+    public function actionAjaxRecalcularTc(Request $request)
+    {
+        $cod_empr = Session::get('empresas_meta')->COD_EMPR;
+        $cod_asiento = $request->input('cod_asiento');
+        $tc_sunat = (float) $request->input('tc_sunat');
+        $usuario = Session::get('usuario')->id ?? 'SISTEMA';
+
+        if ($tc_sunat <= 0) {
+            return response()->json(['ok' => false, 'msg' => 'Tipo de cambio inválido.'], 422);
+        }
+
+        DB::connection('sqlsrv')->transaction(function () use ($cod_empr, $cod_asiento, $tc_sunat, $usuario) {
+            DB::connection('sqlsrv')->update("
+                UPDATE WEB.asientomovimientos
+                SET CAN_DEBE_MN = ROUND(CAN_DEBE_ME * ?, 2),
+                    CAN_HABER_MN = ROUND(CAN_HABER_ME * ?, 2),
+                    COD_USUARIO_MODIF_AUD = ?,
+                    FEC_USUARIO_MODIF_AUD = GETDATE()
+                WHERE COD_ASIENTO = ? AND COD_EMPR = ? AND COD_ESTADO = '1'
+            ", [$tc_sunat, $tc_sunat, $usuario, $cod_asiento, $cod_empr]);
+
+            // Ajuste automático de redondeo (<= 0.05) entre Debe y Haber (líneas operativas IND_PRODUCTO <> 2) y su destino
+            $sums = DB::connection('sqlsrv')->selectOne("
+                SELECT
+                    ISNULL(SUM(CASE WHEN ISNULL(IND_PRODUCTO, 0) <> 2 THEN CAN_DEBE_MN ELSE 0 END), 0) AS DEBE_OP,
+                    ISNULL(SUM(CASE WHEN ISNULL(IND_PRODUCTO, 0) <> 2 THEN CAN_HABER_MN ELSE 0 END), 0) AS HABER_OP
+                FROM WEB.asientomovimientos
+                WHERE COD_ASIENTO = ? AND COD_EMPR = ? AND COD_ESTADO = '1'
+            ", [$cod_asiento, $cod_empr]);
+
+            $dif = round(((float) $sums->DEBE_OP) - ((float) $sums->HABER_OP), 2);
+            if (abs($dif) > 0.0001 && abs($dif) <= 0.05) {
+                if ($dif > 0) {
+                    // Falta en HABER: ajustar la línea de mayor HABER (preferentemente IND_PRODUCTO = 1)
+                    $linea = DB::connection('sqlsrv')->selectOne("
+                        SELECT TOP 1 COD_ASIENTO_MOVIMIENTO, CAN_HABER_MN, IND_PRODUCTO
+                        FROM WEB.asientomovimientos
+                        WHERE COD_ASIENTO = ? AND COD_EMPR = ? AND COD_ESTADO = '1'
+                          AND ISNULL(IND_PRODUCTO, 0) <> 2 AND CAN_HABER_MN > 0
+                        ORDER BY CASE WHEN ISNULL(IND_PRODUCTO, 0) = 1 THEN 0 ELSE 1 END, CAN_HABER_MN DESC
+                    ", [$cod_asiento, $cod_empr]);
+
+                    if ($linea) {
+                        $oldVal = (float) $linea->CAN_HABER_MN;
+                        $newVal = round($oldVal + $dif, 2);
+                        DB::connection('sqlsrv')->update("
+                            UPDATE WEB.asientomovimientos
+                            SET CAN_HABER_MN = ?
+                            WHERE COD_ASIENTO_MOVIMIENTO = ? AND COD_EMPR = ?
+                        ", [$newVal, $linea->COD_ASIENTO_MOVIMIENTO, $cod_empr]);
+
+                        if ((int) $linea->IND_PRODUCTO === 1) {
+                            DB::connection('sqlsrv')->update("
+                                UPDATE WEB.asientomovimientos
+                                SET CAN_DEBE_MN = CASE WHEN ABS(CAN_DEBE_MN - ?) < 0.001 THEN ? ELSE CAN_DEBE_MN END,
+                                    CAN_HABER_MN = CASE WHEN ABS(CAN_HABER_MN - ?) < 0.001 THEN ? ELSE CAN_HABER_MN END
+                                WHERE COD_ASIENTO = ? AND COD_EMPR = ? AND COD_ESTADO = '1' AND IND_PRODUCTO = 2
+                            ", [$oldVal, $newVal, $oldVal, $newVal, $cod_asiento, $cod_empr]);
+                        }
+                    }
+                } else {
+                    // Falta en DEBE ($dif < 0): ajustar la línea de mayor DEBE (preferentemente IND_PRODUCTO = 1)
+                    $ajuste = abs($dif);
+                    $linea = DB::connection('sqlsrv')->selectOne("
+                        SELECT TOP 1 COD_ASIENTO_MOVIMIENTO, CAN_DEBE_MN, IND_PRODUCTO
+                        FROM WEB.asientomovimientos
+                        WHERE COD_ASIENTO = ? AND COD_EMPR = ? AND COD_ESTADO = '1'
+                          AND ISNULL(IND_PRODUCTO, 0) <> 2 AND CAN_DEBE_MN > 0
+                        ORDER BY CASE WHEN ISNULL(IND_PRODUCTO, 0) = 1 THEN 0 ELSE 1 END, CAN_DEBE_MN DESC
+                    ", [$cod_asiento, $cod_empr]);
+
+                    if ($linea) {
+                        $oldVal = (float) $linea->CAN_DEBE_MN;
+                        $newVal = round($oldVal + $ajuste, 2);
+                        DB::connection('sqlsrv')->update("
+                            UPDATE WEB.asientomovimientos
+                            SET CAN_DEBE_MN = ?
+                            WHERE COD_ASIENTO_MOVIMIENTO = ? AND COD_EMPR = ?
+                        ", [$newVal, $linea->COD_ASIENTO_MOVIMIENTO, $cod_empr]);
+
+                        if ((int) $linea->IND_PRODUCTO === 1) {
+                            DB::connection('sqlsrv')->update("
+                                UPDATE WEB.asientomovimientos
+                                SET CAN_DEBE_MN = CASE WHEN ABS(CAN_DEBE_MN - ?) < 0.001 THEN ? ELSE CAN_DEBE_MN END,
+                                    CAN_HABER_MN = CASE WHEN ABS(CAN_HABER_MN - ?) < 0.001 THEN ? ELSE CAN_HABER_MN END
+                                WHERE COD_ASIENTO = ? AND COD_EMPR = ? AND COD_ESTADO = '1' AND IND_PRODUCTO = 2
+                            ", [$oldVal, $newVal, $oldVal, $newVal, $cod_asiento, $cod_empr]);
+                        }
+                    }
+                }
+            }
+
+            DB::connection('sqlsrv')->update("
+                UPDATE a
+                SET a.CAN_TIPO_CAMBIO = ?,
+                    a.CAN_TOTAL_DEBE = ISNULL(m.TOT_DEBE, a.CAN_TOTAL_DEBE),
+                    a.CAN_TOTAL_HABER = ISNULL(m.TOT_HABER, a.CAN_TOTAL_HABER),
+                    a.COD_USUARIO_MODIF_AUD = ?,
+                    a.FEC_USUARIO_MODIF_AUD = GETDATE()
+                FROM WEB.asientos a
+                OUTER APPLY (
+                    SELECT SUM(CAN_DEBE_MN) AS TOT_DEBE, SUM(CAN_HABER_MN) AS TOT_HABER
+                    FROM WEB.asientomovimientos WITH (NOLOCK)
+                    WHERE COD_ASIENTO = a.COD_ASIENTO AND COD_ESTADO = '1' AND ISNULL(IND_PRODUCTO, 0) <> 2
+                ) m
+                WHERE a.COD_ASIENTO = ? AND a.COD_EMPR = ?
+            ", [$tc_sunat, $usuario, $cod_asiento, $cod_empr]);
+        });
+
+        return response()->json(['ok' => true, 'msg' => 'Tipo de cambio recalculado correctamente.']);
+    }
 }

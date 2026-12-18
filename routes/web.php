@@ -969,3 +969,5 @@ Route::post('/ajax-auditoria-asientos-descuadrados-agregar', 'AuditoriaAsientosD
 Route::post('/ajax-auditoria-asientos-descuadrados-anular', 'AuditoriaAsientosDescuadradosController@actionAjaxAnularAsiento');
 Route::post('/ajax-auditoria-asientos-descuadrados-compras-sin-asiento', 'AuditoriaAsientosDescuadradosController@actionAjaxComprasSinAsiento');
 Route::post('/ajax-auditoria-asientos-descuadrados-reactivar', 'AuditoriaAsientosDescuadradosController@actionAjaxReactivarAsiento');
+Route::post('/ajax-auditoria-asientos-descuadrados-tc-diferente', 'AuditoriaAsientosDescuadradosController@actionAjaxTcDiferente');
+Route::post('/ajax-auditoria-asientos-descuadrados-recalcular-tc', 'AuditoriaAsientosDescuadradosController@actionAjaxRecalcularTc');
